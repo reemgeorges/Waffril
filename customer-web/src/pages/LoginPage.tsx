@@ -5,7 +5,7 @@ import { safeNext } from '@/shared/auth/safe-next';
 
 /**
  * M0 placeholder. The phone + OTP flow (E01/E02/E03 through the BFF) is built
- * in M1 once browser login and CORS/origin settings are verified on the
+ * in M2, after M1 verifies backend connectivity, BFF, session and origin settings on the
  * shared backend. The auth client and BFF endpoints already exist.
  */
 export function LoginPage() {

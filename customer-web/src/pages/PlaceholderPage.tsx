@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/shared/ui/states';
 
-/** Protected sections that arrive in later milestones (M1+). */
+/** Protected sections that arrive in later milestones (M2+). */
 export function PlaceholderPage({ titleKey }: { titleKey: string }) {
   const { t } = useTranslation();
   return (

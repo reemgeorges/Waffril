@@ -10,7 +10,7 @@ This folder is self-contained. It does not change the Laravel backend or the Flu
 > - Protected placeholders: categories, cart, orders, account.
 > - Also built: the auth/BFF plumbing, i18n, themes, the money/phone/envelope modules and tests.
 >
-> The login flow, catalog, cart and checkout start in M1. **Not deployed anywhere.**
+> M1 verifies real backend connectivity (read-only); the phone/OTP login and registration UI is M2; catalog, cart and checkout follow. **Not deployed anywhere.**
 
 ## Stack
 
@@ -108,6 +108,6 @@ customer-web/
 
 ## Not in M0 (deliberately)
 
-- The real login UI (M1): the client and BFF endpoints exist.
+- The real login UI (M2): the client and BFF endpoints exist. M1 first verifies the real backend (network, BFF, session, Reverb).
 - Everything that needs the shared backend to be verified for browsers (see the blockers in `docs/auth-bff.md`).
 - Deployment, hosting and a production session store: decided after M1, with approval.

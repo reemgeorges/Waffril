@@ -92,7 +92,7 @@ The SPA receives the token from `GET /bff/session` and keeps it in memory. `Same
 These depend on the **shared backend**. None of them changes Laravel code. The first three come from the handoff's `09` Q1–Q4; the last is new.
 
 1. **Server-to-server access.** The BFF calls Laravel from a server, so browser CORS does not apply to the API. Confirm that the deployed API accepts these calls: no IP allowlist or WAF rule blocking them, and the rate limits are acceptable. Customer rate limits are per customer token, and the OTP limits are per phone/IP. **The BFF currently sends no `X-Forwarded-For`, so Laravel sees the BFF's IP for every visitor; per-IP OTP throttling would then be shared across all visitors.** This needs a decision before launch: forward the client IP and configure Laravel's trusted proxies, or accept shared per-IP limits.
-2. **Reverb (live tracking, M6).** `REVERB_ALLOWED_ORIGINS` must include the website origin, and `broadcasting/auth` (E62) must be proxied by the BFF with the session token. Not built in M0.
+2. **Reverb (live tracking, a later milestone; compatibility checked in M1).** `REVERB_ALLOWED_ORIGINS` must include the website origin, and `broadcasting/auth` (E62) must be proxied by the BFF with the session token. Not built in M0.
 3. **A test environment and test account** with a QA OTP method. Never the dev OTP endpoint, never production.
 4. **Production session store.** A shared, persistent store (e.g. Redis with TTLs) behind the `SessionStore` interface, chosen together with hosting after M1.
 
