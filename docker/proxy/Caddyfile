@@ -1,0 +1,94 @@
+# WAFFRLI edge proxy (production, Docker). The ONLY container with public ports.
+# Caddy obtains and renews Let's Encrypt certificates for both host names
+# automatically; ports 80 and 443 must reach the VPS and DNS must point at it.
+#
+#   https://{$WEB_DOMAIN}   customer website: SPA, BFF (/bff, /api/v1/customer), Reverb (/app)
+#   https://{$API_DOMAIN}   Laravel: mobile APIs, Filament /admin, storage files, Reverb (/app)
+#
+# Visitor IP: no upstream proxy is trusted, so {client_ip} is the TCP peer and
+# any X-Forwarded-For sent by a visitor is replaced, never appended. If you put
+# a CDN or load balancer in front, add its ranges with `trusted_proxies`.
+
+{
+	email {$ACME_EMAIL}
+	admin off
+}
+
+(security_headers) {
+	# defer: applied to the upstream response, so these replace (not duplicate) its headers.
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+		-X-Powered-By
+	}
+}
+
+(reverb) {
+	# Reverb (Pusher protocol) WebSocket. Its /apps HTTP API stays private.
+	handle /app/* {
+		reverse_proxy reverb:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	handle /apps/* {
+		respond 404
+	}
+}
+
+{$WEB_DOMAIN} {
+	encode zstd gzip
+	import security_headers
+	header {
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://{$API_DOMAIN}; connect-src 'self' wss://{$WEB_DOMAIN}; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+	}
+
+	# BFF: session, auth and the customer API (bearer token added server-side).
+	@bff path /bff/* /api/v1/customer/*
+	handle @bff {
+		request_body {
+			max_size 6MB
+		}
+		reverse_proxy bff:8787 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	import reverb
+
+	# Nothing else under /api on the website host.
+	handle /api/* {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy frontend:8080
+	}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	import security_headers
+
+	request_body {
+		max_size 25MB
+	}
+
+	import reverb
+
+	# Development-only endpoints never leave the server.
+	handle /api/v1/dev/* {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy backend-web:8080 {
+			header_up X-Forwarded-For {client_ip}
+			header_up X-Forwarded-Proto https
+		}
+	}
+}

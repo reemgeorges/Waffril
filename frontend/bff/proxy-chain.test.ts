@@ -97,6 +97,7 @@ describe.skipIf(!supported)('proxy chain over real sockets', () => {
     servers.push(laravel);
 
     const config: BffConfig = {
+      host: '127.0.0.1',
       apiOrigin: `http://127.0.0.1:${laravelPort}`,
       port: 0,
       allowedOrigins: ['https://web.example.test'],

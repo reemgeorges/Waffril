@@ -21,11 +21,20 @@ async function createStore(): Promise<SessionStore> {
 const store = await createStore();
 const app = createBffApp({ config, store });
 
-serve({ fetch: app.fetch, port: config.port, hostname: '127.0.0.1' }, (info) => {
-  console.log(`[bff] listening on http://127.0.0.1:${info.port} -> ${config.apiOrigin}`);
+const server = serve({ fetch: app.fetch, port: config.port, hostname: config.host }, (info) => {
+  console.log(`[bff] listening on http://${config.host}:${info.port} -> ${config.apiOrigin}`);
   console.log(`[bff] session store: ${config.redisUrl ? 'redis' : 'memory (dev)'}`);
   console.log(`[bff] trusted proxies: ${config.trustedProxies.entries.join(', ') || 'none (TCP peer = visitor)'}`);
   console.log(
     `[bff] realtime: ${config.reverb ? `${config.reverb.scheme}://${config.reverb.host}:${config.reverb.port}` : 'not configured (polling only)'}`,
   );
 });
+
+// Containers stop with SIGTERM: finish in-flight requests, then exit.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => {
+    console.log(`[bff] ${signal}: closing`);
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 10_000).unref();
+  });
+}

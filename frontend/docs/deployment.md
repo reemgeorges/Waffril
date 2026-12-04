@@ -5,6 +5,12 @@ for when a deployment is approved. Running any of them against a shared or
 live machine, or changing the Tailscale Funnel configuration, needs separate
 approval.
 
+> **Docker (recommended for the VPS):** the whole platform, website included,
+> runs from `compose.prod.yaml` at the repository root. See
+> [`../../docs/deployment/vps.md`](../../docs/deployment/vps.md). This page
+> covers running the website on a plain host (nginx or Caddy + systemd, or
+> Windows) and the topology both setups share.
+
 ## Topology: one HTTPS origin
 
 The browser talks to **one origin** only. A reverse proxy on that origin

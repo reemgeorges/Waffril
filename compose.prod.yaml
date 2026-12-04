@@ -1,0 +1,305 @@
+# WAFFRLI — PRODUCTION stack for a single VPS (Docker Engine + Compose v2).
+#
+#   docker compose -f compose.prod.yaml --env-file .env.production up -d --build
+#
+# Full runbook: docs/deployment/vps.md. Values come from .env.production
+# (copy .env.production.example; never commit the real file).
+#
+# Only "proxy" publishes ports (80/443). MySQL, Redis, PHP-FPM, the BFF,
+# Reverb and both nginx containers are reachable on private networks only.
+#
+#   proxy         Caddy: HTTPS (Let's Encrypt), routing, security headers
+#   frontend      nginx: customer website static files
+#   bff           Node: customer website BFF (HttpOnly session, CSRF, bearer kept server-side)
+#   backend-web   nginx: Laravel public/ + PHP to "app"
+#   app           PHP-FPM (Laravel)
+#   queue         queue worker          (same image as app)
+#   scheduler     Laravel scheduler     (same image as app)
+#   reverb        Reverb WebSockets     (same image as app)
+#   mysql         MySQL 8.4             (volume mysql-data)
+#   redis         Redis 7.4             (volume redis-data; cache, queue, sessions)
+#
+# Each service builds and restarts on its own, e.g.
+#   docker compose -f compose.prod.yaml --env-file .env.production up -d --build bff
+
+name: waffrli-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-backend: &backend
+  image: ${WAFFRLI_IMAGE_PREFIX:-waffrli}/backend-app:${WAFFRLI_IMAGE_TAG:-latest}
+  build:
+    context: .
+    dockerfile: docker/backend/Dockerfile
+    target: app
+  env_file:
+    - path: ${WAFFRLI_ENV_FILE:-.env.production}
+      required: true
+  environment: &backend-env
+    APP_ENV: production
+    APP_DEBUG: "false"
+    LOG_CHANNEL: stderr
+    LOG_STACK: stderr
+    DB_CONNECTION: mysql
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: "6379"
+    SESSION_DRIVER: redis
+    SESSION_SECURE_COOKIE: "true"
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    BROADCAST_CONNECTION: reverb
+    REVERB_HOST: reverb
+    REVERB_PORT: "8080"
+    REVERB_SCHEME: http
+    REVERB_SERVER_HOST: 0.0.0.0
+    REVERB_SERVER_PORT: "8080"
+    WAFFRLI_API_DOCS_ENABLED: "false"
+    WAFFRLI_TEST_FIXED_OTP_ENABLED: "false"
+    WAFFRLI_DEV_OTP_PEEK_TOKEN: ""
+  volumes:
+    - backend-storage:/var/www/html/storage/app
+    # Optional: Firebase service-account JSON etc. (FIREBASE_CREDENTIALS=/run/secrets/waffrli/firebase.json).
+    # The folder is git-ignored; keep it chmod 700 on the VPS.
+    - ./secrets:/run/secrets/waffrli:ro
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+  logging: *logging
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  proxy:
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:?Set WEB_DOMAIN in .env.production}
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env.production}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env.production}
+      TRUSTED_PROXY_RANGES: ${TRUSTED_PROXY_RANGES:-127.0.0.1/32}
+    volumes:
+      - ./docker/proxy/${CADDYFILE:-Caddyfile}:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+      bff:
+        condition: service_healthy
+      backend-web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 443 || nc -z 127.0.0.1 80"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    logging: *logging
+    networks:
+      edge: {}
+      web:
+        ipv4_address: 172.31.10.10
+
+  frontend:
+    image: ${WAFFRLI_IMAGE_PREFIX:-waffrli}/frontend:${WAFFRLI_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/nginx-health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    networks: [web]
+
+  bff:
+    image: ${WAFFRLI_IMAGE_PREFIX:-waffrli}/bff:${WAFFRLI_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/bff/Dockerfile
+    init: true
+    environment:
+      NODE_ENV: production
+      BFF_HOST: 0.0.0.0
+      BFF_PORT: "8787"
+      # Laravel over the private network (plain HTTP inside Docker only).
+      BFF_API_ORIGIN: http://backend-web:8080
+      BFF_API_INTERNAL_HTTP: "true"
+      BFF_ALLOWED_ORIGINS: https://${WEB_DOMAIN}
+      BFF_TRUSTED_PROXIES: 172.31.10.10
+      BFF_REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.production}@redis:6379/${BFF_REDIS_DB:-2}
+      BFF_SESSION_IDLE_SECONDS: ${BFF_SESSION_IDLE_SECONDS:-604800}
+      BFF_SESSION_MAX_SECONDS: ${BFF_SESSION_MAX_SECONDS:-2592000}
+      REVERB_PUBLIC_APP_KEY: ${REVERB_APP_KEY:-}
+      REVERB_PUBLIC_HOST: ${WEB_DOMAIN}
+      REVERB_PUBLIC_PORT: "443"
+      REVERB_PUBLIC_SCHEME: https
+    depends_on:
+      redis:
+        condition: service_healthy
+      backend-web:
+        condition: service_healthy
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      web:
+        ipv4_address: 172.31.10.20
+      sessions: {}
+
+  backend-web:
+    image: ${WAFFRLI_IMAGE_PREFIX:-waffrli}/backend-web:${WAFFRLI_IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+      target: web
+    volumes:
+      - backend-storage:/var/www/html/storage/app:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/nginx-health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    read_only: true
+    tmpfs: ["/tmp"]
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    networks: [web, backend]
+
+  app:
+    <<: *backend
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1 && php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks: [backend, egress]
+
+  queue:
+    <<: *backend
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--tries=3", "--backoff=10", "--sleep=1", "--max-time=3600"]
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'queue:work' >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [backend, egress]
+
+  scheduler:
+    <<: *backend
+    command: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'schedule:work' >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks: [backend, egress]
+
+  reverb:
+    <<: *backend
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 8080) ? 0 : 1);'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [web, backend]
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env.production}
+      MYSQL_DATABASE: ${DB_DATABASE:-waffrli}
+      MYSQL_USER: ${DB_USERNAME:-waffrli}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.production}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --innodb-buffer-pool-size=${MYSQL_INNODB_BUFFER_POOL_SIZE:-512M}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    stop_grace_period: 60s
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend]
+
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.production}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\" --maxmemory-policy noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend, sessions]
+
+volumes:
+  mysql-data:
+  redis-data:
+  backend-storage:
+  caddy-data:
+  caddy-config:
+
+networks:
+  # Public side: only the proxy (ports 80/443, outbound for ACME).
+  edge: {}
+  # Proxy <-> website, BFF, backend nginx, Reverb. Fixed subnet: the backend
+  # nginx and the BFF trust X-Forwarded-For only from fixed addresses on it.
+  web:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.10.0/24
+  # Laravel <-> MySQL, Redis, Reverb.
+  backend:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.20.0/24
+  # BFF <-> Redis (sessions) only.
+  sessions:
+    internal: true
+  # Outbound internet for Laravel (push, SMS, mail providers).
+  egress: {}
