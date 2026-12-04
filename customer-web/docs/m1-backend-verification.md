@@ -351,13 +351,13 @@ All of this output is non-secret.
 
 M1 closes when all of these hold:
 
-| #   | Criterion                                                                                  | Status                                  |
-| --- | ------------------------------------------------------------------------------------------ | --------------------------------------- |
-| 1   | Local integration A1–A8 pass against real Laravel `main`                                   | ✅ Done                                 |
-| 2   | Source findings B1–B7 recorded                                                             | ✅ Done                                 |
-| 3   | The shared-IP fix is implemented with tests, in a separate PR                              | ✅ PR #15 (awaiting review, not merged) |
-| 4   | W0–W2 pass on the deployed API, or each failure is recorded with a fix                     | ⏳ Your Windows run                     |
-| 5   | W3: no spoofing and no shared loopback IP, or each finding recorded with a proposed fix    | ⏳ Your Windows run                     |
-| 6   | W4–W5 recorded: Reverb reachability and origin policy, deployed revision and configuration | ⏳ Your Windows run                     |
-| 7   | Any limitation left from W0–W5 is documented here and accepted by you                      | ⏳ After the run                        |
-| —   | Signed-in session (C7)                                                                     | Moved to the M2 entry gate (decision 3) |
+| #   | Criterion                                                                                  | Status                                                        |
+| --- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| 1   | Local integration A1–A8 pass against real Laravel `main`                                   | ✅ Done                                                       |
+| 2   | Source findings B1–B7 recorded                                                             | ✅ Done                                                       |
+| 3   | The shared-IP fix is implemented with tests, in a separate PR                              | ✅ PR #15 (awaiting review, not merged)                       |
+| 4   | W0–W2 pass on the deployed API, or each failure is recorded with a fix                     | 🟡 W1 and W2 ✅ verified; W0 pending                          |
+| 5   | W3: no spoofing and no shared loopback IP, or each finding recorded with a proposed fix    | ⏳ Not reported yet                                           |
+| 6   | W4–W5 recorded: Reverb reachability and origin policy, deployed revision and configuration | ❌ W4 502 (Reverb wasn't running), retest pending; W5 pending |
+| 7   | Any limitation left from W0–W5 is documented here and accepted by you                      | ⏳ After the run                                              |
+| —   | Signed-in session (C7)                                                                     | Moved to the M2 entry gate (decision 3)                       |
