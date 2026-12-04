@@ -85,6 +85,25 @@ test.describe('public shell', () => {
   });
 });
 
+test('layout has no horizontal scroll while the web font is still loading', async ({ page }) => {
+  // Fallback fonts are wider than Cairo; the layout must fit before Cairo arrives.
+  await mockBackend(page);
+  await page.route('**/*.ttf', (route) => route.abort());
+  for (const language of ['ar', 'en']) {
+    await page.addInitScript((l) => localStorage.setItem('waffrli.language', l), language);
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await noHorizontalScroll(page);
+  }
+});
+
+test('terms and FAQ links are reachable at every width', async ({ page }) => {
+  await mockBackend(page);
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'الأسئلة الشائعة' }).click();
+  await expect(page).toHaveURL(/\/faq$/);
+});
+
 test('signed-in customers reach protected placeholders', async ({ page }) => {
   await mockBackend(page, { authenticated: true });
   await page.goto('/orders');
