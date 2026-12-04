@@ -104,9 +104,18 @@ test('terms and FAQ links are reachable at every width', async ({ page }) => {
   await expect(page).toHaveURL(/\/faq$/);
 });
 
-test('signed-in customers reach protected placeholders', async ({ page }) => {
-  await mockBackend(page, { authenticated: true });
-  await page.goto('/orders');
-  await expect(page).toHaveURL(/\/orders$/);
-  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('طلباتي');
+test('login phone step is accessible and requests a code without leaving the page', async ({ page }) => {
+  const unexpected = await mockBackend(page);
+  await page.route('**/api/v1/customer/auth/otp/request', (route) =>
+    route.fulfill({ json: { data: { expires_in: 300, resend_in: 60 }, status: true, error: null, statusCode: 200 } }),
+  );
+  await page.goto('/login');
+  await axe(page);
+  await page.getByLabel('رقم الموبايل').fill('0912345678');
+  await page.getByRole('button', { name: 'إرسال رمز التحقق' }).click();
+  await expect(page.getByLabel('رمز التحقق')).toBeVisible();
+  await expect(page.getByLabel('رمز التحقق')).toHaveAttribute('autocomplete', 'one-time-code');
+  await noHorizontalScroll(page);
+  await axe(page);
+  expect(unexpected).toEqual([]);
 });

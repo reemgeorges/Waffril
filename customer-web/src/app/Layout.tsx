@@ -138,12 +138,12 @@ export function Layout() {
                 <Link to="/favorites" className="btn-ghost hidden sm:inline-flex" aria-label={t('favoritesTitle')}>
                   <Icon name="heart" />
                 </Link>
-                <Link
-                  to="/notifications"
-                  className="btn-ghost relative"
-                  aria-label={unreadCount ? t('notificationsUnreadCount', { count: unreadCount }) : t('notifications')}
-                >
+                <Link to="/notifications" className="btn-ghost relative">
                   <Icon name="bell" />
+                  {/* sr-only text instead of aria-label: the visible badge digit need not appear in the name. */}
+                  <span className="sr-only">
+                    {unreadCount ? t('notificationsUnreadCount', { count: unreadCount }) : t('notifications')}
+                  </span>
                   <Badge count={unreadCount} />
                 </Link>
               </>

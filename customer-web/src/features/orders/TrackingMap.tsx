@@ -25,7 +25,7 @@ export function TrackingMap({
     void import('leaflet').then((L) => {
       if (disposed || !el.current || map.current) return;
       const start = destination ?? driver ?? { lat: 33.5138, lng: 36.2765 };
-      const m = L.map(el.current, { zoomControl: true }).setView([start.lat, start.lng], 14);
+      const m = L.map(el.current, { zoomControl: true, keyboard: false }).setView([start.lat, start.lng], 14);
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -80,7 +80,7 @@ export function TrackingMap({
     <div
       ref={el}
       className="h-64 w-full overflow-hidden rounded-card border border-line sm:h-80"
-      role="img"
+      role="region"
       aria-label={t('trackingMapTitle')}
     />
   );

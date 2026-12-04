@@ -55,12 +55,14 @@ export function Icon({
   label?: string;
   filled?: boolean;
 }) {
+  // Callers often pass only colour/margin classes: keep the default size then.
+  const sized = /(^|\s)size-/.test(className) ? className : `size-5 ${className}`;
   // Direction-aware arrows flip in RTL.
   const flip = name === 'chevron' || name === 'back' ? 'rtl:-scale-x-100' : '';
   return (
     <svg
       viewBox="0 0 24 24"
-      className={`${className} ${flip} shrink-0`}
+      className={`${sized} ${flip} shrink-0`}
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth="1.8"

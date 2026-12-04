@@ -32,7 +32,7 @@ export function AddressesPage() {
         actions={
           <button type="button" className="btn-primary btn-sm" onClick={() => setEditing('new')}>
             <Icon name="plus" className="size-4" />
-            <span className="hidden sm:inline">{t('addressAddTitle')}</span>
+            <span className="sr-only sm:not-sr-only">{t('addressAddTitle')}</span>
           </button>
         }
       />

@@ -45,7 +45,7 @@
   --wf-gold: #d8ac55;
   --wf-on-gold: #0a3d29;
   --wf-text: #081c18;
-  --wf-text-muted: #65747a;
+  --wf-text-muted: #5d6c72; /* app #65747a darkened for WCAG AA (4.5:1) on the page background */
   --wf-border: rgba(226, 234, 224, 0.95);
   --wf-chip: #edf6ee;
   --wf-nav-border: #dde8dd;

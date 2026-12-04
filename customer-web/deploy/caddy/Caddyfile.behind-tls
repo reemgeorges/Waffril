@@ -1,0 +1,67 @@
+# Variant for a TLS terminator in front (for example Tailscale Funnel or a
+# cloud load balancer): Caddy listens on plain HTTP on loopback only and the
+# terminator forwards https://WEB_HOST:PUBLIC_PORT to it.
+#
+# Example used in docs/deployment.md for the temporary Tailscale setup:
+#   WEB_ORIGIN = https://reem.tail182bf9.ts.net:10000 -> http://127.0.0.1:10001
+#
+# Replace before use: WEB_ORIGIN, WEB_WSS, API_ORIGIN and the dist path.
+
+{
+	auto_https off
+	admin localhost:2019
+	servers {
+		# The terminator connects from loopback; believe its X-Forwarded-For.
+		trusted_proxies static 127.0.0.1/32 ::1/128
+	}
+}
+
+http://127.0.0.1:10001 {
+	bind 127.0.0.1
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org API_ORIGIN; connect-src 'self' WEB_WSS; font-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+		-Server
+	}
+
+	request_body {
+		max_size 4MB
+	}
+
+	@bff path /bff/* /api/v1/customer/*
+	handle @bff {
+		# {client_ip} = the visitor address taken from the trusted terminator.
+		reverse_proxy 127.0.0.1:8787 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle /app/* {
+		reverse_proxy 127.0.0.1:8085
+	}
+
+	handle /api/* {
+		respond 404
+	}
+	handle /apps/* {
+		respond 404
+	}
+	handle *.map {
+		respond 404
+	}
+
+	handle {
+		root * C:/waffrli-web/dist
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@index path / /index.html
+		header @index Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -56,7 +56,7 @@ export function NotificationsPage() {
               }
             >
               <Icon name="check" className="size-4" />
-              <span className="hidden sm:inline">{t('notificationsMarkAllRead')}</span>
+              <span className="sr-only sm:not-sr-only">{t('notificationsMarkAllRead')}</span>
             </button>
           ) : null
         }

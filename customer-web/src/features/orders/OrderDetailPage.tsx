@@ -490,6 +490,7 @@ function RatingsCard({ order, onRate }: { order: Order; onRate: (target: 'order'
                   <p
                     className="flex items-center gap-1 text-sm"
                     dir="ltr"
+                    role="img"
                     aria-label={t('ratingStarSemantics', { count: row.saved.rating })}
                   >
                     {[1, 2, 3, 4, 5].map((n) => (

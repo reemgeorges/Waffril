@@ -1,0 +1,35 @@
+# /etc/systemd/system/waffrli-web-bff.service
+# WAFFRLI customer website BFF (Node 22). Listens on 127.0.0.1:8787 only.
+[Unit]
+Description=WAFFRLI customer website BFF
+After=network-online.target redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=waffrli-web
+Group=waffrli-web
+WorkingDirectory=/srv/waffrli-web
+# Production settings (no secrets in this unit). Mode 0640, owner root:waffrli-web.
+EnvironmentFile=/etc/waffrli-web/bff.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /srv/waffrli-web/dist-bff/server.mjs
+Restart=on-failure
+RestartSec=3
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+ReadOnlyPaths=/srv/waffrli-web
+
+[Install]
+WantedBy=multi-user.target

@@ -27,9 +27,9 @@ export function HomePage() {
   return (
     <div className="flex flex-col gap-8">
       <section className="rounded-dialog bg-hero p-5 text-on-hero sm:p-7">
-        <p className="text-sm text-on-hero/80">
+        <h1 className="text-sm font-normal text-on-hero/80">
           {me.data?.first_name ? t('accountGreeting', { name: me.data.first_name }) : t('homeDeliverTo')}
-        </p>
+        </h1>
         <LocationLine />
         <SearchBox />
       </section>
