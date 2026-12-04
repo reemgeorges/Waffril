@@ -74,7 +74,7 @@ export function Layout() {
             <img src={mark} alt="" width={36} height={36} className="size-9" />
             <span className="text-lg">{t('appTitle')}</span>
           </Link>
-          <nav aria-label={t('mainNavigation')} className="ms-6 hidden md:block">
+          <nav aria-label={t('mainNavigation')} className="ms-6 hidden min-w-0 lg:block">
             <ul className="flex gap-1">
               {NAV.map((item) => (
                 <li key={item.to}>
@@ -105,13 +105,13 @@ export function Layout() {
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 md:pb-10">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-6">
         <ErrorBoundary fallback={(reset) => <ErrorState message={t('errorGeneric')} onRetry={reset} />}>
           <Outlet />
         </ErrorBoundary>
       </main>
 
-      <footer className="hidden border-t border-line bg-surface py-6 text-center text-sm text-muted md:block">
+      <footer className="border-t border-line bg-surface px-4 pt-6 pb-24 text-center text-sm text-muted lg:pb-6">
         <nav className="mb-2 flex justify-center gap-4">
           <Link to="/terms" className="underline-offset-4 hover:underline">
             {t('contentTermsTitle')}
@@ -123,10 +123,10 @@ export function Layout() {
         {t('footerRights', { year: new Date().getFullYear() })}
       </footer>
 
-      {/* Mobile bottom navigation, as in the app. */}
+      {/* Bottom navigation below 1024 px (phones and tablets), as in the app. */}
       <nav
         aria-label={t('mainNavigation')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-nav-line bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-nav-line bg-surface lg:hidden"
       >
         <ul className="grid grid-cols-5">
           {NAV.map((item) => (
