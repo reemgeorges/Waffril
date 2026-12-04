@@ -2,6 +2,8 @@
 
 This is an existing Laravel 12 / PHP 8.2+ API starter. Preserve its API response envelope, conventions, and public contracts unless a tested migration plan explicitly changes them. Use `laravel-architect` agent for architectural refactors and module generation.
 
+**Repository layout:** the Laravel application lives in `backend/` (all Laravel paths below — `app/`, `bootstrap/`, `routes/`, `tests/`, `docs/` — are relative to `backend/`; run `composer`, `php artisan` and PHPUnit from there). The React customer website and its BFF live in `frontend/`. Shared Docker files are in `docker/`; see `docs/repository-layout.md`.
+
 ## Mandatory workflow
 1. Inspect the actual source, consumers, migration state, test suite and git status before editing.
 2. Create `docs/starter-roadmap.md` and a prioritized, evidence-based audit. **Then implement the changes**, not just a proposal.

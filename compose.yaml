@@ -1,0 +1,11 @@
+# WAFFRLI — root entry point for the local DEVELOPMENT stack.
+# The real definition lives in backend/compose.yaml (paths and backend/.env
+# resolve relative to backend/). Keeping the project name `waffrli` preserves
+# existing container, network and volume names (e.g. waffrli_mysql-data).
+#
+#   docker compose up -d            # from the repository root
+#   docker compose -f compose.prod.yaml ...   # production: see docs/deployment/vps.md
+name: waffrli
+
+include:
+  - path: backend/compose.yaml
