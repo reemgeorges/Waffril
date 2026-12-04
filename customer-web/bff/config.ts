@@ -1,3 +1,5 @@
+import { parseTrustedProxies, type TrustedProxies } from './client-ip';
+
 /**
  * BFF configuration from the environment. Fails closed: a production start
  * with insecure cookies, a non-HTTPS upstream or no allowed origins refuses
@@ -19,6 +21,11 @@ export interface BffConfig {
   readonly upstreamTimeoutMs: number;
   /** Maximum request body forwarded upstream (bytes). */
   readonly maxBodyBytes: number;
+  /**
+   * Reverse proxies whose `X-Forwarded-For` is believed (`BFF_TRUSTED_PROXIES`).
+   * Empty = trust nobody: the TCP peer is the visitor. See client-ip.ts.
+   */
+  readonly trustedProxies: TrustedProxies;
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
@@ -51,6 +58,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     .filter(Boolean)
     .map((o) => origin(o, 'BFF_ALLOWED_ORIGINS'));
   const insecureDevCookies = env.BFF_INSECURE_DEV_COOKIES === 'true';
+  const trustedProxiesRaw = env.BFF_TRUSTED_PROXIES ?? '';
+  const trustedProxies = parseTrustedProxies(trustedProxiesRaw, { requireInternal: production });
 
   if (production) {
     if (insecureDevCookies) throw new Error('BFF_INSECURE_DEV_COOKIES must not be set in production');
@@ -60,6 +69,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     if (allowedOrigins.length === 0) throw new Error('BFF_ALLOWED_ORIGINS is required in production');
     if (allowedOrigins.some((o) => !o.startsWith('https://'))) {
       throw new Error('BFF_ALLOWED_ORIGINS must all be https in production');
+    }
+    // The BFF listens on 127.0.0.1 only, so in production a reverse proxy always
+    // sits in front of it. Without its address the BFF would report the proxy
+    // as every visitor's IP; refuse to start rather than silently share limits.
+    if (trustedProxies.entries.length === 0) {
+      throw new Error('BFF_TRUSTED_PROXIES is required in production (the reverse proxy address, e.g. 127.0.0.1)');
     }
   }
 
@@ -72,5 +87,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     sessionMaxSeconds: int(env.BFF_SESSION_MAX_SECONDS, 30 * 24 * 3600, 'BFF_SESSION_MAX_SECONDS'),
     upstreamTimeoutMs: int(env.BFF_UPSTREAM_TIMEOUT_MS, 20_000, 'BFF_UPSTREAM_TIMEOUT_MS'),
     maxBodyBytes: int(env.BFF_MAX_BODY_BYTES, 6 * 1024 * 1024, 'BFF_MAX_BODY_BYTES'),
+    trustedProxies,
   };
 }

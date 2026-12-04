@@ -15,4 +15,5 @@ const app = createBffApp({ config, store: new MemorySessionStore() });
 
 serve({ fetch: app.fetch, port: config.port, hostname: '127.0.0.1' }, (info) => {
   console.log(`[bff] listening on http://127.0.0.1:${info.port} -> ${config.apiOrigin} (dev)`);
+  console.log(`[bff] trusted proxies: ${config.trustedProxies.entries.join(', ') || 'none (TCP peer = visitor)'}`);
 });

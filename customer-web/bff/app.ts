@@ -1,6 +1,8 @@
 import { Hono, type Context } from 'hono';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
+import { getConnInfo } from '@hono/node-server/conninfo';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { resolveClientIp } from './client-ip';
 import type { BffConfig } from './config';
 import { newDeviceId, newSessionId, type SessionRecord, type SessionStore } from './session-store';
 
@@ -15,6 +17,9 @@ import { newDeviceId, newSessionId, type SessionRecord, type SessionStore } from
  * - CSRF: every unsafe request needs an allowed `Origin` AND a matching
  *   double-submit token (`X-CSRF-Token` header == CSRF cookie).
  * - No business logic: bodies and responses pass through unchanged.
+ * - Visitor IP: Laravel receives exactly one `X-Forwarded-For`, computed here
+ *   from the TCP peer and trusted proxies only (client-ip.ts). Client-supplied
+ *   forwarding headers are never passed through.
  */
 
 export interface BffDeps {
@@ -23,6 +28,16 @@ export interface BffDeps {
   /** Upstream fetch (injected for tests). */
   fetch?: typeof fetch;
   now?: () => number;
+  /** TCP peer address of the incoming request (injected for tests; defaults to the Node socket). */
+  peerAddress?: (c: Context) => string | undefined;
+}
+
+function socketPeerAddress(c: Context): string | undefined {
+  try {
+    return getConnInfo(c).remote.address;
+  } catch {
+    return undefined; // not running on a Node socket (e.g. app.request() in tests)
+  }
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -69,7 +84,13 @@ function envelope(status: number, error: string, data: unknown = null) {
   return { data, status: false, error, statusCode: status };
 }
 
-export function createBffApp({ config, store, fetch: upstreamFetch = fetch, now = Date.now }: BffDeps) {
+export function createBffApp({
+  config,
+  store,
+  fetch: upstreamFetch = fetch,
+  now = Date.now,
+  peerAddress = socketPeerAddress,
+}: BffDeps) {
   const secure = !config.insecureDevCookies;
   const SESSION_COOKIE = secure ? '__Host-waffrli_session' : 'waffrli_session';
   const CSRF_COOKIE = secure ? '__Host-waffrli_csrf' : 'waffrli_csrf';
@@ -144,6 +165,10 @@ export function createBffApp({ config, store, fetch: upstreamFetch = fetch, now 
       if (value) headers.set(name, value);
     }
     headers.set('accept', 'application/json');
+    // Set (never appended to) by the BFF. If the peer is unknown, send none:
+    // Laravel then counts the BFF's own address, which can only share a bucket.
+    const clientIp = resolveClientIp(peerAddress(c), c.req.header('x-forwarded-for'), config.trustedProxies);
+    if (clientIp) headers.set('x-forwarded-for', clientIp);
     for (const [k, v] of Object.entries(init.headers ?? {})) headers.set(k, v);
     if (init.token) headers.set('authorization', `Bearer ${init.token}`);
     const url = `${config.apiOrigin}${CUSTOMER_PREFIX}${path}${new URL(c.req.url).search}`;
