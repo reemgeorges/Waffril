@@ -14,7 +14,7 @@ Every finding below is in exactly one category:
 
 - **A. Verified against a local throwaway Laravel + SQLite.** The real `main` code, run locally.
 - **B. Verified by source-code inspection.** Read in the code at `f289cde`, not executed.
-- **C. Not verified against the deployed backend.** Open until someone runs the checks in [Read-only checks you can run on Windows](#read-only-checks-you-can-run-on-windows).
+- **C. Not verified against the deployed backend.** Open until someone runs the checks in [Read-only checks you can run on Windows](#read-only-checks-for-the-windows-laragon-host).
 
 GitHub code is not proof of what is deployed.
 
@@ -118,7 +118,7 @@ visitor ──TLS──▶ edge proxy ──▶ BFF (127.0.0.1:8787) ──▶ L
 
 ### Blocker 2 — Deployed backend unverified (C1–C6)
 
-Run the [Windows checks](#read-only-checks-you-can-run-on-windows) and send me the output. I'll interpret it and move each item to verified, or to a finding with a fix.
+Run the [Windows Laragon checks](#read-only-checks-for-the-windows-laragon-host) and send me the output. I'll interpret it and move each item to verified, or to a finding with a fix.
 
 ### Blocker 3 — Signed-in session unverified (C7)
 
@@ -139,30 +139,38 @@ That means no hard-coded code, no bypass and no dev endpoint. Once it exists, th
 - **Production session store:** chosen with hosting.
 - **429 message:** "Too Many Attempts." is Laravel's untranslated default. The website will show its own localized text and honour `Retry-After`.
 
-## Read-only checks you can run on Windows
+## Read-only checks for the Windows Laragon host
 
-Use **PowerShell** (5.1 or 7). Always type `curl.exe`: in Windows PowerShell 5.1, plain `curl` is an alias for `Invoke-WebRequest`.
+These close C1–C6. They are written for **PowerShell** (5.1 or 7) on the Laragon machine.
 
-Every command is a GET or a WebSocket handshake. None of them:
+**Rules for these commands:**
 
-- creates an account;
-- requests an OTP;
-- writes data;
-- prints a secret.
+- Always type `curl.exe`. In Windows PowerShell 5.1, plain `curl` is an alias for `Invoke-WebRequest`.
+- Every command is a GET, a WebSocket handshake, or a read of configuration or cache. None of them creates an account, requests an OTP, writes data or prints a secret.
+- Don't paste `.env` contents.
+- Send me the output. You can mask host names if you prefer.
 
-Don't paste `.env` contents.
+### Setup (once per PowerShell window)
 
 ```powershell
-$Api = "https://YOUR-API-HOST"   # deployed Laravel base URL, no trailing slash
+$Api        = "https://YOUR-PUBLIC-API-HOST"     # public URL the apps use, no trailing slash
+$ReverbUrl  = "wss://YOUR-PUBLIC-REVERB-HOST"    # public Reverb URL the apps use (wss://host[:port])
+$Key        = "YOUR-PUBLIC-REVERB-APP-KEY"       # REVERB_APP_KEY: public, not the secret
+$WebOrigin  = "https://YOUR-PLANNED-WEBSITE-HOST"
+$Laravel    = "C:\laragon\www\YOUR-LARAVEL-FOLDER"
 ```
 
-**W1. Reachability and TLS (C1)**
+`php` and `git` must be on the PATH. If `php -v` fails, use Laragon's **Terminal** button, or turn on Laragon menu → Tools → Path → Add Laragon to Path, then open a new PowerShell window.
+
+### W1. Reachability and TLS (C1)
 
 ```powershell
 curl.exe -sS -o NUL -w "http=%{http_code} ip=%{remote_ip} tls_verify=%{ssl_verify_result} time=%{time_total}s\n" "$Api/api/v1/customer/content/faqs"
 ```
 
-**W2. Public endpoints and headers (C5)**
+**Pass:** `http=200` and `tls_verify=0`.
+
+### W2. Public endpoints, response format and headers (C5)
 
 ```powershell
 curl.exe -sS -i -H "Accept: application/json" -H "Accept-Language: ar" "$Api/api/v1/customer/content/faqs"
@@ -176,53 +184,122 @@ curl.exe -sS -i -H "Accept: application/json" -H "Accept-Language: en" "$Api/api
 curl.exe -sS -i -H "Accept: application/json" "$Api/api/v1/customer/me"
 ```
 
-**W3. Which IP the deployed Laravel sees, and whether it can be spoofed (C4).** This sends three GETs to a public endpoint and compares `X-RateLimit-Remaining`. `203.0.113.7` is a reserved documentation address.
+**Pass:**
+
+- FAQ: 200 with `{"data":{"faqs":[...]},"status":true,...}`.
+- Terms: 200 with content, or 404 "not published yet". Either way, the standard envelope.
+- `me`: 401 with `"statusCode":401`.
+- No HTML error pages and no stack traces.
+
+### W3. Which IP the deployed Laravel sees, and whether it can be spoofed (C4)
+
+**Step 1.** Run within 60 seconds of step 2:
 
 ```powershell
-1..2 | ForEach-Object { curl.exe -sS -o NUL -D - -H "Accept: application/json" "$Api/api/v1/customer/content/faqs" | Select-String "X-RateLimit" }
+1..2 | ForEach-Object { curl.exe -sS -o NUL -D - -H "Accept: application/json" "$Api/api/v1/customer/content/faqs" | Select-String "X-RateLimit-Remaining" }
 ```
 
 ```powershell
-curl.exe -sS -o NUL -D - -H "Accept: application/json" -H "X-Forwarded-For: 203.0.113.7" "$Api/api/v1/customer/content/faqs" | Select-String "X-RateLimit"
+curl.exe -sS -o NUL -D - -H "Accept: application/json" -H "X-Forwarded-For: 203.0.113.7" "$Api/api/v1/customer/content/faqs" | Select-String "X-RateLimit-Remaining"
 ```
 
-How to read it:
+`203.0.113.7` is a reserved documentation address.
 
-- The count drops by 1 on each of the first two calls. Then:
-  - the third call carries on dropping: the spoofed header is ignored (good);
-  - the third call jumps back to the limit (`59`): the deployed edge passes client headers through, and the IP can be spoofed (finding C4).
-
-**W4. Reverb handshake from a website origin (C6).** `REVERB_APP_KEY` is the public key, not the secret. Use the website host you plan to use as the origin.
+**Step 2.** Ask Laravel whether those calls were counted against `127.0.0.1` or `::1`, which is the address it would see if the edge proxy sent no client IP. This only reads the rate-limit counter.
 
 ```powershell
-$ReverbHost = "YOUR-REVERB-HOST"; $Key = "YOUR-PUBLIC-REVERB-APP-KEY"; $WebOrigin = "https://YOUR-WEBSITE-HOST"
+Set-Location $Laravel; php artisan tinker --execute="echo 'loopback_hits=' . (Illuminate\Support\Facades\RateLimiter::attempts(md5('customer-content'.'customer-content:127.0.0.1')) + Illuminate\Support\Facades\RateLimiter::attempts(md5('customer-content'.'customer-content:::1')));"
+```
+
+**How to read it:**
+
+| Result                                                                          | Meaning                                                                                                             |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Remaining drops on every call, including the spoofed one, and `loopback_hits=0` | **Pass.** Laravel sees the real client IP and ignores spoofed headers                                               |
+| Remaining jumps back to the limit (`59`) on the spoofed call                    | **Finding:** client-supplied `X-Forwarded-For` is trusted. Anyone can bypass the per-IP limits, mobile app included |
+| `loopback_hits` ≥ 3                                                             | **Finding:** every visitor is counted as `127.0.0.1`, so mobile users already share the per-IP limits today         |
+
+**Run W3 only against the public `$Api` URL, never against `localhost`.** Laravel trusts loopback, so a local call with a spoofed header is _expected_ to reset. Checked on the local copy (`f289cde`):
+
+- two loopback calls gave Remaining 59 → 58;
+- the spoofed call gave 59;
+- `loopback_hits=2`.
+
+This confirms both the reading above and that the commands work.
+
+### W4. Reverb handshake from the website origin (C6)
+
+```powershell
+curl.exe -sS -i --http1.1 --max-time 5 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Origin: $WebOrigin" "$($ReverbUrl -replace '^wss://','https://' -replace '^ws://','http://')/app/${Key}?protocol=7&client=m1-check&version=8.4.0"
+```
+
+**Pass:** `HTTP/1.1 101 Switching Protocols`, then a frame containing `pusher:connection_established`.
+
+- `pusher:error` with code `4009`: the website origin is not in `REVERB_ALLOWED_ORIGINS` (Blocker 4).
+- A 404 or other non-101: the public Reverb URL or key is wrong, or the edge doesn't pass WebSocket upgrades.
+- curl exiting with code 28 (timeout) at the end is normal.
+
+Optional local comparison, which isolates the edge from Reverb itself (default port from `.env.example`):
+
+```powershell
+curl.exe -sS -i --http1.1 --max-time 5 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Origin: $WebOrigin" "http://127.0.0.1:8080/app/${Key}?protocol=7&client=m1-check&version=8.4.0"
+```
+
+### W5. Deployed revision and configuration (C2, C3)
+
+```powershell
+Set-Location $Laravel; git rev-parse HEAD; git status --short; git merge-base --is-ancestor f289cde4ce1c05c6556466e2315f378589c168eb HEAD; "includes_f289cde=$($LASTEXITCODE -eq 0)"
 ```
 
 ```powershell
-curl.exe -sS -i --http1.1 --max-time 5 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Origin: $WebOrigin" "https://$ReverbHost/app/${Key}?protocol=7&client=m1-check&version=8.4.0"
-```
-
-Expected: `HTTP/1.1 101`, followed by `pusher:connection_established` (the origin is allowed) or `pusher:error` with code `4009` (the origin is not allowed). A timeout at the end (curl exit 28) is normal.
-
-**W5. Deployed revision and configuration (C2, C3).** Only if Laravel runs on this Windows machine. Run from the Laravel folder.
-
-```powershell
-git rev-parse HEAD; git status --short
+Select-String -Path "$Laravel\bootstrap\app.php" -Pattern "trustProxies"
 ```
 
 ```powershell
-Select-String -Path bootstrap\app.php -Pattern "trustProxies"
+Set-Location $Laravel; php artisan tinker --execute="echo json_encode(['env'=>app()->environment(),'debug'=>config('app.debug'),'cache'=>config('cache.default'),'broadcast'=>config('broadcasting.default'),'otp_channel'=>config('otp.default_channel'),'reverb_origins'=>config('reverb.apps.apps.0.allowed_origins'),'cors_origins'=>config('cors.allowed_origins')]);"
 ```
 
 ```powershell
-php artisan tinker --execute="echo json_encode(['env'=>app()->environment(),'broadcast'=>config('broadcasting.default'),'otp_channel'=>config('otp.default_channel'),'reverb_origins'=>config('reverb.apps.apps.0.allowed_origins'),'cors_origins'=>config('cors.allowed_origins')]);"
+Set-Location $Laravel; php artisan route:list --path=api/v1/customer/content; php artisan route:list --path=broadcasting
 ```
 
-These print no keys or secrets.
+**Pass:**
 
-**What the Windows checks cannot settle:**
+- HEAD includes `f289cde`, or a deliberate later commit.
+- `git status` is clean, or every change is explained.
+- `trustProxies` lists loopback only.
+- `debug` is `false`.
+- `cache` is not `array` (otherwise the W3 step 2 result means nothing).
+- The OTP channel is a real channel, not `fake`, if this is the live backend.
+- The routes are listed.
 
-- C7, the signed-in session: it needs Blocker 3's staging account.
-- The BFF-host checks: hosting is not chosen yet.
+Nothing in this output is a secret.
 
-So M1 can be **completed for the deployed backend's public surface** (C1–C6) from Windows. The signed-in session stays open until a staging account exists.
+### What Windows cannot settle
+
+- **C7, the signed-in session:** it needs the staging account from Blocker 3.
+- **The BFF-host checks:** hosting is not chosen yet.
+
+So W1–W5 complete M1 for the deployed backend's public surface. The signed-in session is handled by acceptance criterion 6.
+
+## M1 acceptance criteria
+
+M1 is **complete** when all of these hold:
+
+| #   | Criterion                                                                                                                                                         | Status                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| 1   | Local integration A1–A8 pass against real Laravel `main`                                                                                                          | ✅ Done                   |
+| 2   | Source findings B1–B7 recorded                                                                                                                                    | ✅ Done                   |
+| 3   | W1–W2 pass on the deployed API                                                                                                                                    | ⏳ Needs your Windows run |
+| 4   | W3: no spoofing and no shared loopback IP, **or** each finding recorded with an approved fix                                                                      | ⏳ Needs your Windows run |
+| 5   | W4–W5: deployed revision and configuration recorded; the Reverb handshake passes for the website origin, **or** the config change is recorded as pending approval | ⏳ Needs your Windows run |
+| 6   | The signed-in session (C7) is verified on staging, **or** you accept it as the M2 entry gate, with a staging account requested                                    | ⏳ Your decision          |
+| 7   | Blocker 1's remediation design is approved and the hosting layout is chosen (question 2 below)                                                                    | ⏳ Your decision          |
+
+## Questions for you
+
+1. **Merge PR #14?** Resolved: approved and merged at `82b1bb9`.
+2. **Hosting layout for the IP boundary.** Run the BFF on the same machine as Laravel, or add the BFF's IP to Laravel's `trustProxies`?
+   **Recommendation: same machine.** Laravel already trusts loopback (B2), so no Laravel change is needed and no remote address is ever trusted. Revisit with an exact private IP (separate approval) only if the BFF must move to another machine.
+3. **Signed-in session (criterion 6).** Verify on staging before M1 closes, or accept it as the M2 entry gate?
+   **Recommendation: accept it as the M2 entry gate.** M2 can't ship without it anyway, and it needs a staging instance that doesn't exist yet. Request the staging instance and QA account now so they are ready.
