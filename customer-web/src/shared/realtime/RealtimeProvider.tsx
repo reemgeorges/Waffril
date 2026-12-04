@@ -24,7 +24,7 @@ import {
  * - Connected only while the page is visible; after every (re)connect the
  *   REST state is re-read, because events may have been missed.
  * - When Reverb is not configured or unreachable, pages fall back to polling
- *   (useOrder re-reads an active order every 20 s; the unread count every 60 s).
+ *   (useOrder re-reads an active order every 10 s (60 s while live); the unread count every 60 s).
  */
 export type LiveStatus = 'off' | 'connecting' | 'live' | 'reconnecting';
 

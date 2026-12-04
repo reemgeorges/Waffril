@@ -79,3 +79,29 @@ describe('addresses', () => {
     await waitFor(() => expect(calls).toEqual(['default:2', 'delete:2']));
   });
 });
+
+describe('store sections', () => {
+  it('shows subsections under a parent section and filters by the chosen id', async () => {
+    const user = userEvent.setup();
+    const seen: Array<string | null> = [];
+    server.use(
+      http.get(api('branches/:id/products'), ({ request }) => {
+        seen.push(new URL(request.url).searchParams.get('category_id'));
+        return ok(fixtures.branchProducts);
+      }),
+    );
+    renderApp('/stores/1', 'en');
+    const sections = await screen.findByRole('group', { name: 'Menu sections' });
+    expect(
+      within(sections)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['All', 'Food', 'Dairy', 'Beverages']);
+    await user.click(within(sections).getByRole('button', { name: 'Food' }));
+    const sub = await screen.findByRole('group', { name: 'Subsections: Food' });
+    await user.click(within(sub).getByRole('button', { name: 'Grills' }));
+    await waitFor(() => expect(seen.at(-1)).toBe('2'));
+    expect(within(sections).getByRole('button', { name: 'Food' })).toHaveAttribute('aria-pressed', 'true');
+    expect(seen).toContain('1');
+  });
+});

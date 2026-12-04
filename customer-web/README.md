@@ -130,7 +130,7 @@ customer-web/
 - **The server is the pricing authority.**
   - Amounts are decimal strings, formatted only.
   - `parseFloat` is banned by lint.
-  - The money module has no arithmetic helpers, and a test asserts this.
+  - The money module has no arithmetic helpers, and a test asserts this. The only client sum is the product page's labelled _estimate_ (`features/catalog/estimate.ts`, as in the app); it is never sent, and the cart shows the server's total.
 - **Envelope rules** (`status` true/1/"1", `statusCode` when HTTP is 200, 400 vs 422) are parsed in one place: `src/shared/api/envelope.ts`.
 - **The dev OTP endpoint and header are banned** by lint and blocked by the BFF (only `/api/v1/customer/*` is proxied).
 - **Mobile-only endpoints** (`device-tokens`) are blocked by the BFF.

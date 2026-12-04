@@ -10,12 +10,15 @@ import { ErrorState, Skeleton, Spinner } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 import { useCartMutations } from '../cart/api';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { nestSections, rootOf } from './categories';
+import { estimateTotal } from './estimate';
 import {
   useBranch,
   useBranchProducts,
   useBranches,
   useFavorites,
   useOffers,
+  useProductCategories,
   useProduct,
   useSearch,
   useStoreCategories,
@@ -190,12 +193,17 @@ export function StorePage() {
   const [search, setSearch] = useState('');
   const debounced = useDebounced(search);
   const products = useBranchProducts(branchId ?? 0, { categoryId, search: debounced });
+  const categoryTree = useProductCategories();
   const errorMessage = useErrorMessage();
   if (!branchId) return <NotFoundPage />;
   if (branch.isPending) return <ListSkeleton rows={4} className="h-32" />;
   if (branch.isError) return <ErrorState message={errorMessage(branch.error)} onRetry={() => void branch.refetch()} />;
   const b = branch.data;
   const list = products.data?.pages.flatMap((p) => p.products) ?? [];
+  const sections = nestSections(b.product_categories ?? [], categoryTree.data);
+  const activeRoot = rootOf(sections, categoryId);
+  const chip = (selected: boolean) =>
+    `btn-secondary btn-sm shrink-0 ${selected ? 'border-primary bg-primary text-on-primary' : ''}`;
 
   return (
     <div>
@@ -258,22 +266,49 @@ export function StorePage() {
             className="min-h-11 min-w-0 flex-1 bg-transparent outline-none"
           />
         </label>
-        {b.product_categories?.length ? (
+        {sections.length ? (
           <div role="group" aria-label={t('menuSections')} className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
             <button
               type="button"
               aria-pressed={categoryId === null}
-              className={`btn-secondary btn-sm shrink-0 ${categoryId === null ? 'border-primary bg-primary text-on-primary' : ''}`}
+              className={chip(categoryId === null)}
               onClick={() => setCategoryId(null)}
             >
               {t('allFilter')}
             </button>
-            {b.product_categories.map((c) => (
+            {sections.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={activeRoot?.id === c.id}
+                className={chip(activeRoot?.id === c.id)}
+                onClick={() => setCategoryId(c.id)}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {activeRoot?.children.length ? (
+          <div
+            role="group"
+            aria-label={`${t('menuSubsections')}: ${activeRoot.name}`}
+            className="scrollbar-none flex gap-2 overflow-x-auto pb-1"
+          >
+            <button
+              type="button"
+              aria-pressed={categoryId === activeRoot.id}
+              className={chip(categoryId === activeRoot.id)}
+              onClick={() => setCategoryId(activeRoot.id)}
+            >
+              {t('allFilter')}
+            </button>
+            {activeRoot.children.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 aria-pressed={categoryId === c.id}
-                className={`btn-secondary btn-sm shrink-0 ${categoryId === c.id ? 'border-primary bg-primary text-on-primary' : ''}`}
+                className={chip(categoryId === c.id)}
                 onClick={() => setCategoryId(c.id)}
               >
                 {c.name}
@@ -346,6 +381,7 @@ export function ProductPage() {
   const p = product.data;
   const groups = p.option_groups ?? [];
   const sel = selection ?? initialSelection(groups);
+  const estimate = estimateTotal(p, groups, sel, quantity);
   const branchClosed = branch.data ? !(branch.data.is_open_now && branch.data.is_accepting_orders) : false;
 
   function submit() {
@@ -477,6 +513,12 @@ export function ProductPage() {
             <span className="font-semibold">{t('quantity')}</span>
             <Stepper value={quantity} onChange={setQuantity} min={1} max={99} />
           </div>
+          {estimate ? (
+            <p className="flex items-baseline justify-between gap-3" aria-live="polite">
+              <span className="font-semibold">{t('productEstimate')}</span>
+              <span className="text-lg font-bold">{priceText(estimate)}</span>
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="text-sm text-danger">
               {error}

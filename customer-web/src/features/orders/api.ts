@@ -20,7 +20,7 @@ export function useOrders(scope: 'current' | 'previous') {
   });
 }
 
-/** E40. While an order is active it is re-read every 20 s as the realtime fallback. */
+/** E40. While an order is active it is re-read every 10 s as the realtime fallback (handoff 08 F40: within 10 s). */
 export function useOrder(orderId: number, { pollMs }: { pollMs?: number | false } = {}) {
   return useQuery({
     queryKey: ['orders', 'detail', orderId],
@@ -28,7 +28,7 @@ export function useOrder(orderId: number, { pollMs }: { pollMs?: number | false 
     refetchInterval: (query) => {
       const order = query.state.data;
       if (!order || !isActiveStatus(order.status) || pollMs === false) return false;
-      return pollMs ?? 20_000;
+      return pollMs ?? 10_000;
     },
     refetchIntervalInBackground: false,
   });

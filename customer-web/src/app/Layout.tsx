@@ -89,7 +89,8 @@ export function Layout() {
   const carts = useCarts();
   const unread = useUnreadCount();
   const location = useLocation();
-  const cartCount = signedIn ? (carts.data?.length ?? 0) : 0;
+  // Badge = number of stores (two branches of one store are one group), like the app.
+  const cartCount = signedIn ? new Set((carts.data ?? []).map((c) => c.branch.store.id)).size : 0;
   const unreadCount = signedIn ? (unread.data ?? 0) : 0;
 
   // Move focus to the page on navigation so screen readers announce the new page.

@@ -20,7 +20,7 @@ import { TrackingMap } from './TrackingMap';
 
 const STEPS = ['pending', 'accepted', 'assigned', 'picked_up', 'delivered'] as const;
 
-/** F37–F43: details, live tracking (Reverb + 20 s polling fallback), cancel/request, ratings. */
+/** F37–F43: details, live tracking (Reverb + 10 s polling fallback), cancel/request, ratings. */
 export function OrderDetailPage() {
   const { t } = useTranslation();
   const lang = currentLanguage();
@@ -29,7 +29,7 @@ export function OrderDetailPage() {
   const [params] = useSearchParams();
   const realtime = useRealtime();
   // Poll faster only when realtime is not live.
-  const order = useOrder(orderId, { pollMs: realtime.status === 'live' ? 60_000 : 20_000 });
+  const order = useOrder(orderId, { pollMs: realtime.status === 'live' ? 60_000 : 10_000 });
   const errorMessage = useErrorMessage();
   const toast = useToast();
   const [driverPos, setDriverPos] = useState<{ lat: number; lng: number; at: string } | null>(null);

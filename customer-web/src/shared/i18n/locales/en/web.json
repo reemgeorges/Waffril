@@ -20,5 +20,7 @@
   "loadMore": "Load more",
   "errorRateLimited": "Too many attempts. Please wait a moment and try again.",
   "footerNavigation": "Footer",
-  "recoveryBody": "This account is scheduled for deletion. You can recover it with a new verification code."
+  "recoveryBody": "This account is scheduled for deletion. You can recover it with a new verification code.",
+  "menuSubsections": "Subsections",
+  "productEstimate": "Estimated total"
 }
