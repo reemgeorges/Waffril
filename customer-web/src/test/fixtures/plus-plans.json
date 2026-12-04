@@ -1,0 +1,109 @@
+{
+  "program": {
+    "free_deliveries_per_cycle": 10,
+    "delivery_discount_percent": 50,
+    "subscription": {
+      "whatsapp_number": null,
+      "message": "مرحبا ارغب في الاشتراك في وفرلي بلس",
+      "whatsapp_url": null
+    }
+  },
+  "plans": [
+    {
+      "id": 1,
+      "code": "demo-plus-basic",
+      "name": "بلس الأساسي",
+      "description": "خطة تجريبية: بلس الأساسي",
+      "duration_days": 30,
+      "free_deliveries_per_cycle": 10,
+      "display_price": "648.70",
+      "currency": "SYP",
+      "store_benefits": [
+        {
+          "store": {
+            "id": 2,
+            "name": "بيتزا روما"
+          },
+          "discount_type": "percent",
+          "discount_value": "5.0000",
+          "max_discount": "260.00",
+          "min_order": null
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "code": "demo-plus-gold",
+      "name": "بلس الذهبي",
+      "description": "خطة تجريبية: بلس الذهبي",
+      "duration_days": 30,
+      "free_deliveries_per_cycle": 10,
+      "display_price": "1298.70",
+      "currency": "SYP",
+      "store_benefits": [
+        {
+          "store": {
+            "id": 1,
+            "name": "مشاوي الشامي"
+          },
+          "discount_type": "percent",
+          "discount_value": "10.0000",
+          "max_discount": "390.00",
+          "min_order": null
+        },
+        {
+          "store": {
+            "id": 2,
+            "name": "بيتزا روما"
+          },
+          "discount_type": "percent",
+          "discount_value": "5.0000",
+          "max_discount": "260.00",
+          "min_order": null
+        },
+        {
+          "store": {
+            "id": 3,
+            "name": "السوق الطازج"
+          },
+          "discount_type": "fixed",
+          "discount_value": "130.00",
+          "max_discount": null,
+          "min_order": "1300.00"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "code": "demo-plus-family",
+      "name": "بلس العائلة",
+      "description": "خطة تجريبية: بلس العائلة",
+      "duration_days": 30,
+      "free_deliveries_per_cycle": 10,
+      "display_price": "1948.70",
+      "currency": "SYP",
+      "store_benefits": [
+        {
+          "store": {
+            "id": 1,
+            "name": "مشاوي الشامي"
+          },
+          "discount_type": "percent",
+          "discount_value": "15.0000",
+          "max_discount": "650.00",
+          "min_order": null
+        },
+        {
+          "store": {
+            "id": 3,
+            "name": "السوق الطازج"
+          },
+          "discount_type": "fixed",
+          "discount_value": "195.00",
+          "max_discount": null,
+          "min_order": "1040.00"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "message": "Cart updated.",
+  "cart": {
+    "id": 1,
+    "branch": {
+      "id": 1,
+      "name": "Mazzeh branch",
+      "store": {
+        "id": 1,
+        "name": "Shami Grill"
+      }
+    },
+    "items": [
+      {
+        "id": 1,
+        "product_id": 1,
+        "name": "Chicken shawarma wrap",
+        "image_url": "/fixtures/demo/products/demo-shami-grill-shawarma-wrap.svg",
+        "quantity": 2,
+        "notes": "no onions",
+        "is_available": true,
+        "options": [
+          {
+            "id": 1,
+            "name": "Saj bread",
+            "group": "Bread",
+            "quantity": 1,
+            "unit_price_delta": "0.00",
+            "total_price_delta": "0.00"
+          }
+        ],
+        "currency": "SYP",
+        "base_unit_price": "325.00",
+        "options_unit_price": "0.00",
+        "unit_price": "325.00",
+        "line_subtotal": "650.00",
+        "offer_discount": "0.00",
+        "line_total": "650.00"
+      }
+    ],
+    "preview": {
+      "currency": "SYP",
+      "subtotal": "650.00",
+      "offer_discount": "0.00",
+      "plus_discount": "65.00",
+      "plus_discount_percent": "10.0000",
+      "free_delivery_available": true,
+      "free_delivery_applied": true,
+      "free_deliveries_remaining": 7,
+      "delivery_covered": true,
+      "meets_min_order": true,
+      "delivery_fee": "0.00",
+      "delivery_fee_original": "108.64",
+      "plus_delivery_discount_percent": null,
+      "plus_delivery_discount": "0.00",
+      "total": "585.00",
+      "with_free_delivery": {
+        "delivery_fee": "0.00",
+        "total": "585.00"
+      },
+      "without_free_delivery": {
+        "delivery_fee": "108.64",
+        "delivery_fee_original": "108.64",
+        "plus_delivery_discount_percent": null,
+        "plus_delivery_discount": "0.00",
+        "total": "693.64"
+      }
+    },
+    "issue": null,
+    "updated_at": "2026-12-04T14:49:21+00:00"
+  }
+}

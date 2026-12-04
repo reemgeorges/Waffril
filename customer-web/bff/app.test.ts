@@ -466,7 +466,9 @@ describe('BFF visitor IP forwarding', () => {
 describe('BFF pass-through of avatar uploads and realtime auth', () => {
   it('forwards a multipart avatar upload byte-for-byte with its boundary and the bearer token', async () => {
     const { app, calls } = setup((call) =>
-      call.url.endsWith('/me/avatar') ? ok({ user: { id: 7, avatar_url: 'https://cdn/x.png' } }) : loggedInResponder(call),
+      call.url.endsWith('/me/avatar')
+        ? ok({ user: { id: 7, avatar_url: 'https://cdn/x.png' } })
+        : loggedInResponder(call),
     );
     const browser = new Browser(app);
     await signIn(browser);
@@ -490,7 +492,10 @@ describe('BFF pass-through of avatar uploads and realtime auth', () => {
   it('forwards broadcasting/auth as a form and returns the raw {auth} body unchanged', async () => {
     const { app, calls } = setup((call) =>
       call.url.endsWith('/broadcasting/auth')
-        ? new Response(JSON.stringify({ auth: 'app-key:signature' }), { status: 200, headers: { 'content-type': 'application/json' } })
+        ? new Response(JSON.stringify({ auth: 'app-key:signature' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
         : loggedInResponder(call),
     );
     const browser = new Browser(app);
@@ -563,10 +568,18 @@ describe('BFF config (fails closed)', () => {
 
   it('exposes only public Reverb settings, validated', async () => {
     expect(loadConfig({}).reverb).toBeNull();
-    const reverb = loadConfig({ REVERB_PUBLIC_APP_KEY: 'app-key', REVERB_PUBLIC_HOST: 'ws.example.test', REVERB_PUBLIC_PORT: '8443' }).reverb;
+    const reverb = loadConfig({
+      REVERB_PUBLIC_APP_KEY: 'app-key',
+      REVERB_PUBLIC_HOST: 'ws.example.test',
+      REVERB_PUBLIC_PORT: '8443',
+    }).reverb;
     expect(reverb).toEqual({ key: 'app-key', host: 'ws.example.test', port: 8443, scheme: 'https' });
     expect(() => loadConfig({ REVERB_PUBLIC_APP_KEY: 'k', REVERB_PUBLIC_HOST: 'https://x/y' })).toThrow();
-    const app = createBffApp({ config: { ...config, reverb }, store: new MemorySessionStore(), fetch: (async () => ok({})) as typeof fetch });
+    const app = createBffApp({
+      config: { ...config, reverb },
+      store: new MemorySessionStore(),
+      fetch: (async () => ok({})) as typeof fetch,
+    });
     const res = await app.request('http://bff.local/bff/config');
     expect(await res.json()).toEqual({ data: { reverb }, status: true, error: null, statusCode: 200 });
   });

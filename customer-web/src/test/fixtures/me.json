@@ -1,0 +1,36 @@
+{
+  "user": {
+    "id": 1,
+    "first_name": "Lina",
+    "last_name": "Haddad",
+    "phone": "+12025550101",
+    "email": "customer-01@demo.waffrli.test",
+    "email_verified": true,
+    "avatar_url": null,
+    "language": "ar",
+    "account_status": "active",
+    "account_status_label": "نشط",
+    "profile_completed": true,
+    "display_currency": {
+      "id": 2,
+      "code": "SYP"
+    },
+    "selected_address": {
+      "id": 1,
+      "label": "Home / البيت",
+      "address_line": "Mazzeh Villas street / شارع المزة فيلات",
+      "details": "Demo address",
+      "lat": 33.502,
+      "lng": 36.25,
+      "city": {
+        "id": 1,
+        "name": "دمشق"
+      },
+      "is_default": true
+    },
+    "delivery_city": {
+      "id": 1,
+      "name": "دمشق"
+    }
+  }
+}

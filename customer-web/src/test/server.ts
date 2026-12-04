@@ -12,4 +12,7 @@ export const authenticatedSession = http.get('*/bff/session', () =>
   ok({ authenticated: true, registrationPending: false, csrfToken: 'test-csrf' }),
 );
 
-export const server = setupServer(anonymousSession);
+/** Realtime is not configured in tests: pages fall back to polling. */
+export const noRealtime = http.get('*/bff/config', () => ok({ reverb: null }));
+
+export const server = setupServer(anonymousSession, noRealtime);

@@ -54,9 +54,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastView({ item, onClose }: { item: ToastItem; onClose: () => void }) {
   const tone =
-    item.tone === 'error' ? 'bg-danger text-white dark:text-black' : item.tone === 'info' ? 'bg-ink text-bg' : 'bg-hero text-on-hero';
+    item.tone === 'error'
+      ? 'bg-danger text-white dark:text-black'
+      : item.tone === 'info'
+        ? 'bg-ink text-bg'
+        : 'bg-hero text-on-hero';
   return (
-    <div className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-button px-4 py-3 shadow-lg ${tone}`}>
+    <div
+      className={`pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-button px-4 py-3 shadow-lg ${tone}`}
+    >
       <span className="flex-1 text-sm font-semibold">{item.message}</span>
       {item.action ? (
         <button

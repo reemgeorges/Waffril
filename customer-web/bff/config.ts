@@ -90,7 +90,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   }
 
   const redisUrl = env.BFF_REDIS_URL?.trim() || null;
-  if (redisUrl && !/^rediss?:\/\//.test(redisUrl)) throw new Error('BFF_REDIS_URL must start with redis:// or rediss://');
+  if (redisUrl && !/^rediss?:\/\//.test(redisUrl))
+    throw new Error('BFF_REDIS_URL must start with redis:// or rediss://');
   if (production && !redisUrl) {
     throw new Error('BFF_REDIS_URL is required in production (the in-memory session store is dev-only)');
   }
@@ -103,7 +104,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     if (!/^[A-Za-z0-9.-]{1,253}$/.test(host)) throw new Error('REVERB_PUBLIC_HOST must be a host name');
     const scheme = env.REVERB_PUBLIC_SCHEME === 'http' ? 'http' : 'https';
     if (production && scheme !== 'https') throw new Error('REVERB_PUBLIC_SCHEME must be https in production');
-    reverb = { key: reverbKey, host, port: int(env.REVERB_PUBLIC_PORT, scheme === 'https' ? 443 : 80, 'REVERB_PUBLIC_PORT'), scheme };
+    reverb = {
+      key: reverbKey,
+      host,
+      port: int(env.REVERB_PUBLIC_PORT, scheme === 'https' ? 443 : 80, 'REVERB_PUBLIC_PORT'),
+      scheme,
+    };
   }
 
   return {

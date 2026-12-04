@@ -131,7 +131,11 @@ export function Img({
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
     return (
-      <div className={`flex items-center justify-center bg-chip text-accent ${className}`} role={alt ? 'img' : undefined} aria-label={alt || undefined}>
+      <div
+        className={`flex items-center justify-center bg-chip text-accent ${className}`}
+        role={alt ? 'img' : undefined}
+        aria-label={alt || undefined}
+      >
         <Icon name={icon} className="size-1/3 max-h-10 max-w-10" />
       </div>
     );
@@ -148,7 +152,13 @@ export function Img({
   );
 }
 
-export function Chip({ children, tone = 'default' }: { children: ReactNode; tone?: 'default' | 'gold' | 'danger' | 'muted' | 'success' }) {
+export function Chip({
+  children,
+  tone = 'default',
+}: {
+  children: ReactNode;
+  tone?: 'default' | 'gold' | 'danger' | 'muted' | 'success';
+}) {
   const tones = {
     default: 'bg-chip text-accent',
     gold: 'bg-gold text-on-gold',
@@ -157,7 +167,9 @@ export function Chip({ children, tone = 'default' }: { children: ReactNode; tone
     success: 'bg-accent/15 text-accent',
   } as const;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${tones[tone]}`}>
+    <span
+      className={`inline-flex items-center gap-1 rounded-chip px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${tones[tone]}`}
+    >
       {children}
     </span>
   );

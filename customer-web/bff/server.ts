@@ -25,5 +25,7 @@ serve({ fetch: app.fetch, port: config.port, hostname: '127.0.0.1' }, (info) => 
   console.log(`[bff] listening on http://127.0.0.1:${info.port} -> ${config.apiOrigin}`);
   console.log(`[bff] session store: ${config.redisUrl ? 'redis' : 'memory (dev)'}`);
   console.log(`[bff] trusted proxies: ${config.trustedProxies.entries.join(', ') || 'none (TCP peer = visitor)'}`);
-  console.log(`[bff] realtime: ${config.reverb ? `${config.reverb.scheme}://${config.reverb.host}:${config.reverb.port}` : 'not configured (polling only)'}`);
+  console.log(
+    `[bff] realtime: ${config.reverb ? `${config.reverb.scheme}://${config.reverb.host}:${config.reverb.port}` : 'not configured (polling only)'}`,
+  );
 });

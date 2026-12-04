@@ -82,3 +82,11 @@ export function money(
 export function isPositive(amount: string | null | undefined): boolean {
   return typeof amount === 'string' && /^\d*\.?\d+$/.test(amount) && /[1-9]/.test(amount);
 }
+
+/** "15.0000" -> "15" (for copy that adds its own % sign). */
+export function percentNumber(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return '';
+  const text = String(value);
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return '';
+  return text.includes('.') ? text.replace(/0+$/, '').replace(/\.$/, '') : text;
+}

@@ -1,0 +1,121 @@
+{
+  "categories": [
+    {
+      "id": 1,
+      "name": "طعام",
+      "slug": "demo-food",
+      "image_url": null,
+      "children": [
+        {
+          "id": 2,
+          "name": "مشاوي",
+          "slug": "demo-grills",
+          "image_url": null,
+          "children": []
+        },
+        {
+          "id": 3,
+          "name": "بيتزا",
+          "slug": "demo-pizza",
+          "image_url": null,
+          "children": []
+        },
+        {
+          "id": 4,
+          "name": "سندويش",
+          "slug": "demo-sandwiches",
+          "image_url": null,
+          "children": []
+        },
+        {
+          "id": 5,
+          "name": "مخبوزات",
+          "slug": "demo-bakery",
+          "image_url": null,
+          "children": []
+        },
+        {
+          "id": 15,
+          "name": "حلويات",
+          "slug": "demo-sweets",
+          "image_url": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "بقالة",
+      "slug": "demo-groceries",
+      "image_url": null,
+      "children": [
+        {
+          "id": 7,
+          "name": "ألبان وأجبان",
+          "slug": "demo-dairy",
+          "image_url": null,
+          "children": []
+        },
+        {
+          "id": 8,
+          "name": "مشروبات",
+          "slug": "demo-beverages",
+          "image_url": null,
+          "children": [
+            {
+              "id": 16,
+              "name": "عصائر",
+              "slug": "demo-juices",
+              "image_url": null,
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "name": "تسالي",
+          "slug": "demo-snacks",
+          "image_url": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "صحة",
+      "slug": "demo-health",
+      "image_url": null,
+      "children": [
+        {
+          "id": 11,
+          "name": "أدوية",
+          "slug": "demo-medicine",
+          "image_url": null,
+          "children": []
+        },
+        {
+          "id": 12,
+          "name": "عناية شخصية",
+          "slug": "demo-personal-care",
+          "image_url": null,
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "إلكترونيات",
+      "slug": "demo-electronics",
+      "image_url": null,
+      "children": [
+        {
+          "id": 14,
+          "name": "إكسسوارات",
+          "slug": "demo-accessories",
+          "image_url": null,
+          "children": []
+        }
+      ]
+    }
+  ]
+}

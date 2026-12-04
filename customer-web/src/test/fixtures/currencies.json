@@ -1,0 +1,14 @@
+{
+  "currencies": [
+    {
+      "id": 2,
+      "code": "SYP",
+      "name": "ليرة سورية",
+      "symbol": "ل.س",
+      "decimals": 2,
+      "denomination": "new",
+      "exchange_rate": "130",
+      "is_default": true
+    }
+  ]
+}

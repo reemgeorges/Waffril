@@ -1,0 +1,137 @@
+{
+  "order": {
+    "id": 32,
+    "order_number": "DEMO-0032",
+    "status": "assigned",
+    "status_label": "Driver assigned",
+    "type": "immediate",
+    "type_label": "Immediate",
+    "scheduled_for": null,
+    "branch": {
+      "id": 6,
+      "name": "Shaalan branch",
+      "store": {
+        "id": 3,
+        "name": "Fresh Market"
+      }
+    },
+    "currency": {
+      "code": "USD",
+      "symbol": "$",
+      "decimals": 2,
+      "denomination": null
+    },
+    "total": "6.60",
+    "created_at": "2026-12-04T14:23:00+00:00",
+    "can_cancel": false,
+    "can_request_cancellation": true,
+    "ratings": {
+      "can_rate_order": false,
+      "can_rate_driver": false,
+      "order": null,
+      "driver": null
+    },
+    "items": [
+      {
+        "product_id": 11,
+        "name": {
+          "ar": "لبنة",
+          "en": "Labneh 500 g"
+        },
+        "quantity": 2,
+        "unit_price": "2.20",
+        "line_total": "4.40",
+        "notes": null,
+        "base_unit_price": "2.20",
+        "options_unit_price": "0.00",
+        "line_subtotal": "4.40",
+        "offer_discount": "0.00",
+        "offer": null,
+        "options": []
+      },
+      {
+        "product_id": 10,
+        "name": {
+          "ar": "حليب ١ لتر",
+          "en": "Milk 1 L"
+        },
+        "quantity": 2,
+        "unit_price": "1.10",
+        "line_total": "2.20",
+        "notes": null,
+        "base_unit_price": "1.10",
+        "options_unit_price": "0.00",
+        "line_subtotal": "2.20",
+        "offer_discount": "0.00",
+        "offer": null,
+        "options": []
+      }
+    ],
+    "amounts": {
+      "subtotal": "6.60",
+      "offer_discount": "0.00",
+      "plus_discount": "0.00",
+      "plus_discount_percent": null,
+      "delivery_fee_original": "1.28",
+      "delivery_fee": "0.00",
+      "plus_delivery_discount_percent": null,
+      "plus_delivery_discount": "0.00",
+      "free_delivery_applied": true,
+      "total": "6.60"
+    },
+    "payments": [
+      {
+        "method": "cash",
+        "method_label": "Cash on delivery",
+        "amount": "6.60",
+        "status": "pending",
+        "status_label": "Pending",
+        "collected": "0.00",
+        "reversed": "0.00",
+        "refunded": "0.00"
+      }
+    ],
+    "refunds": [],
+    "delivery": {
+      "address": {
+        "label": "Home / البيت",
+        "line": "Mazzeh Villas street / شارع المزة فيلات",
+        "details": "Demo address"
+      },
+      "lat": 33.502,
+      "lng": 36.25,
+      "distance_km": 4.415,
+      "notes": null
+    },
+    "driver": {
+      "first_name": "Rami",
+      "vehicle_type": "motorcycle"
+    },
+    "realtime_channel": "order.32",
+    "status_history": [
+      {
+        "from": null,
+        "from_label": null,
+        "to": "pending",
+        "to_label": "Pending",
+        "at": "2026-12-04T14:23:00+00:00"
+      },
+      {
+        "from": "pending",
+        "from_label": "Pending",
+        "to": "accepted",
+        "to_label": "Accepted",
+        "at": "2026-12-04T14:26:00+00:00"
+      },
+      {
+        "from": "accepted",
+        "from_label": "Accepted",
+        "to": "assigned",
+        "to_label": "Driver assigned",
+        "at": "2026-12-04T14:33:00+00:00"
+      }
+    ],
+    "cancellation": null,
+    "cancellation_requests": []
+  }
+}

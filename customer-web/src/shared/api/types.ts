@@ -62,7 +62,13 @@ export interface Profile {
 export interface CustomerContext {
   selected_address: Address | null;
   delivery_city: IdName | null;
-  default_currency: { id: number; code: string; symbol: string | null; decimals: number; denomination?: string | null } | null;
+  default_currency: {
+    id: number;
+    code: string;
+    symbol: string | null;
+    decimals: number;
+    denomination?: string | null;
+  } | null;
   display_currency: { id: number; code: string; exchange_rate?: string } | null;
 }
 
@@ -391,7 +397,13 @@ export interface Order {
   driver?: { first_name: string; vehicle_type: string | null } | null;
   realtime_channel?: string | null;
   status_history?: StatusHistoryEntry[];
-  cancellation?: { by?: string; by_label?: string; reason?: string | null; reason_label?: string | null; at: string } | null;
+  cancellation?: {
+    by?: string;
+    by_label?: string;
+    reason?: string | null;
+    reason_label?: string | null;
+    at: string;
+  } | null;
   cancellation_requests?: CancellationRequest[];
 }
 

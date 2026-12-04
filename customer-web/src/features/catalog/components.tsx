@@ -1,0 +1,158 @@
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import type { BranchSummary, Favorite, ProductSummary } from '@/shared/api/types';
+import { percentNumber } from '@/shared/format/format';
+import { currentLanguage } from '@/shared/i18n';
+import { formatMoney, shownPrice, type Price } from '@/shared/money/money';
+import { Icon } from '@/shared/ui/Icon';
+import { Chip, Img, useErrorMessage } from '@/shared/ui/kit';
+import { useToast } from '@/shared/ui/Toast';
+import { useFavorites, useToggleFavorite } from './api';
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function priceText(price: Price | null | undefined): string {
+  if (!price) return '';
+  try {
+    return formatMoney(shownPrice(price), currentLanguage());
+  } catch {
+    return '';
+  }
+}
+
+/** Catalog price; an offer price is shown with the regular price struck through. */
+export function PriceTag({
+  product,
+  className = '',
+}: {
+  product: Pick<ProductSummary, 'price' | 'offer'>;
+  className?: string;
+}) {
+  const offer = product.offer?.price_after_offer;
+  return (
+    <span className={`flex flex-wrap items-baseline gap-x-2 ${className}`}>
+      <span className="font-bold text-primary">{priceText(offer ?? product.price)}</span>
+      {offer ? <s className="text-sm text-muted">{priceText(product.price)}</s> : null}
+    </span>
+  );
+}
+
+export function PlusBadge({ percent }: { percent: string | number | null | undefined }) {
+  const { t } = useTranslation();
+  const value = percentNumber(percent);
+  if (!value || value === '0') return null;
+  return (
+    <span aria-label={t('plusStoreBadgeSemantics', { percent: `${value}%` })}>
+      <Chip tone="gold">
+        <Icon name="crown" className="size-3.5" />
+        <span aria-hidden="true">{t('plusStoreBadge', { percent: `${value}%` })}</span>
+      </Chip>
+    </span>
+  );
+}
+
+export function OpenChip({ branch }: { branch: Pick<BranchSummary, 'is_open_now' | 'is_accepting_orders'> }) {
+  const { t } = useTranslation();
+  return branch.is_open_now && branch.is_accepting_orders ? (
+    <Chip tone="success">{t('storeCardOpen')}</Chip>
+  ) : (
+    <Chip tone="muted">{t('closedNow')}</Chip>
+  );
+}
+
+export function BranchCard({ branch, compact = false }: { branch: BranchSummary; compact?: boolean }) {
+  const categories = branch.store.categories?.map((c) => c.name).join(' · ');
+  return (
+    <Link
+      to={`/stores/${branch.id}`}
+      className={`card group flex items-center gap-3 p-3 transition-shadow hover:shadow-md ${compact ? 'w-72 shrink-0' : ''}`}
+    >
+      <Img src={branch.store.logo_url} alt="" className="size-16 shrink-0 rounded-chip" />
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate font-bold group-hover:text-primary">{branch.store.name}</h3>
+        <p className="truncate text-sm text-muted">{[branch.name, categories].filter(Boolean).join(' · ')}</p>
+        <div className="mt-1 flex flex-wrap gap-1">
+          <OpenChip branch={branch} />
+          <PlusBadge percent={branch.store.plus_discount_percent} />
+        </div>
+      </div>
+      <Icon name="chevron" className="size-5 text-muted" />
+    </Link>
+  );
+}
+
+export function FavoriteButton({ product, className = '' }: { product: Favorite; className?: string }) {
+  const { t } = useTranslation();
+  const favorites = useFavorites();
+  const toggle = useToggleFavorite();
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  const active = Boolean(favorites.data?.some((f) => f.id === product.id));
+  return (
+    <button
+      type="button"
+      className={`btn-ghost rounded-full bg-surface/90 text-danger shadow-sm ${className}`}
+      aria-pressed={active}
+      aria-label={active ? t('favoriteRemove') : t('favoriteAdd')}
+      disabled={favorites.isPending}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggle.mutate(
+          { product, favorite: !active },
+          {
+            onSuccess: () => toast.show(active ? t('favoriteRemoved') : t('favoriteAdded')),
+            onError: (error) => toast.show(errorMessage(error), 'error'),
+          },
+        );
+      }}
+    >
+      <Icon name="heart" filled={active} />
+    </button>
+  );
+}
+
+export function ProductCard({
+  product,
+  branchId,
+  storeName,
+}: {
+  product: ProductSummary;
+  branchId: number;
+  storeName?: string | undefined;
+}) {
+  const { t } = useTranslation();
+  const favorite: Favorite = {
+    id: product.id,
+    name: product.name,
+    image_url: product.image_url,
+    store: product.branch?.store ? { id: product.branch.store.id, name: product.branch.store.name } : null,
+  };
+  return (
+    <Link
+      to={`/stores/${branchId}/products/${product.id}`}
+      className={`card group relative flex flex-col overflow-hidden transition-shadow hover:shadow-md ${product.is_available ? '' : 'opacity-70'}`}
+    >
+      <div className="relative">
+        <Img src={product.image_url} alt="" icon="tag" className="aspect-[4/3] w-full" />
+        {product.offer ? (
+          <span className="absolute start-2 top-2">
+            <Chip tone="gold">{t('offerBadge')}</Chip>
+          </span>
+        ) : null}
+        <FavoriteButton product={favorite} className="absolute end-2 top-2" />
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-3">
+        <h3 className="line-clamp-2 font-semibold group-hover:text-primary">{product.name}</h3>
+        {storeName ? <p className="truncate text-xs text-muted">{storeName}</p> : null}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+          <PriceTag product={product} />
+          {!product.is_available ? <Chip tone="muted">{t('unavailable')}</Chip> : null}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+export function ProductGrid({ children }: { children: React.ReactNode }) {
+  return <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{children}</div>;
+}

@@ -1,0 +1,198 @@
+{
+  "branches": [
+    {
+      "id": 1,
+      "name": "فرع المزة",
+      "address": "فرع المزة، دمشق",
+      "lat": 33.505,
+      "lng": 36.245,
+      "store": {
+        "id": 1,
+        "name": "مشاوي الشامي",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 1,
+            "name": "مطاعم"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": null
+    },
+    {
+      "id": 2,
+      "name": "فرع المدينة القديمة",
+      "address": "فرع المدينة القديمة، دمشق",
+      "lat": 33.511,
+      "lng": 36.305,
+      "store": {
+        "id": 1,
+        "name": "مشاوي الشامي",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 1,
+            "name": "مطاعم"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": null
+    },
+    {
+      "id": 4,
+      "name": "فرع المزة الغربية",
+      "address": "فرع المزة الغربية، دمشق",
+      "lat": 33.5,
+      "lng": 36.235,
+      "store": {
+        "id": 2,
+        "name": "بيتزا روما",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 1,
+            "name": "مطاعم"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": null
+    },
+    {
+      "id": 6,
+      "name": "فرع الشعلان",
+      "address": "فرع الشعلان، دمشق",
+      "lat": 33.515,
+      "lng": 36.295,
+      "store": {
+        "id": 3,
+        "name": "السوق الطازج",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 2,
+            "name": "سوبرماركت"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": {
+        "amount": "390.00",
+        "currency": "SYP",
+        "display": null
+      }
+    },
+    {
+      "id": 7,
+      "name": "فرع الصالحية",
+      "address": "فرع الصالحية، دمشق",
+      "lat": 33.545,
+      "lng": 36.29,
+      "store": {
+        "id": 3,
+        "name": "السوق الطازج",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 2,
+            "name": "سوبرماركت"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": {
+        "amount": "390.00",
+        "currency": "SYP",
+        "display": null
+      }
+    },
+    {
+      "id": 8,
+      "name": "فرع المزة",
+      "address": "فرع المزة، دمشق",
+      "lat": 33.508,
+      "lng": 36.255,
+      "store": {
+        "id": 4,
+        "name": "صيدلية الشفاء",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 3,
+            "name": "صيدليات"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": null
+    },
+    {
+      "id": 10,
+      "name": "فرع الصالحية",
+      "address": "فرع الصالحية، دمشق",
+      "lat": 33.54,
+      "lng": 36.285,
+      "store": {
+        "id": 5,
+        "name": "المخبز الذهبي",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 1,
+            "name": "مطاعم"
+          },
+          {
+            "id": 4,
+            "name": "مخابز"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": null
+    },
+    {
+      "id": 11,
+      "name": "فرع الحمرا",
+      "address": "فرع الحمرا، دمشق",
+      "lat": 33.512,
+      "lng": 36.29,
+      "store": {
+        "id": 6,
+        "name": "ركن التقنية",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 5,
+            "name": "متاجر"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": null
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "per_page": 50,
+    "total": 8,
+    "last_page": 1
+  }
+}

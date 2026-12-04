@@ -12,9 +12,13 @@
   "landingFeatureCartBody": "Every total comes from WAFFRLI, the same as in the app.",
   "landingFeatureTrackTitle": "Follow your order",
   "landingFeatureTrackBody": "See your order's status from the store to your door.",
-  "placeholderTitle": "Coming soon",
-  "placeholderBody": "This part of the website is being built. You can use the WAFFRLI app in the meantime.",
   "notFoundTitle": "Page not found",
   "notFoundBody": "The page you're looking for doesn't exist or has moved.",
-  "footerRights": "© {year} WAFFRLI. All rights reserved."
+  "footerRights": "© {year} WAFFRLI. All rights reserved.",
+  "back": "Back",
+  "close": "Close",
+  "loadMore": "Load more",
+  "errorRateLimited": "Too many attempts. Please wait a moment and try again.",
+  "footerNavigation": "Footer",
+  "recoveryBody": "This account is scheduled for deletion. You can recover it with a new verification code."
 }

@@ -1,0 +1,75 @@
+{
+  "payments": [
+    {
+      "order_number": "DEMO-0032",
+      "method": "cash",
+      "method_label": "الدفع عند الاستلام",
+      "currency": "USD",
+      "amount": "6.60",
+      "status": "pending",
+      "status_label": "معلق",
+      "collected": "0.00",
+      "reversed": "0.00",
+      "refunded": "0.00",
+      "paid_at": null
+    },
+    {
+      "order_number": "DEMO-0025",
+      "method": "cash",
+      "method_label": "الدفع عند الاستلام",
+      "currency": "USD",
+      "amount": "8.32",
+      "status": "pending",
+      "status_label": "معلق",
+      "collected": "0.00",
+      "reversed": "0.00",
+      "refunded": "0.00",
+      "paid_at": null
+    },
+    {
+      "order_number": "DEMO-0020",
+      "method": "cash",
+      "method_label": "الدفع عند الاستلام",
+      "currency": "USD",
+      "amount": "4.88",
+      "status": "paid",
+      "status_label": "مدفوع",
+      "collected": "4.88",
+      "reversed": "0.00",
+      "refunded": "2.00",
+      "paid_at": "2026-12-04T12:11:00+00:00"
+    },
+    {
+      "order_number": "DEMO-0008",
+      "method": "cash",
+      "method_label": "الدفع عند الاستلام",
+      "currency": "USD",
+      "amount": "9.57",
+      "status": "paid",
+      "status_label": "مدفوع",
+      "collected": "9.57",
+      "reversed": "0.00",
+      "refunded": "0.00",
+      "paid_at": "2026-11-27T10:45:00+00:00"
+    },
+    {
+      "order_number": "DEMO-0001",
+      "method": "cash",
+      "method_label": "الدفع عند الاستلام",
+      "currency": "USD",
+      "amount": "7.54",
+      "status": "paid",
+      "status_label": "مدفوع",
+      "collected": "7.54",
+      "reversed": "0.00",
+      "refunded": "0.00",
+      "paid_at": "2026-11-21T10:45:00+00:00"
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "per_page": 20,
+    "total": 5,
+    "last_page": 1
+  }
+}

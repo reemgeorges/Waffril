@@ -1,0 +1,197 @@
+{
+  "orders": [
+    {
+      "id": 25,
+      "order_number": "DEMO-0025",
+      "status": "pending",
+      "status_label": "معلق",
+      "type": "immediate",
+      "type_label": "فوري",
+      "scheduled_for": null,
+      "branch": {
+        "id": 2,
+        "name": "فرع المدينة القديمة",
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي"
+        }
+      },
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimals": 2,
+        "denomination": null
+      },
+      "total": "8.32",
+      "created_at": "2026-12-04T14:45:00+00:00",
+      "can_cancel": true,
+      "can_request_cancellation": false,
+      "ratings": {
+        "can_rate_order": false,
+        "can_rate_driver": false,
+        "order": null,
+        "driver": null
+      }
+    },
+    {
+      "id": 32,
+      "order_number": "DEMO-0032",
+      "status": "assigned",
+      "status_label": "تم إسناد سائق",
+      "type": "immediate",
+      "type_label": "فوري",
+      "scheduled_for": null,
+      "branch": {
+        "id": 6,
+        "name": "فرع الشعلان",
+        "store": {
+          "id": 3,
+          "name": "السوق الطازج"
+        }
+      },
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimals": 2,
+        "denomination": null
+      },
+      "total": "6.60",
+      "created_at": "2026-12-04T14:23:00+00:00",
+      "can_cancel": false,
+      "can_request_cancellation": true,
+      "ratings": {
+        "can_rate_order": false,
+        "can_rate_driver": false,
+        "order": null,
+        "driver": null
+      }
+    },
+    {
+      "id": 20,
+      "order_number": "DEMO-0020",
+      "status": "delivered",
+      "status_label": "تم التوصيل",
+      "type": "immediate",
+      "type_label": "فوري",
+      "scheduled_for": null,
+      "branch": {
+        "id": 6,
+        "name": "فرع الشعلان",
+        "store": {
+          "id": 3,
+          "name": "السوق الطازج"
+        }
+      },
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimals": 2,
+        "denomination": null
+      },
+      "total": "4.88",
+      "created_at": "2026-12-04T11:28:00+00:00",
+      "can_cancel": false,
+      "can_request_cancellation": false,
+      "ratings": {
+        "can_rate_order": true,
+        "can_rate_driver": true,
+        "order": null,
+        "driver": null
+      }
+    },
+    {
+      "id": 8,
+      "order_number": "DEMO-0008",
+      "status": "delivered",
+      "status_label": "تم التوصيل",
+      "type": "immediate",
+      "type_label": "فوري",
+      "scheduled_for": null,
+      "branch": {
+        "id": 2,
+        "name": "فرع المدينة القديمة",
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي"
+        }
+      },
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimals": 2,
+        "denomination": null
+      },
+      "total": "9.57",
+      "created_at": "2026-11-27T10:00:00+00:00",
+      "can_cancel": false,
+      "can_request_cancellation": false,
+      "ratings": {
+        "can_rate_order": true,
+        "can_rate_driver": true,
+        "order": {
+          "rating": 4,
+          "comment": "Generous portion.",
+          "is_hidden": false,
+          "updated_at": "2026-11-27T13:45:00+00:00"
+        },
+        "driver": {
+          "rating": 2,
+          "comment": "Demo driver feedback for DEMO-0008",
+          "is_hidden": false,
+          "driver_id": 1,
+          "updated_at": "2026-11-27T13:45:00+00:00"
+        }
+      }
+    },
+    {
+      "id": 1,
+      "order_number": "DEMO-0001",
+      "status": "delivered",
+      "status_label": "تم التوصيل",
+      "type": "immediate",
+      "type_label": "فوري",
+      "scheduled_for": null,
+      "branch": {
+        "id": 1,
+        "name": "فرع المزة",
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي"
+        }
+      },
+      "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimals": 2,
+        "denomination": null
+      },
+      "total": "7.54",
+      "created_at": "2026-11-21T10:00:00+00:00",
+      "can_cancel": false,
+      "can_request_cancellation": false,
+      "ratings": {
+        "can_rate_order": true,
+        "can_rate_driver": true,
+        "order": {
+          "rating": 5,
+          "comment": "Hot, fresh and fast. / ساخنة وطازجة.",
+          "is_hidden": false,
+          "updated_at": "2026-11-21T12:45:00+00:00"
+        },
+        "driver": {
+          "rating": 1,
+          "comment": "Demo driver feedback for DEMO-0001",
+          "is_hidden": false,
+          "driver_id": 1,
+          "updated_at": "2026-11-21T12:45:00+00:00"
+        }
+      }
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "per_page": 50,
+    "total": 5,
+    "last_page": 1
+  }
+}

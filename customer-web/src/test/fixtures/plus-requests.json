@@ -1,0 +1,52 @@
+{
+  "requests": [
+    {
+      "id": 3,
+      "type": "change",
+      "type_label": "تغيير الخطة",
+      "status": "pending",
+      "status_label": "معلق",
+      "source": "customer",
+      "source_label": "العميل",
+      "plan": {
+        "id": 3,
+        "name": "بلس العائلة"
+      },
+      "note": "Can I move to the family plan?",
+      "admin_note": null,
+      "created_at": "2026-12-04T13:48:00+00:00",
+      "reviewed_at": null
+    },
+    {
+      "id": 2,
+      "type": "renew",
+      "type_label": "تجديد",
+      "status": "approved",
+      "status_label": "موافق عليه",
+      "source": "customer",
+      "source_label": "العميل",
+      "plan": null,
+      "note": null,
+      "admin_note": "Demo: renewal confirmed",
+      "created_at": "2026-12-03T12:48:00+00:00",
+      "reviewed_at": "2026-12-03T14:48:00+00:00"
+    },
+    {
+      "id": 1,
+      "type": "new",
+      "type_label": "جديد",
+      "status": "approved",
+      "status_label": "موافق عليه",
+      "source": "customer",
+      "source_label": "العميل",
+      "plan": {
+        "id": 2,
+        "name": "بلس الذهبي"
+      },
+      "note": "I order a lot from Shami Grill.",
+      "admin_note": "Demo approval",
+      "created_at": "2026-11-23T14:48:00+00:00",
+      "reviewed_at": "2026-11-24T14:48:00+00:00"
+    }
+  ]
+}
