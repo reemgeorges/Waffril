@@ -12,9 +12,15 @@
   "landingFeatureCartBody": "كل الإجماليات من وفّرلي نفسها، تماماً كما في التطبيق.",
   "landingFeatureTrackTitle": "تابع طلبك",
   "landingFeatureTrackBody": "اعرف حالة طلبك من المتجر حتى باب بيتك.",
-  "placeholderTitle": "قريباً",
-  "placeholderBody": "هذا القسم من الموقع قيد الإنشاء. يمكنك استخدام تطبيق وفّرلي في هذه الأثناء.",
   "notFoundTitle": "الصفحة غير موجودة",
   "notFoundBody": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
-  "footerRights": "© {year} وفّرلي. جميع الحقوق محفوظة."
+  "footerRights": "© {year} وفّرلي. جميع الحقوق محفوظة.",
+  "back": "رجوع",
+  "close": "إغلاق",
+  "loadMore": "عرض المزيد",
+  "errorRateLimited": "محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى.",
+  "footerNavigation": "تذييل الصفحة",
+  "recoveryBody": "هذا الحساب مجدول للحذف. يمكنك استعادته برمز تحقق جديد.",
+  "menuSubsections": "أقسام فرعية",
+  "productEstimate": "المجموع التقريبي"
 }

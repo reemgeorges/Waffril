@@ -19,6 +19,7 @@ export async function mockBackend(page: Page, opts: { authenticated?: boolean } 
         }),
       });
     }
+    if (url.pathname === '/bff/config') return route.fulfill({ json: envelope({ reverb: null }) });
     unexpected.push(url.pathname);
     return route.abort();
   });

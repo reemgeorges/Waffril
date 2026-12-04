@@ -1,11 +1,34 @@
+import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
+import { AccountPage, ProfilePage, SettingsPage } from '@/features/account/AccountPages';
+import { AddressesPage } from '@/features/addresses/AddressesPage';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { CartPage } from '@/features/cart/CartPage';
+import { CheckoutPage } from '@/features/cart/CheckoutPage';
+import {
+  CategoriesPage,
+  FavoritesPage,
+  OffersPage,
+  ProductPage,
+  SearchPage,
+  StorePage,
+  StoresPage,
+} from '@/features/catalog/pages';
 import { FaqPage, TermsPage } from '@/features/content/ContentPages';
-import { LandingPage } from '@/pages/LandingPage';
-import { LoginPage } from '@/pages/LoginPage';
+import { NotificationsPage } from '@/features/notifications/NotificationsPage';
+import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
+import { OrdersPage } from '@/features/orders/OrdersPage';
+import { PlusPage } from '@/features/plus/PlusPage';
+import { WalletPage } from '@/features/wallet/WalletPage';
+import { HomeOrLanding } from '@/pages/HomeOrLanding';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
 import { RequireAuth } from '@/shared/auth/RequireAuth';
 import { Layout } from './Layout';
+
+const secured = (path: string, element: ReactNode): RouteObject => ({
+  path,
+  element: <RequireAuth>{element}</RequireAuth>,
+});
 
 /**
  * Public: landing, login, terms, FAQ (E60/E61 are public).
@@ -15,25 +38,28 @@ export const routes: RouteObject[] = [
   {
     element: <Layout />,
     children: [
-      { index: true, element: <LandingPage /> },
+      { index: true, element: <HomeOrLanding /> },
       { path: 'login', element: <LoginPage /> },
       { path: 'terms', element: <TermsPage /> },
       { path: 'faq', element: <FaqPage /> },
-      ...(
-        [
-          ['categories', 'navCategories'],
-          ['cart', 'navCart'],
-          ['orders', 'navOrders'],
-          ['account', 'navAccount'],
-        ] as const
-      ).map(([path, titleKey]) => ({
-        path,
-        element: (
-          <RequireAuth>
-            <PlaceholderPage titleKey={titleKey} />
-          </RequireAuth>
-        ),
-      })),
+      secured('categories', <CategoriesPage />),
+      secured('stores', <StoresPage />),
+      secured('stores/:branchId', <StorePage />),
+      secured('stores/:branchId/products/:productId', <ProductPage />),
+      secured('search', <SearchPage />),
+      secured('offers', <OffersPage />),
+      secured('favorites', <FavoritesPage />),
+      secured('cart', <CartPage />),
+      secured('checkout/:cartId', <CheckoutPage />),
+      secured('orders', <OrdersPage />),
+      secured('orders/:orderId', <OrderDetailPage />),
+      secured('account', <AccountPage />),
+      secured('account/profile', <ProfilePage />),
+      secured('account/addresses', <AddressesPage />),
+      secured('account/settings', <SettingsPage />),
+      secured('wallet', <WalletPage />),
+      secured('plus', <PlusPage />),
+      secured('notifications', <NotificationsPage />),
       { path: '*', element: <NotFoundPage /> },
     ],
   },

@@ -1,0 +1,65 @@
+{
+  "offers": [
+    {
+      "id": 1,
+      "name": "خصم على المشاوي",
+      "discount_type": "percent",
+      "discount_value": "15.0000",
+      "starts_at": "2026-11-14T14:48:00+00:00",
+      "ends_at": "2026-12-14T14:48:00+00:00",
+      "store": {
+        "id": 1,
+        "name": "مشاوي الشامي"
+      },
+      "branch": null,
+      "product": {
+        "id": 2,
+        "name": "مشاوي مشكلة",
+        "image_url": "/fixtures/demo/products/demo-shami-grill-mixed-grill.svg"
+      }
+    },
+    {
+      "id": 2,
+      "name": "زيت الموسم",
+      "discount_type": "percent",
+      "discount_value": "10.0000",
+      "starts_at": "2026-11-19T14:48:00+00:00",
+      "ends_at": "2026-12-19T14:48:00+00:00",
+      "store": {
+        "id": 3,
+        "name": "السوق الطازج"
+      },
+      "branch": {
+        "id": 6,
+        "name": "فرع الشعلان"
+      },
+      "product": {
+        "id": 13,
+        "name": "زيت زيتون ١ لتر",
+        "image_url": "/fixtures/demo/products/demo-fresh-market-olive-oil.svg"
+      }
+    },
+    {
+      "id": 3,
+      "name": "خبز الثوم بسعر أقل",
+      "discount_type": "fixed",
+      "discount_value": {
+        "amount": "39.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "starts_at": "2026-11-24T14:48:00+00:00",
+      "ends_at": "2026-12-24T14:48:00+00:00",
+      "store": {
+        "id": 2,
+        "name": "بيتزا روما"
+      },
+      "branch": null,
+      "product": {
+        "id": 8,
+        "name": "خبز بالثوم",
+        "image_url": "/fixtures/demo/products/demo-pizza-roma-garlic-bread.svg"
+      }
+    }
+  ]
+}

@@ -106,6 +106,8 @@ describe.skipIf(!supported)('proxy chain over real sockets', () => {
       upstreamTimeoutMs: 5000,
       maxBodyBytes: 1024,
       trustedProxies: parseTrustedProxies('127.0.0.1,::1', { requireInternal: true }),
+      redisUrl: null,
+      reverb: null,
     };
     const app = createBffApp({ config, store: new MemorySessionStore() });
     const bff = await new Promise<Server>((resolve) => {

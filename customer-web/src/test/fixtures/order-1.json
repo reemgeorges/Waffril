@@ -1,0 +1,186 @@
+{
+  "order": {
+    "id": 1,
+    "order_number": "DEMO-0001",
+    "status": "delivered",
+    "status_label": "Delivered",
+    "type": "immediate",
+    "type_label": "Immediate",
+    "scheduled_for": null,
+    "branch": {
+      "id": 1,
+      "name": "Mazzeh branch",
+      "store": {
+        "id": 1,
+        "name": "Shami Grill"
+      }
+    },
+    "currency": {
+      "code": "USD",
+      "symbol": "$",
+      "decimals": 2,
+      "denomination": null
+    },
+    "total": "7.54",
+    "created_at": "2026-11-21T10:00:00+00:00",
+    "can_cancel": false,
+    "can_request_cancellation": false,
+    "ratings": {
+      "can_rate_order": true,
+      "can_rate_driver": true,
+      "order": {
+        "rating": 5,
+        "comment": "Hot, fresh and fast. / ساخنة وطازجة.",
+        "is_hidden": false,
+        "updated_at": "2026-11-21T12:45:00+00:00"
+      },
+      "driver": {
+        "rating": 1,
+        "comment": "Demo driver feedback for DEMO-0001",
+        "is_hidden": false,
+        "driver_id": 1,
+        "updated_at": "2026-11-21T12:45:00+00:00"
+      }
+    },
+    "items": [
+      {
+        "product_id": 1,
+        "name": {
+          "ar": "شاورما دجاج",
+          "en": "Chicken shawarma wrap"
+        },
+        "quantity": 2,
+        "unit_price": "2.75",
+        "line_total": "5.50",
+        "notes": null,
+        "base_unit_price": "2.50",
+        "options_unit_price": "0.25",
+        "line_subtotal": "5.50",
+        "offer_discount": "0.00",
+        "offer": null,
+        "options": [
+          {
+            "group": {
+              "ar": "نوع الخبز",
+              "en": "Bread"
+            },
+            "option": {
+              "ar": "خبز صاج",
+              "en": "Saj bread"
+            },
+            "quantity": 1,
+            "unit_price_delta": "0.00",
+            "total_price_delta": "0.00"
+          },
+          {
+            "group": {
+              "ar": "إضافات",
+              "en": "Extras"
+            },
+            "option": {
+              "ar": "صلصة ثوم",
+              "en": "Garlic sauce"
+            },
+            "quantity": 1,
+            "unit_price_delta": "0.25",
+            "total_price_delta": "0.25"
+          }
+        ]
+      },
+      {
+        "product_id": 5,
+        "name": {
+          "ar": "عيران",
+          "en": "Ayran"
+        },
+        "quantity": 2,
+        "unit_price": "0.60",
+        "line_total": "1.20",
+        "notes": null,
+        "base_unit_price": "0.60",
+        "options_unit_price": "0.00",
+        "line_subtotal": "1.20",
+        "offer_discount": "0.00",
+        "offer": null,
+        "options": []
+      }
+    ],
+    "amounts": {
+      "subtotal": "6.70",
+      "offer_discount": "0.00",
+      "plus_discount": "0.00",
+      "plus_discount_percent": null,
+      "delivery_fee_original": "0.84",
+      "delivery_fee": "0.84",
+      "plus_delivery_discount_percent": null,
+      "plus_delivery_discount": "0.00",
+      "free_delivery_applied": false,
+      "total": "7.54"
+    },
+    "payments": [
+      {
+        "method": "cash",
+        "method_label": "Cash on delivery",
+        "amount": "7.54",
+        "status": "paid",
+        "status_label": "Paid",
+        "collected": "7.54",
+        "reversed": "0.00",
+        "refunded": "0.00"
+      }
+    ],
+    "refunds": [],
+    "delivery": {
+      "address": {
+        "label": "Home / البيت",
+        "line": "Mazzeh Villas street / شارع المزة فيلات",
+        "details": "Demo address"
+      },
+      "lat": 33.502,
+      "lng": 36.25,
+      "distance_km": 0.571,
+      "notes": null
+    },
+    "driver": null,
+    "realtime_channel": null,
+    "status_history": [
+      {
+        "from": null,
+        "from_label": null,
+        "to": "pending",
+        "to_label": "Pending",
+        "at": "2026-11-21T10:00:00+00:00"
+      },
+      {
+        "from": "pending",
+        "from_label": "Pending",
+        "to": "accepted",
+        "to_label": "Accepted",
+        "at": "2026-11-21T10:05:00+00:00"
+      },
+      {
+        "from": "accepted",
+        "from_label": "Accepted",
+        "to": "assigned",
+        "to_label": "Driver assigned",
+        "at": "2026-11-21T10:10:00+00:00"
+      },
+      {
+        "from": "assigned",
+        "from_label": "Driver assigned",
+        "to": "picked_up",
+        "to_label": "Picked up",
+        "at": "2026-11-21T10:25:00+00:00"
+      },
+      {
+        "from": "picked_up",
+        "from_label": "Picked up",
+        "to": "delivered",
+        "to_label": "Delivered",
+        "at": "2026-11-21T10:45:00+00:00"
+      }
+    ],
+    "cancellation": null,
+    "cancellation_requests": []
+  }
+}

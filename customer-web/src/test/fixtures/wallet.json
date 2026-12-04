@@ -1,0 +1,9 @@
+{
+  "wallets": [
+    {
+      "currency": "USD",
+      "symbol": "$",
+      "balance": "2.00"
+    }
+  ]
+}

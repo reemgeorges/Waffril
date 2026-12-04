@@ -1,19 +1,25 @@
-import { NavLink, Outlet, Link } from 'react-router';
+import { useEffect } from 'react';
+import { NavLink, Outlet, Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import mark from '@resources/assets/brand/waffrli_mark.png';
+import { useCarts } from '@/features/cart/api';
+import { useUnreadCount } from '@/features/notifications/api';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { currentLanguage, setLanguage } from '@/shared/i18n';
+import { useRealtime } from '@/shared/realtime/RealtimeProvider';
 import { useTheme } from '@/shared/theme/ThemeProvider';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
+import { Icon, type IconName } from '@/shared/ui/Icon';
 import { ErrorState } from '@/shared/ui/states';
+import { useToast } from '@/shared/ui/Toast';
 
-const NAV = [
-  { to: '/', key: 'navHome', end: true },
-  { to: '/categories', key: 'navCategories' },
-  { to: '/cart', key: 'navCart' },
-  { to: '/orders', key: 'navOrders' },
-  { to: '/account', key: 'navAccount' },
-] as const;
+const NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
+  { to: '/', key: 'navHome', icon: 'home', end: true },
+  { to: '/categories', key: 'navCategories', icon: 'grid' },
+  { to: '/cart', key: 'navCart', icon: 'cart' },
+  { to: '/orders', key: 'navOrders', icon: 'receipt' },
+  { to: '/account', key: 'navAccount', icon: 'user' },
+];
 
 function LanguageToggle() {
   const { t } = useTranslation();
@@ -56,9 +62,42 @@ function ThemeToggle() {
   );
 }
 
+function Badge({ count, label }: { count: number; label?: string }) {
+  if (!count) return null;
+  return (
+    <span
+      className="absolute -top-0.5 -end-0.5 flex min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[11px] leading-5 font-bold text-on-gold"
+      aria-hidden={label ? undefined : true}
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+/** In-page toasts for new notifications (the web has no push; F45). */
+function NotificationToasts() {
+  const { onNotification } = useRealtime();
+  const toast = useToast();
+  useEffect(() => onNotification((n) => toast.show(n.message ?? n.title ?? '', 'info')), [onNotification, toast]);
+  return null;
+}
+
 export function Layout() {
   const { t } = useTranslation();
-  const { status, logout } = useAuth();
+  const { status } = useAuth();
+  const signedIn = status === 'authenticated';
+  const carts = useCarts();
+  const unread = useUnreadCount();
+  const location = useLocation();
+  // Badge = number of stores (two branches of one store are one group), like the app.
+  const cartCount = signedIn ? new Set((carts.data ?? []).map((c) => c.branch.store.id)).size : 0;
+  const unreadCount = signedIn ? (unread.data ?? 0) : 0;
+
+  // Move focus to the page on navigation so screen readers announce the new page.
+  useEffect(() => {
+    document.getElementById('main')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }, [location.pathname]);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -68,11 +107,12 @@ export function Layout() {
       >
         {t('skipToContent')}
       </a>
+      {signedIn ? <NotificationToasts /> : null}
       <header className="bg-hero text-on-hero">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3">
-          <Link to="/" className="flex items-center gap-2 rounded-chip font-bold">
+        <div className="mx-auto flex max-w-6xl items-center gap-1 px-4 py-3">
+          <Link to="/" className="flex min-w-0 items-center gap-2 rounded-chip font-bold">
             <img src={mark} alt="" width={36} height={36} className="size-9" />
-            <span className="text-lg">{t('appTitle')}</span>
+            <span className="truncate text-lg">{t('appTitle')}</span>
           </Link>
           <nav aria-label={t('mainNavigation')} className="ms-6 hidden min-w-0 lg:block">
             <ul className="flex gap-1">
@@ -80,39 +120,54 @@ export function Layout() {
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
-                    end={'end' in item}
-                    className={({ isActive }) => `btn-ghost ${isActive ? 'text-gold' : 'text-on-hero/85'}`}
+                    end={item.end ?? false}
+                    className={({ isActive }) => `btn-ghost relative ${isActive ? 'text-gold' : 'text-on-hero/85'}`}
                   >
                     {t(item.key)}
+                    {item.to === '/cart' ? <Badge count={cartCount} /> : null}
                   </NavLink>
                 </li>
               ))}
             </ul>
           </nav>
           <div className="ms-auto flex items-center gap-0.5">
+            {signedIn ? (
+              <>
+                <Link to="/search" className="btn-ghost" aria-label={t('searchTitle')}>
+                  <Icon name="search" />
+                </Link>
+                <Link to="/favorites" className="btn-ghost hidden sm:inline-flex" aria-label={t('favoritesTitle')}>
+                  <Icon name="heart" />
+                </Link>
+                <Link to="/notifications" className="btn-ghost relative">
+                  <Icon name="bell" />
+                  {/* sr-only text instead of aria-label: the visible badge digit need not appear in the name. */}
+                  <span className="sr-only">
+                    {unreadCount ? t('notificationsUnreadCount', { count: unreadCount }) : t('notifications')}
+                  </span>
+                  <Badge count={unreadCount} />
+                </Link>
+              </>
+            ) : null}
             <LanguageToggle />
             <ThemeToggle />
-            {status === 'authenticated' ? (
-              <button type="button" className="btn-ghost" onClick={() => void logout()}>
-                {t('logout')}
-              </button>
-            ) : (
+            {!signedIn && status !== 'loading' ? (
               <Link to="/login" className="btn-ghost bg-gold text-on-gold hover:bg-gold">
                 {t('signIn')}
               </Link>
-            )}
+            ) : null}
           </div>
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10 pt-6">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-10 outline-none">
         <ErrorBoundary fallback={(reset) => <ErrorState message={t('errorGeneric')} onRetry={reset} />}>
           <Outlet />
         </ErrorBoundary>
       </main>
 
       <footer className="border-t border-line bg-surface px-4 pt-6 pb-24 text-center text-sm text-muted lg:pb-6">
-        <nav className="mb-2 flex justify-center gap-4">
+        <nav aria-label={t('footerNavigation')} className="mb-2 flex justify-center gap-4">
           <Link to="/terms" className="underline-offset-4 hover:underline">
             {t('contentTermsTitle')}
           </Link>
@@ -126,19 +181,23 @@ export function Layout() {
       {/* Bottom navigation below 1024 px (phones and tablets), as in the app. */}
       <nav
         aria-label={t('mainNavigation')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-nav-line bg-surface lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-nav-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         <ul className="grid grid-cols-5">
           {NAV.map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
-                end={'end' in item}
+                end={item.end ?? false}
                 className={({ isActive }) =>
-                  `flex min-h-14 items-center justify-center px-1 text-center text-xs font-semibold ${isActive ? 'text-nav-active' : 'text-nav-inactive'}`
+                  `relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-center text-[11px] font-semibold ${isActive ? 'text-nav-active' : 'text-nav-inactive'}`
                 }
               >
-                {t(item.key)}
+                <span className="relative">
+                  <Icon name={item.icon} className="size-6" />
+                  {item.to === '/cart' ? <Badge count={cartCount} /> : null}
+                </span>
+                <span className="max-w-full truncate">{t(item.key)}</span>
               </NavLink>
             </li>
           ))}

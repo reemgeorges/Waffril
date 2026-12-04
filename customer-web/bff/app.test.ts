@@ -18,6 +18,8 @@ const config: BffConfig = {
   upstreamTimeoutMs: 5000,
   maxBodyBytes: 1024,
   trustedProxies: parseTrustedProxies(''),
+  redisUrl: null,
+  reverb: null,
 };
 
 interface Call {
@@ -461,6 +463,72 @@ describe('BFF visitor IP forwarding', () => {
   });
 });
 
+describe('BFF pass-through of avatar uploads and realtime auth', () => {
+  it('forwards a multipart avatar upload byte-for-byte with its boundary and the bearer token', async () => {
+    const { app, calls } = setup((call) =>
+      call.url.endsWith('/me/avatar')
+        ? ok({ user: { id: 7, avatar_url: 'https://cdn/x.png' } })
+        : loggedInResponder(call),
+    );
+    const browser = new Browser(app);
+    await signIn(browser);
+    const form = new FormData();
+    form.set('avatar', new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }), 'a.png');
+    const encoded = new Request('http://x', { method: 'POST', body: form });
+    const contentType = encoded.headers.get('content-type')!;
+    const body = await encoded.arrayBuffer();
+    const res = await browser.request('/api/v1/customer/me/avatar', {
+      method: 'POST',
+      body,
+      headers: { 'content-type': contentType },
+    });
+    expect(res.status).toBe(200);
+    const call = calls.find((c) => c.url.endsWith('/me/avatar'))!;
+    expect(call.headers.get('content-type')).toBe(contentType);
+    expect(call.headers.get('authorization')).toBe(`Bearer ${FAKE_TOKEN}`);
+    expect(call.body).toBe(new TextDecoder().decode(body));
+  });
+
+  it('forwards broadcasting/auth as a form and returns the raw {auth} body unchanged', async () => {
+    const { app, calls } = setup((call) =>
+      call.url.endsWith('/broadcasting/auth')
+        ? new Response(JSON.stringify({ auth: 'app-key:signature' }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          })
+        : loggedInResponder(call),
+    );
+    const browser = new Browser(app);
+    await signIn(browser);
+    const res = await browser.request('/api/v1/customer/broadcasting/auth', {
+      method: 'POST',
+      body: 'socket_id=123.456&channel_name=private-order.32',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ auth: 'app-key:signature' });
+    const call = calls.find((c) => c.url.endsWith('/broadcasting/auth'))!;
+    expect(call.body).toBe('socket_id=123.456&channel_name=private-order.32');
+    expect(call.headers.get('content-type')).toBe('application/x-www-form-urlencoded');
+    expect(call.headers.get('authorization')).toBe(`Bearer ${FAKE_TOKEN}`);
+  });
+
+  it('refuses realtime auth without CSRF (a cross-site page cannot subscribe as the customer)', async () => {
+    const { app, calls } = setup(loggedInResponder);
+    const browser = new Browser(app);
+    await signIn(browser);
+    const before = calls.length;
+    const res = await browser.request('/api/v1/customer/broadcasting/auth', {
+      method: 'POST',
+      body: 'socket_id=1.2&channel_name=private-order.32',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      csrf: false,
+    });
+    expect(res.status).toBe(403);
+    expect(calls.length).toBe(before);
+  });
+});
+
 describe('BFF config (fails closed)', () => {
   it('refuses insecure production settings', () => {
     const base = {
@@ -468,8 +536,11 @@ describe('BFF config (fails closed)', () => {
       BFF_API_ORIGIN: 'https://api.example.test',
       BFF_ALLOWED_ORIGINS: 'https://web.example.test',
       BFF_TRUSTED_PROXIES: '127.0.0.1,::1',
+      BFF_REDIS_URL: 'redis://127.0.0.1:6379/0',
     };
     expect(() => loadConfig(base)).not.toThrow();
+    expect(() => loadConfig({ ...base, BFF_REDIS_URL: '' })).toThrow(/BFF_REDIS_URL is required/);
+    expect(() => loadConfig({ ...base, BFF_REDIS_URL: 'http://cache' })).toThrow(/redis:\/\//);
     expect(() => loadConfig({ ...base, BFF_INSECURE_DEV_COOKIES: 'true' })).toThrow();
     expect(() => loadConfig({ ...base, BFF_API_ORIGIN: 'http://api.example.test' })).toThrow();
     expect(() => loadConfig({ ...base, BFF_ALLOWED_ORIGINS: '' })).toThrow();
@@ -482,6 +553,7 @@ describe('BFF config (fails closed)', () => {
       NODE_ENV: 'production',
       BFF_API_ORIGIN: 'https://api.example.test',
       BFF_ALLOWED_ORIGINS: 'https://web.example.test',
+      BFF_REDIS_URL: 'redis://127.0.0.1:6379/0',
     };
     expect(() => loadConfig(base)).toThrow(/BFF_TRUSTED_PROXIES is required/);
     expect(() => loadConfig({ ...base, BFF_TRUSTED_PROXIES: '' })).toThrow(/BFF_TRUSTED_PROXIES is required/);
@@ -492,6 +564,24 @@ describe('BFF config (fails closed)', () => {
     expect(() => loadConfig({ ...base, BFF_TRUSTED_PROXIES: '127.0.0.1,10.0.0.0/8,fd00::/8' })).not.toThrow();
     // Outside production nothing is trusted unless configured.
     expect(loadConfig({}).trustedProxies.entries).toEqual([]);
+  });
+
+  it('exposes only public Reverb settings, validated', async () => {
+    expect(loadConfig({}).reverb).toBeNull();
+    const reverb = loadConfig({
+      REVERB_PUBLIC_APP_KEY: 'app-key',
+      REVERB_PUBLIC_HOST: 'ws.example.test',
+      REVERB_PUBLIC_PORT: '8443',
+    }).reverb;
+    expect(reverb).toEqual({ key: 'app-key', host: 'ws.example.test', port: 8443, scheme: 'https' });
+    expect(() => loadConfig({ REVERB_PUBLIC_APP_KEY: 'k', REVERB_PUBLIC_HOST: 'https://x/y' })).toThrow();
+    const app = createBffApp({
+      config: { ...config, reverb },
+      store: new MemorySessionStore(),
+      fetch: (async () => ok({})) as typeof fetch,
+    });
+    const res = await app.request('http://bff.local/bff/config');
+    expect(await res.json()).toEqual({ data: { reverb }, status: true, error: null, statusCode: 200 });
   });
 
   it('uses unprefixed, non-Secure cookies only in explicit dev mode', async () => {

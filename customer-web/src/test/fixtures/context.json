@@ -1,0 +1,27 @@
+{
+  "selected_address": {
+    "id": 1,
+    "label": "Home / البيت",
+    "address_line": "Mazzeh Villas street / شارع المزة فيلات",
+    "details": "Demo address",
+    "lat": 33.502,
+    "lng": 36.25,
+    "city": {
+      "id": 1,
+      "name": "دمشق"
+    },
+    "is_default": true
+  },
+  "delivery_city": {
+    "id": 1,
+    "name": "دمشق"
+  },
+  "default_currency": {
+    "id": 2,
+    "code": "SYP",
+    "symbol": "ل.س",
+    "decimals": 2,
+    "denomination": "new"
+  },
+  "display_currency": null
+}

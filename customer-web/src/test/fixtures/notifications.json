@@ -1,0 +1,37 @@
+{
+  "notifications": [
+    {
+      "id": "58563907-eed8-4454-a940-df564ae76215",
+      "type": "App\\Notifications\\Demo\\OrderAssigned",
+      "event": "order.assigned",
+      "title": null,
+      "message": "السائق في طريقه لاستلام طلبك.",
+      "references": {
+        "order_number": "DEMO-0032",
+        "generated_demo": true
+      },
+      "read_at": null,
+      "created_at": "2026-12-04T14:28:00+00:00"
+    },
+    {
+      "id": "d2ca47df-3622-484a-abcb-568ca7ba1bfe",
+      "type": "App\\Notifications\\Demo\\OrderDelivered",
+      "event": "order.delivered",
+      "title": null,
+      "message": "تم توصيل طلبك. بالهناء!",
+      "references": {
+        "order_number": "DEMO-0008",
+        "generated_demo": true
+      },
+      "read_at": "2026-11-27T14:53:00+00:00",
+      "created_at": "2026-11-27T14:48:00+00:00"
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "per_page": 20,
+    "total": 2,
+    "last_page": 1
+  },
+  "unread_count": 1
+}

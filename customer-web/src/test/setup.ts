@@ -11,6 +11,9 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+// jsdom has no scrollTo.
+if (typeof window !== 'undefined') window.scrollTo = () => {};
+
 // jsdom has no matchMedia.
 if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = (query: string) =>

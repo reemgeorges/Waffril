@@ -1,0 +1,22 @@
+{
+  "favorites": [
+    {
+      "id": 1,
+      "name": "شاورما دجاج",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-shawarma-wrap.svg",
+      "store": {
+        "id": 1,
+        "name": "مشاوي الشامي"
+      }
+    },
+    {
+      "id": 2,
+      "name": "مشاوي مشكلة",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-mixed-grill.svg",
+      "store": {
+        "id": 1,
+        "name": "مشاوي الشامي"
+      }
+    }
+  ]
+}

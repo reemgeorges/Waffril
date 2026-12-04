@@ -1,0 +1,194 @@
+{
+  "branches": [
+    {
+      "id": 1,
+      "name": "فرع المزة",
+      "address": "فرع المزة، دمشق",
+      "lat": 33.505,
+      "lng": 36.245,
+      "store": {
+        "id": 1,
+        "name": "مشاوي الشامي",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 1,
+            "name": "مطاعم"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": null
+    },
+    {
+      "id": 2,
+      "name": "فرع المدينة القديمة",
+      "address": "فرع المدينة القديمة، دمشق",
+      "lat": 33.511,
+      "lng": 36.305,
+      "store": {
+        "id": 1,
+        "name": "مشاوي الشامي",
+        "logo_url": null,
+        "plus_discount_percent": null,
+        "categories": [
+          {
+            "id": 1,
+            "name": "مطاعم"
+          }
+        ]
+      },
+      "is_open_now": true,
+      "is_accepting_orders": true,
+      "min_order": null
+    }
+  ],
+  "products": [
+    {
+      "id": 1,
+      "branch_product_id": 1,
+      "name": "شاورما دجاج",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-shawarma-wrap.svg",
+      "categories": [
+        {
+          "id": 2,
+          "name": "مشاوي"
+        },
+        {
+          "id": 4,
+          "name": "سندويش"
+        }
+      ],
+      "price": {
+        "amount": "325.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": null,
+      "is_available": true,
+      "requires_options": true,
+      "branch": {
+        "id": 1,
+        "name": "فرع المزة",
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "branch_product_id": 4,
+      "name": "مشاوي مشكلة",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-mixed-grill.svg",
+      "categories": [
+        {
+          "id": 1,
+          "name": "طعام"
+        },
+        {
+          "id": 2,
+          "name": "مشاوي"
+        }
+      ],
+      "price": {
+        "amount": "1040.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": {
+        "id": 1,
+        "name": "خصم على المشاوي",
+        "price_after_offer": {
+          "amount": "884.00",
+          "currency": "SYP",
+          "display": null
+        }
+      },
+      "is_available": true,
+      "requires_options": true,
+      "branch": {
+        "id": 1,
+        "name": "فرع المزة",
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي"
+        }
+      }
+    },
+    {
+      "id": 1,
+      "branch_product_id": 2,
+      "name": "شاورما دجاج",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-shawarma-wrap.svg",
+      "categories": [
+        {
+          "id": 2,
+          "name": "مشاوي"
+        },
+        {
+          "id": 4,
+          "name": "سندويش"
+        }
+      ],
+      "price": {
+        "amount": "340.60",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": null,
+      "is_available": true,
+      "requires_options": true,
+      "branch": {
+        "id": 2,
+        "name": "فرع المدينة القديمة",
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "branch_product_id": 5,
+      "name": "مشاوي مشكلة",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-mixed-grill.svg",
+      "categories": [
+        {
+          "id": 1,
+          "name": "طعام"
+        },
+        {
+          "id": 2,
+          "name": "مشاوي"
+        }
+      ],
+      "price": {
+        "amount": "1092.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": {
+        "id": 1,
+        "name": "خصم على المشاوي",
+        "price_after_offer": {
+          "amount": "928.20",
+          "currency": "SYP",
+          "display": null
+        }
+      },
+      "is_available": true,
+      "requires_options": true,
+      "branch": {
+        "id": 2,
+        "name": "فرع المدينة القديمة",
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي"
+        }
+      }
+    }
+  ]
+}

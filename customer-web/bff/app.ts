@@ -247,6 +247,11 @@ export function createBffApp({
 
   app.get('/bff/health', (c) => c.json({ ok: true }));
 
+  /** Public runtime settings for the SPA (Reverb app key/host/port only; never a secret). */
+  app.get('/bff/config', (c) =>
+    c.json({ data: { reverb: config.reverb }, status: true, error: null, statusCode: 200 }),
+  );
+
   /** Session state for the SPA. Never includes the token. Also issues the CSRF cookie. */
   app.get('/bff/session', async (c) => {
     const csrfToken = ensureCsrfCookie(c);

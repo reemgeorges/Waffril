@@ -1,0 +1,110 @@
+{
+  "product": {
+    "id": 1,
+    "branch_product_id": 1,
+    "name": "Chicken shawarma wrap",
+    "image_url": "/fixtures/demo/products/demo-shami-grill-shawarma-wrap.svg",
+    "categories": [
+      {
+        "id": 2,
+        "name": "Grills"
+      },
+      {
+        "id": 4,
+        "name": "Sandwiches"
+      }
+    ],
+    "price": {
+      "amount": "325.00",
+      "currency": "SYP",
+      "display": null
+    },
+    "offer": null,
+    "is_available": true,
+    "requires_options": true,
+    "description": "Chicken shawarma wrap — demo product.",
+    "branch": {
+      "id": 1,
+      "name": "Mazzeh branch",
+      "store": {
+        "id": 1,
+        "name": "Shami Grill"
+      }
+    },
+    "option_groups": [
+      {
+        "id": 1,
+        "name": "Bread",
+        "kind": "choice",
+        "min_select": 1,
+        "max_select": 1,
+        "options": [
+          {
+            "id": 1,
+            "name": "Saj bread",
+            "max_quantity": 1,
+            "price_delta": {
+              "amount": "0.00",
+              "currency": "SYP",
+              "display": null
+            },
+            "is_available": true
+          },
+          {
+            "id": 2,
+            "name": "Tannour bread",
+            "max_quantity": 1,
+            "price_delta": {
+              "amount": "13.00",
+              "currency": "SYP",
+              "display": null
+            },
+            "is_available": true
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Extras",
+        "kind": "addon",
+        "min_select": 0,
+        "max_select": 3,
+        "options": [
+          {
+            "id": 3,
+            "name": "Garlic sauce",
+            "max_quantity": 2,
+            "price_delta": {
+              "amount": "32.50",
+              "currency": "SYP",
+              "display": null
+            },
+            "is_available": true
+          },
+          {
+            "id": 4,
+            "name": "Extra cheese",
+            "max_quantity": 2,
+            "price_delta": {
+              "amount": "65.00",
+              "currency": "SYP",
+              "display": null
+            },
+            "is_available": true
+          },
+          {
+            "id": 5,
+            "name": "Fries",
+            "max_quantity": 2,
+            "price_delta": {
+              "amount": "130.00",
+              "currency": "SYP",
+              "display": null
+            },
+            "is_available": true
+          }
+        ]
+      }
+    ]
+  }
+}

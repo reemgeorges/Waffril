@@ -1,0 +1,85 @@
+{
+  "branch": {
+    "id": 1,
+    "name": "Mazzeh branch",
+    "address": "Mazzeh branch, Damascus",
+    "lat": 33.505,
+    "lng": 36.245,
+    "store": {
+      "id": 1,
+      "name": "Shami Grill",
+      "logo_url": null,
+      "plus_discount_percent": null,
+      "categories": [
+        {
+          "id": 1,
+          "name": "Restaurants"
+        }
+      ]
+    },
+    "is_open_now": true,
+    "is_accepting_orders": true,
+    "min_order": null,
+    "phone": "+12025550111",
+    "opening_hours": [
+      {
+        "day_of_week": 0,
+        "opens_at": "00:00",
+        "closes_at": "23:59"
+      },
+      {
+        "day_of_week": 1,
+        "opens_at": "00:00",
+        "closes_at": "23:59"
+      },
+      {
+        "day_of_week": 2,
+        "opens_at": "00:00",
+        "closes_at": "23:59"
+      },
+      {
+        "day_of_week": 3,
+        "opens_at": "00:00",
+        "closes_at": "23:59"
+      },
+      {
+        "day_of_week": 4,
+        "opens_at": "00:00",
+        "closes_at": "23:59"
+      },
+      {
+        "day_of_week": 5,
+        "opens_at": "00:00",
+        "closes_at": "23:59"
+      },
+      {
+        "day_of_week": 6,
+        "opens_at": "00:00",
+        "closes_at": "23:59"
+      }
+    ],
+    "exceptions": [],
+    "product_categories": [
+      {
+        "id": 1,
+        "name": "Food"
+      },
+      {
+        "id": 2,
+        "name": "Grills"
+      },
+      {
+        "id": 4,
+        "name": "Sandwiches"
+      },
+      {
+        "id": 7,
+        "name": "Dairy"
+      },
+      {
+        "id": 8,
+        "name": "Beverages"
+      }
+    ]
+  }
+}

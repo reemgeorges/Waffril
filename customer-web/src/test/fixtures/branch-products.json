@@ -1,0 +1,134 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "branch_product_id": 1,
+      "name": "Chicken shawarma wrap",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-shawarma-wrap.svg",
+      "categories": [
+        {
+          "id": 2,
+          "name": "Grills"
+        },
+        {
+          "id": 4,
+          "name": "Sandwiches"
+        }
+      ],
+      "price": {
+        "amount": "325.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": null,
+      "is_available": true,
+      "requires_options": true
+    },
+    {
+      "id": 2,
+      "branch_product_id": 4,
+      "name": "Mixed grill platter",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-mixed-grill.svg",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Food"
+        },
+        {
+          "id": 2,
+          "name": "Grills"
+        }
+      ],
+      "price": {
+        "amount": "1040.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": {
+        "id": 1,
+        "name": "Grill week",
+        "price_after_offer": {
+          "amount": "884.00",
+          "currency": "SYP",
+          "display": null
+        }
+      },
+      "is_available": true,
+      "requires_options": true
+    },
+    {
+      "id": 3,
+      "branch_product_id": 7,
+      "name": "Kebab plate",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-kebab-plate.svg",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Food"
+        },
+        {
+          "id": 2,
+          "name": "Grills"
+        }
+      ],
+      "price": {
+        "amount": "845.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": null,
+      "is_available": true,
+      "requires_options": false
+    },
+    {
+      "id": 4,
+      "branch_product_id": 10,
+      "name": "Hummus",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-hummus.svg",
+      "categories": [
+        {
+          "id": 1,
+          "name": "Food"
+        }
+      ],
+      "price": {
+        "amount": "195.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": null,
+      "is_available": true,
+      "requires_options": false
+    },
+    {
+      "id": 5,
+      "branch_product_id": 13,
+      "name": "Ayran",
+      "image_url": "/fixtures/demo/products/demo-shami-grill-ayran.svg",
+      "categories": [
+        {
+          "id": 7,
+          "name": "Dairy"
+        },
+        {
+          "id": 8,
+          "name": "Beverages"
+        }
+      ],
+      "price": {
+        "amount": "78.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "offer": null,
+      "is_available": true,
+      "requires_options": false
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "per_page": 50,
+    "total": 5,
+    "last_page": 1
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "addresses": [
+    {
+      "id": 1,
+      "label": "Home / البيت",
+      "address_line": "Mazzeh Villas street / شارع المزة فيلات",
+      "details": "Demo address",
+      "lat": 33.502,
+      "lng": 36.25,
+      "city": {
+        "id": 1,
+        "name": "دمشق"
+      },
+      "is_default": true
+    },
+    {
+      "id": 2,
+      "label": "Work / العمل",
+      "address_line": "Umayyad Square / ساحة الأمويين",
+      "details": "Demo address",
+      "lat": 33.513,
+      "lng": 36.278,
+      "city": {
+        "id": 1,
+        "name": "دمشق"
+      },
+      "is_default": false
+    }
+  ]
+}

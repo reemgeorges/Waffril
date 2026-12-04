@@ -1,19 +1,31 @@
 import { serve } from '@hono/node-server';
 import { createBffApp } from './app';
 import { loadConfig } from './config';
-import { MemorySessionStore } from './session-store';
+import { RedisSessionStore } from './redis-session-store';
+import { MemorySessionStore, type SessionStore } from './session-store';
 
 const config = loadConfig();
 
-if (process.env.NODE_ENV === 'production') {
-  // M0 ships only the in-memory store. A shared store (e.g. Redis) is an M1+
-  // hosting decision; refuse to run production with sessions that vanish on restart.
-  throw new Error('The BFF production session store is not configured yet (in-memory store is dev-only).');
+async function createStore(): Promise<SessionStore> {
+  if (!config.redisUrl) {
+    console.warn('[bff] using the in-memory session store (development only: sessions are lost on restart)');
+    return new MemorySessionStore();
+  }
+  const { Redis } = await import('ioredis');
+  const redis = new Redis(config.redisUrl, { maxRetriesPerRequest: 2, enableOfflineQueue: false, lazyConnect: true });
+  redis.on('error', (err: Error) => console.error('[bff] redis error', err.name));
+  await redis.connect();
+  return new RedisSessionStore(redis);
 }
 
-const app = createBffApp({ config, store: new MemorySessionStore() });
+const store = await createStore();
+const app = createBffApp({ config, store });
 
 serve({ fetch: app.fetch, port: config.port, hostname: '127.0.0.1' }, (info) => {
-  console.log(`[bff] listening on http://127.0.0.1:${info.port} -> ${config.apiOrigin} (dev)`);
+  console.log(`[bff] listening on http://127.0.0.1:${info.port} -> ${config.apiOrigin}`);
+  console.log(`[bff] session store: ${config.redisUrl ? 'redis' : 'memory (dev)'}`);
   console.log(`[bff] trusted proxies: ${config.trustedProxies.entries.join(', ') || 'none (TCP peer = visitor)'}`);
+  console.log(
+    `[bff] realtime: ${config.reverb ? `${config.reverb.scheme}://${config.reverb.host}:${config.reverb.port}` : 'not configured (polling only)'}`,
+  );
 });

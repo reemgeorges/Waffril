@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// Smoke/visual checks against the built site served by `vite preview`.
-// No backend is contacted: these tests cover the public shell only.
+// Smoke, journey and accessibility checks against the built site (`vite preview`).
+// Every backend call is mocked (captured local shapes); no real backend is contacted.
 // In this repository's CI and cloud sessions a Chromium build is
 // preinstalled; set PW_CHROMIUM_PATH to use it instead of a download.
 const executablePath = process.env.PW_CHROMIUM_PATH || undefined;

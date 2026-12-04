@@ -1,0 +1,104 @@
+{
+  "membership": {
+    "status": "active",
+    "status_label": "نشطة",
+    "plan": {
+      "id": 2,
+      "name": "بلس الذهبي"
+    },
+    "next_plan": null,
+    "renewal_policy": "monthly",
+    "renewal_policy_label": "شهري",
+    "custom_duration_days": null,
+    "cancelled_at": null,
+    "current_cycle": {
+      "id": 1,
+      "number": 1,
+      "status": "active",
+      "status_label": "نشطة",
+      "plan_name": {
+        "ar": "بلس الذهبي",
+        "en": "PLUS Gold"
+      },
+      "plan_label": "بلس الذهبي",
+      "starts_at": "2026-11-24T14:48:00+00:00",
+      "ends_at": "2026-12-24T14:48:00+00:00",
+      "free_deliveries_total": 10,
+      "free_deliveries_used": 3,
+      "free_deliveries_remaining": 7,
+      "delivery_discount_percent": 50,
+      "store_discounts": [
+        {
+          "store": {
+            "id": 1,
+            "name": "مشاوي الشامي"
+          },
+          "discount_type": "percent",
+          "discount_value": "10.0000",
+          "max_discount": "390.00",
+          "min_order": null
+        },
+        {
+          "store": {
+            "id": 2,
+            "name": "بيتزا روما"
+          },
+          "discount_type": "percent",
+          "discount_value": "5.0000",
+          "max_discount": "260.00",
+          "min_order": null
+        },
+        {
+          "store": {
+            "id": 3,
+            "name": "السوق الطازج"
+          },
+          "discount_type": "fixed",
+          "discount_value": "130.00",
+          "max_discount": null,
+          "min_order": "1300.00"
+        }
+      ]
+    },
+    "next_cycle": {
+      "id": 2,
+      "number": 2,
+      "status": "scheduled",
+      "status_label": "مجدولة",
+      "plan_name": {
+        "ar": "بلس الذهبي",
+        "en": "PLUS Gold"
+      },
+      "plan_label": "بلس الذهبي",
+      "starts_at": "2026-12-24T14:48:00+00:00",
+      "ends_at": "2027-01-24T14:48:00+00:00",
+      "free_deliveries_total": 6,
+      "free_deliveries_used": 0,
+      "free_deliveries_remaining": 6,
+      "delivery_discount_percent": 50,
+      "store_discounts": [
+        {
+          "store": {
+            "id": 1,
+            "name": "مشاوي الشامي"
+          },
+          "discount_type": "percent",
+          "discount_value": "10.0000",
+          "max_discount": "390.00",
+          "min_order": null
+        },
+        {
+          "store": {
+            "id": 2,
+            "name": "بيتزا روما"
+          },
+          "discount_type": "percent",
+          "discount_value": "8.0000",
+          "max_discount": "390.00",
+          "min_order": null
+        }
+      ]
+    },
+    "past_cycles": []
+  }
+}

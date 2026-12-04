@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
+import { customerHandlers } from '@/test/fixtures';
 import { authenticatedSession, fail, ok, server } from '@/test/server';
 import { renderApp } from '@/test/render';
 import { safeNext } from '@/shared/auth/safe-next';
@@ -51,7 +52,7 @@ describe('route protection', () => {
   );
 
   it('lets a signed-in customer in', async () => {
-    server.use(authenticatedSession);
+    server.use(authenticatedSession, ...customerHandlers);
     const { router } = renderApp('/orders', 'en');
     const main = await screen.findByRole('main');
     expect(await within(main).findByRole('heading', { name: 'My orders' })).toBeInTheDocument();
@@ -59,7 +60,7 @@ describe('route protection', () => {
   });
 
   it('sends a signed-in customer from login to a safe next path only', async () => {
-    server.use(authenticatedSession);
+    server.use(authenticatedSession, ...customerHandlers);
     const { router } = renderApp('/login?next=%2Fcart', 'en');
     await waitFor(() => expect(router.state.location.pathname).toBe('/cart'));
     expect(safeNext('//evil.example')).toBe('/');
@@ -75,9 +76,10 @@ describe('route protection', () => {
         revoked = true;
         return fail(401, 'Unauthenticated');
       }),
+      ...customerHandlers.filter((h) => !h.info.header.includes('content/faqs')),
     );
     const { router } = renderApp('/', 'en');
-    await screen.findByRole('button', { name: 'Log out' }); // session known: signed in
+    await screen.findByRole('link', { name: /Notifications/ }); // session known: signed in
     await router.navigate('/faq');
     await screen.findByRole('alert');
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
