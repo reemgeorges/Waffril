@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { createBffApp } from './app';
+import { parseTrustedProxies } from './client-ip';
 import type { BffConfig } from './config';
 import { loadConfig } from './config';
 import { MemorySessionStore } from './session-store';
@@ -16,6 +17,7 @@ const config: BffConfig = {
   sessionMaxSeconds: 7200,
   upstreamTimeoutMs: 5000,
   maxBodyBytes: 1024,
+  trustedProxies: parseTrustedProxies(''),
 };
 
 interface Call {
@@ -394,12 +396,78 @@ describe('BFF customer API proxy', () => {
   });
 });
 
+describe('BFF visitor IP forwarding', () => {
+  function setupWithPeer(peer: string | undefined, trusted = '') {
+    const calls: Call[] = [];
+    const app = createBffApp({
+      config: { ...config, trustedProxies: parseTrustedProxies(trusted) },
+      store: new MemorySessionStore(),
+      fetch: (async (input: string | URL | Request, init?: RequestInit) => {
+        calls.push({
+          url: String(input),
+          method: init?.method ?? 'GET',
+          headers: new Headers(init?.headers),
+          body: null,
+        });
+        return ok({ faqs: [] });
+      }) as typeof fetch,
+      peerAddress: () => peer,
+    });
+    const get = (headers: Record<string, string> = {}) =>
+      app.request('http://bff.local/api/v1/customer/content/faqs', { headers });
+    return { app, calls, get };
+  }
+
+  it('sends the TCP peer as the visitor when no proxy is trusted, ignoring a spoofed header', async () => {
+    const { calls, get } = setupWithPeer('198.51.100.20');
+    await get({ 'x-forwarded-for': '203.0.113.7', forwarded: 'for=203.0.113.8', 'x-real-ip': '203.0.113.9' });
+    expect(calls[0]!.headers.get('x-forwarded-for')).toBe('198.51.100.20');
+    expect(calls[0]!.headers.get('forwarded')).toBeNull();
+    expect(calls[0]!.headers.get('x-real-ip')).toBeNull();
+  });
+
+  it('takes the rightmost untrusted hop from a trusted reverse proxy, as one value', async () => {
+    const { calls, get } = setupWithPeer('::ffff:127.0.0.1', '127.0.0.1');
+    // The visitor wrote 203.0.113.7 themselves; the proxy appended the real address.
+    await get({ 'x-forwarded-for': '203.0.113.7, 198.51.100.20' });
+    expect(calls[0]!.headers.get('x-forwarded-for')).toBe('198.51.100.20');
+  });
+
+  it('does not let a direct (untrusted) caller pick its IP even if it claims a trusted one', async () => {
+    const { calls, get } = setupWithPeer('198.51.100.20', '127.0.0.1');
+    await get({ 'x-forwarded-for': '127.0.0.1' });
+    expect(calls[0]!.headers.get('x-forwarded-for')).toBe('198.51.100.20');
+  });
+
+  it('forwards the visitor IP on the BFF auth endpoints too (OTP verify)', async () => {
+    const { app, calls } = setupWithPeer('127.0.0.1', '127.0.0.1');
+    const browser = new Browser(app);
+    await browser.request('/bff/session');
+    await browser.json(
+      '/bff/auth/otp/verify',
+      { phone: '+963912345678', code: '000000' },
+      {
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.30' },
+      },
+    );
+    expect(calls.at(-1)!.url).toMatch(/auth\/otp\/verify$/);
+    expect(calls.at(-1)!.headers.get('x-forwarded-for')).toBe('198.51.100.30');
+  });
+
+  it('sends no forwarding header when the peer is unknown', async () => {
+    const { calls, get } = setupWithPeer(undefined, '127.0.0.1');
+    await get({ 'x-forwarded-for': '203.0.113.7' });
+    expect(calls[0]!.headers.get('x-forwarded-for')).toBeNull();
+  });
+});
+
 describe('BFF config (fails closed)', () => {
   it('refuses insecure production settings', () => {
     const base = {
       NODE_ENV: 'production',
       BFF_API_ORIGIN: 'https://api.example.test',
       BFF_ALLOWED_ORIGINS: 'https://web.example.test',
+      BFF_TRUSTED_PROXIES: '127.0.0.1,::1',
     };
     expect(() => loadConfig(base)).not.toThrow();
     expect(() => loadConfig({ ...base, BFF_INSECURE_DEV_COOKIES: 'true' })).toThrow();
@@ -407,6 +475,23 @@ describe('BFF config (fails closed)', () => {
     expect(() => loadConfig({ ...base, BFF_ALLOWED_ORIGINS: '' })).toThrow();
     expect(() => loadConfig({ ...base, BFF_ALLOWED_ORIGINS: 'http://web.example.test' })).toThrow();
     expect(() => loadConfig({ ...base, BFF_API_ORIGIN: 'https://api.example.test/api' })).toThrow();
+  });
+
+  it('requires internal trusted proxies in production', () => {
+    const base = {
+      NODE_ENV: 'production',
+      BFF_API_ORIGIN: 'https://api.example.test',
+      BFF_ALLOWED_ORIGINS: 'https://web.example.test',
+    };
+    expect(() => loadConfig(base)).toThrow(/BFF_TRUSTED_PROXIES is required/);
+    expect(() => loadConfig({ ...base, BFF_TRUSTED_PROXIES: '' })).toThrow(/BFF_TRUSTED_PROXIES is required/);
+    expect(() => loadConfig({ ...base, BFF_TRUSTED_PROXIES: '*' })).toThrow();
+    expect(() => loadConfig({ ...base, BFF_TRUSTED_PROXIES: '0.0.0.0/0' })).toThrow();
+    expect(() => loadConfig({ ...base, BFF_TRUSTED_PROXIES: '203.0.113.10' })).toThrow(/loopback or private/);
+    expect(() => loadConfig({ ...base, BFF_TRUSTED_PROXIES: '10.0.0.0/4' })).toThrow(/loopback or private/);
+    expect(() => loadConfig({ ...base, BFF_TRUSTED_PROXIES: '127.0.0.1,10.0.0.0/8,fd00::/8' })).not.toThrow();
+    // Outside production nothing is trusted unless configured.
+    expect(loadConfig({}).trustedProxies.entries).toEqual([]);
   });
 
   it('uses unprefixed, non-Secure cookies only in explicit dev mode', async () => {

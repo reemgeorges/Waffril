@@ -68,7 +68,7 @@ The SPA receives the token from `GET /bff/session` and keeps it in memory. `Same
 
 ### Header allowlist
 
-- **Upstream:** only `Accept`, `Accept-Language`, `Content-Type` and `Idempotency-Key` are forwarded. Browser `Cookie` and `Authorization` headers are never forwarded.
+- **Upstream:** only `Accept`, `Accept-Language`, `Content-Type` and `Idempotency-Key` are forwarded. Browser `Cookie` and `Authorization` headers are never forwarded. Nor are any client forwarding headers (`X-Forwarded-*`, `Forwarded`, `X-Real-IP`). The BFF adds its own single `X-Forwarded-For` (see [Visitor IP and the proxy chain](#visitor-ip-and-the-proxy-chain)).
 - **Downstream:** Laravel's `Set-Cookie` is never forwarded. Only `Content-Type`, `Retry-After` and the rate-limit headers pass.
 
 ### Other safeguards
@@ -83,6 +83,50 @@ The SPA receives the token from `GET /bff/session` and keeps it in memory. `Same
   - the allowed origins are missing or not https;
   - only the in-memory session store is available (the case in M0).
 
+## Visitor IP and the proxy chain
+
+Laravel rate-limits per client IP:
+
+- OTP request: 5/min per IP, plus 3/min per phone;
+- OTP verify: 20/min per IP;
+- public content: 60/min per IP.
+
+The BFF is Laravel's only caller. Without help, Laravel would see one address for every website visitor, and all visitors would share those limits. This was reproduced in M1: the 6th OTP request from 6 different visitors got 429.
+
+**Approved layout (staging and the first deployment):**
+
+```
+visitor ──HTTPS──▶ reverse proxy ──▶ BFF 127.0.0.1:8787 ──▶ Laravel (same host, private)
+                   (same host)       trusts only the        trusts only 127.0.0.1 / ::1
+                                     proxy's address        (bootstrap/app.php, unchanged)
+```
+
+- The BFF port is never exposed to the internet: it listens on `127.0.0.1` only.
+- BFF → Laravel stays on the host.
+- The current Windows Laragon machine and its Tailscale Funnel are temporary development infrastructure, not production hosting.
+
+**Rules (`bff/client-ip.ts`, enforced in code and tests):**
+
+1. A forwarding header is believed only when the TCP peer is listed in `BFF_TRUSTED_PROXIES`. From any other peer, the peer itself is the visitor, and every forwarding header is ignored.
+2. From a trusted peer, the visitor is the **rightmost** `X-Forwarded-For` address that is not itself a trusted proxy. Addresses further left were written by someone untrusted and are ignored.
+3. Each hop must be a bare IP. If a hop the BFF would rely on is malformed, it falls back to the peer. The worst case is a shared limit, never a bypass.
+4. The BFF sends Laravel **exactly one** `X-Forwarded-For` value that it computed itself. It never appends to, or passes on, a client value.
+5. `BFF_TRUSTED_PROXIES` takes exact IPs or CIDR ranges. `*` and `/0` are refused. In production it is **required**, and every entry must be loopback or private, so the BFF refuses to start otherwise.
+6. Laravel's own limits are unchanged and stay authoritative. The BFF adds no rate limiting of its own.
+
+**What the reverse proxy must do:**
+
+- Set `X-Forwarded-For` to the socket peer. In nginx: `proxy_set_header X-Forwarded-For $remote_addr;`. Appending (`$proxy_add_x_forwarded_for`) is also safe because of rule 2, but overwriting is clearer.
+- Behind a CDN, the reverse proxy itself must restore the visitor from the CDN's header, trusting only the CDN's published ranges (nginx `set_real_ip_from` + `real_ip_header`). The BFF still trusts only the local reverse proxy.
+
+**What Laravel needs:** nothing, in the approved layout. The BFF connects from `127.0.0.1`, which `trustProxies` already trusts. If the BFF ever runs on another host, that host's exact private IP must be added to `trustProxies`. That is a Laravel change needing separate approval. Never `*`.
+
+**Tests:**
+
+- `bff/client-ip.test.ts`: parsing, normalisation, rightmost-untrusted resolution, malformed chains, production restrictions.
+- `bff/app.test.ts`: the single upstream value, on the proxy and the auth endpoints; client `Forwarded` and `X-Real-IP` dropped; fail-closed config.
+- `bff/proxy-chain.test.ts`: real TCP sockets, with visitor `127.0.0.9` → reverse proxy → BFF → recorder. It covers overwrite and append proxies, spoofed headers, direct access to the BFF port, and distinct visitors staying distinct.
+
 ## Development mode
 
 `BFF_INSECURE_DEV_COOKIES=true` drops `Secure` and the `__Host-` prefix so that `http://localhost:5173` works. Vite proxies `/api` and `/bff` to the BFF (`:8787`), so even in development the browser makes no cross-origin calls.
@@ -91,7 +135,7 @@ The SPA receives the token from `GET /bff/session` and keeps it in memory. `Same
 
 These depend on the **shared backend**. None of them changes Laravel code. The first three come from the handoff's `09` Q1–Q4; the last is new.
 
-1. **Server-to-server access.** The BFF calls Laravel from a server, so browser CORS does not apply to the API. Confirm that the deployed API accepts these calls: no IP allowlist or WAF rule blocking them, and the rate limits are acceptable. Customer rate limits are per customer token, and the OTP limits are per phone/IP. **The BFF currently sends no `X-Forwarded-For`, so Laravel sees the BFF's IP for every visitor; per-IP OTP throttling would then be shared across all visitors.** This needs a decision before launch: forward the client IP and configure Laravel's trusted proxies, or accept shared per-IP limits.
+1. **Server-to-server access.** The BFF calls Laravel from a server, so browser CORS does not apply to the API. Confirm that the deployed API accepts these calls: no IP allowlist or WAF rule blocking them. **Visitor IP: resolved** by [Visitor IP and the proxy chain](#visitor-ip-and-the-proxy-chain), using the approved same-host layout.
 2. **Reverb (live tracking, a later milestone; compatibility checked in M1).** `REVERB_ALLOWED_ORIGINS` must include the website origin, and `broadcasting/auth` (E62) must be proxied by the BFF with the session token. Not built in M0.
 3. **A test environment and test account** with a QA OTP method. Never the dev OTP endpoint, never production.
 4. **Production session store.** A shared, persistent store (e.g. Redis with TTLs) behind the `SessionStore` interface, chosen together with hosting after M1.
