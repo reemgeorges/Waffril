@@ -1,0 +1,86 @@
+# WAFFRLI production containers: validate compose.prod.yaml and build every
+# production image (no push, no registry login, no secrets, no deploy).
+# Actions are pinned to full commit SHAs.
+name: Docker
+
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'docker/**'
+      - 'compose.prod.yaml'
+      - '.env.production.example'
+      - '.dockerignore'
+      - '.github/workflows/docker.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'docker/**'
+      - 'compose.prod.yaml'
+      - '.env.production.example'
+      - '.dockerignore'
+      - '.github/workflows/docker.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    name: Validate compose files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Production compose (template values only)
+        run: |
+          cp .env.production.example .env.production
+          sed -i -e 's/^DB_PASSWORD=$/DB_PASSWORD=ci/' -e 's/^DB_ROOT_PASSWORD=$/DB_ROOT_PASSWORD=ci/' \
+                 -e 's/^REDIS_PASSWORD=$/REDIS_PASSWORD=ci/' .env.production
+          docker compose -f compose.prod.yaml --env-file .env.production config --quiet
+      - name: Only the proxy publishes ports
+        run: |
+          published=$(docker compose -f compose.prod.yaml --env-file .env.production config --format json \
+            | jq -r '.services | to_entries[] | select(.value.ports != null) | .key')
+          echo "services with published ports: $published"
+          test "$published" = "proxy"
+      - name: Development compose
+        run: |
+          printf 'DB_PASSWORD=ci\nDB_ROOT_PASSWORD=ci\nHOPPSCOTCH_DB_PASSWORD=ci\nHOPPSCOTCH_JWT_SECRET=ci\nHOPPSCOTCH_SESSION_SECRET=ci\nHOPPSCOTCH_DATA_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef\n' > backend/.env
+          docker compose --profile '*' config --quiet
+
+  build:
+    name: Build ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: backend-app
+            dockerfile: docker/backend/Dockerfile
+            target: app
+          - image: backend-web
+            dockerfile: docker/backend/Dockerfile
+            target: web
+          - image: frontend
+            dockerfile: docker/frontend/Dockerfile
+            target: runtime
+          - image: bff
+            dockerfile: docker/bff/Dockerfile
+            target: runtime
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Build (no push)
+        run: docker build -f ${{ matrix.dockerfile }} --target ${{ matrix.target }} -t waffrli/${{ matrix.image }}:ci .
+      - name: Image runs as a non-root user
+        run: |
+          user=$(docker image inspect waffrli/${{ matrix.image }}:ci --format '{{.Config.User}}')
+          echo "user: $user"
+          test -n "$user" && test "$user" != "root" && test "$user" != "0"

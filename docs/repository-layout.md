@@ -17,12 +17,12 @@ frontend/             React customer website + Node BFF
   src/ bff/ public/ resources/ tests/e2e/ deploy/ docs/ scripts/ package.json
 docker/
   php/ nginx/ mysql/ certs/             dev images and configuration (unchanged content)
-  backend/ frontend/ bff/ proxy/        production images (production Docker PR)
+  backend/ frontend/ bff/ proxy/        production images (see docs/deployment/vps.md)
 compose.yaml          dev entry point: `include: backend/compose.yaml`, project name `waffrli`
-compose.prod.yaml     production stack for the VPS (production Docker PR)
-.env.production.example                (production Docker PR)
-.github/workflows/    ci.yml (backend), frontend.yml (+ docker.yml in the production Docker PR)
-docs/                 repository-level docs: this file (+ deployment/ in the production Docker PR)
+compose.prod.yaml     production stack for the VPS
+.env.production.example                production settings template (no secrets)
+.github/workflows/    ci.yml (backend), frontend.yml, docker.yml (compose validation + image builds)
+docs/                 repository-level docs: this file, deployment/vps.md
 ```
 
 ## Audit before the move

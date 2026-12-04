@@ -1,0 +1,78 @@
+# syntax=docker/dockerfile:1
+# WAFFRLI backend — PRODUCTION images (build context: repository root).
+#
+#   target "app": PHP 8.3 FPM + CLI with the Laravel code baked in. The same
+#                 image runs php-fpm, the queue worker, the scheduler and Reverb.
+#   target "web": nginx serving backend/public and passing PHP to "app".
+#
+# Ubuntu 24.04's own PHP 8.3 packages are used (as in the dev image), so no
+# extension is compiled. No secrets are baked in: configuration comes from the
+# environment at runtime; config/route/view caches are built at container start.
+
+ARG UBUNTU_VERSION=24.04
+ARG NODE_VERSION=22
+ARG NGINX_VERSION=1.27
+
+# ---------------------------------------------------------------- php base ---
+FROM ubuntu:${UBUNTU_VERSION} AS php-base
+ENV DEBIAN_FRONTEND=noninteractive
+# Optional extra CA certificates (corporate TLS inspection): docker/certs/*.crt (git-ignored).
+COPY docker/certs/ /usr/local/share/ca-certificates/extra/
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tini procps \
+    && update-ca-certificates \
+    && apt-get install -y --no-install-recommends \
+        php8.3-fpm php8.3-cli php8.3-mysql php8.3-bcmath php8.3-intl php8.3-gd php8.3-zip \
+        php8.3-mbstring php8.3-xml php8.3-curl php8.3-redis php8.3-opcache \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -s /usr/sbin/php-fpm8.3 /usr/local/bin/php-fpm \
+    && mkdir -p /var/www/html /run/php && chown -R www-data:www-data /var/www /run/php \
+    && sed -i -e 's|^error_log = .*|error_log = /proc/self/fd/2|' -e 's|^pid = .*|pid = /run/php/php-fpm.pid|' /etc/php/8.3/fpm/php-fpm.conf
+COPY docker/backend/php.ini /etc/php/8.3/fpm/conf.d/99-waffrli.ini
+COPY docker/backend/php.ini /etc/php/8.3/cli/conf.d/99-waffrli.ini
+COPY docker/backend/www.conf /etc/php/8.3/fpm/pool.d/www.conf
+WORKDIR /var/www/html
+
+# ------------------------------------------------------------------ vendor ---
+FROM php-base AS vendor
+RUN apt-get update && apt-get install -y --no-install-recommends git unzip && rm -rf /var/lib/apt/lists/*
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY backend/composer.json backend/composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
+COPY backend/ ./
+# post-autoload-dump runs package:discover and filament:upgrade (publishes Filament assets into public/).
+RUN CACHE_STORE=array SESSION_DRIVER=array QUEUE_CONNECTION=sync DB_CONNECTION=sqlite DB_DATABASE=:memory: \
+    composer dump-autoload --no-dev --optimize \
+    && rm -rf tests e2e api-tests docs scripts compose.yaml phpunit.xml .env* storage/logs/* \
+    && rm -f bootstrap/cache/*.php
+
+# ------------------------------------------------------------------ assets ---
+FROM node:${NODE_VERSION}-alpine AS assets
+WORKDIR /var/www/html
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY --from=vendor /var/www/html ./
+RUN npm run build && npm run build:admin-theme && rm -rf node_modules
+
+# --------------------------------------------------------------------- app ---
+FROM php-base AS app
+COPY --from=assets --chown=www-data:www-data /var/www/html /var/www/html
+COPY --chmod=0755 docker/backend/entrypoint.sh /usr/local/bin/waffrli-entrypoint
+RUN mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions \
+        storage/framework/views storage/logs bootstrap/cache \
+    && ln -sfn ../storage/app/public public/storage \
+    && chown -R www-data:www-data storage bootstrap/cache
+USER www-data
+EXPOSE 9000 8080
+ENTRYPOINT ["tini", "--", "waffrli-entrypoint"]
+CMD ["php-fpm", "--nodaemonize", "--force-stderr"]
+
+# --------------------------------------------------------------------- web ---
+FROM nginxinc/nginx-unprivileged:${NGINX_VERSION}-alpine AS web
+COPY docker/backend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=assets /var/www/html/public /var/www/html/public
+# public/storage points at the shared storage volume, mounted read-only at the same path.
+USER root
+RUN ln -sfn ../storage/app/public /var/www/html/public/storage && rm -f /var/www/html/public/hot
+USER nginx
+EXPOSE 8080

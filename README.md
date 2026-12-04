@@ -23,10 +23,18 @@ cd frontend && npm ci && npm run dev:bff     # BFF against your local API (secon
 `docker compose ...` works from the repository root as well as from `backend/` (the root
 `compose.yaml` includes `backend/compose.yaml`).
 
+## Production
+
+The whole platform runs from `compose.prod.yaml` on one VPS (Caddy HTTPS proxy, website, BFF,
+Laravel PHP-FPM + nginx, queue, scheduler, Reverb, MySQL, Redis). Runbook:
+[`docs/deployment/vps.md`](docs/deployment/vps.md). Settings template:
+[`.env.production.example`](.env.production.example).
+
 ## CI
 
 - `.github/workflows/ci.yml`: backend PHPUnit on SQLite and MySQL 8.4, API inventory and OpenAPI drift.
 - `.github/workflows/frontend.yml`: frontend typecheck, lint, unit/BFF tests, build, Playwright + axe.
+- `.github/workflows/docker.yml`: production compose validation and image builds (no push, no deploy).
 
 ## Moving an existing checkout
 
