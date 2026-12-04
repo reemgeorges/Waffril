@@ -66,6 +66,28 @@ The response envelope, status codes and localized messages match `src/shared/api
 | C6  | The Reverb WebSocket handshake from a website origin                                                                                                                                                                                                                                                                                |
 | C7  | The signed-in BFF session against a real backend: login → session-id rotation → bearer token upstream → 401 after revocation. So far this is covered only by `bff/app.test.ts` with a mocked Laravel                                                                                                                                |
 
+## Windows Laragon results (2026-12-04, run by the owner)
+
+These items are now verified against the deployed development backend, the Laragon host behind the Tailscale Funnel (`https://reem.tail182bf9.ts.net`).
+
+| Check                    | Item   | Result                                                                                                                                       | Status                        |
+| ------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| W1 reachability          | C1     | The Laravel API is publicly reachable through the Funnel                                                                                     | ✅ Verified                   |
+| W1 `/up` + TLS           | C1     | HTTP 200, TLS verification successful                                                                                                        | ✅ Verified                   |
+| W2 FAQ (ar)              | C5     | HTTP 200, valid envelope, empty FAQ list                                                                                                     | ✅ Verified, same as local A1 |
+| W2 terms (en)            | C5     | HTTP 404, content not published                                                                                                              | ✅ Verified, same as local A2 |
+| W2 `me` signed out       | C5     | HTTP 401                                                                                                                                     | ✅ Verified, same as local A3 |
+| W4 Reverb                | C6     | **HTTP 502**: nothing was listening on port 8085. The owner then started Reverb on `127.0.0.1:8085`; the handshake has **not been retested** | ❌ **Not verified**           |
+| W0 exposure map          | C1, C6 | Not reported yet                                                                                                                             | ⏳ Pending                    |
+| W3 visitor IP / spoofing | C4     | Not reported yet                                                                                                                             | ⏳ Pending                    |
+| W5 revision + config     | C2, C3 | Not reported yet                                                                                                                             | ⏳ Pending                    |
+
+**Findings:**
+
+- **Reverb port.** The deployed development host runs Reverb on **8085**, not the 8080 in the repository docs. The W0 and W4 commands below now use 8085.
+- **Reverb was down.** The 502 came from the Funnel, because the Reverb process wasn't running. Anything that depends on live updates (order tracking, admin realtime) was unavailable while it was down. Reverb on this host is a manually started process, with no supervisor. That is acceptable only for temporary development infrastructure, and production needs a supervised service.
+- **Still open:** W4 retest, W0, W3, W5.
+
 ## Decisions (approved 2026-12-04)
 
 1. **BFF location:** the BFF runs on the same host as Laravel, for staging and the first deployment.
@@ -149,7 +171,7 @@ These close C1–C6. Run them in **PowerShell** on the Laragon machine.
 
 - Laravel folder: `C:\laragon\www\Waffril`.
 - Local API: `php artisan serve` on `127.0.0.1:8001`.
-- Local Reverb: `:8080`.
+- Local Reverb: `127.0.0.1:8085`. Confirmed by the Windows run; the repository docs say `:8080`.
 - Public URL (Tailscale Funnel): `https://reem.tail182bf9.ts.net`.
 
 **Not recorded anywhere:** the public Reverb URL. W0 reads it from Tailscale and Laravel.
@@ -186,7 +208,7 @@ tailscale serve status
 ```
 
 ```powershell
-Get-NetTCPConnection -State Listen -LocalPort 8001,8080 -ErrorAction SilentlyContinue | Select-Object LocalAddress,LocalPort,OwningProcess
+Get-NetTCPConnection -State Listen -LocalPort 8001,8085 -ErrorAction SilentlyContinue | Select-Object LocalAddress,LocalPort,OwningProcess
 ```
 
 ```powershell
@@ -199,8 +221,8 @@ $Key = (php artisan tinker --execute="echo config('reverb.apps.apps.0.key');" | 
 
 What I'm looking for:
 
-- Which Funnel paths map to `127.0.0.1:8001` (the API) and to `:8080` (Reverb).
-- Whether 8001 or 8080 listen on `0.0.0.0`, which would mean anyone on the local network can reach them directly.
+- Which Funnel paths map to `127.0.0.1:8001` (the API) and to `:8085` (Reverb).
+- Whether 8001 or 8085 listen on `0.0.0.0`, which would mean anyone on the local network can reach them directly.
 - The client-facing Reverb host, port and scheme. These are not secrets.
 
 Then set the public Reverb URL from what W0 shows. For example, if Funnel serves Reverb on the same host:
@@ -275,7 +297,7 @@ curl.exe -sS -i --http1.1 --max-time 5 -H "Connection: Upgrade" -H "Upgrade: web
 Local comparison, which separates the Funnel from Reverb itself:
 
 ```powershell
-curl.exe -sS -i --http1.1 --max-time 5 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Origin: $CheckOrigin" "http://127.0.0.1:8080/app/${Key}?protocol=7&client=m1-check&version=8.4.0"
+curl.exe -sS -i --http1.1 --max-time 5 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" -H "Origin: $CheckOrigin" "http://127.0.0.1:8085/app/${Key}?protocol=7&client=m1-check&version=8.4.0"
 ```
 
 How to read it:
