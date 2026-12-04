@@ -26,6 +26,17 @@ export interface BffConfig {
    * Empty = trust nobody: the TCP peer is the visitor. See client-ip.ts.
    */
   readonly trustedProxies: TrustedProxies;
+  /** Redis URL for the production session store (`BFF_REDIS_URL`); required in production. */
+  readonly redisUrl: string | null;
+  /** Public Reverb settings handed to the browser by `GET /bff/config` (no secrets). */
+  readonly reverb: ReverbPublicConfig | null;
+}
+
+export interface ReverbPublicConfig {
+  readonly key: string;
+  readonly host: string;
+  readonly port: number;
+  readonly scheme: 'https' | 'http';
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
@@ -78,6 +89,23 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     }
   }
 
+  const redisUrl = env.BFF_REDIS_URL?.trim() || null;
+  if (redisUrl && !/^rediss?:\/\//.test(redisUrl)) throw new Error('BFF_REDIS_URL must start with redis:// or rediss://');
+  if (production && !redisUrl) {
+    throw new Error('BFF_REDIS_URL is required in production (the in-memory session store is dev-only)');
+  }
+
+  let reverb: ReverbPublicConfig | null = null;
+  const reverbKey = env.REVERB_PUBLIC_APP_KEY?.trim();
+  if (reverbKey) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(reverbKey)) throw new Error('REVERB_PUBLIC_APP_KEY has unexpected characters');
+    const host = env.REVERB_PUBLIC_HOST?.trim() ?? '';
+    if (!/^[A-Za-z0-9.-]{1,253}$/.test(host)) throw new Error('REVERB_PUBLIC_HOST must be a host name');
+    const scheme = env.REVERB_PUBLIC_SCHEME === 'http' ? 'http' : 'https';
+    if (production && scheme !== 'https') throw new Error('REVERB_PUBLIC_SCHEME must be https in production');
+    reverb = { key: reverbKey, host, port: int(env.REVERB_PUBLIC_PORT, scheme === 'https' ? 443 : 80, 'REVERB_PUBLIC_PORT'), scheme };
+  }
+
   return {
     apiOrigin,
     port: int(env.BFF_PORT, 8787, 'BFF_PORT'),
@@ -88,5 +116,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     upstreamTimeoutMs: int(env.BFF_UPSTREAM_TIMEOUT_MS, 20_000, 'BFF_UPSTREAM_TIMEOUT_MS'),
     maxBodyBytes: int(env.BFF_MAX_BODY_BYTES, 6 * 1024 * 1024, 'BFF_MAX_BODY_BYTES'),
     trustedProxies,
+    redisUrl,
+    reverb,
   };
 }
