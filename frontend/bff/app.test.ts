@@ -9,6 +9,7 @@ const ORIGIN = 'https://web.example.test';
 const FAKE_TOKEN = '1|fake-sanctum-token-for-tests';
 
 const config: BffConfig = {
+  host: '127.0.0.1',
   apiOrigin: 'https://api.example.test',
   port: 0,
   allowedOrigins: [ORIGIN],
@@ -546,6 +547,30 @@ describe('BFF config (fails closed)', () => {
     expect(() => loadConfig({ ...base, BFF_ALLOWED_ORIGINS: '' })).toThrow();
     expect(() => loadConfig({ ...base, BFF_ALLOWED_ORIGINS: 'http://web.example.test' })).toThrow();
     expect(() => loadConfig({ ...base, BFF_API_ORIGIN: 'https://api.example.test/api' })).toThrow();
+  });
+
+  it('allows plain HTTP to Laravel only over loopback or an explicit Docker service name', () => {
+    const base = {
+      NODE_ENV: 'production',
+      BFF_ALLOWED_ORIGINS: 'https://web.example.test',
+      BFF_TRUSTED_PROXIES: '172.31.10.10',
+      BFF_REDIS_URL: 'redis://:secret@redis:6379/2',
+    };
+    expect(() => loadConfig({ ...base, BFF_API_ORIGIN: 'http://127.0.0.1:8000' })).not.toThrow();
+    // A service name without the explicit opt-in is still refused.
+    expect(() => loadConfig({ ...base, BFF_API_ORIGIN: 'http://backend-web:8080' })).toThrow(/https/);
+    const docker = loadConfig({ ...base, BFF_API_ORIGIN: 'http://backend-web:8080', BFF_API_INTERNAL_HTTP: 'true' });
+    expect(docker.apiOrigin).toBe('http://backend-web:8080');
+    // The opt-in never covers a dotted (public) host name.
+    expect(() =>
+      loadConfig({ ...base, BFF_API_ORIGIN: 'http://api.example.test', BFF_API_INTERNAL_HTTP: 'true' }),
+    ).toThrow(/single-label/);
+  });
+
+  it('listens on loopback unless BFF_HOST names an allowed address', () => {
+    expect(loadConfig({}).host).toBe('127.0.0.1');
+    expect(loadConfig({ BFF_HOST: '0.0.0.0' }).host).toBe('0.0.0.0');
+    expect(() => loadConfig({ BFF_HOST: '203.0.113.5' })).toThrow(/BFF_HOST/);
   });
 
   it('requires internal trusted proxies in production', () => {
