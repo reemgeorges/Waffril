@@ -1,31 +1,31 @@
-# WAFFRLI customer website (customer-web/): i18n sync, typecheck, lint,
+# WAFFRLI customer website (frontend/): i18n sync, typecheck, lint,
 # format, unit/BFF tests, production build and Playwright smoke + axe tests.
-# Path-filtered: it runs only for changes under customer-web/ (or this file)
+# Path-filtered: it runs only for changes under frontend/ (or this file)
 # and never touches the Laravel CI. No secrets, no backend, no deploy.
 # Actions are pinned to full commit SHAs.
-name: Customer web
+name: Frontend
 
 on:
   pull_request:
     paths:
-      - 'customer-web/**'
-      - '.github/workflows/customer-web.yml'
+      - 'frontend/**'
+      - '.github/workflows/frontend.yml'
   push:
     branches: [main]
     paths:
-      - 'customer-web/**'
-      - '.github/workflows/customer-web.yml'
+      - 'frontend/**'
+      - '.github/workflows/frontend.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: customer-web-${{ github.ref }}
+  group: frontend-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
   run:
-    working-directory: customer-web
+    working-directory: frontend
 
 jobs:
   check:
@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: customer-web/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run check

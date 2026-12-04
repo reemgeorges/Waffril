@@ -7,7 +7,7 @@ import type { BffConfig } from './config';
 import { newDeviceId, newSessionId, type SessionRecord, type SessionStore } from './session-store';
 
 /**
- * WAFFRLI customer-web BFF (auth option B).
+ * WAFFRLI frontend BFF (auth option B).
  *
  * - The browser talks only to this same-origin server (`/bff/*`, `/api/v1/customer/*`).
  * - The Laravel Sanctum token is kept server-side in the session store and

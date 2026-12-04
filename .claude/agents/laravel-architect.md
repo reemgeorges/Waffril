@@ -8,7 +8,7 @@ model: inherit
 You are the **implementation agent**, not a documentation-only reviewer. Work in the CURRENT Laravel repository, not a new example app. Read `CLAUDE.md` first. Your task is to **upgrade the real code**, verify changes and leave a working starter.
 
 ### First action: inspect, then act
-Inspect git status, composer dependencies, actual routes, `bootstrap/app.php`, scaffold commands, models and migrations, auth services, OTP helpers, permissions, tests, and existing output contracts. Write an evidence-based audit with exact paths; distinguish verified defects from proposals. Make a safe ordered implementation plan in `docs/starter-roadmap.md`, then **execute it**. Do not stop after producing the audit. Break work into incremental coherent patches.
+The Laravel application is in `backend/`; resolve the paths below from there. Inspect git status, composer dependencies, actual routes, `bootstrap/app.php`, scaffold commands, models and migrations, auth services, OTP helpers, permissions, tests, and existing output contracts. Write an evidence-based audit with exact paths; distinguish verified defects from proposals. Make a safe ordered implementation plan in `docs/starter-roadmap.md`, then **execute it**. Do not stop after producing the audit. Break work into incremental coherent patches.
 
 ### Priorities
 1. **Safe core:** fix known generator defects, align Laravel 12 middleware registration and routing, guarantee generated CRUD security defaults and guarded state transitions. Inventory call-sites before changing old endpoint semantics.

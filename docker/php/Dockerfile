@@ -12,7 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # Optional extra CA certificates (e.g. a corporate TLS-inspecting proxy):
 # drop *.crt files in docker/certs/ (git-ignored) before building.
-COPY docker/certs/ /usr/local/share/ca-certificates/extra/
+COPY certs/ /usr/local/share/ca-certificates/extra/
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
@@ -24,9 +24,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-COPY docker/php/php.ini /etc/php/8.3/fpm/conf.d/99-waffrli.ini
-COPY docker/php/php.ini /etc/php/8.3/cli/conf.d/99-waffrli.ini
-COPY docker/php/www.conf /etc/php/8.3/fpm/pool.d/www.conf
+COPY php/php.ini /etc/php/8.3/fpm/conf.d/99-waffrli.ini
+COPY php/php.ini /etc/php/8.3/cli/conf.d/99-waffrli.ini
+COPY php/www.conf /etc/php/8.3/fpm/pool.d/www.conf
 
 # Files written from containers belong to the developer's WSL user.
 RUN (getent passwd "${UID}" | cut -d: -f1 | grep -qvx www-data && userdel -r "$(getent passwd "${UID}" | cut -d: -f1)" || true) \

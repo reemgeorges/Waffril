@@ -78,7 +78,7 @@ Run as an administrator on the web server. `web.example.com` and
    ```bash
    sudo systemctl restart redis-server
    ```
-3. Build on a build machine, from `customer-web/`:
+3. Build on a build machine, from `frontend/`:
    ```bash
    npm ci && npm run build && npm run build:bff
    ```
@@ -140,7 +140,7 @@ they live in Redis.
 
 The Laravel API (`127.0.0.1:8000`) and Reverb (`127.0.0.1:8085`) already run
 on this machine. The website adds three local processes: Redis, the BFF and
-Caddy. All commands are PowerShell, run from the `customer-web` folder unless
+Caddy. All commands are PowerShell, run from the `frontend` folder unless
 stated.
 
 ### 1. Install the tools
