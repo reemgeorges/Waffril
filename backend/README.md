@@ -1,4 +1,6 @@
-# WAFFRLI — local development
+# WAFFRLI backend — local development
+
+> This is the Laravel application in `backend/` of the WAFFRLI monorepo. The customer website is in [`../frontend`](../frontend), shared Docker files are in [`../docker`](../docker), and production deployment is in [`../docs/deployment/vps.md`](../docs/deployment/vps.md). Commands below run from `backend/` unless stated; `docker compose` also works from the repository root.
 
 WAFFRLI is a delivery platform built on Laravel 12 (PHP 8.3). It has three parts:
 
@@ -13,7 +15,7 @@ It also has one shared **Reverb** WebSocket server, a Redis queue, and MySQL 8. 
 **Quick start for a developer** (Windows: run it in an Ubuntu/WSL terminal, or use `scripts\setup.ps1 -Demo -Portal`):
 
 ```bash
-git clone <repository-url> waffrli && cd waffrli && ./scripts/setup.sh --demo --portal
+git clone <repository-url> waffrli && cd waffrli/backend && ./scripts/setup.sh --demo --portal
 ```
 
 Then open:
@@ -115,10 +117,10 @@ Options:
 | `-NoAdmin` | `--no-admin` | Skip the Super Admin prompt |
 | `-Portal` | `--portal` | Also start the shared API workspace (Hoppscotch, profile `portal`) and run its one-time onboarding |
 
-> **Corporate proxy or TLS inspection?** Put the proxy's CA certificate (`*.crt`) in `docker/certs/`, which is git-ignored, before building. If your network blocks Docker build DNS, pre-build with the command below; `docker compose build` then reuses that image.
+> **Corporate proxy or TLS inspection?** Put the proxy's CA certificate (`*.crt`) in `../docker/certs/` (repository root `docker/certs/`), which is git-ignored, before building. If your network blocks Docker build DNS, pre-build with the command below; `docker compose build` then reuses that image.
 >
 > ```bash
-> docker build --network=host -t waffrli-app:dev -f docker/php/Dockerfile .
+> docker build --network=host -t waffrli-app:dev -f ../docker/php/Dockerfile ../docker
 > ```
 
 ## 4. URLs and services
@@ -381,7 +383,7 @@ The test bootstrap **refuses** to run against a MySQL database whose name does n
 | Events never arrive | Check `docker compose ps`: `queue` and `reverb` must be running. Check `docker compose logs queue reverb`. |
 | The customer OTP request answers 429 | Rate limits: wait 60 s (cooldown), or up to an hour (5 per phone per hour), or use another demo customer. |
 | The demo seeder says the database contains non-demo orders | A safety guard. Restore a backup, or rebuild the local DB. Only do the latter if you are sure: `docker compose down -v` deletes the volume. |
-| A change to `docker/nginx/default.conf` is not applied | It is a single-file bind mount: `docker compose up -d --force-recreate web`. |
+| A change to `../docker/nginx/default.conf` is not applied | It is a single-file bind mount: `docker compose up -d --force-recreate web`. |
 | The Docker build cannot reach package mirrors | See the proxy/CA note in [§3](#3-one-command-setup). |
 | `/docs` returns 404 | Set `WAFFRLI_API_DOCS_ENABLED=true`, run `docker compose exec app php artisan config:clear`, and build the viewer with `npm run build:api-docs`. |
 | Slow pages on Windows | Clone inside WSL ([§1](#1-prerequisites-windows)). |

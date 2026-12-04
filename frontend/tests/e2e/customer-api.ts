@@ -7,7 +7,7 @@ import type { Page, Route } from '@playwright/test';
  * from a LOCAL throwaway Laravel (see src/test/fixtures.ts). It proves the UI
  * against real shapes, never integration with a deployed server.
  */
-const dir = fileURLToPath(new URL('../src/test/fixtures/', import.meta.url));
+const dir = fileURLToPath(new URL('../../src/test/fixtures/', import.meta.url));
 const load = (name: string): unknown => JSON.parse(readFileSync(`${dir}${name}.json`, 'utf8'));
 const envelope = (data: unknown) => ({ data, status: true, error: null, statusCode: 200 });
 const notFound = { data: null, status: false, error: 'Not found', statusCode: 404 };

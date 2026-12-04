@@ -1,5 +1,5 @@
 {
-  "name": "waffrli-customer-web",
+  "name": "waffrli-frontend",
   "private": true,
   "version": "0.0.0",
   "description": "WAFFRLI customer website (React SPA + thin BFF). Uses the existing Laravel customer API; never modifies it.",

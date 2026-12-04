@@ -1,8 +1,8 @@
-# WAFFRLI customer website (`customer-web/`)
+# WAFFRLI customer website (`frontend/`)
 
 React + TypeScript single-page app with a thin same-origin **BFF** (backend-for-frontend), built on the existing Laravel customer API (`/api/v1/customer/*`).
 
-This folder is self-contained. It does not change the Laravel backend or the Flutter app, and it has its own CI workflow (`.github/workflows/customer-web.yml`).
+This folder is self-contained. It does not change the Laravel backend or the Flutter app, and it has its own CI workflow (`.github/workflows/frontend.yml`). The Laravel API lives in [`../backend`](../backend); production containers are described in [`../docs/deployment/vps.md`](../docs/deployment/vps.md).
 
 > **Status: full customer website built (M2–M9), not deployed.**
 >
@@ -26,7 +26,7 @@ All dependency versions are pinned exactly in `package.json`.
 
 ## Run locally
 
-Requires Node 22 or later. All commands run from `customer-web/`.
+Requires Node 22 or later. All commands run from `frontend/`.
 
 1. Install the dependencies:
    ```bash
@@ -47,7 +47,7 @@ Requires Node 22 or later. All commands run from `customer-web/`.
 
 ### Windows (PowerShell)
 
-Run from `customer-web\`, one terminal each:
+Run from `frontend\`, one terminal each:
 
 ```powershell
 npm ci
@@ -92,11 +92,11 @@ npm run build; npm run build:bff
 ## Layout
 
 ```
-customer-web/
+frontend/
   bff/                 same-origin BFF: Redis/memory session store, CSRF, auth endpoints, customer API proxy, /bff/config (+ tests)
   deploy/              nginx, Caddy, systemd, Windows scripts, production bff.env template
   docs/                deployment, endpoint map, parity matrix, auth design, handoff/ (source docs, read-only)
-  e2e/                 Playwright: public shell, signed-in journey on captured shapes, axe
+  tests/e2e/           Playwright: public shell, signed-in journey on captured shapes, axe
   public/boot.js       pre-paint theme/direction script (no flash)
   resources/           licensed WAFFRLI assets + ARB copy from the app (onboarding photos excluded)
   scripts/             arb-to-json.mjs (ARB -> i18next JSON, sync check)

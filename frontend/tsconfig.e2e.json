@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["e2e"]
+  "include": ["tests/e2e"]
 }

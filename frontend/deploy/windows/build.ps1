@@ -1,5 +1,5 @@
 # Builds the website and the BFF into C:\waffrli-web (or -Target).
-# Run from the customer-web folder:  powershell -ExecutionPolicy Bypass -File deploy\windows\build.ps1
+# Run from the frontend folder:  powershell -ExecutionPolicy Bypass -File deploy\windows\build.ps1
 param([string]$Target = 'C:\waffrli-web')
 $ErrorActionPreference = 'Stop'
 
