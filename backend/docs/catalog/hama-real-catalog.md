@@ -162,8 +162,10 @@ download is skipped (`kept N already on the disk`); only its database field is (
 same target path are refused before anything is written, so a re-import never adds copies.
 
 **The photo set in this repository.** `database/seeders/Real/data/hama/media/sources.json` lists
-45 licensed photos (metadata only; no image files in Git): 14 from Wikimedia Commons and 31 from
-Flickr, found through Openverse (openverse.org) and each checked by eye. All are illustrative:
+45 licensed photos (metadata only; no image files in Git): 1 from Wikimedia Commons and 44 from
+Flickr, found through Openverse (openverse.org) and each checked by eye. The 13 Commons photos that
+Wikimedia refused to the server (HTTP 429) were replaced by Flickr photos with the same targets
+(same file paths); each replaced entry records the old source in `replaces`. All are illustrative:
 one picture for each of the 7 store categories and a library of 38 product pictures (shawarma,
 tawook, kebab and grills, pizza, manakish, fatayer, kibbeh, falafel, fattoush, fries, juices,
 coffee and tea, groceries, vegetables, spices, olives, sweets…). See
@@ -387,9 +389,11 @@ dcp exec app php artisan waffrli:catalog-media database/seeders/Real/data/hama/m
 dcp exec app php artisan waffrli:catalog-media database/seeders/Real/data/hama/media --download
 ```
 
-Expected: `Imported 45, kept 0 already on the disk, refused 0`. If Wikimedia answers
-`429 Too Many Requests` for some files, run the same command again later: files already imported are
-kept (`kept N already on the disk`) and only the missing ones are downloaded.
+Expected on a fresh volume: `Imported 45, kept 0 already on the disk, refused 0`. On production,
+where the first import (2026-12-05) wrote 32 files, a second run without `--replace` prints
+`Imported 13, kept 32 already on the disk, refused 0`: the 32 files are not downloaded again or
+rewritten, and only the 13 replaced photos are added. If a download fails, run the same command again
+later: files already imported are kept and only the missing ones are downloaded.
 
 ```bash
 # 3. Verify
