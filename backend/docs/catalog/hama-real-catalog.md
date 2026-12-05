@@ -149,11 +149,12 @@ Checked on the VPS on 2026-12-05 with `docker inspect … --format '{{json .Moun
 | `waffrli-prod-app-1` | `/var/www/html/storage/app` | yes |
 | `waffrli-prod-backend-web-1` | `/var/www/html/storage/app` | no (read-only) |
 
-So one file has three names:
+One file has three names. The file-manager path was checked on the VPS (same inode and same
+folders as `storage/app/public/hama` in the `app` container):
 
 | Where | Path of the Hama store cover |
 |---|---|
-| File manager | `/srv/public/hama/stores/<store-slug>/cover.webp` |
+| File manager (`waffrli-files`) | `/srv/hama/stores/<store-slug>/cover.webp` |
 | Laravel `public` disk, Filament, `logo` column | `hama/stores/<store-slug>/cover.webp` |
 | API and frontend | `https://API_DOMAIN/storage/hama/stores/<store-slug>/cover.webp` |
 
