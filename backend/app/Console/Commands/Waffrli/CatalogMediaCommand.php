@@ -63,7 +63,9 @@ use RuntimeException;
  *
  * --download: an entry whose file is not in the folder may give the
  * licensed original instead, as "download_url" (https on an allowed host
- * only: upload.wikimedia.org) with its "sha1" from the Commons API. The
+ * only: upload.wikimedia.org for Wikimedia Commons, live.staticflickr.com
+ * for CC-licensed Flickr photos found through Openverse) with its "sha1"
+ * (from the Commons API, or of the Flickr file when it was selected). The
  * file is fetched to a temporary file, checked against the SHA-1, imported
  * like a local file and deleted. Nothing else is ever downloaded.
  * With "download_width" (a standard Commons thumbnail width: 330, 500, 960,
@@ -90,8 +92,11 @@ class CatalogMediaCommand extends Command
 
     public const QUALITY = 82;
 
-    /** Hosts --download may fetch from: licensed originals on Wikimedia Commons. */
-    public const DOWNLOAD_HOSTS = ['upload.wikimedia.org'];
+    /** Hosts --download may fetch from: Wikimedia Commons and Flickr static files, each in its own path format. */
+    public const DOWNLOAD_HOSTS = ['upload.wikimedia.org', 'live.staticflickr.com'];
+
+    /** A Flickr static photo file: /<server>/<id>_<secret>[_<size>].jpg */
+    protected const FLICKR_PATH = '#^/\d+/\d+_[0-9a-f]+(?:_[a-z0-9]{1,2})?\.jpe?g$#';
 
     public const DOWNLOAD_MAX_BYTES = 40 * 1024 * 1024;
 
@@ -290,8 +295,14 @@ class CatalogMediaCommand extends Command
             || isset($parts['query']) || isset($parts['user']) || isset($parts['port'])) {
             throw new RuntimeException('download_url must be an https file URL on '.implode(', ', self::DOWNLOAD_HOSTS));
         }
+        if ($parts['host'] === 'live.staticflickr.com' && ! preg_match(self::FLICKR_PATH, $parts['path'] ?? '')) {
+            throw new RuntimeException('a live.staticflickr.com download_url must be a photo file (/<server>/<id>_<secret>_b.jpg)');
+        }
         $sha1 = strtolower((string) ($e['sha1'] ?? ''));
         $width = $e['download_width'] ?? null;
+        if ($width !== null && $parts['host'] !== 'upload.wikimedia.org') {
+            throw new RuntimeException('download_width is for Wikimedia Commons only');
+        }
         if (($width === null || $sha1 !== '') && ! preg_match('/^[0-9a-f]{40}$/', $sha1)) {
             throw new RuntimeException('a download of an original needs the file\'s "sha1" (from the Commons API) to check it');
         }

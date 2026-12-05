@@ -39,10 +39,10 @@ panel.
 - **Products and prices.** No store publishes a menu with prices in a source that can be checked.
   Stores are imported visible, with `is_accepting_orders = false`, so customers see them but
   cannot order. An admin adds the real menu and then turns on accepting orders.
-- **Photos.** None of these OSM objects has an `image` or `wikimedia_commons` tag. Wikimedia
-  Commons could not be searched from the build server, which received HTTP 429 (rate limit) on
-  the first request. Photos from Google Maps or social media were not copied, because their
-  rights are unknown.
+- **Photos of the stores themselves.** None of these OSM objects has an `image` or
+  `wikimedia_commons` tag, and no licensed photo of a named Hama store was found. Photos from
+  Google Maps or social media were not copied, because their rights are unknown. Licensed
+  illustrative photos (not of these stores) are imported separately, see below.
 - **Opening hours.** Every store without hours in OSM shows as closed (`is_open_now = false`)
   until an admin sets its hours.
 - **Delivery fees.** No published source. The seeder adds no fee rule. If the Hama demo seeder
@@ -132,8 +132,11 @@ php artisan waffrli:catalog-media /path/to/folder --download             # impor
 - The kind and the depiction must match (table above).
 
 **`--download`.** An entry whose file is not in the folder is fetched from its `download_url`:
-- only `https://upload.wikimedia.org/…` (Wikimedia Commons) is allowed; any other host is refused;
-- without `download_width`, the original is fetched and must match its `sha1` (from the Commons API);
+- only two hosts are allowed, over https with no query, user or port: `upload.wikimedia.org`
+  (Wikimedia Commons) and `live.staticflickr.com` (Flickr photo files, path checked as
+  `/<server>/<id>_<secret>[_<size>].jpg`); any other host is refused;
+- without `download_width`, the original is fetched and must match its `sha1` (from the Commons API,
+  or computed from the Flickr file when the photo was reviewed). Every Flickr entry has a `sha1`;
 - with `download_width` (330, 500, 960, 1280 or 1920), the rendering of that same original at that
   width is fetched. Its path is derived from `download_url`, never given freely. Commons renders
   these on demand, so they have no fixed SHA-1; the command checks that it is an image and records
@@ -153,9 +156,17 @@ the terms) lists every imported photo still on the disk with its title, author, 
 and whether it is actual or illustrative. The customer website shows it at `/credits` ("Photo
 credits" / «حقوق الصور», linked in the footer). Download URLs and checksums are not exposed.
 
-**The Commons set in this repository.** `database/seeders/Real/data/hama/media/sources.json` lists
-14 licensed Wikimedia Commons photos (metadata only; no image files in Git). All are illustrative:
-4 store-category pictures and a library of 10 product pictures. See
+**Existing files are kept.** A target file already on the disk is never overwritten and the
+download is skipped (`kept N already on the disk`); only its database field is (re)applied if empty.
+`--replace` overwrites the file and an image already set in the database. Two entries with the
+same target path are refused before anything is written, so a re-import never adds copies.
+
+**The photo set in this repository.** `database/seeders/Real/data/hama/media/sources.json` lists
+45 licensed photos (metadata only; no image files in Git): 14 from Wikimedia Commons and 31 from
+Flickr, found through Openverse (openverse.org) and each checked by eye. All are illustrative:
+one picture for each of the 7 store categories and a library of 38 product pictures (shawarma,
+tawook, kebab and grills, pizza, manakish, fatayer, kibbeh, falafel, fattoush, fries, juices,
+coffee and tea, groceries, vegetables, spices, olives, sweets…). See
 `docs/catalog/hama-phase2-report.md` for the list, and the server steps below to import them.
 
 ## Adding real products and prices
@@ -371,12 +382,12 @@ store, branch, product or price.
 # 1. Backup of the volume (as in step 1)
 docker run --rm -v waffrli-prod_backend-storage:/data:ro -v ~/backups:/backup alpine tar czf /backup/storage-before-hama-media-$(date +%F-%H%M).tar.gz -C /data .
 
-# 2. Check, then import (downloads from upload.wikimedia.org only)
+# 2. Check, then import (downloads from upload.wikimedia.org and live.staticflickr.com only)
 dcp exec app php artisan waffrli:catalog-media database/seeders/Real/data/hama/media --download --dry-run
 dcp exec app php artisan waffrli:catalog-media database/seeders/Real/data/hama/media --download
 ```
 
-Expected: `Imported 14, kept 0 already on the disk, refused 0`. If Wikimedia answers
+Expected: `Imported 45, kept 0 already on the disk, refused 0`. If Wikimedia answers
 `429 Too Many Requests` for some files, run the same command again later: files already imported are
 kept (`kept N already on the disk`) and only the missing ones are downloaded.
 
@@ -387,10 +398,11 @@ dcp exec app php artisan tinker --execute='echo json_encode(App\Models\StoreCate
 curl -sI https://<your-domain>/storage/hama/illustrative/categories/hama-sweets-bakeries.webp | head -3   # 200, image/webp
 ```
 
-In FileBrowser: `/srv/hama/illustrative/categories/` (4 files) and `/srv/hama/illustrative/products/`
-(10 files), with `/srv/hama/manifest.json`.
+In FileBrowser: `/srv/hama/illustrative/categories/` (7 files) and `/srv/hama/illustrative/products/`
+(38 files), with `/srv/hama/manifest.json`. Running the command a second time prints
+`Imported 0, kept 45 already on the disk, refused 0` and changes no file.
 
-Rollback: delete the 14 files and `manifest.json` under `hama/illustrative/`, and clear the 4
+Rollback: delete the 45 files and `manifest.json` under `hama/illustrative/`, and clear the 7
 category images in the admin panel (or restore the volume backup).
 
 ## Refreshing the data

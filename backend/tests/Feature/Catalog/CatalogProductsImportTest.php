@@ -375,7 +375,7 @@ class CatalogProductsImportTest extends CustomerTestCase
         Storage::disk('public')->assertExists('hama/illustrative/categories/hama-sweets-bakeries.webp');
     }
 
-    public function test_the_committed_commons_set_imports_as_illustrative_only(): void
+    public function test_the_committed_photo_set_is_illustrative_licensed_and_covers_every_category(): void
     {
         $image = imagecreatetruecolor(1280, 960);
         ob_start();
@@ -383,32 +383,50 @@ class CatalogProductsImportTest extends CustomerTestCase
         $jpeg = ob_get_clean();
         $folder = database_path('seeders/Real/data/hama/media');
         $entries = json_decode((string) file_get_contents("{$folder}/sources.json"), true)['images'];
-        // Renderings get an image; originals get bytes that do not match their SHA-1, so those are refused.
+        // Commons renderings get an image; fixed files (Commons originals, Flickr) get bytes that do not
+        // match their SHA-1, so those are refused: this checks every entry up to the download.
         Http::fake(function ($request) use ($jpeg) {
             return str_starts_with($request->url(), 'https://upload.wikimedia.org/wikipedia/commons/thumb/')
                 ? Http::response($jpeg, 200, ['Content-Type' => 'image/jpeg'])
-                : Http::response('original', 200);
+                : Http::response('not the photo', 200);
         });
         $this->assertSame([], glob("{$folder}/*.{jpg,jpeg,png,webp}", GLOB_BRACE), 'No image files are committed: only their sources.');
 
         $withWidth = array_filter($entries, fn ($e) => isset($e['download_width']));
         $this->artisan('waffrli:catalog-media', ['source' => $folder, '--download' => true])
-            ->expectsOutputToContain('Imported '.count($withWidth).', kept 0 already on the disk, refused '.(count($entries) - count($withWidth)));
+            ->expectsOutputToContain('Imported '.count($withWidth).', kept 0 already on the disk, refused '.(count($entries) - count($withWidth)))
+            ->doesntExpectOutputToContain('must be')
+            ->doesntExpectOutputToContain('unknown');
 
         $manifest = json_decode(Storage::disk('public')->get('hama/manifest.json'), true)['images'];
         $this->assertCount(count($withWidth), $manifest);
         foreach ($manifest as $entry) {
             $this->assertSame('illustrative', $entry['depiction']);
             $this->assertStringStartsWith('hama/illustrative/', $entry['path']);
-            $this->assertNotEmpty($entry['author']);
-            $this->assertMatchesRegularExpression('#^https://creativecommons.org/licenses/#', $entry['license_url']);
-            $this->assertStringStartsWith('https://commons.wikimedia.org/wiki/File:', $entry['source_url']);
         }
+
+        $paths = [];
         foreach ($entries as $e) {
             $this->assertSame('illustrative', $e['depiction']);
             $this->assertContains($e['kind'], ['store_category', 'illustrative_product']);
-            $this->assertTrue(isset($e['download_width']) || preg_match('/^[0-9a-f]{40}$/', $e['sha1'] ?? '') === 1);
+            $this->assertNotEmpty($e['author']);
+            $this->assertNotEmpty($e['title']);
+            $this->assertMatchesRegularExpression('#^https://creativecommons.org/(licenses|publicdomain)/#', $e['license_url']);
+            $this->assertMatchesRegularExpression('#^CC (BY|BY-SA) \d\.\d$#', $e['license']);
+            $host = parse_url($e['download_url'], PHP_URL_HOST);
+            $this->assertContains($host, ['upload.wikimedia.org', 'live.staticflickr.com']);
+            if ($host === 'live.staticflickr.com') {
+                $this->assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $e['sha1'] ?? '', 'A Flickr file is checked by its SHA-1.');
+                $this->assertStringStartsWith('https://www.flickr.com/photos/', $e['source_url']);
+            } else {
+                $this->assertTrue(isset($e['download_width']) || preg_match('/^[0-9a-f]{40}$/', $e['sha1'] ?? '') === 1);
+                $this->assertStringStartsWith('https://commons.wikimedia.org/wiki/File:', $e['source_url']);
+            }
+            $paths[] = $e['kind'].':'.($e['category'] ?? $e['key']);
         }
+        $this->assertSame($paths, array_values(array_unique($paths)), 'Each target appears once.');
+        $categories = collect($entries)->where('kind', 'store_category')->pluck('category')->sort()->values()->all();
+        $this->assertSame(StoreCategory::where('slug', 'like', 'hama-%')->orderBy('slug')->pluck('slug')->all(), $categories, 'Every Hama category has a photo.');
         $this->assertSame(0, Store::whereNotNull('logo')->count(), 'No store gets an illustrative photo as its logo.');
     }
 
@@ -488,5 +506,34 @@ class CatalogProductsImportTest extends CustomerTestCase
             'author' => 'Jane Example', 'license' => 'CC BY-SA 4.0', 'license_url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
             'source_url' => 'https://commons.wikimedia.org/wiki/File:Grill.jpg', 'permission' => null,
         ], $credits[0]);
+    }
+
+    public function test_media_download_from_flickr_is_a_photo_file_checked_by_sha1(): void
+    {
+        $image = imagecreatetruecolor(1024, 768);
+        ob_start();
+        imagejpeg($image);
+        $jpeg = ob_get_clean();
+        Http::fake(['live.staticflickr.com/*' => Http::response($jpeg, 200, ['Content-Type' => 'image/jpeg'])]);
+        $base = ['file' => 'a.jpg', 'kind' => 'illustrative_product', 'depiction' => 'illustrative', 'key' => 'shawarma', 'author' => 'Example',
+            'license' => 'CC BY-SA 2.0', 'collected_at' => '2026-12-05', 'source_url' => 'https://www.flickr.com/photos/example/2223426004'];
+        $write = fn (array $entry) => file_put_contents("{$this->dir}/sources.json", json_encode(['images' => [$entry + $base]]));
+        $photo = 'https://live.staticflickr.com/2307/2223426004_4ab5353495_b.jpg';
+
+        $write(['download_url' => 'https://live.staticflickr.com/anything/else.jpg', 'sha1' => sha1($jpeg)]);
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])->assertFailed()->expectsOutputToContain('must be a photo file');
+
+        $write(['download_url' => $photo, 'sha1' => sha1($jpeg), 'download_width' => 1280]);
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])->assertFailed()->expectsOutputToContain('Wikimedia Commons only');
+
+        $write(['download_url' => $photo]);
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])->assertFailed()->expectsOutputToContain('sha1');
+
+        $write(['download_url' => $photo, 'sha1' => str_repeat('0', 40)]);
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])->assertFailed()->expectsOutputToContain('does not match');
+
+        $write(['download_url' => $photo, 'sha1' => sha1($jpeg)]);
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])->assertSuccessful();
+        Storage::disk('public')->assertExists('hama/illustrative/products/shawarma.webp');
     }
 }
