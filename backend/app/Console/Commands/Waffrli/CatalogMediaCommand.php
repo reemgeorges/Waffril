@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreCategory;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -21,9 +22,11 @@ use RuntimeException;
  *
  *   {"images": [{
  *     "file": "orontes-front.jpg",
- *     "kind": "store_cover",                 // store_cover | store_gallery | product | store_category | area
+ *     "kind": "store_cover",                 // see "Kinds" below
+ *     "depiction": "actual",                 // "actual" (this very store/product) or "illustrative"
  *     "store": "hama-orontes-w371239336",     // store slug (store_*, product)
  *     "product": "kibbeh-labanieh",           // product name in English, slugged (product)
+ *     "key": "shawarma",                     // library key (illustrative_product)
  *     "category": "hama-grills",              // store category slug (store_category)
  *     "area": "bab-qibli",                    // area key (area)
  *     "source_url": "https://…",              // where the photo was published
@@ -39,22 +42,41 @@ use RuntimeException;
  * written to a stable path, and recorded in hama/manifest.json with its
  * source, author, rights, dates and checksum:
  *
- *   hama/stores/<store>/cover.webp
- *   hama/stores/<store>/gallery/<name>.webp
- *   hama/products/<store>/<product>.webp
- *   hama/categories/<category>.webp
- *   hama/areas/<area>.webp
+ * Kinds. Photos of the actual store are kept apart from illustrative ones,
+ * by folder and in the manifest ("depiction"), and must say which they are:
  *
- * Database: a store cover becomes the store's logo, a category photo the
- * category image and a product photo the product image, only where none is
- * set yet (or with --replace). It never downloads anything itself.
+ *   actual (a photo of this very store, or of this store's own product):
+ *     store_cover          hama/stores/<store>/cover.webp           → the store's logo
+ *     store_gallery        hama/stores/<store>/gallery/<name>.webp
+ *     product              hama/products/<store>/<product>.webp     → the product's image
+ *   illustrative (shows the kind of thing, not this store's):
+ *     store_category       hama/illustrative/categories/<category>.webp → the category's image
+ *     illustrative_product hama/illustrative/products/<key>.webp    (a library; attached to nothing)
+ *     area                 hama/illustrative/areas/<area>.webp
+ *
+ * An illustrative photo is never set as a store's or a product's image.
+ * Database columns are set only where empty (or with --replace).
+ *
+ * --download: an entry whose file is not in the folder may give the
+ * licensed original instead, as "download_url" (https on an allowed host
+ * only: upload.wikimedia.org) with its "sha1" from the Commons API. The
+ * file is fetched to a temporary file, checked against the SHA-1, imported
+ * like a local file and deleted. Nothing else is ever downloaded.
+ * With "download_width" (a standard Commons thumbnail width: 330, 500, 960,
+ * 1280 or 1920) the rendering of that same original at that width is
+ * fetched instead (its path is derived from download_url, never given
+ * freely); Commons renders thumbnails on demand, so their bytes have no
+ * fixed SHA-1: the file is checked to be an image and the SHA-1 of what was
+ * fetched is recorded (next to the original's "sha1", optional here). Use it where Commons limits
+ * downloads of originals; the import keeps at most 1600 px anyway.
  */
 class CatalogMediaCommand extends Command
 {
     protected $signature = 'waffrli:catalog-media {source : Folder with the photos and sources.json}
         {--root=hama : Folder on the media disk}
         {--dry-run : Check everything, write nothing}
-        {--replace : Replace images already set in the database}';
+        {--replace : Replace images already set in the database}
+        {--download : Fetch missing files from their download_url (allowed hosts only, SHA-1 checked)}';
 
     protected $description = 'Import real catalogue photos with recorded source and rights (WebP, manifest.json)';
 
@@ -64,8 +86,23 @@ class CatalogMediaCommand extends Command
 
     public const QUALITY = 82;
 
+    /** Hosts --download may fetch from: licensed originals on Wikimedia Commons. */
+    public const DOWNLOAD_HOSTS = ['upload.wikimedia.org'];
+
+    public const DOWNLOAD_MAX_BYTES = 40 * 1024 * 1024;
+
+    /** Thumbnail widths Commons serves from its cache (https://w.wiki/GHai). */
+    public const DOWNLOAD_WIDTHS = [330, 500, 960, 1280, 1920];
+
+    /** @var array<string, string> SHA-1 of each downloaded file, by entry file name */
+    protected array $downloaded = [];
+
+    /** @var list<string> temporary downloads, deleted at the end */
+    protected array $temporary = [];
+
     public function handle(): int
     {
+        $this->downloaded = [];
         $source = rtrim((string) $this->argument('source'), '/');
         $root = trim((string) $this->option('root'), '/');
         if (! preg_match('/^[a-z0-9-]+$/', $root)) {
@@ -105,8 +142,11 @@ class CatalogMediaCommand extends Command
                 [$target, $model] = $this->target($root, (array) $entry);
                 $this->assertRights((array) $entry);
                 $file = $source.'/'.basename((string) $entry['file']);
+                if (! is_file($file) && $this->option('download') && ! empty($entry['download_url'])) {
+                    $file = $this->download((array) $entry);
+                }
                 if (! is_file($file)) {
-                    throw new RuntimeException('file not found');
+                    throw new RuntimeException('file not found'.($this->option('download') ? '' : ' (use --download for entries with a download_url)'));
                 }
                 [$webp, $width, $height] = $this->webp($file);
             } catch (RuntimeException $e) {
@@ -119,6 +159,8 @@ class CatalogMediaCommand extends Command
             $record = [
                 'path' => $target,
                 'kind' => $entry['kind'],
+                'depiction' => $entry['depiction'],
+                'key' => $entry['key'] ?? null,
                 'store' => $entry['store'] ?? null,
                 'product' => $entry['product'] ?? null,
                 'category' => $entry['category'] ?? null,
@@ -127,6 +169,11 @@ class CatalogMediaCommand extends Command
                 'source_url' => $entry['source_url'] ?? null,
                 'author' => $entry['author'] ?? null,
                 'license' => $entry['license'] ?? null,
+                'license_url' => $entry['license_url'] ?? null,
+                'download_url' => $entry['download_url'] ?? null,
+                'original_sha1' => $entry['sha1'] ?? null,
+                'download_width' => $entry['download_width'] ?? null,
+                'downloaded_sha1' => $this->downloaded[basename((string) $entry['file'])] ?? null,
                 'permission' => $entry['permission'] ?? null,
                 'collected_at' => $entry['collected_at'] ?? null,
                 'imported_at' => now()->toIso8601String(),
@@ -142,6 +189,9 @@ class CatalogMediaCommand extends Command
             $byPath[$target] = $record;
             $this->apply($model, $target);
         }
+
+        array_map('unlink', array_filter($this->temporary, 'is_file'));
+        $this->temporary = [];
 
         if (! $dry) {
             $manifest['images'] = array_values($byPath);
@@ -161,15 +211,18 @@ class CatalogMediaCommand extends Command
 
         switch ($e['kind'] ?? null) {
             case 'store_cover':
+                $this->assertDepiction($e, 'actual');
                 $store = Store::query()->where('slug', $slug($e['store'] ?? null, 'store'))->first() ?? throw new RuntimeException('unknown store');
 
                 return ["{$root}/stores/{$store->slug}/cover.webp", ['logo', $store]];
             case 'store_gallery':
+                $this->assertDepiction($e, 'actual');
                 $store = Store::query()->where('slug', $slug($e['store'] ?? null, 'store'))->first() ?? throw new RuntimeException('unknown store');
                 $name = Str::slug(pathinfo((string) ($e['file'] ?? ''), PATHINFO_FILENAME)) ?: throw new RuntimeException('invalid file name');
 
                 return ["{$root}/stores/{$store->slug}/gallery/{$name}.webp", ['', null]];
             case 'product':
+                $this->assertDepiction($e, 'actual');
                 $store = Store::query()->where('slug', $slug($e['store'] ?? null, 'store'))->first() ?? throw new RuntimeException('unknown store');
                 $key = $slug($e['product'] ?? null, 'product');
                 $product = Product::query()->where('store_id', $store->id)->get()
@@ -178,14 +231,80 @@ class CatalogMediaCommand extends Command
 
                 return ["{$root}/products/{$store->slug}/{$key}.webp", ['image', $product]];
             case 'store_category':
+                $this->assertDepiction($e, 'illustrative');
                 $category = StoreCategory::query()->where('slug', $slug($e['category'] ?? null, 'category'))->first() ?? throw new RuntimeException('unknown store category');
 
-                return ["{$root}/categories/{$category->slug}.webp", ['image', $category]];
+                return ["{$root}/illustrative/categories/{$category->slug}.webp", ['image', $category]];
+            case 'illustrative_product':
+                $this->assertDepiction($e, 'illustrative');
+
+                return ["{$root}/illustrative/products/".$slug($e['key'] ?? null, 'key').'.webp', ['', null]];
             case 'area':
-                return ["{$root}/areas/".$slug($e['area'] ?? null, 'area').'.webp', ['', null]];
+                $this->assertDepiction($e, 'illustrative');
+
+                return ["{$root}/illustrative/areas/".$slug($e['area'] ?? null, 'area').'.webp', ['', null]];
             default:
-                throw new RuntimeException('kind must be store_cover, store_gallery, product, store_category or area');
+                throw new RuntimeException('kind must be store_cover, store_gallery, product, store_category, illustrative_product or area');
         }
+    }
+
+    protected function assertDepiction(array $e, string $expected): void
+    {
+        $depiction = $e['depiction'] ?? null;
+        if ($depiction !== $expected) {
+            throw new RuntimeException($expected === 'actual'
+                ? 'a '.$e['kind'].' must be a photo of this very store or product ("depiction": "actual"); illustrative photos go to illustrative_product'
+                : 'a '.$e['kind'].' photo is illustrative: set "depiction": "illustrative"');
+        }
+    }
+
+    /**
+     * Fetches a licensed original, or its standard-width rendering, to a
+     * temporary file; refuses other hosts, other files and any SHA-1 mismatch.
+     */
+    protected function download(array $e): string
+    {
+        $url = (string) $e['download_url'];
+        $parts = parse_url($url);
+        if (($parts['scheme'] ?? null) !== 'https' || ! in_array($parts['host'] ?? '', self::DOWNLOAD_HOSTS, true)
+            || isset($parts['query']) || isset($parts['user']) || isset($parts['port'])) {
+            throw new RuntimeException('download_url must be an https file URL on '.implode(', ', self::DOWNLOAD_HOSTS));
+        }
+        $sha1 = strtolower((string) ($e['sha1'] ?? ''));
+        $width = $e['download_width'] ?? null;
+        if (($width === null || $sha1 !== '') && ! preg_match('/^[0-9a-f]{40}$/', $sha1)) {
+            throw new RuntimeException('a download of an original needs the file\'s "sha1" (from the Commons API) to check it');
+        }
+        if ($width !== null) {
+            if (! in_array($width, self::DOWNLOAD_WIDTHS, true)) {
+                throw new RuntimeException('download_width must be one of '.implode(', ', self::DOWNLOAD_WIDTHS));
+            }
+            if (! preg_match('#^/wikipedia/commons/([0-9a-f])/(\1[0-9a-f])/([^/]+\.(?:jpe?g|png|webp))$#i', $parts['path'] ?? '', $m)) {
+                throw new RuntimeException('download_width needs download_url to be a Commons original (/wikipedia/commons/x/xy/Name.jpg)');
+            }
+            $url = "https://{$parts['host']}/wikipedia/commons/thumb/{$m[1]}/{$m[2]}/{$m[3]}/{$width}px-{$m[3]}";
+        }
+        $response = Http::withHeaders(['User-Agent' => 'waffrli-catalog-media/1.0'])
+            ->timeout(120)->retry(3, 5000, throw: false)->get($url);
+        if (! $response->successful()) {
+            throw new RuntimeException("download failed (HTTP {$response->status()})");
+        }
+        $body = $response->body();
+        if (strlen($body) > self::DOWNLOAD_MAX_BYTES) {
+            throw new RuntimeException('download larger than '.(self::DOWNLOAD_MAX_BYTES / 1048576).' MB');
+        }
+        if ($width === null && sha1($body) !== $sha1) {
+            throw new RuntimeException('downloaded file does not match its sha1');
+        }
+        if ($width !== null && @getimagesizefromstring($body) === false) {
+            throw new RuntimeException('downloaded rendering is not an image');
+        }
+        $path = tempnam(sys_get_temp_dir(), 'waffrli-media-');
+        file_put_contents($path, $body);
+        $this->temporary[] = $path;
+        $this->downloaded[basename((string) $e['file'])] = sha1($body);
+
+        return $path;
     }
 
     protected function assertRights(array $e): void

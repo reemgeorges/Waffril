@@ -1,0 +1,12 @@
+﻿store,store_name_ar,store_name_en,neighbourhood_ar,address_ar,phone,osm_url,name_ar,name_en,price,description_ar,description_en,category_slug,category_ar,category_en,branches,available,source_type,source_url,source_reference,collected_at
+hama-lebanon-bakeries-n3741428834,أفران لبنان السياحية,Lebanon Bakeries,,المرابط، حماة,,https://www.openstreetmap.org/node/3741428834,,,,,,,,,,,,,,
+hama-abu-al-zoz-n10074530137,ابو الزوز,Abu Al-Zoz,حي السبيل,طريق حلب دمشق الدولي، حي السبيل، حماة,,https://www.openstreetmap.org/node/10074530137,,,,,,,,,,,,,,
+hama-abu-salah-sweets-n10074641509,حلويات ابوصلاح,Abu Salah Sweets,سوق الغنم,طريق حلب دمشق الدولي، سوق الغنم، حماة,,https://www.openstreetmap.org/node/10074641509,,,,,,,,,,,,,,
+hama-al-shami-sweets-n10076335604,حلويات الشامي,Al-Shami Sweets,شمالية,الحاضر، شمالية، حماة,,https://www.openstreetmap.org/node/10076335604,,,,,,,,,,,,,,
+hama-hijazi-sweets-n13697789003,حلويات حجازي,Hijazi Sweets,حي الحميدية,شارع الحجازي، حي الحميدية، حماة,,https://www.openstreetmap.org/node/13697789003,,,,,,,,,,,,,,
+hama-fataer-al-amin-n10074993741,فطائر الأمين,Fataer Al-Amin,الفيحاء,شارع الأربعين، الفيحاء، حماة,,https://www.openstreetmap.org/node/10074993741,,,,,,,,,,,,,,
+hama-aadhar-bakery-w377992060,مخبز آذار الآلي,Aadhar Bakery,الفيحاء,شارع 45، الفيحاء، حماة,,https://www.openstreetmap.org/way/377992060,,,,,,,,,,,,,,
+hama-al-aamin-bakery-n3742488496,مخبز الآمين,Al-Aamin Bakery,,شارع سعيد العاص، حماة,,https://www.openstreetmap.org/node/3742488496,,,,,,,,,,,,,,
+hama-al-nawaeer-al-hadith-bakery-n13660461001,مخبز النواعير الحديث,Al-Nawaeer Al-Hadith Bakery,الفيحاء,شارع الأربعين، الفيحاء، حماة,,https://www.openstreetmap.org/node/13660461001,,,,,,,,,,,,,,
+hama-zee-kar-bakary-n6986842485,مخبز ذي قار,Zee kar bakary,,شارع ذي قار، حماة,,https://www.openstreetmap.org/node/6986842485,,,,,,,,,,,,,,
+hama-tiba-bakery-n10076351791,مخبز طيبة السياحي,Tiba Bakery,,شارع سعيد العاص، حماة,,https://www.openstreetmap.org/node/10076351791,,,,,,,,,,,,,,
