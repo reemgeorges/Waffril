@@ -1,0 +1,20 @@
+{
+  "skipToContent": "تخطَّ إلى المحتوى الرئيسي",
+  "mainNavigation": "التنقل الرئيسي",
+  "toggleTheme": "التبديل إلى {mode}",
+  "toggleLanguage": "تغيير اللغة إلى {language}",
+  "signIn": "تسجيل الدخول",
+  "landingEyebrow": "توصيل لباب البيت",
+  "landingCta": "سجّل الدخول لتبدأ الطلب",
+  "landingFeatureStoresTitle": "متاجر في مدينتك",
+  "landingFeatureStoresBody": "مطاعم ومحلات توصّل إلى عنوانك.",
+  "landingFeatureCartTitle": "أسعار واضحة",
+  "landingFeatureCartBody": "كل الإجماليات من وفّرلي نفسها، تماماً كما في التطبيق.",
+  "landingFeatureTrackTitle": "تابع طلبك",
+  "landingFeatureTrackBody": "اعرف حالة طلبك من المتجر حتى باب بيتك.",
+  "placeholderTitle": "قريباً",
+  "placeholderBody": "هذا القسم من الموقع قيد الإنشاء. يمكنك استخدام تطبيق وفّرلي في هذه الأثناء.",
+  "notFoundTitle": "الصفحة غير موجودة",
+  "notFoundBody": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+  "footerRights": "© {year} وفّرلي. جميع الحقوق محفوظة."
+}
