@@ -3,12 +3,14 @@
 namespace App\Services\Customer\Auth;
 
 use App\Exceptions\BusinessRuleException;
+use App\Exceptions\Messaging\OtpDeliveryException;
 use App\Models\Otp;
 use App\Services\Messaging\TextMessenger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -25,6 +27,22 @@ use Throwable;
  *  - single use: row lock + conditional consume;
  *  - purposes are isolated (`customer_login`, `customer_recovery`).
  * The code is never returned by any API.
+ *
+ * 2026-12-05 (LightOTP): the provider only DELIVERS the code generated here;
+ * verification never leaves Laravel. Each send gets one idempotency key,
+ * stored on the row and reused by every retry of that send. The provider's
+ * message id and answered status are kept for tracking ("Pending"/"Sent" =
+ * accepted, not delivered). A failed send invalidates the code and answers
+ * with the existing error envelope: 422 invalid phone, 429 provider rate
+ * limit or cooldown, 503 anything else (operator problems are logged as
+ * critical).
+ *
+ * LightOTP's per-number cooldown is mirrored here so a request it would
+ * refuse is never sent: after the n-th successful send to a number the next
+ * one must wait 30 s * 2^(n-1) (30, 60, 120, 240 ... capped at 6 h), counted
+ * across purposes; failed sends do not count and the chain resets after 6 h
+ * without a send. The answer keeps its shape: `resend_in` is still an
+ * integer number of seconds, now the real wait before the next code.
  */
 class PhoneOtpService
 {
@@ -33,6 +51,13 @@ class PhoneOtpService
     public const PURPOSE_LOGIN = 'customer_login';
 
     public const PURPOSE_RECOVERY = 'customer_recovery';
+
+    /** LightOTP cooldown: first wait, cap, and the quiet time that resets it. */
+    public const PROVIDER_COOLDOWN_BASE = 30;
+
+    public const PROVIDER_COOLDOWN_CAP = 21600;
+
+    public const PROVIDER_COOLDOWN_RESET = 21600;
 
     public function __construct(protected TextMessenger $messenger) {}
 
@@ -54,6 +79,10 @@ class PhoneOtpService
         $last = Otp::query()->where('verifiable_type', self::TYPE)->where('destination_hash', $hash)->where('purpose', $purpose)->latest('id')->first();
         if ($last && $cooldown > 0 && $last->created_at->copy()->addSeconds($cooldown)->isFuture()) {
             throw new BusinessRuleException(__('messages.customer.otp_cooldown', ['seconds' => (int) now()->diffInSeconds($last->created_at->copy()->addSeconds($cooldown), true) + 1]), 429);
+        }
+        [$providerWait, $chain] = $this->providerCooldown($hash);
+        if ($providerWait > 0) {
+            throw new BusinessRuleException(__('messages.customer.otp_cooldown', ['seconds' => $providerWait]), 429);
         }
 
         // Local testing only: an allowlisted test phone gets the configured
@@ -88,15 +117,91 @@ class PhoneOtpService
             return ['channel' => (string) config('waffrli.customer.otp_channel', 'sms'), 'expires_in' => $ttl * 60, 'resend_in' => $cooldown];
         }
 
+        $idempotencyKey = (string) Str::uuid();
+        $otp->forceFill(['delivery_idempotency_key' => $idempotencyKey])->save();
+
         try {
-            $channel = $this->messenger->deliver($phone, __('messages.customer.otp_text', ['code' => $code, 'minutes' => $ttl]));
-            $otp->forceFill(['channel' => $channel, 'delivered_at' => now()])->save();
+            $dispatch = $this->messenger->deliverOtp($phone, $code, __('messages.customer.otp_text', ['code' => $code, 'minutes' => $ttl]), $idempotencyKey);
+            $channel = $dispatch->channel;
+            $otp->forceFill([
+                'channel' => $channel,
+                'delivered_at' => now(),
+                'delivery_provider' => $dispatch->provider,
+                'provider_message_id' => $dispatch->messageId,
+                'provider_status' => $dispatch->status !== null ? mb_substr($dispatch->status, 0, 32) : null,
+            ])->save();
         } catch (Throwable $e) {
-            $otp->forceFill(['invalidated_at' => now(), 'delivery_failed_at' => now(), 'last_delivery_error' => mb_substr($e->getMessage(), 0, 500)])->save();
-            throw new BusinessRuleException(__('messages.customer.otp_delivery_failed'), 503);
+            $delivery = $e instanceof OtpDeliveryException ? $e : null;
+            $otp->forceFill([
+                'invalidated_at' => now(),
+                'delivery_failed_at' => now(),
+                // Safe text only: OtpDeliveryException messages never contain the code, phone or key.
+                'last_delivery_error' => mb_substr($delivery ? $delivery->getMessage() : class_basename($e).': '.$e->getMessage(), 0, 500),
+                'delivery_provider' => $delivery?->provider,
+                'provider_message_id' => $delivery?->messageId,
+            ])->save();
+
+            throw match ($delivery?->reason) {
+                OtpDeliveryException::INVALID_PHONE => new BusinessRuleException(__('messages.customer.invalid_phone'), 422),
+                OtpDeliveryException::COOLDOWN => $delivery->retryAfterSeconds
+                    ? new BusinessRuleException(__('messages.customer.otp_cooldown', ['seconds' => $delivery->retryAfterSeconds]), 429)
+                    : new BusinessRuleException(__('messages.customer.otp_rate_limited'), 429),
+                OtpDeliveryException::RATE_LIMITED => new BusinessRuleException(__('messages.customer.otp_rate_limited'), 429),
+                default => new BusinessRuleException(__('messages.customer.otp_delivery_failed'), 503),
+            };
         }
 
-        return ['channel' => $channel, 'expires_in' => $ttl * 60, 'resend_in' => $cooldown];
+        $resendIn = $dispatch->provider === 'lightotp'
+            ? max($cooldown, self::providerWaitAfter($chain + 1))
+            : $cooldown;
+
+        return ['channel' => $channel, 'expires_in' => $ttl * 60, 'resend_in' => $resendIn];
+    }
+
+    /** LightOTP: seconds required after the n-th send of a chain (30, 60, 120 ... 6 h). */
+    public static function providerWaitAfter(int $sends): int
+    {
+        if ($sends < 1) {
+            return 0;
+        }
+
+        return (int) min(self::PROVIDER_COOLDOWN_CAP, self::PROVIDER_COOLDOWN_BASE * (2 ** min(20, $sends - 1)));
+    }
+
+    /**
+     * LightOTP per-number cooldown, computed from our own successful sends to
+     * this number (every purpose). Only rows LightOTP accepted count: failed
+     * sends are excluded, as LightOTP excludes them.
+     *
+     * @return array{0: int, 1: int} [seconds still to wait, sends in the current chain]
+     */
+    protected function providerCooldown(string $hash): array
+    {
+        if (config('waffrli.messaging.driver') !== 'lightotp') {
+            return [0, 0];
+        }
+
+        // 12 sends already reach the 6 h cap; older ones cannot change the answer.
+        $sends = Otp::query()->where('verifiable_type', self::TYPE)->where('destination_hash', $hash)
+            ->where('delivery_provider', 'lightotp')->whereNotNull('delivered_at')->whereNull('delivery_failed_at')
+            ->orderByDesc('delivered_at')->limit(12)->pluck('delivered_at');
+
+        $now = now();
+        if ($sends->isEmpty() || $sends->first()->diffInSeconds($now, true) >= self::PROVIDER_COOLDOWN_RESET) {
+            return [0, 0];
+        }
+
+        $chain = 1;
+        for ($i = 1; $i < $sends->count(); $i++) {
+            if ($sends[$i]->diffInSeconds($sends[$i - 1], true) >= self::PROVIDER_COOLDOWN_RESET) {
+                break;
+            }
+            $chain++;
+        }
+
+        $readyAt = $sends->first()->copy()->addSeconds(self::providerWaitAfter($chain));
+
+        return [$readyAt->isFuture() ? (int) ceil($now->diffInSeconds($readyAt, true)) : 0, $chain];
     }
 
     public function verify(string $phone, string $purpose, string $code, ?string $ip): bool

@@ -306,3 +306,81 @@ See the PR description for the exact commands and output. In short:
     - production data;
     - load at production scale;
     - deployment on the actual VPS.
+
+## 12. WhatsApp OTP through LightOTP (only after approval)
+
+Laravel generates, hashes, expires and verifies the code. LightOTP only delivers it over
+WhatsApp. The Flutter API does not change: the same `POST /api/v1/customer/auth/otp/request` and
+`/otp/verify` endpoints return the same envelope, with `channel` set to `whatsapp`.
+
+What the integration does:
+
+- **Idempotency.** Each new code gets a new UUID `idempotencyKey`. A timeout or 5xx is retried
+  once with the same key and the same body, so LightOTP never sends or charges twice.
+- **Cooldown.** LightOTP's per-number cooldown (30 s, 60 s, 120 s ..., up to 6 h, reset after
+  6 quiet hours, failed sends not counted) is applied before sending. The answer's `resend_in`
+  gives the real wait in seconds.
+- **Errors.** The documented `errorMessage` codes are matched exactly.
+  - An invalid number returns 422.
+  - A rate limit or cooldown returns 429.
+  - Every other failure returns 503.
+  - Account problems (key, balance, sender, template) are logged at `critical`. The code, the key
+    and the full phone number are never logged or returned.
+- **Status check.** Delivery status (`Pending`/`Sent` means accepted, not delivered) can only be
+  checked from a shell, with `waffrli:otp-status`. No HTTP route exists for it.
+
+Steps, in a maintenance window, after the release that contains this change is deployed. Take a
+database backup first (section 7).
+
+1. Add a **new** key to the server's `.env.production`. Never put it in Git, in a ticket or in the
+   apps. Keep `WAFFRLI_SMS_DRIVER=fake` for now.
+
+    ```bash
+    cd /srv/waffrli/app
+    nano .env.production   # LIGHTOTP_API_KEY=<new key>, LIGHTOTP_LANGUAGE=ar, LIGHTOTP_ERROR_LANGUAGE=en
+    chmod 600 .env.production
+    ```
+
+2. Run the additive migration. It adds four nullable columns to `otps` and changes no data.
+
+    ```bash
+    dcp run --rm app php artisan migrate --force
+    ```
+
+3. Switch the driver. `env_file` is read when a container is created, and `config:cache` runs at
+   container start, so recreate the PHP containers:
+
+    ```bash
+    sed -i 's/^WAFFRLI_SMS_DRIVER=.*/WAFFRLI_SMS_DRIVER=lightotp/' .env.production
+    dcp up -d --force-recreate --no-deps app queue scheduler reverb
+    dcp exec app php artisan waffrli:otp-check   # sends nothing; prints the key's length, never its value
+    ```
+
+4. Make one real test send to the approved test number `+963938764750`. This costs one message.
+   Send it through the normal API, exactly as the app does:
+
+    ```bash
+    curl -sS -X POST https://API_DOMAIN/api/v1/customer/auth/otp/request \
+      -H 'Accept: application/json' -H 'Content-Type: application/json' -H 'Accept-Language: ar' \
+      -d '{"phone":"0938764750"}'
+    # expected: 200, "channel":"whatsapp", "resend_in":60 — and no code in the answer
+    ```
+
+    Enter the code that arrives on WhatsApp:
+
+    ```bash
+    curl -sS -X POST https://API_DOMAIN/api/v1/customer/auth/otp/verify \
+      -H 'Accept: application/json' -H 'Content-Type: application/json' \
+      -d '{"phone":"+963938764750","code":"<code from WhatsApp>","device_id":"ops-test"}'
+    ```
+
+    Check the delivery status of that send:
+
+    ```bash
+    dcp exec app php artisan tinker --execute='echo App\Models\Otp::latest("id")->value("id");'
+    dcp exec app php artisan waffrli:otp-status <that id> --save
+    dcp logs --tail=100 app | grep '\[otp\]'
+    ```
+
+5. Roll back: set `WAFFRLI_SMS_DRIVER` back to its previous value and run
+   `dcp up -d --force-recreate --no-deps app queue scheduler reverb`. The new columns can stay.

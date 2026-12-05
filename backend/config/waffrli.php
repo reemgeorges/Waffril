@@ -42,6 +42,13 @@ return [
     'customer' => [
         // National numbers starting with 0 (e.g. 0912 345 678) are normalized with this country code.
         'default_country_code' => env('WAFFRLI_DEFAULT_COUNTRY_CODE', '963'),
+        // Country rules for the NATIONAL part of a phone (after the country
+        // code). Countries not listed only need a valid E.164 shape. Syria:
+        // mobile numbers are 9 + 8 digits (e.g. +963 938 764 750); WhatsApp
+        // and SMS codes go to mobiles only.
+        'phone_rules' => [
+            '963' => '/^9\d{8}$/',
+        ],
         'otp_channel' => 'sms',
         // When SMS delivery fails, retry once over WhatsApp.
         'whatsapp_fallback' => (bool) env('WAFFRLI_OTP_WHATSAPP_FALLBACK', true),
@@ -64,11 +71,28 @@ return [
 
     /*
      * Text-message transport for OTPs. `fake` (default) never sends anything
-     * and is refused in production; `twilio` needs real credentials in the
-     * environment. Credentials are never committed.
+     * and is refused in production; `twilio` and `lightotp` need real
+     * credentials in the environment. Credentials are never committed.
      */
     'messaging' => [
         'driver' => env('WAFFRLI_SMS_DRIVER', 'fake'),
+        // LightOTP (2026-12-05): WhatsApp OTP delivery. Delivery only; Laravel
+        // generates and verifies the code. The key lives ONLY in the server
+        // environment (.env.production), never in Git or the mobile apps.
+        'lightotp' => [
+            'base_url' => env('LIGHTOTP_BASE_URL', 'https://api.lightotp.com'),
+            'api_key' => env('LIGHTOTP_API_KEY'),
+            // ar | en | auto (= the request's locale, falling back to ar)
+            'language' => env('LIGHTOTP_LANGUAGE', 'ar'),
+            // Accept-Language: language of LightOTP ERROR messages only. Keep
+            // "en" so the documented errorMessage codes are matched exactly.
+            'error_language' => env('LIGHTOTP_ERROR_LANGUAGE', 'en'),
+            'connect_timeout' => (int) env('LIGHTOTP_CONNECT_TIMEOUT', 5),
+            'timeout' => (int) env('LIGHTOTP_TIMEOUT', 8),
+            // Retries for timeouts/5xx only, with the SAME idempotency key (0-3).
+            'retries' => (int) env('LIGHTOTP_RETRIES', 1),
+            'retry_delay_ms' => 300,
+        ],
         'twilio' => [
             'account_sid' => env('TWILIO_ACCOUNT_SID'),
             'auth_token' => env('TWILIO_AUTH_TOKEN'),
