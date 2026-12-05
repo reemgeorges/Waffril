@@ -14,7 +14,7 @@ import {
   StorePage,
   StoresPage,
 } from '@/features/catalog/pages';
-import { FaqPage, TermsPage } from '@/features/content/ContentPages';
+import { CreditsPage, FaqPage, TermsPage } from '@/features/content/ContentPages';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
 import { OrdersPage } from '@/features/orders/OrdersPage';
@@ -31,7 +31,7 @@ const secured = (path: string, element: ReactNode): RouteObject => ({
 });
 
 /**
- * Public: landing, login, terms, FAQ (E60/E61 are public).
+ * Public: landing, login, terms, FAQ, photo credits (E60/E61 are public).
  * Everything else needs a session: there is no guest browsing (handoff 11).
  */
 export const routes: RouteObject[] = [
@@ -42,6 +42,7 @@ export const routes: RouteObject[] = [
       { path: 'login', element: <LoginPage /> },
       { path: 'terms', element: <TermsPage /> },
       { path: 'faq', element: <FaqPage /> },
+      { path: 'credits', element: <CreditsPage /> },
       secured('categories', <CategoriesPage />),
       secured('stores', <StoresPage />),
       secured('stores/:branchId', <StorePage />),

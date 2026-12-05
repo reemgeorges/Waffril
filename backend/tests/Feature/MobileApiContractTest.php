@@ -23,11 +23,12 @@ class MobileApiContractTest extends TestCase
         $document = Yaml::parseFile(base_path(BuildMobileApiContractCommand::PATH));
         $operations = collect($document['paths'])->flatMap(fn ($ops, $path) => collect($ops)->map(fn ($op, $method) => $op + ['path' => $path, 'method' => $method])->values())->values();
 
-        $this->assertCount(96, $operations, '67 customer + 29 driver operations (4 delivery-offer endpoints 2026-11-10; 2 read-only content endpoints 2026-11-12; authenticated home sliders 2026-11-19; 2026-11-22: product rating replaced by order rating + driver rating).');
+        $this->assertCount(97, $operations, '68 customer + 29 driver operations (4 delivery-offer endpoints 2026-11-10; 2 read-only content endpoints 2026-11-12; authenticated home sliders 2026-11-19; 2026-11-22: product rating replaced by order rating + driver rating; 2026-12-05: photo credits).');
         $public = $operations->filter(fn ($op) => empty($op['security']))->map(fn ($op) => $op['method'].' '.$op['path'])->sort()->values()->all();
         $this->assertSame([
             // 2026-11-12: published Terms & Conditions and FAQ, read-only (shown during registration).
-            'get /api/v1/customer/content/faqs', 'get /api/v1/customer/content/terms',
+            // 2026-12-05: photo credits (licence attribution of catalogue photos), read-only.
+            'get /api/v1/customer/content/faqs', 'get /api/v1/customer/content/media-credits', 'get /api/v1/customer/content/terms',
             'post /api/v1/customer/auth/otp/request', 'post /api/v1/customer/auth/otp/verify', 'post /api/v1/customer/auth/recovery/request',
             'post /api/v1/customer/auth/recovery/verify', 'post /api/v1/customer/auth/register', 'post /api/v1/driver/login',
         ], $public, 'Only sign-in endpoints and the read-only published content are public.');

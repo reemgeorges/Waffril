@@ -39,10 +39,10 @@ panel.
 - **Products and prices.** No store publishes a menu with prices in a source that can be checked.
   Stores are imported visible, with `is_accepting_orders = false`, so customers see them but
   cannot order. An admin adds the real menu and then turns on accepting orders.
-- **Photos.** None of these OSM objects has an `image` or `wikimedia_commons` tag. Wikimedia
-  Commons could not be searched from the build server, which received HTTP 429 (rate limit) on
-  the first request. Photos from Google Maps or social media were not copied, because their
-  rights are unknown.
+- **Photos of the stores themselves.** None of these OSM objects has an `image` or
+  `wikimedia_commons` tag, and no licensed photo of a named Hama store was found. Photos from
+  Google Maps or social media were not copied, because their rights are unknown. Licensed
+  illustrative photos (not of these stores) are imported separately, see below.
 - **Opening hours.** Every store without hours in OSM shows as closed (`is_open_now = false`)
   until an admin sets its hours.
 - **Delivery fees.** No published source. The seeder adds no fee rule. If the Hama demo seeder
@@ -81,54 +81,162 @@ php artisan db:seed --class="Database\\Seeders\\HamaRealCatalogSeeder"
 
 ## Adding real photos
 
-Photos come from the stores themselves (with their permission) or carry a free licence. Put them
-in a folder with a `sources.json`:
+Photos come from the stores themselves (with their permission) or carry a free licence. Every photo
+says whether it shows **this very store** (`"depiction": "actual"`) or only the kind of thing
+(`"depiction": "illustrative"`). The two are kept apart by folder and in the manifest, and an
+illustrative photo is never set as a store's logo or a product's image.
+
+| Kind | Depiction | Written to | Sets |
+|---|---|---|---|
+| `store_cover` | actual | `hama/stores/<store>/cover.webp` | the store's logo |
+| `store_gallery` | actual | `hama/stores/<store>/gallery/<name>.webp` | nothing |
+| `product` | actual | `hama/products/<store>/<product>.webp` | the product's image (the product must exist) |
+| `store_category` | illustrative | `hama/illustrative/categories/<category>.webp` | the category's image |
+| `illustrative_product` | illustrative | `hama/illustrative/products/<key>.webp` | nothing (a library) |
+| `area` | illustrative | `hama/illustrative/areas/<area>.webp` | nothing |
+
+Nothing already there is overwritten without `--replace`:
+- a file already at its path is kept as it is: not downloaded, re-encoded or rewritten (an image
+  replaced by hand in FileBrowser stays);
+- a database column already set is kept; an empty one is filled from the kept file;
+- paths are fixed per entry, so a re-import never adds a second copy or a second manifest entry;
+  two entries for the same path in one file are refused.
+
+`--replace` overwrites both the file and the database column.
+
+Put the photos in a folder with a `sources.json`:
 
 ```json
 {"images": [
-  {"file": "front.jpg", "kind": "store_cover", "store": "hama-orontes-w371239336",
+  {"file": "front.jpg", "kind": "store_cover", "depiction": "actual", "store": "hama-orontes-w371239336",
    "source_url": "https://…", "author": "…", "permission": "Written permission from the owner, 2026-12-10",
    "collected_at": "2026-12-10"},
-  {"file": "grills.jpg", "kind": "store_category", "category": "hama-grills",
-   "source_url": "https://commons.wikimedia.org/wiki/File:…", "author": "…", "license": "CC BY-SA 4.0",
-   "collected_at": "2026-12-10"}
+  {"file": "Fruit_market_in_Hama.jpg", "kind": "store_category", "depiction": "illustrative",
+   "category": "hama-supermarkets", "author": "Bernard Gagnon", "license": "CC BY-SA 3.0",
+   "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+   "source_url": "https://commons.wikimedia.org/wiki/File:Fruit_market_in_Hama.jpg",
+   "download_url": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Fruit_market_in_Hama.jpg",
+   "download_width": 1280, "collected_at": "2026-12-05"}
 ]}
 ```
 
 ```bash
-php artisan waffrli:catalog-media /path/to/folder --dry-run   # check only
-php artisan waffrli:catalog-media /path/to/folder
+php artisan waffrli:catalog-media /path/to/folder --dry-run              # check only
+php artisan waffrli:catalog-media /path/to/folder --download             # import
 ```
-
-**Supported kinds:**
-- `store_cover`: becomes the store logo;
-- `store_gallery`;
-- `product`: the product must already exist; it becomes the product image;
-- `store_category`: becomes the category image;
-- `area`.
 
 **What the command checks:**
 - A photo with neither a licence nor a recorded permission is refused.
 - A `source_url` is required unless a permission is recorded.
 - `collected_at` is required.
+- The kind and the depiction must match (table above).
+
+**`--download`.** An entry whose file is not in the folder is fetched from its `download_url`:
+- only two hosts are allowed, over https with no query, user or port: `upload.wikimedia.org`
+  (Wikimedia Commons) and `live.staticflickr.com` (Flickr photo files, path checked as
+  `/<server>/<id>_<secret>[_<size>].jpg`); any other host is refused;
+- without `download_width`, the original is fetched and must match its `sha1` (from the Commons API,
+  or computed from the Flickr file when the photo was reviewed). Every Flickr entry has a `sha1`;
+- with `download_width` (330, 500, 960, 1280 or 1920), the rendering of that same original at that
+  width is fetched. Its path is derived from `download_url`, never given freely. Commons renders
+  these on demand, so they have no fixed SHA-1; the command checks that it is an image and records
+  the SHA-1 of what it fetched. Use it where Commons limits downloads of originals;
+- the temporary download is deleted after the import. Nothing is ever hot-linked: the page serves
+  the WebP copy from the volume.
 
 **What it writes:**
 - Each photo is re-encoded to WebP, keeping its aspect ratio, with the longest side at most
   1600 px and quality 82.
-- File paths:
+- Each photo gets an entry in `hama/manifest.json`: path, kind, depiction, original file, source URL,
+  author, licence or permission, download URL and widths, SHA-1/SHA-256, collection and import dates.
+  This is the attribution record the CC BY and CC BY-SA licences require.
 
-  ```
-  storage/app/public/hama/
-    stores/<store-slug>/cover.webp
-    stores/<store-slug>/gallery/<name>.webp
-    products/<store-slug>/<product-slug>.webp
-    categories/<category-slug>.webp
-    areas/<area>.webp
-    manifest.json
-  ```
+**Shown to users.** `GET /api/v1/customer/content/media-credits` (public, read-only, throttled like
+the terms) lists every imported photo still on the disk with its title, author, licence and links,
+and whether it is actual or illustrative. The customer website shows it at `/credits` ("Photo
+credits" / «حقوق الصور», linked in the footer). Download URLs and checksums are not exposed.
 
-- Each photo gets an entry in `manifest.json`: its path, original file, source URL, author,
-  licence or permission, collection and import dates, size and SHA-256.
+**Existing files are kept.** A target file already on the disk is never overwritten and the
+download is skipped (`kept N already on the disk`); only its database field is (re)applied if empty.
+`--replace` overwrites the file and an image already set in the database. Two entries with the
+same target path are refused before anything is written, so a re-import never adds copies.
+
+**The photo set in this repository.** `database/seeders/Real/data/hama/media/sources.json` lists
+45 licensed photos (metadata only; no image files in Git): 14 from Wikimedia Commons and 31 from
+Flickr, found through Openverse (openverse.org) and each checked by eye. All are illustrative:
+one picture for each of the 7 store categories and a library of 38 product pictures (shawarma,
+tawook, kebab and grills, pizza, manakish, fatayer, kibbeh, falafel, fattoush, fries, juices,
+coffee and tea, groceries, vegetables, spices, olives, sweets…). See
+`docs/catalog/hama-phase2-report.md` for the list, and the server steps below to import them.
+
+## Adding real products and prices
+
+No public source lists the menus and prices of these stores (see `docs/catalog/hama-phase2-report.md`
+for what was searched). They have to be collected: from the
+printed menu or price board (photographed, with the date), from a price list the owner sends, or
+from the store's own website. Each price records where it came from. Nothing is estimated or copied
+from another store.
+
+The import takes the same JSON or CSV, writes nothing until every row is valid, and never creates
+or changes stores or branches.
+
+```bash
+php artisan waffrli:catalog-products /path/to/menu.csv --currency=SYP --denomination=new --dry-run
+php artisan waffrli:catalog-products /path/to/menu.csv --currency=SYP --denomination=new
+```
+
+**Collection sheets.** `docs/catalog/collection/<category>.csv` has one sheet per store category,
+with every store's slug, Arabic and English name, neighbourhood, address, phone and OpenStreetMap link,
+and empty product columns. Whoever visits or calls a store fills in its lines; the filled sheet
+imports as it is (lines without a product are skipped). Regenerate them with
+`python3 -I scripts/catalog/collection_sheets.py`.
+
+**CSV columns** (header row, UTF-8; template: `docs/catalog/products-template.csv`):
+
+| Column | Required | Meaning |
+|---|---|---|
+| `store` | yes | Store slug from `catalog.json` or the admin panel, e.g. `hama-al-samodi-grills-kibbeh-n10076378123` |
+| `name_ar`, `name_en` | yes | Product name as on the menu, and in English |
+| `price` | yes | The menu price, in the pound given by `--denomination` |
+| `description_ar`, `description_en` | no | |
+| `category_slug`, `category_ar`, `category_en` | no | Menu section. A new slug needs its two names once in the file |
+| `branches` | no | Branch ids separated by `\|`. Empty means all the store's branches |
+| `available` | no | `1` or `0`, default `1` |
+| `source_type` | no | `menu_photo`, `price_board`, `owner`, `website`, … |
+| `source_url`, `source_reference` | one of them | Where the price was read, e.g. "Menu photographed at the counter, photo IMG_2041" |
+| `collected_at` | yes | Date the price was read, `YYYY-MM-DD` |
+
+The same data can be given as JSON; the format is described at the top of
+`app/Console/Commands/Waffrli/CatalogProductsCommand.php`.
+
+**Currency.**
+- Customers pay in SYP; prices are stored in the accounting base currency.
+- The import converts a menu price exactly like the admin panel converts a typed price
+  (`OperationalMoney::toBase`):
+  - it accepts the price only when the stored amount converts back to exactly the menu price;
+  - it uses the exchange rate stored in the database (the one the admin panel shows) and prints it:
+    `Exchange rate stored in the database: 1 USD = X SYP (new)`;
+  - when `WAFFRLI_APPROVED_OPERATIONAL_RATE` is set and matches, nothing more is needed;
+  - otherwise the file is refused until the operator confirms that rate with `--rate=X` (the number
+    printed above). A `--rate` that is not the database's rate is refused. The command never
+    takes a rate from anywhere else, and never uses a test value.
+- `--denomination=new`: prices in new pounds (25.00). `--denomination=old`: prices still written in
+  old pounds (2500). 1 new SYP = 100 old SYP.
+
+**Existing data.**
+- A product already in the store, matched by its English or Arabic name, is kept as it is: names,
+  photo, categories and status may have been edited by an admin.
+- A missing branch price is added.
+- An existing price changes only with `--update-prices`. The previous price is kept in the log.
+- A product deleted in the admin panel is not brought back.
+- Branches stay closed to orders (`is_accepting_orders = false`). An admin opens them after
+  checking the menu.
+
+**Log.** Every run that writes is logged with the file's SHA-256, every source and every change, in
+`storage/app/private/catalog/products-imports/` (on the same `backend-storage` volume, not public).
+
+**Product photos.** Import them after the products, with `waffrli:catalog-media` and kind `product`.
+The `product` key is the slug of the English name, e.g. `chicken-shawarma`.
 
 ## Storage on the VPS
 
@@ -263,16 +371,39 @@ The seeder only adds rows. To remove them, restore the database dump from step 1
 `docs/deployment/vps.md` §7). The restore also removes anything written after the backup. To roll
 back the code, see §6 there.
 
-### Photos (later)
+### Photos (phase 2)
 
-When real photos with recorded rights are available, copy their folder into the `app` container
-and import them. A dry run comes first:
+Not run; needs approval. It writes only files under `storage/app/public/hama/` on the existing
+`waffrli-prod_backend-storage` volume (shown by FileBrowser under `/srv/hama/`) and sets the images of
+the 7 Hama store categories (only those that have none: an image already set is kept without `--replace`). It creates no container, volume or database, and changes no
+store, branch, product or price.
 
 ```bash
-dcp cp ./hama-photos app:/tmp/hama-photos
-dcp exec app php artisan waffrli:catalog-media /tmp/hama-photos --dry-run
-dcp exec app php artisan waffrli:catalog-media /tmp/hama-photos
+# 1. Backup of the volume (as in step 1)
+docker run --rm -v waffrli-prod_backend-storage:/data:ro -v ~/backups:/backup alpine tar czf /backup/storage-before-hama-media-$(date +%F-%H%M).tar.gz -C /data .
+
+# 2. Check, then import (downloads from upload.wikimedia.org and live.staticflickr.com only)
+dcp exec app php artisan waffrli:catalog-media database/seeders/Real/data/hama/media --download --dry-run
+dcp exec app php artisan waffrli:catalog-media database/seeders/Real/data/hama/media --download
 ```
+
+Expected: `Imported 45, kept 0 already on the disk, refused 0`. If Wikimedia answers
+`429 Too Many Requests` for some files, run the same command again later: files already imported are
+kept (`kept N already on the disk`) and only the missing ones are downloaded.
+
+```bash
+# 3. Verify
+dcp exec app sh -c 'find storage/app/public/hama -name "*.webp" | sort; ls -l storage/app/public/hama/manifest.json'
+dcp exec app php artisan tinker --execute='echo json_encode(App\Models\StoreCategory::where("slug","like","hama-%")->pluck("image","slug")),PHP_EOL;'
+curl -sI https://<your-domain>/storage/hama/illustrative/categories/hama-sweets-bakeries.webp | head -3   # 200, image/webp
+```
+
+In FileBrowser: `/srv/hama/illustrative/categories/` (7 files) and `/srv/hama/illustrative/products/`
+(38 files), with `/srv/hama/manifest.json`. Running the command a second time prints
+`Imported 0, kept 45 already on the disk, refused 0` and changes no file.
+
+Rollback: delete the 45 files and `manifest.json` under `hama/illustrative/`, and clear the 7
+category images in the admin panel (or restore the volume backup).
 
 ## Refreshing the data
 

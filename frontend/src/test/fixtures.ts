@@ -109,5 +109,6 @@ export const customerHandlers: HttpHandler[] = [
   http.get(api('notifications'), () => ok(notifications)),
   http.get(api('notifications/unread-count'), () => ok(unread)),
   http.get(api('content/faqs'), () => ok({ faqs: [] })),
+  http.get(api('content/media-credits'), () => ok({ credits: [] })),
   http.get(api('content/terms'), () => fail(404, 'Not found')),
 ];

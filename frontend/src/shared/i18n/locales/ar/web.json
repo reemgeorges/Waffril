@@ -22,5 +22,14 @@
   "footerNavigation": "تذييل الصفحة",
   "recoveryBody": "هذا الحساب مجدول للحذف. يمكنك استعادته برمز تحقق جديد.",
   "menuSubsections": "أقسام فرعية",
-  "productEstimate": "المجموع التقريبي"
+  "productEstimate": "المجموع التقريبي",
+  "creditsTitle": "حقوق الصور",
+  "creditsIntro": "الصور المستخدمة في التطبيق مع أصحابها وتراخيصها ومصادرها. الصور التوضيحية تُظهر نوع الطعام أو المتجر، وليست لمتجر بعينه.",
+  "creditsActual": "صورة لهذا المتجر",
+  "creditsIllustrative": "صورة توضيحية",
+  "creditsAuthor": "تصوير: {author}",
+  "creditsLicense": "الترخيص:",
+  "creditsPermission": "مستخدمة بإذن: {permission}",
+  "creditsSource": "الأصل والمصدر",
+  "creditsEmptyTitle": "لا توجد صور بعد"
 }

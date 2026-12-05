@@ -22,5 +22,14 @@
   "footerNavigation": "Footer",
   "recoveryBody": "This account is scheduled for deletion. You can recover it with a new verification code.",
   "menuSubsections": "Subsections",
-  "productEstimate": "Estimated total"
+  "productEstimate": "Estimated total",
+  "creditsTitle": "Photo credits",
+  "creditsIntro": "Photos in the app and their authors, licences and sources. Illustrative photos show the kind of food or shop, not a particular store.",
+  "creditsActual": "Photo of this store",
+  "creditsIllustrative": "Illustrative photo",
+  "creditsAuthor": "By {author}",
+  "creditsLicense": "Licence:",
+  "creditsPermission": "Used with permission: {permission}",
+  "creditsSource": "Original and source",
+  "creditsEmptyTitle": "No photo credits yet"
 }

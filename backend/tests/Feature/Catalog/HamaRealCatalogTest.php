@@ -231,11 +231,11 @@ class HamaRealCatalogTest extends CustomerTestCase
         imagejpeg($jpeg, "{$dir}/unknown.jpg", 90);
         imagedestroy($jpeg);
         file_put_contents("{$dir}/sources.json", json_encode(['images' => [
-            ['file' => 'front.jpg', 'kind' => 'store_cover', 'store' => $entry['slug'], 'source_url' => 'https://example.org/front',
+            ['file' => 'front.jpg', 'kind' => 'store_cover', 'depiction' => 'actual', 'store' => $entry['slug'], 'source_url' => 'https://example.org/front',
                 'author' => 'Owner', 'permission' => 'Written permission from the owner (test)', 'collected_at' => '2026-12-05'],
-            ['file' => 'category.jpg', 'kind' => 'store_category', 'category' => $category, 'source_url' => 'https://example.org/cat',
+            ['file' => 'category.jpg', 'kind' => 'store_category', 'depiction' => 'illustrative', 'category' => $category, 'source_url' => 'https://example.org/cat',
                 'author' => 'Photographer', 'license' => 'CC BY 4.0', 'collected_at' => '2026-12-05'],
-            ['file' => 'unknown.jpg', 'kind' => 'store_cover', 'store' => $this->catalog['stores'][1]['slug'], 'source_url' => 'https://example.org/x', 'collected_at' => '2026-12-05'],
+            ['file' => 'unknown.jpg', 'kind' => 'store_cover', 'depiction' => 'actual', 'store' => $this->catalog['stores'][1]['slug'], 'source_url' => 'https://example.org/x', 'collected_at' => '2026-12-05'],
         ]]));
 
         // Dry run writes nothing.
@@ -247,7 +247,7 @@ class HamaRealCatalogTest extends CustomerTestCase
 
         $cover = "hama/stores/{$entry['slug']}/cover.webp";
         Storage::disk('public')->assertExists($cover);
-        Storage::disk('public')->assertExists("hama/categories/{$category}.webp");
+        Storage::disk('public')->assertExists("hama/illustrative/categories/{$category}.webp");
         Storage::disk('public')->assertMissing("hama/stores/{$this->catalog['stores'][1]['slug']}/cover.webp");
         $size = getimagesizefromstring(Storage::disk('public')->get($cover));
         $this->assertSame(IMAGETYPE_WEBP, $size[2]);
@@ -269,7 +269,7 @@ class HamaRealCatalogTest extends CustomerTestCase
 
         $store = Store::where('slug', $entry['slug'])->firstOrFail();
         $this->assertSame($cover, $store->logo);
-        $this->assertSame("hama/categories/{$category}.webp", StoreCategory::where('slug', $category)->value('image'));
+        $this->assertSame("hama/illustrative/categories/{$category}.webp", StoreCategory::where('slug', $category)->value('image'));
 
         // The API returns a public /storage URL for it.
         $city = City::where('name->en', 'Hama')->firstOrFail();
