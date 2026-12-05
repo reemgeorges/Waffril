@@ -375,7 +375,7 @@ back the code, see §6 there.
 
 Not run; needs approval. It writes only files under `storage/app/public/hama/` on the existing
 `waffrli-prod_backend-storage` volume (shown by FileBrowser under `/srv/hama/`) and sets the images of
-4 store categories that have none. It creates no container, volume or database, and changes no
+the 7 Hama store categories (only those that have none: an image already set is kept without `--replace`). It creates no container, volume or database, and changes no
 store, branch, product or price.
 
 ```bash
