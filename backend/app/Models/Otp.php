@@ -56,6 +56,7 @@ class Otp extends Model
         'code_hash',
         'destination_hash',
         'ip_hash',
+        'delivery_idempotency_key',
     ];
 
     public function verifiable(): MorphTo

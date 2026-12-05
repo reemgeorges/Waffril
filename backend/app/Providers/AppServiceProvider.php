@@ -29,6 +29,7 @@ use App\Services\Monitoring\ErrorMonitor;
 use App\Services\Push\FakePushTransport;
 use App\Services\Push\FcmHttpV1Transport;
 use App\Support\Broadcasting\RecordingBroadcaster;
+use App\Support\Phone\PhoneNumber;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Http\Request;
@@ -147,6 +148,19 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(DriverRating::class, DriverRatingPolicy::class);
     }
 
+    /** The phone a customer OTP request targets, normalized as CustomerPhoneRequest does. */
+    public static function otpPhoneKey(Request $request): string
+    {
+        $phone = $request->input('phone');
+        $country = $request->input('country_code');
+        if (! is_scalar($phone)) {
+            return '';
+        }
+        $code = is_scalar($country) && (string) $country !== '' ? PhoneNumber::countryCode((string) $country) : null;
+
+        return PhoneNumber::normalize((string) $phone, $code) ?? trim((string) $phone);
+    }
+
     /**
      * Phase 3C (2026-10-25) — endpoint rate limiting. Before this, every
      * login/register/reset/phone/email-change route had NO HTTP-layer
@@ -170,7 +184,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('customer-otp', function (Request $request) {
             return [
                 Limit::perMinute(5)->by('customer-otp-ip:'.$request->ip()),
-                Limit::perMinute(3)->by('customer-otp-phone:'.(string) $request->input('phone')),
+                // Keyed on the NORMALIZED number, so "0938 764 750", "938764750"
+                // and "+963938764750" share one bucket (2026-12-05).
+                Limit::perMinute(3)->by('customer-otp-phone:'.hash('sha256', self::otpPhoneKey($request))),
             ];
         });
 
