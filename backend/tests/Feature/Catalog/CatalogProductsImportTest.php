@@ -294,7 +294,7 @@ class CatalogProductsImportTest extends CustomerTestCase
             ['file' => 'b.jpg', 'kind' => 'product', 'store' => $this->store->slug, 'product' => 'chicken-shawarma'],
             ['file' => 'c.jpg', 'kind' => 'store_category', 'depiction' => 'actual', 'category' => 'hama-grills'],
         ]);
-        $this->artisan('waffrli:catalog-media', ['source' => $this->dir])->assertFailed()->expectsOutputToContain('Imported 0, refused 3');
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir])->assertFailed()->expectsOutputToContain('Imported 0, kept 0 already on the disk, refused 3');
         $this->assertNull($this->store->fresh()->logo);
         $this->assertNull(Product::firstOrFail()->image);
 
@@ -393,7 +393,7 @@ class CatalogProductsImportTest extends CustomerTestCase
 
         $withWidth = array_filter($entries, fn ($e) => isset($e['download_width']));
         $this->artisan('waffrli:catalog-media', ['source' => $folder, '--download' => true])
-            ->expectsOutputToContain('Imported '.count($withWidth).', refused '.(count($entries) - count($withWidth)));
+            ->expectsOutputToContain('Imported '.count($withWidth).', kept 0 already on the disk, refused '.(count($entries) - count($withWidth)));
 
         $manifest = json_decode(Storage::disk('public')->get('hama/manifest.json'), true)['images'];
         $this->assertCount(count($withWidth), $manifest);
@@ -410,5 +410,83 @@ class CatalogProductsImportTest extends CustomerTestCase
             $this->assertTrue(isset($e['download_width']) || preg_match('/^[0-9a-f]{40}$/', $e['sha1'] ?? '') === 1);
         }
         $this->assertSame(0, Store::whereNotNull('logo')->count(), 'No store gets an illustrative photo as its logo.');
+    }
+
+    public function test_media_reimport_keeps_existing_files_and_adds_no_copies(): void
+    {
+        $image = imagecreatetruecolor(1280, 640);
+        ob_start();
+        imagejpeg($image);
+        $jpeg = ob_get_clean();
+        Http::fake(['upload.wikimedia.org/*' => Http::response($jpeg, 200, ['Content-Type' => 'image/jpeg'])]);
+        $base = ['depiction' => 'illustrative', 'author' => 'Example', 'license' => 'CC BY-SA 4.0', 'collected_at' => '2026-12-05',
+            'source_url' => 'https://commons.wikimedia.org/wiki/File:Example.jpg', 'download_width' => 1280,
+            'download_url' => 'https://upload.wikimedia.org/wikipedia/commons/a/a0/Example.jpg'];
+        $entries = [
+            $base + ['file' => 'a.jpg', 'kind' => 'store_category', 'category' => 'hama-grills'],
+            $base + ['file' => 'b.jpg', 'kind' => 'illustrative_product', 'key' => 'shawarma'],
+        ];
+        file_put_contents("{$this->dir}/sources.json", json_encode(['images' => $entries]));
+        $category = 'hama/illustrative/categories/hama-grills.webp';
+        $product = 'hama/illustrative/products/shawarma.webp';
+
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])
+            ->assertSuccessful()->expectsOutputToContain('Imported 2, kept 0 already on the disk, refused 0');
+        Http::assertSentCount(2);
+
+        // An edited file (e.g. replaced in FileBrowser) and a cleared database column.
+        Storage::disk('public')->put($product, 'edited by hand');
+        StoreCategory::where('slug', 'hama-grills')->update(['image' => null]);
+        $files = Storage::disk('public')->allFiles('hama');
+
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])
+            ->assertSuccessful()->expectsOutputToContain('Imported 0, kept 2 already on the disk, refused 0');
+        Http::assertSentCount(2); // nothing downloaded again
+        $this->assertSame('edited by hand', Storage::disk('public')->get($product), 'An existing file is not overwritten without --replace.');
+        $this->assertSame($category, StoreCategory::where('slug', 'hama-grills')->value('image'), 'An empty column is still filled from the kept file.');
+        $this->assertSame($files, Storage::disk('public')->allFiles('hama'), 'A re-import adds no file.');
+        $this->assertCount(2, json_decode(Storage::disk('public')->get('hama/manifest.json'), true)['images'], 'A re-import adds no manifest entry.');
+
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true, '--replace' => true])
+            ->assertSuccessful()->expectsOutputToContain('Imported 2, kept 0 already on the disk, refused 0');
+        $this->assertNotSame('edited by hand', Storage::disk('public')->get($product));
+        $this->assertSame($files, Storage::disk('public')->allFiles('hama'));
+        $this->assertCount(2, json_decode(Storage::disk('public')->get('hama/manifest.json'), true)['images']);
+
+        // Two entries for one path in the same file: the second is refused.
+        file_put_contents("{$this->dir}/sources.json", json_encode(['images' => [$entries[1], ['file' => 'c.jpg'] + $entries[1]]]));
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])
+            ->assertFailed()->expectsOutputToContain('same path as #1');
+    }
+
+    public function test_photo_credits_are_public_and_list_only_files_on_the_disk(): void
+    {
+        $image = imagecreatetruecolor(1280, 640);
+        ob_start();
+        imagejpeg($image);
+        $jpeg = ob_get_clean();
+        Http::fake(['upload.wikimedia.org/*' => Http::response($jpeg, 200, ['Content-Type' => 'image/jpeg'])]);
+        $base = ['depiction' => 'illustrative', 'author' => 'Jane Example', 'license' => 'CC BY-SA 4.0',
+            'license_url' => 'https://creativecommons.org/licenses/by-sa/4.0/', 'collected_at' => '2026-12-05', 'download_width' => 1280,
+            'download_url' => 'https://upload.wikimedia.org/wikipedia/commons/a/a0/Example.jpg'];
+        file_put_contents("{$this->dir}/sources.json", json_encode(['images' => [
+            $base + ['file' => 'a.jpg', 'kind' => 'store_category', 'category' => 'hama-grills', 'title' => 'Grill.jpg',
+                'source_url' => 'https://commons.wikimedia.org/wiki/File:Grill.jpg'],
+            $base + ['file' => 'b.jpg', 'kind' => 'illustrative_product', 'key' => 'shawarma', 'title' => 'Shawarma.jpg',
+                'source_url' => 'https://commons.wikimedia.org/wiki/File:Shawarma.jpg'],
+        ]]));
+        $this->artisan('waffrli:catalog-media', ['source' => $this->dir, '--download' => true])->assertSuccessful();
+        Storage::disk('public')->delete('hama/illustrative/products/shawarma.webp');
+
+        $this->app['auth']->forgetGuards();
+        $credits = $this->getJson('/api/v1/customer/content/media-credits')->assertOk()->json('data.credits');
+
+        $this->assertCount(1, $credits, 'A photo whose file is gone is not listed.');
+        $this->assertSame([
+            'image_url' => Storage::disk('public')->url('hama/illustrative/categories/hama-grills.webp'),
+            'kind' => 'store_category', 'depiction' => 'illustrative', 'subject' => 'hama-grills', 'title' => 'Grill.jpg',
+            'author' => 'Jane Example', 'license' => 'CC BY-SA 4.0', 'license_url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
+            'source_url' => 'https://commons.wikimedia.org/wiki/File:Grill.jpg', 'permission' => null,
+        ], $credits[0]);
     }
 }

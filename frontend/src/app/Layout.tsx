@@ -174,6 +174,9 @@ export function Layout() {
           <Link to="/faq" className="underline-offset-4 hover:underline">
             {t('contentFaqTitle')}
           </Link>
+          <Link to="/credits" className="underline-offset-4 hover:underline">
+            {t('creditsTitle')}
+          </Link>
         </nav>
         {t('footerRights', { year: new Date().getFullYear() })}
       </footer>

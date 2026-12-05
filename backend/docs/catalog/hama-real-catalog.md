@@ -95,7 +95,14 @@ illustrative photo is never set as a store's logo or a product's image.
 | `illustrative_product` | illustrative | `hama/illustrative/products/<key>.webp` | nothing (a library) |
 | `area` | illustrative | `hama/illustrative/areas/<area>.webp` | nothing |
 
-Database columns are set only where empty (or with `--replace`).
+Nothing already there is overwritten without `--replace`:
+- a file already at its path is kept as it is: not downloaded, re-encoded or rewritten (an image
+  replaced by hand in FileBrowser stays);
+- a database column already set is kept; an empty one is filled from the kept file;
+- paths are fixed per entry, so a re-import never adds a second copy or a second manifest entry;
+  two entries for the same path in one file are refused.
+
+`--replace` overwrites both the file and the database column.
 
 Put the photos in a folder with a `sources.json`:
 
@@ -140,6 +147,11 @@ php artisan waffrli:catalog-media /path/to/folder --download             # impor
 - Each photo gets an entry in `hama/manifest.json`: path, kind, depiction, original file, source URL,
   author, licence or permission, download URL and widths, SHA-1/SHA-256, collection and import dates.
   This is the attribution record the CC BY and CC BY-SA licences require.
+
+**Shown to users.** `GET /api/v1/customer/content/media-credits` (public, read-only, throttled like
+the terms) lists every imported photo still on the disk with its title, author, licence and links,
+and whether it is actual or illustrative. The customer website shows it at `/credits` ("Photo
+credits" / «حقوق الصور», linked in the footer). Download URLs and checksums are not exposed.
 
 **The Commons set in this repository.** `database/seeders/Real/data/hama/media/sources.json` lists
 14 licensed Wikimedia Commons photos (metadata only; no image files in Git). All are illustrative:
@@ -364,9 +376,9 @@ dcp exec app php artisan waffrli:catalog-media database/seeders/Real/data/hama/m
 dcp exec app php artisan waffrli:catalog-media database/seeders/Real/data/hama/media --download
 ```
 
-Expected: `Imported 14, refused 0`. If Wikimedia answers `429 Too Many Requests` for some files, run
-the same command again later: files already imported are written again with the same path, and
-category images already set are kept.
+Expected: `Imported 14, kept 0 already on the disk, refused 0`. If Wikimedia answers
+`429 Too Many Requests` for some files, run the same command again later: files already imported are
+kept (`kept N already on the disk`) and only the missing ones are downloaded.
 
 ```bash
 # 3. Verify

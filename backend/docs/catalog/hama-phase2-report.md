@@ -83,6 +83,20 @@ category, with its address, phone and map link:
 
 A filled sheet imports with `waffrli:catalog-products` (see `hama-real-catalog.md`).
 
+### Second search for menus and prices (2026-12-05)
+
+| Source | Result |
+|---|---|
+| Web search (Arabic and English) for Hama restaurant menus with prices | Menu sites found cover Egypt and Saudi Arabia, plus a Riyadh restaurant named after Hama; no current menu of a store in Hama |
+| restaurant.sy (Syrian restaurant/menu platform) | Possibly relevant; not reachable from this environment (host not allowed), so not checked |
+| Scaanme / Menusahl (QR-menu platforms in Syria, prices in SYP) | Menu hosting for restaurants that subscribe; no public index of Hama menus found |
+| SarieApp (delivery app) | Operates in Aleppo; Hama listed as "coming soon" |
+| Hama Directorate of Internal Trade price bulletins (via news reports) | Retail prices of produce, meat and eggs for the city, not prices of a given store: not importable as store prices |
+
+None of these gives a dated price of a product at one of the 411 stores, so nothing was imported.
+The next sources worth checking (they need network access or a person) are restaurant.sy's Hama
+listings and each store's own QR menu, matched to the store by name and phone number.
+
 ## Exchange rate
 
 The product import converts menu prices with the rate **stored in the database** (Currencies in the

@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/shared/api/errors';
+import { Img } from '@/shared/ui/kit';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
-import { useFaqs, useTerms } from './api';
+import { type MediaCredit, useFaqs, useMediaCredits, useTerms } from './api';
 
 function errorMessage(error: unknown, t: (k: string) => string): string {
   if (isApiError(error) && error.kind === 'network') return t('errorNetwork');
@@ -64,6 +65,73 @@ export function FaqPage() {
             </details>
           ))}
         </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Only http(s) links are rendered as links; anything else stays plain text. */
+function safeUrl(url: string | null): string | null {
+  return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
+function CreditCard({ credit }: { credit: MediaCredit }) {
+  const { t } = useTranslation();
+  const source = safeUrl(credit.source_url);
+  const license = safeUrl(credit.license_url);
+  return (
+    <li className="card flex gap-4 p-4">
+      <Img src={credit.image_url} alt="" icon="tag" className="size-20 shrink-0 rounded-chip" />
+      <div className="min-w-0 text-sm leading-relaxed">
+        <p className="font-semibold break-words">{credit.title ?? credit.subject ?? ''}</p>
+        <p className="text-muted">{credit.depiction === 'actual' ? t('creditsActual') : t('creditsIllustrative')}</p>
+        {credit.author ? <p>{t('creditsAuthor', { author: credit.author })}</p> : null}
+        {credit.license ? (
+          <p>
+            {t('creditsLicense')}{' '}
+            {license ? (
+              <a href={license} target="_blank" rel="noopener noreferrer" className="underline">
+                {credit.license}
+              </a>
+            ) : (
+              credit.license
+            )}
+          </p>
+        ) : null}
+        {credit.permission ? <p>{t('creditsPermission', { permission: credit.permission })}</p> : null}
+        {source ? (
+          <a href={source} target="_blank" rel="noopener noreferrer" className="underline break-all">
+            {t('creditsSource')}
+          </a>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+/** Attribution of catalogue photos, as their licences (CC BY / CC BY-SA) require. */
+export function CreditsPage() {
+  const { t } = useTranslation();
+  const query = useMediaCredits();
+  return (
+    <section aria-labelledby="page-title" className="mx-auto max-w-3xl">
+      <h1 id="page-title" className="text-2xl font-bold">
+        {t('creditsTitle')}
+      </h1>
+      <p className="mt-2 text-muted">{t('creditsIntro')}</p>
+      {query.isPending ? <Loading /> : null}
+      {query.isError ? (
+        <ErrorState message={errorMessage(query.error, t)} onRetry={() => void query.refetch()} />
+      ) : null}
+      {query.isSuccess && query.data.length === 0 ? (
+        <EmptyState title={t('creditsEmptyTitle')} body={t('contentEmptyBody')} />
+      ) : null}
+      {query.isSuccess && query.data.length > 0 ? (
+        <ul className="mt-6 flex flex-col gap-3">
+          {query.data.map((credit) => (
+            <CreditCard key={credit.image_url} credit={credit} />
+          ))}
+        </ul>
       ) : null}
     </section>
   );

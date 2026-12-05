@@ -43,6 +43,7 @@ Route::prefix('customer')->group(function () {
     Route::middleware('throttle:customer-content')->group(function () {
         Route::get('content/terms', [CustomerContentController::class, 'terms']);
         Route::get('content/faqs', [CustomerContentController::class, 'faqs']);
+        Route::get('content/media-credits', [CustomerContentController::class, 'mediaCredits']);
     });
 
     Route::middleware(['auth:user', 'guard.identity:user', 'customer.active', 'throttle:customer-api'])->group(function () {

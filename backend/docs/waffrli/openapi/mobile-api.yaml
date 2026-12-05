@@ -789,6 +789,24 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - customer-content
+  /api/v1/customer/content/media-credits:
+    get:
+      tags:
+        - customer
+      operationId: customer.contentMediaCredits.get
+      summary: 'Customercontentcontroller Mediacredits'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-content
   /api/v1/customer/content/terms:
     get:
       tags:

@@ -55,7 +55,11 @@ use RuntimeException;
  *     area                 hama/illustrative/areas/<area>.webp
  *
  * An illustrative photo is never set as a store's or a product's image.
- * Database columns are set only where empty (or with --replace).
+ * Nothing already there is overwritten without --replace: a file already at
+ * its path is kept as it is (not downloaded, not re-encoded, not rewritten),
+ * and a database column already set is kept. Paths are fixed per entry, so a
+ * re-import never adds a second copy; two entries for the same path are
+ * refused.
  *
  * --download: an entry whose file is not in the folder may give the
  * licensed original instead, as "download_url" (https on an allowed host
@@ -75,7 +79,7 @@ class CatalogMediaCommand extends Command
     protected $signature = 'waffrli:catalog-media {source : Folder with the photos and sources.json}
         {--root=hama : Folder on the media disk}
         {--dry-run : Check everything, write nothing}
-        {--replace : Replace images already set in the database}
+        {--replace : Overwrite files already on the disk and images already set in the database}
         {--download : Fetch missing files from their download_url (allowed hosts only, SHA-1 checked)}';
 
     protected $description = 'Import real catalogue photos with recorded source and rights (WebP, manifest.json)';
@@ -135,12 +139,27 @@ class CatalogMediaCommand extends Command
         $byPath = collect($manifest['images'])->keyBy('path')->all();
 
         $dry = (bool) $this->option('dry-run');
-        $imported = $refused = 0;
+        $replace = (bool) $this->option('replace');
+        $imported = $kept = $refused = 0;
+        $seen = [];
         foreach ($entries as $i => $entry) {
             $label = '#'.($i + 1).' '.($entry['file'] ?? '?');
             try {
                 [$target, $model] = $this->target($root, (array) $entry);
                 $this->assertRights((array) $entry);
+                if (isset($seen[$target])) {
+                    throw new RuntimeException("same path as {$seen[$target]} ({$target})");
+                }
+                $seen[$target] = $label;
+                if ($disk->exists($target) && ! $replace) {
+                    $kept++;
+                    $this->line(($dry ? '[dry-run] ' : '')."{$label}: {$target} is already on the disk; kept (use --replace to overwrite)");
+                    if (! $dry) {
+                        $this->apply($model, $target);
+                    }
+
+                    continue;
+                }
                 $file = $source.'/'.basename((string) $entry['file']);
                 if (! is_file($file) && $this->option('download') && ! empty($entry['download_url'])) {
                     $file = $this->download((array) $entry);
@@ -165,6 +184,7 @@ class CatalogMediaCommand extends Command
                 'product' => $entry['product'] ?? null,
                 'category' => $entry['category'] ?? null,
                 'area' => $entry['area'] ?? null,
+                'title' => $entry['title'] ?? null,
                 'original_file' => basename((string) $entry['file']),
                 'source_url' => $entry['source_url'] ?? null,
                 'author' => $entry['author'] ?? null,
@@ -198,7 +218,7 @@ class CatalogMediaCommand extends Command
             $manifest['updated_at'] = now()->toIso8601String();
             $disk->put($manifestPath, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), ['visibility' => 'public']);
         }
-        $this->info("Imported {$imported}, refused {$refused}.".($dry ? ' Dry run: nothing written.' : " Manifest: {$manifestPath}"));
+        $this->info("Imported {$imported}, kept {$kept} already on the disk, refused {$refused}.".($dry ? ' Dry run: nothing written.' : " Manifest: {$manifestPath}"));
 
         return $refused > 0 ? self::FAILURE : self::SUCCESS;
     }

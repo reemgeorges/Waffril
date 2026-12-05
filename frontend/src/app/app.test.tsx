@@ -103,6 +103,38 @@ describe('content pages (E60/E61, public)', () => {
     expect(screen.getByText('<b>Cash</b> on delivery')).toBeInTheDocument(); // never rendered as HTML
   });
 
+  it('lists photo credits with safe links only', async () => {
+    const credit = {
+      image_url: '/storage/hama/illustrative/categories/hama-grills.webp',
+      kind: 'store_category',
+      depiction: 'illustrative',
+      subject: 'hama-grills',
+      title: 'Grill.jpg',
+      author: '<i>Jane</i>',
+      license: 'CC BY-SA 4.0',
+      license_url: 'https://creativecommons.org/licenses/by-sa/4.0/',
+      source_url: 'javascript:alert(1)',
+      permission: null,
+    };
+    server.use(http.get('*/api/v1/customer/content/media-credits', () => ok({ credits: [credit] })));
+    renderApp('/credits', 'en');
+    expect(await screen.findByText('Grill.jpg')).toBeInTheDocument();
+    expect(screen.getByText('Illustrative photo')).toBeInTheDocument();
+    expect(screen.getByText('By <i>Jane</i>')).toBeInTheDocument(); // plain text
+    expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' })).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-sa/4.0/',
+    );
+    expect(screen.queryByRole('link', { name: 'Original and source' })).not.toBeInTheDocument(); // not http(s)
+    expect(screen.getAllByRole('link', { name: 'Photo credits' }).length).toBeGreaterThan(0); // footer link
+  });
+
+  it('shows the empty state when no photo is credited yet', async () => {
+    server.use(http.get('*/api/v1/customer/content/media-credits', () => ok({ credits: [] })));
+    renderApp('/credits', 'en');
+    expect(await screen.findByText('No photo credits yet')).toBeInTheDocument();
+  });
+
   it('shows the empty state when no FAQ is published', async () => {
     server.use(http.get('*/api/v1/customer/content/faqs', () => ok({ faqs: [] })));
     renderApp('/faq', 'en');

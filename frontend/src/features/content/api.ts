@@ -45,3 +45,31 @@ export function useFaqs() {
     queryFn: async ({ signal }) => faqsSchema.parse(await http.get('content/faqs', { signal })).faqs,
   });
 }
+
+/** `GET content/media-credits` (public): author, licence and source of each catalogue photo. */
+export const mediaCreditsSchema = z.object({
+  credits: z.array(
+    z.object({
+      image_url: z.string(),
+      kind: z.string().nullable(),
+      depiction: z.string().nullable(),
+      subject: z.string().nullable(),
+      title: z.string().nullable(),
+      author: z.string().nullable(),
+      license: z.string().nullable(),
+      license_url: z.string().nullable(),
+      source_url: z.string().nullable(),
+      permission: z.string().nullable(),
+    }),
+  ),
+});
+
+export type MediaCredit = z.infer<typeof mediaCreditsSchema>['credits'][number];
+
+export function useMediaCredits() {
+  return useQuery({
+    queryKey: [PUBLIC_QUERY, 'content', 'media-credits'],
+    queryFn: async ({ signal }) =>
+      mediaCreditsSchema.parse(await http.get('content/media-credits', { signal })).credits,
+  });
+}
