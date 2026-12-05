@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\UserAddress;
 use Database\Seeders\HamaRealCatalogSeeder;
 use Database\Seeders\WaffrliDemoSeeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Tests\Feature\Customer\CustomerTestCase;
 
@@ -214,7 +215,9 @@ class HamaRealCatalogTest extends CustomerTestCase
 
     public function test_media_import_requires_rights_and_serves_webp_through_storage(): void
     {
-        Storage::fake('public');
+        // Fake the disk with its real configuration (Storage::fake drops "visibility", which
+        // decides the file and folder modes checked below).
+        Storage::fake('public', Arr::except(config('filesystems.disks.public'), ['root']));
         $this->seed(HamaRealCatalogSeeder::class);
         $entry = $this->catalog['stores'][0];
         $category = $this->catalog['store_categories'][0]['slug'];
@@ -249,6 +252,13 @@ class HamaRealCatalogTest extends CustomerTestCase
         $size = getimagesizefromstring(Storage::disk('public')->get($cover));
         $this->assertSame(IMAGETYPE_WEBP, $size[2]);
         $this->assertSame([1600, 800], [$size[0], $size[1]], 'Longest side 1600 px, aspect ratio kept.');
+        // backend-web (nginx, another uid) serves these read-only from the shared volume:
+        // files must be world-readable and folders world-traversable.
+        $mode = fn (string $path) => fileperms(Storage::disk('public')->path($path)) & 0777;
+        $this->assertSame(0644, $mode($cover));
+        foreach (['hama', 'hama/stores', "hama/stores/{$entry['slug']}"] as $folder) {
+            $this->assertSame(0755, $mode($folder), $folder);
+        }
 
         $manifest = json_decode(Storage::disk('public')->get('hama/manifest.json'), true);
         $this->assertCount(2, $manifest['images']);

@@ -140,23 +140,138 @@ folder is on the `backend-storage` volume:
 
 The volume survives image rebuilds and container re-creation.
 
-The `waffrli-files` container is a file manager started outside `compose.prod.yaml`. To edit these
-images with it, it must mount the same volume, `waffrli-prod_backend-storage`. Check with:
+The `waffrli-files` file manager (started outside `compose.prod.yaml`) mounts the same volume.
+Checked on the VPS on 2026-12-05 with `docker inspect … --format '{{json .Mounts}}'`:
 
-```bash
-docker inspect waffrli-files --format '{{json .Mounts}}'
-docker volume inspect waffrli-prod_backend-storage --format '{{.Mountpoint}}'
-```
+| Container | Mount point of `waffrli-prod_backend-storage` | Write |
+|---|---|---|
+| `waffrli-files` | `/srv` | yes |
+| `waffrli-prod-app-1` | `/var/www/html/storage/app` | yes |
+| `waffrli-prod-backend-web-1` | `/var/www/html/storage/app` | no (read-only) |
 
-Files written through the file manager must stay readable by the app user, `www-data` (uid 33).
+So one file has three names:
+
+| Where | Path of the Hama store cover |
+|---|---|
+| File manager | `/srv/public/hama/stores/<store-slug>/cover.webp` |
+| Laravel `public` disk, Filament, `logo` column | `hama/stores/<store-slug>/cover.webp` |
+| API and frontend | `https://API_DOMAIN/storage/hama/stores/<store-slug>/cover.webp` |
+
+**Permissions.**
+- `backend-web` runs nginx under its own user and reads the volume read-only. Files must be
+  world-readable (0644) and folders world-traversable (0755).
+- The `public` disk is configured with `visibility = public`, so files written by Laravel get
+  exactly these modes. The test suite checks them.
+- A file uploaded through the file manager belongs to that container's user. If it is not owned by
+  `www-data` (uid 33), Laravel can read it but cannot replace or delete it, for example from
+  Filament. The check and the fix are in "Server steps" below.
 
 ## Server steps (not run; need approval)
 
-1. Take a database and storage backup (see `docs/deployment/vps.md` §7).
-2. Deploy the release that contains this seeder.
-3. Run `dcp exec app php artisan db:seed --class="Database\\Seeders\\HamaRealCatalogSeeder" --force`.
-4. When real photos with rights are available, copy them into the `app` container and run
-   `dcp exec app php artisan waffrli:catalog-media /tmp/hama-photos`.
+Run these only after PR #20 is merged into `main`. The release has **no migrations** and changes
+only the backend (`app` image). All commands run on the VPS, in the checkout.
+
+### 0. Shell
+
+```bash
+cd /srv/waffrli/app
+alias dcp='docker compose -f compose.prod.yaml --env-file .env.production'
+```
+
+### 1. Backup
+
+```bash
+mkdir -p ~/backups
+dcp exec -T mysql sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --routines --triggers "$MYSQL_DATABASE"' | gzip > ~/backups/waffrli-before-hama-$(date +%F-%H%M).sql.gz
+docker run --rm -v waffrli-prod_backend-storage:/data:ro -v ~/backups:/backup alpine tar czf /backup/storage-before-hama-$(date +%F-%H%M).tar.gz -C /data .
+ls -lh ~/backups | tail -3        # both files must be larger than a few KB
+gunzip -t ~/backups/waffrli-before-hama-*.sql.gz && echo "dump OK"
+```
+
+### 2. Deploy
+
+```bash
+git fetch origin && git log --oneline HEAD..origin/main       # must list the Hama catalogue merge
+PREV=$(git rev-parse HEAD) && echo "$PREV" >> ~/waffrli-deploys.log
+git merge --ff-only origin/main
+dcp build app
+dcp run --rm app php artisan migrate:status --pending          # expected: no pending migrations
+dcp up -d app queue scheduler reverb
+dcp exec queue php artisan queue:restart
+dcp ps                                                         # all services healthy
+```
+
+### 3. Before seeding
+
+```bash
+dcp exec app php artisan list waffrli | grep catalog-media
+dcp exec app test -f database/seeders/Real/data/hama/catalog.json && echo "catalog data present"
+dcp exec app php artisan tinker --execute='echo App\Models\Order::count(),PHP_EOL;'   # note this number
+```
+
+### 4. Run only this seeder
+
+`--class` runs only `HamaRealCatalogSeeder`, never `DatabaseSeeder` or the demo seeders. It runs in
+one transaction: on any error nothing is written.
+
+```bash
+dcp exec app php artisan db:seed --class="Database\\Seeders\\HamaRealCatalogSeeder" --force
+```
+
+Expected on a first run: `stores_created=411, branches_created=411, store_categories_created=7`.
+`areas_created` is 33, or fewer when the Hama demo areas already exist (they are reused).
+
+### 5. Verify
+
+```bash
+dcp exec app php artisan tinker --execute='$s=App\Models\Store::whereHas("categories", fn($q)=>$q->where("slug","like","hama-%"))->pluck("id"); echo json_encode(["categories"=>App\Models\StoreCategory::where("slug","like","hama-%")->count(),"stores"=>$s->count(),"branches"=>App\Models\Branch::whereIn("store_id",$s)->count(),"accepting_orders"=>App\Models\Branch::whereIn("store_id",$s)->where("is_accepting_orders",true)->count(),"products"=>App\Models\Product::whereIn("store_id",$s)->count(),"areas_hama"=>App\Models\DeliveryArea::whereHas("city", fn($q)=>$q->where("name->en","Hama"))->count(),"opening_hours"=>App\Models\BranchOpeningHour::whereIn("branch_id",App\Models\Branch::whereIn("store_id",$s)->pluck("id"))->count(),"orders_total"=>App\Models\Order::count()]),PHP_EOL;'
+```
+
+Expected:
+- `categories` is 7;
+- `stores` is 411, `branches` is 411;
+- `accepting_orders` is 0, `products` is 0;
+- `opening_hours` is 33;
+- `orders_total` is unchanged from before the seeder.
+
+Idempotence: run the seeder a second time. It must print `stores_created=0` and `areas_created=0`.
+
+```bash
+dcp exec app php artisan db:seed --class="Database\\Seeders\\HamaRealCatalogSeeder" --force
+```
+
+Storage (read-only checks):
+
+```bash
+dcp exec backend-web sh -c 'readlink /var/www/html/public/storage; ls -ld /var/www/html/storage/app/public'
+dcp exec app find storage/app/public ! -user www-data -print | head       # files Laravel cannot replace
+dcp exec app find storage/app/public -type f ! -perm -o=r -print | head   # files nginx cannot read
+```
+
+- `readlink` must print `../storage/app/public`.
+- Both `find` commands should print nothing.
+- A file uploaded through `waffrli-files` may show up in either list. If it does, fixing its owner
+  or mode is a change on the server. It needs separate approval.
+
+In the admin panel: Stores, filtered by one of the new categories (Grills, Pharmacies, …). The stores
+are listed. They have no products. On their branches, "Accepting orders" is off.
+
+### Rollback
+
+The seeder only adds rows. To remove them, restore the database dump from step 1 (see
+`docs/deployment/vps.md` §7). The restore also removes anything written after the backup. To roll
+back the code, see §6 there.
+
+### Photos (later)
+
+When real photos with recorded rights are available, copy their folder into the `app` container
+and import them. A dry run comes first:
+
+```bash
+dcp cp ./hama-photos app:/tmp/hama-photos
+dcp exec app php artisan waffrli:catalog-media /tmp/hama-photos --dry-run
+dcp exec app php artisan waffrli:catalog-media /tmp/hama-photos
+```
 
 ## Refreshing the data
 
