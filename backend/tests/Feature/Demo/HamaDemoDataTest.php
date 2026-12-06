@@ -25,12 +25,14 @@ use App\Models\PlusCycle;
 use App\Models\PlusMembership;
 use App\Models\PlusPlan;
 use App\Models\PlusRequest;
+use App\Models\PlusStoreDiscount;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Models\UserAddress;
+use App\Models\Wallet;
+use App\Services\Customer\Auth\DemoAccountOtp;
 use App\Services\Driver\DriverRecommendationService;
-use App\Services\Messaging\FakeTextGateway;
 use App\Support\Demo\DemoData;
 use Database\Seeders\HamaDemo\HamaDemoSeeder;
 use Database\Seeders\HamaRealCatalogSeeder;
@@ -51,6 +53,9 @@ class HamaDemoDataTest extends CustomerTestCase
     /** Stores per category in tests (all 411 in production). */
     protected const PER_CATEGORY = 9;
 
+    /** The command never creates customers; tests that exercise orders and PLUS opt in (test database only). */
+    protected bool $withCustomers = true;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -65,6 +70,7 @@ class HamaDemoDataTest extends CustomerTestCase
         $this->app->bind(HamaDemoSeeder::class, function () {
             $seeder = new HamaDemoSeeder;
             $seeder->storesPerCategory = self::PER_CATEGORY;
+            $seeder->withCustomers = $this->withCustomers;
 
             return $seeder;
         });
@@ -183,10 +189,42 @@ class HamaDemoDataTest extends CustomerTestCase
         $this->assertSame($realHours, BranchOpeningHour::query()->orderBy('id')->get(['id', 'branch_id', 'day_of_week', 'opens_at', 'closes_at'])->toArray(), 'Only the real (OSM) opening hours remain, unchanged.');
     }
 
+    public function test_the_command_creates_no_customer_order_membership_or_rating(): void
+    {
+        $this->withCustomers = false;
+        $realBranches = Branch::query()->where('is_accepting_orders', true)->count();
+        $this->seedDemoData();
+
+        $this->assertSame(0, User::count(), 'No demo customer (and no real one) is created.');
+        $this->assertSame(0, UserAddress::count());
+        foreach ([Order::class, PlusMembership::class, PlusRequest::class, OrderRating::class, DriverCashSettlement::class, Wallet::class] as $model) {
+            $this->assertSame(0, $model::query()->count(), class_basename($model));
+        }
+        $this->assertSame(0, DB::table('favorites')->count());
+        $this->assertSame(0, DB::table('notifications')->count());
+        $this->assertSame($realBranches, Branch::query()->where('is_accepting_orders', true)->count(), 'No branch is opened for orders.');
+        // What stays: catalogue, drivers, PLUS plans and benefits, offers, banners, content.
+        $this->assertGreaterThan(0, Product::count());
+        $this->assertSame(HamaDemoSeeder::DRIVERS, Driver::count());
+        $this->assertSame(3, PlusPlan::count());
+        $this->assertGreaterThan(0, PlusStoreDiscount::count());
+        $this->assertGreaterThan(0, Offer::count());
+        $this->assertSame(4, HomeSlider::count());
+        $this->assertGreaterThanOrEqual(30, Faq::count());
+        $this->assertSame(1, ContentPage::count());
+        $this->assertFalse(class_exists(DemoAccountOtp::class));
+        $this->assertNull(config('waffrli.demo.login'));
+
+        $before = DemoRecord::count();
+        $this->artisan('waffrli:demo-data', ['action' => 'seed'])->assertSuccessful();
+        $this->assertSame($before, DemoRecord::count(), 'Idempotent.');
+        $this->artisan('waffrli:demo-data', ['action' => 'purge'])->assertSuccessful();
+        $this->assertSame(0, Product::count() + Driver::count() + PlusPlan::count() + Offer::count() + Faq::count());
+    }
+
     public function test_demo_data_is_isolated_from_real_customers_drivers_plans_and_reports(): void
     {
         $this->seedDemoData();
-        config(['waffrli.demo.login' => ['enabled' => true, 'code' => '24681357']]);
         $hama = City::query()->where('name->en', 'Hama')->firstOrFail();
         $order = Order::query()->where('status', OrderStatus::Delivered->value)->firstOrFail();
         $branch = Branch::findOrFail($order->branch_id);
@@ -212,25 +250,15 @@ class HamaDemoDataTest extends CustomerTestCase
         $add($realToken, $demoProduct->product_id)->assertStatus(422)->assertJsonPath('error', __('messages.customer.demo_product_not_orderable'));
         $add($realToken, $realProduct->id)->assertOk();
 
-        // Demo customer: signs in with the demo login code (no SMS), can add demo products only.
+        // Demo customer (test database only): normal OTP login, can add demo products only.
         $demo = User::query()->where('email', HamaDemoSeeder::customerEmail(30))->firstOrFail();
         $this->clearOtpLimits();
         $this->app['auth']->forgetGuards();
         $this->flushHeaders();
-        $this->postJson('/api/v1/customer/auth/otp/request', ['phone' => $demo->phone])->assertOk();
-        $this->assertNull(FakeTextGateway::last($demo->phone), 'No text is sent to a demo number.');
-        $demoToken = $this->postJson('/api/v1/customer/auth/otp/verify', ['phone' => $demo->phone, 'code' => '24681357', 'device_id' => 'demo-device'])
-            ->assertOk()->assertJsonPath('data.status', 'logged_in')->json('data.token');
+        $demoToken = $this->loginCustomer($demo, 'demo-device');
         $add($demoToken, $realProduct->id)->assertStatus(422)->assertJsonPath('error', __('messages.customer.demo_account_real_product'));
         $response = $add($demoToken, $demoProduct->product_id);
         $this->assertSame(200, $response->status(), (string) $response->getContent());
-
-        // The demo code never works for a real customer.
-        $this->clearOtpLimits();
-        $this->app['auth']->forgetGuards();
-        $this->flushHeaders();
-        $this->postJson('/api/v1/customer/auth/otp/request', ['phone' => $real->phone])->assertOk();
-        $this->postJson('/api/v1/customer/auth/otp/verify', ['phone' => $real->phone, 'code' => '24681357', 'device_id' => 'x'])->assertStatus(422);
 
         // PLUS: demo plans only for demo customers, never for real ones.
         $codes = fn (string $token) => collect($as($token)->getJson('/api/v1/customer/plus/plans')->assertOk()->json('data.plans'))->pluck('code')->all();

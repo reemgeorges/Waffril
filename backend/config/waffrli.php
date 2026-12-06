@@ -211,18 +211,5 @@ return [
         // (real accounting), in everywhere else (local demo databases).
         'include_in_reports' => (bool) env('WAFFRLI_DEMO_DATA_IN_REPORTS', env('APP_ENV', 'production') !== 'production'),
 
-        /*
-         * Login code for the DEMO customer accounts (App\Services\Customer\Auth\DemoAccountOtp).
-         * Applies only when enabled AND the code has 6–8 digits AND the phone
-         * belongs to an existing demo customer (fictional +1 202 555 number,
-         * demo e-mail domain). Login purpose only: no registration, no
-         * recovery. Nothing is sent to these fictional numbers. Real
-         * customers always get a random code by SMS. Off by default; set the
-         * code only in the server's .env.production, never in Git.
-         */
-        'login' => [
-            'enabled' => (bool) env('WAFFRLI_DEMO_LOGIN_ENABLED', false),
-            'code' => (string) env('WAFFRLI_DEMO_LOGIN_CODE', ''),
-        ],
     ],
 ];

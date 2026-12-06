@@ -36,8 +36,7 @@ use Throwable;
  *   with --rate. Nothing is broadcast, pushed or sent while seeding.
  * - credentials: gives demo drivers 1..N a new random password and writes
  *   them to a file on the private disk of THIS server (never printed,
- *   never committed). Demo customers sign in with the demo login code
- *   (WAFFRLI_DEMO_LOGIN_ENABLED / WAFFRLI_DEMO_LOGIN_CODE, server only).
+ *   never committed). No demo CUSTOMER is ever created by this command.
  * - purge: removes exactly the registered demo data and restores the real
  *   values it changed (App\Services\Demo\DemoDataPurger).
  * - In production every action that writes needs --confirm-production.
@@ -89,8 +88,7 @@ class DemoDataCommand extends Command
         $this->line('Demo orders: '.Order::query()->where('order_number', 'like', HamaDemoSeeder::ORDER_PREFIX.'%')->count()
             .' · demo customers: '.User::query()->where('email', 'like', '%@'.DemoData::EMAIL_DOMAIN)->count()
             .' · demo drivers: '.Driver::query()->where('phone', 'like', DemoData::PHONE_PREFIX.'%')->count());
-        $this->line('Demo figures in reports: '.(DemoData::inReports() ? 'included' : 'excluded').' (WAFFRLI_DEMO_DATA_IN_REPORTS)'
-            .' · demo login code: '.(config('waffrli.demo.login.enabled') ? 'enabled' : 'disabled').' (WAFFRLI_DEMO_LOGIN_ENABLED)');
+        $this->line('Demo figures in reports: '.(DemoData::inReports() ? 'included' : 'excluded').' (WAFFRLI_DEMO_DATA_IN_REPORTS)');
 
         return self::SUCCESS;
     }
@@ -154,13 +152,6 @@ class DemoDataCommand extends Command
             $password = Str::password(16, symbols: false);
             $driver->forceFill(['password' => Hash::make($password)])->save();
             $lines[] = "{$driver->phone}  {$password}  ({$driver->name}, ".($driver->is_active ? $driver->availability : 'inactive').')';
-        }
-        $lines[] = '';
-        $lines[] = '## Demo customers (customer app: phone + demo login code)';
-        $lines[] = '# Sign-in works only with WAFFRLI_DEMO_LOGIN_ENABLED=true and the 6–8 digit WAFFRLI_DEMO_LOGIN_CODE set in';
-        $lines[] = '# this server\'s environment file (only for these fictional +1 202 555 numbers; no SMS is sent).';
-        foreach ([1, 2, 3, 10, 21, 30] as $n) {
-            $lines[] = HamaDemoSeeder::customerPhone($n).'  ('.(User::query()->where('email', HamaDemoSeeder::customerEmail($n))->value('name') ?? 'missing').')';
         }
         $path = self::CREDENTIALS_DIR.'/hama-demo-accounts.txt';
         Storage::disk('local')->put($path, implode("\n", $lines)."\n");

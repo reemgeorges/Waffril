@@ -78,6 +78,15 @@ class HamaDemoSeeder extends Seeder
     /** City fee bands in NEW SYP when the city has none: [from km, to km, base, per km]. */
     public const FEE_BANDS = [[0, 3, '75', '10'], [3, 6, '105', '12'], [6, 12, '141', '14'], [12, 25, '225', '15']];
 
+    /**
+     * TESTS ONLY (never set by waffrli:demo-data): also create the demo
+     * customers and everything that needs a customer (orders, payments,
+     * ratings, settlements, PLUS memberships, favorites, notifications) and
+     * open the order stores' branches. Production gets none of it: no demo
+     * customer, and nothing is ever created in the name of a real one.
+     */
+    public bool $withCustomers = false;
+
     /** Tests only: limit the stores that get a demo menu to the first N of each category. */
     public ?int $storesPerCategory = null;
 
@@ -120,17 +129,22 @@ class HamaDemoSeeder extends Seeder
             $context->at($context->anchor()->subDays(40), function () {
                 $this->catalogue();
                 $this->logos();
-                $this->orderBranches();
-                $this->people();
+                $this->drivers();
+                if ($this->withCustomers) {
+                    $this->orderBranches();
+                    $this->customers();
+                }
             });
             $activity = new HamaDemoActivity($this);
             $plus = new HamaDemoPlusContent($this);
             $plus->plans();
             $activity->offersAndBanners();
-            $plus->memberships();
-            $activity->orders();
-            $activity->settlements();
-            $activity->engagement();
+            if ($this->withCustomers) {
+                $plus->memberships();
+                $activity->orders();
+                $activity->settlements();
+                $activity->engagement();
+            }
             $plus->content();
             $activity->driverStates();
         });
@@ -501,7 +515,7 @@ class HamaDemoSeeder extends Seeder
         return ['ar' => $centre['ar'], 'en' => $centre['en']];
     }
 
-    protected function people(): void
+    protected function customers(): void
     {
         $labels = [['المنزل', 'Home'], ['العمل', 'Work'], ['بيت الأهل', 'Family home']];
         foreach (range(1, self::CUSTOMERS) as $n) {
@@ -539,7 +553,10 @@ class HamaDemoSeeder extends Seeder
             }
         }
         $this->counts['customers'] = self::CUSTOMERS;
+    }
 
+    protected function drivers(): void
+    {
         $vehicles = ['motorcycle', 'motorcycle', 'motorcycle', 'car', 'bicycle'];
         foreach (range(1, self::DRIVERS) as $n) {
             $phone = self::driverPhone($n);
