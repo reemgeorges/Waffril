@@ -88,17 +88,23 @@ class PhoneOtpService
         // Local testing only: an allowlisted test phone gets the configured
         // fixed code instead of a random one (FixedTestOtp; never production).
         $fixed = FixedTestOtp::codeFor($phone);
+        $fixedChannel = $fixed !== null ? FixedTestOtp::CHANNEL : null;
+        // Demo customer accounts (fictional numbers) on a server with demo
+        // data: the configured demo login code (DemoAccountOtp; login only).
+        if ($fixed === null && ($demo = DemoAccountOtp::codeFor($phone, $purpose)) !== null) {
+            [$fixed, $fixedChannel] = [$demo, DemoAccountOtp::CHANNEL];
+        }
         $length = max(4, (int) config('otp.code_length', 6));
         $code = $fixed ?? str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
         $ttl = max(1, (int) config('otp.ttl_minutes', 10));
 
-        $otp = DB::transaction(function () use ($hash, $purpose, $code, $ttl, $ip, $fixed) {
+        $otp = DB::transaction(function () use ($hash, $purpose, $code, $ttl, $ip, $fixedChannel) {
             Otp::query()->where('verifiable_type', self::TYPE)->where('destination_hash', $hash)->where('purpose', $purpose)
                 ->whereNull('consumed_at')->whereNull('invalidated_at')->update(['invalidated_at' => now()]);
 
             return Otp::create([
                 'verifiable_type' => self::TYPE, 'verifiable_id' => null, 'purpose' => $purpose,
-                'channel' => $fixed !== null ? FixedTestOtp::CHANNEL : config('waffrli.customer.otp_channel', 'sms'), 'destination_hash' => $hash,
+                'channel' => $fixedChannel ?? config('waffrli.customer.otp_channel', 'sms'), 'destination_hash' => $hash,
                 'code_hash' => Hash::make($code), 'attempts' => 0, 'max_attempts' => max(1, (int) config('otp.max_attempts', 5)),
                 'expires_at' => now()->addMinutes($ttl), 'ip_hash' => $ip ? hash_hmac('sha256', $ip, (string) config('app.key')) : null,
             ]);

@@ -11,6 +11,7 @@ use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\Currency\OperationalMoney;
 use App\Support\Auth\AdminPermissions;
+use App\Support\Demo\DemoData;
 use App\Support\Money\Money;
 use Filament\Widgets\Widget;
 
@@ -49,17 +50,17 @@ class FinanceOverview extends Widget
         $byCurrency = fn ($query, string $aggregate) => $query->toBase()
             ->selectRaw("currency_id, {$aggregate} AS aggregate")->groupBy('currency_id')->pluck('aggregate', 'currency_id');
 
-        $balances = $byCurrency(Wallet::query(), 'SUM(balance)');
-        $walletsWithBalance = $byCurrency(Wallet::query()->where('balance', '>', 0), 'COUNT(*)');
-        $ledger = WalletTransaction::query()->toBase()
+        $balances = $byCurrency(DemoData::reportViaUser(Wallet::query()), 'SUM(balance)');
+        $walletsWithBalance = $byCurrency(DemoData::reportViaUser(Wallet::query())->where('balance', '>', 0), 'COUNT(*)');
+        $ledger = DemoData::reportViaUser(WalletTransaction::query(), 'wallet.user')->toBase()
             ->join('wallets', 'wallets.id', '=', 'wallet_transactions.wallet_id')
             ->selectRaw('wallets.currency_id AS currency_id, wallet_transactions.direction AS direction, SUM(wallet_transactions.amount) AS aggregate')
             ->groupBy('wallets.currency_id', 'wallet_transactions.direction')
             ->get()->groupBy('direction')->map(fn ($rows) => $rows->pluck('aggregate', 'currency_id'));
-        $collected = $byCurrency(OrderPayment::query(), 'SUM(collected_amount)');
-        $pendingCash = $byCurrency(OrderPayment::query()->where('status', OrderPayment::STATUS_PENDING)->whereHas('method', fn ($q) => $q->where('kind', 'cash')), 'SUM(amount)');
-        $refunded = $byCurrency(OrderRefund::query(), 'SUM(amount)');
-        $unsettled = $byCurrency(OrderPayment::query()->whereNotNull('collected_by_driver_id')->whereNull('driver_cash_settlement_id'), 'SUM(collected_amount)');
+        $collected = $byCurrency(DemoData::reportViaOrder(OrderPayment::query()), 'SUM(collected_amount)');
+        $pendingCash = $byCurrency(DemoData::reportViaOrder(OrderPayment::query())->where('status', OrderPayment::STATUS_PENDING)->whereHas('method', fn ($q) => $q->where('kind', 'cash')), 'SUM(amount)');
+        $refunded = $byCurrency(DemoData::reportViaOrder(OrderRefund::query()), 'SUM(amount)');
+        $unsettled = $byCurrency(DemoData::reportViaOrder(OrderPayment::query())->whereNotNull('collected_by_driver_id')->whereNull('driver_cash_settlement_id'), 'SUM(collected_amount)');
 
         $value = fn ($map, int $id) => (string) (($map[$id] ?? null) ?: '0');
 

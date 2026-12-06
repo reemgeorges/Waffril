@@ -15,6 +15,7 @@ use App\Models\OrderCancellationRequest;
 use App\Models\PlusRequest;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Support\Auth\AdminPermissions;
+use App\Support\Demo\DemoData;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Carbon;
 
@@ -55,39 +56,39 @@ class OperationsOverview extends Widget
         $items = [];
 
         if (AdminPermissions::currentAllows('orders.view')) {
-            $pending = Order::query()->where('status', OrderStatus::Pending->value);
+            $pending = DemoData::reportOrders(Order::query())->where('status', OrderStatus::Pending->value);
             $oldest = (clone $pending)->min('created_at');
             $items[] = self::item('pending_orders', __('admin.dashboard.pending_orders'), (clone $pending)->count(), 'warning', 'heroicon-o-inbox-arrow-down',
                 $oldest ? __('admin.dashboard.oldest_waiting', ['time' => Carbon::parse($oldest)->locale(app()->getLocale())->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]) : null,
                 OrderResource::getUrl('index', ['tab' => 'pending']));
 
             $items[] = self::item('urgent_orders', __('admin.dashboard.urgent_orders'),
-                Order::query()->where('status', OrderStatus::Pending->value)->whereNotNull('urgent_at')->count(), 'danger', 'heroicon-o-exclamation-triangle',
+                DemoData::reportOrders(Order::query())->where('status', OrderStatus::Pending->value)->whereNotNull('urgent_at')->count(), 'danger', 'heroicon-o-exclamation-triangle',
                 __('admin.dashboard.urgent_hint'), OrderResource::getUrl('index', ['tab' => 'urgent']));
 
             $needsDriver = DeliveryOfferService::enabled()
-                ? Order::query()->where('status', OrderStatus::Accepted->value)->whereIn('dispatch_state', [Order::DISPATCH_OFFERING, Order::DISPATCH_NO_DRIVER])->count()
-                : Order::query()->where('status', OrderStatus::Accepted->value)->whereNull('driver_id')->count();
+                ? DemoData::reportOrders(Order::query())->where('status', OrderStatus::Accepted->value)->whereIn('dispatch_state', [Order::DISPATCH_OFFERING, Order::DISPATCH_NO_DRIVER])->count()
+                : DemoData::reportOrders(Order::query())->where('status', OrderStatus::Accepted->value)->whereNull('driver_id')->count();
             $items[] = self::item('needs_driver', __('admin.dashboard.needs_driver'), $needsDriver, 'info', 'heroicon-o-user-plus',
                 __('admin.dashboard.needs_driver_hint'),
                 OrderResource::getUrl('index', ['tab' => DeliveryOfferService::enabled() ? 'waiting_for_driver' : 'needs_driver']));
 
             $items[] = self::item('pending_cancellation_requests', __('admin.dashboard.pending_cancellation_requests'),
-                OrderCancellationRequest::query()->where('status', OrderCancellationRequest::STATUS_PENDING)->count(), 'danger', 'heroicon-o-hand-raised',
+                DemoData::reportViaOrder(OrderCancellationRequest::query())->where('status', OrderCancellationRequest::STATUS_PENDING)->count(), 'danger', 'heroicon-o-hand-raised',
                 __('admin.dashboard.cancellation_hint'),
                 OrderCancellationRequestResource::canViewAny() ? OrderCancellationRequestResource::getUrl('index') : null);
         }
 
         if (AdminPermissions::currentAllows('plus.view')) {
             $items[] = self::item('pending_plus_requests', __('admin.dashboard.pending_plus_requests'),
-                PlusRequest::query()->where('status', PlusRequest::STATUS_PENDING)->count(), 'gold', 'heroicon-o-star',
+                DemoData::reportViaUser(PlusRequest::query())->where('status', PlusRequest::STATUS_PENDING)->count(), 'gold', 'heroicon-o-star',
                 __('admin.dashboard.plus_hint'), PlusRequestResource::canViewAny() ? PlusRequestResource::getUrl('index') : null);
         }
 
         if (AdminPermissions::currentAllows('settlements.manage')) {
             $items[] = self::item('open_settlements', __('admin.dashboard.open_settlements'),
-                DriverCashSettlement::query()->whereIn('status', [DriverCashSettlement::STATUS_OPEN, DriverCashSettlement::STATUS_DISPUTED])->count(), 'warning', 'heroicon-o-banknotes',
-                __('admin.dashboard.settlements_hint', ['disputed' => DriverCashSettlement::query()->where('status', DriverCashSettlement::STATUS_DISPUTED)->count()]),
+                DemoData::reportViaDriver(DriverCashSettlement::query())->whereIn('status', [DriverCashSettlement::STATUS_OPEN, DriverCashSettlement::STATUS_DISPUTED])->count(), 'warning', 'heroicon-o-banknotes',
+                __('admin.dashboard.settlements_hint', ['disputed' => DemoData::reportViaDriver(DriverCashSettlement::query())->where('status', DriverCashSettlement::STATUS_DISPUTED)->count()]),
                 DriverCashSettlementResource::canViewAny() ? DriverCashSettlementResource::getUrl('index') : null);
         }
 
@@ -98,7 +99,7 @@ class OperationsOverview extends Widget
     public static function activeDeliveries(): ?int
     {
         return AdminPermissions::currentAllows('orders.view')
-            ? Order::query()->whereIn('status', OrderStatus::active())->count()
+            ? DemoData::reportOrders(Order::query())->whereIn('status', OrderStatus::active())->count()
             : null;
     }
 

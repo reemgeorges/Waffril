@@ -7,6 +7,7 @@ use App\Enums\OrderStatus;
 use App\Models\DeliveryOffer;
 use App\Models\Driver;
 use App\Models\Order;
+use App\Support\Demo\DemoData;
 use App\Support\Settings\PlatformSettings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -107,10 +108,14 @@ class DriverRecommendationService
             ->map(fn ($row, $index) => ['driver' => $row['driver'], 'meta' => $row['meta'] + ['rank' => $index + 1]]);
     }
 
-    /** Active, available drivers of the order's city without another active delivery. */
+    /**
+     * Active, available drivers of the order's city without another active
+     * delivery. Demo isolation (2026-12-06): a demo order (DEMO-…) goes only
+     * to demo drivers, and a real order never to a demo driver.
+     */
     protected function eligibleQuery(Order $order): Builder
     {
-        return Driver::query()
+        return DemoData::matchingDrivers(Driver::query(), $order)
             ->select('drivers.*')
             ->where('city_id', $order->city_id)
             ->where('is_active', true)

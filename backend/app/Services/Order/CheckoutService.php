@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Events\Orders\OrderPlaced;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Branch;
+use App\Models\BranchProduct;
 use App\Models\Cart;
 use App\Models\Currency;
 use App\Models\Order;
@@ -22,6 +23,7 @@ use App\Services\Catalog\BranchHoursService;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Plus\PlusService;
 use App\Services\Wallet\WalletLedger;
+use App\Support\Demo\DemoData;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use App\Support\Settings\PlatformSettings;
@@ -114,6 +116,10 @@ class CheckoutService
         if ($address->city_id !== $branch->city_id || ! $branch->is_active || ! $branch->store?->is_active) {
             throw new BusinessRuleException(__('messages.customer.not_in_your_city'), 422);
         }
+
+        // Demo isolation (2026-12-06): real customers never order demo
+        // products; demo customers order only demo products.
+        DemoData::assertOrderable($user, BranchProduct::query()->whereIn('id', array_column($lines, 'branch_product_id'))->pluck('product_id')->all());
 
         $currency = $this->currency($user, $data['currency_id'] ?? null);
         $scheduledFor = $this->validateTiming($branch, $data['scheduled_for'] ?? null);

@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Stores\StoreResource;
 use App\Models\Order;
+use App\Support\Demo\DemoData;
 use App\Support\Time\AdminTimezone;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Contracts\View\View;
@@ -72,8 +73,8 @@ class Dashboard extends BaseDashboard
                 .(auth()->user()?->name ? ($locale === 'ar' ? '، ' : ', ').auth()->user()->name : ''),
             'date' => $now->isoFormat($locale === 'ar' ? 'dddd، D MMMM YYYY' : 'dddd, D MMMM YYYY'),
             'chips' => $canOrders ? [
-                ['tone' => 'transit', 'label' => __('admin.dashboard.active_deliveries'), 'count' => Order::query()->whereIn('status', OrderStatus::active())->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'on_the_road'])],
-                ['tone' => 'warning', 'label' => __('admin.dashboard.pending_orders'), 'count' => Order::query()->where('status', OrderStatus::Pending->value)->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'pending'])],
+                ['tone' => 'transit', 'label' => __('admin.dashboard.active_deliveries'), 'count' => DemoData::reportOrders(Order::query())->whereIn('status', OrderStatus::active())->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'on_the_road'])],
+                ['tone' => 'warning', 'label' => __('admin.dashboard.pending_orders'), 'count' => DemoData::reportOrders(Order::query())->where('status', OrderStatus::Pending->value)->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'pending'])],
             ] : [],
             'shortcuts' => $shortcuts,
         ]);

@@ -8,6 +8,7 @@ use App\Filament\Resources\Orders\OrderResource;
 use App\Models\Order;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Support\Auth\AdminPermissions;
+use App\Support\Demo\DemoData;
 use Filament\Widgets\Widget;
 
 /**
@@ -36,7 +37,7 @@ class OrdersByStatusChart extends Widget
     /** @return array<string, int> status value => count, every status present */
     public static function counts(): array
     {
-        $counts = Order::query()->selectRaw('status, COUNT(*) AS aggregate')->groupBy('status')->pluck('aggregate', 'status');
+        $counts = DemoData::reportOrders(Order::query())->selectRaw('status, COUNT(*) AS aggregate')->groupBy('status')->pluck('aggregate', 'status');
 
         return collect(OrderStatus::cases())->mapWithKeys(fn (OrderStatus $s) => [$s->value => (int) ($counts[$s->value] ?? 0)])->all();
     }

@@ -10,6 +10,7 @@ use App\Models\Currency;
 use App\Models\User;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Order\OrderPricingService;
+use App\Support\Demo\DemoData;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,7 @@ class CartService
         if (! $bp || ! $bp->is_available || ! $bp->product?->is_active) {
             throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422);
         }
+        DemoData::assertOrderable($user, [$bp->product_id]);
         $this->pricing->resolveOptions($bp, $options);
 
         $cart = DB::transaction(function () use ($user, $branch, $bp, $quantity, $options, $notes) {

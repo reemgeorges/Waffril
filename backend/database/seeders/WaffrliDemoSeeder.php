@@ -75,8 +75,12 @@ class WaffrliDemoSeeder extends Seeder
             'waffrli.push.enabled' => config('waffrli.push.enabled'),
             'waffrli.notifications_muted' => config('waffrli.notifications_muted'),
             'waffrli.currency.customer_currencies' => config('waffrli.currency.customer_currencies'),
+            'queue.default' => config('queue.default'),
         ];
-        config(['broadcasting.default' => 'null', 'waffrli.push.enabled' => false, 'waffrli.notifications_muted' => true]);
+        // Jobs dispatched while seeding (queued broadcasts, delivery jobs)
+        // run in this process with the muted configuration (2026-12-06):
+        // never on the queue worker, which would broadcast or push them.
+        config(['broadcasting.default' => 'null', 'waffrli.push.enabled' => false, 'waffrli.notifications_muted' => true, 'queue.default' => 'sync']);
 
         try {
             return $callback($context);
