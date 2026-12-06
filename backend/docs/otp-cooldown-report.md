@@ -23,10 +23,32 @@ timezone and MySQL session zones cannot change it; it is never negative and a
 resend wait never exceeds the configured cooldown (a row dated in the future
 cannot produce a long wait). No timezone defect was found in the code.
 
-## Status: most probable cause, NOT verified on production
-Nothing here was read from the VPS. The cause is "most probable" until the
-read-only diagnostics below are run (the decisive check: last delivered send +
-3840 − now ≈ 2313).
+## Production evidence (2026-12-06, read-only diagnostics run by the operator)
+* Server, Docker, Laravel and MySQL clocks all agree in UTC: **no clock or timezone mismatch**.
+* Cached config: resend cooldown 60 s, `max_sends` 5, provider `lightotp`,
+  configured channel `sms` (the config default, not the real channel).
+* Anonymous phone 1: 9 successful sends in the chain, actual channel
+  `whatsapp`, last send 7051 s ago; mirrored wait for the 9th send
+  30·2^8 = 7680 s, so 629 s remained.
+* Anonymous phone 2: 3 sends, mirrored wait 120 s, 0 remaining.
+
+This **verifies that the escalating per-number wait is active in production**
+and is computed as designed (30·2^(n-1) s). It also shows that `sms` in the
+config differs from the real delivery channel (`whatsapp`), which the API now
+reports correctly.
+
+## What is NOT verified
+* The historical **2313 s** response was not captured. That it was the 8th-send
+  step (3840 s, 1527 s elapsed) or a provider wait message is a hypothesis
+  consistent with the evidence, not a proven fact.
+* The LightOTP schedule itself (30 s doubling, 6 h cap, 6 h reset, failed
+  sends not counted, spans purposes) is the policy encoded in the project from
+  the provider's documentation; the public docs could not be re-fetched from
+  the build environment (host not reachable). The mirror is only a local
+  pre-check: when LightOTP's real answer differs, the provider's own cooldown
+  or 429 answer is still returned with its own `retry_after` and source, and
+  nothing is bypassed. To avoid a needlessly long local wait the mirror is
+  capped at 6 h and ignores failed sends.
 
 ## Fix
 * `429` responses for OTP now carry `retry_after` (seconds), `retry_after_source`
