@@ -200,4 +200,16 @@ return [
             'phones' => array_values(array_filter(array_map('trim', explode(',', (string) env('WAFFRLI_TEST_FIXED_OTP_PHONES', ''))))),
         ],
     ],
+
+    /*
+     * 2026-12-06 — DEMO data next to real data (App\Support\Demo\DemoData,
+     * php artisan waffrli:demo-data).
+     */
+    'demo' => [
+        // Dashboard and finance figures leave demo orders, payments, customers
+        // and drivers out unless this is true. Default: out in production
+        // (real accounting), in everywhere else (local demo databases).
+        'include_in_reports' => (bool) env('WAFFRLI_DEMO_DATA_IN_REPORTS', env('APP_ENV', 'production') !== 'production'),
+
+    ],
 ];

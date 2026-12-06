@@ -11,6 +11,7 @@ use App\Models\OrderStatusHistory;
 use App\Services\Currency\OperationalMoney;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Database\DayBuckets;
+use App\Support\Demo\DemoData;
 use App\Support\Money\Money;
 use App\Support\Settings\PlatformSettings;
 use Filament\Widgets\Widget;
@@ -43,7 +44,7 @@ class TodayOverview extends Widget
     {
         $start = now(PlatformSettings::timezone())->startOfDay()->utc();
 
-        $delivered = Order::query()->where('status', OrderStatus::Delivered->value)->where('delivered_at', '>=', $start)
+        $delivered = DemoData::reportOrders(Order::query())->where('status', OrderStatus::Delivered->value)->where('delivered_at', '>=', $start)
             ->get(['id', 'created_at', 'delivered_at', 'total', 'currency_id']);
 
         $minutes = $delivered->map(fn (Order $order) => $order->delivered_at && $order->created_at
@@ -58,9 +59,9 @@ class TodayOverview extends Widget
 
         return [
             'series' => self::series(),
-            'received' => Order::query()->where('created_at', '>=', $start)->count(),
+            'received' => DemoData::reportOrders(Order::query())->where('created_at', '>=', $start)->count(),
             'delivered' => $delivered->count(),
-            'cancelled' => OrderStatusHistory::query()->where('to_status', OrderStatus::Cancelled->value)->where('created_at', '>=', $start)->count(),
+            'cancelled' => DemoData::reportViaOrder(OrderStatusHistory::query())->where('to_status', OrderStatus::Cancelled->value)->where('created_at', '>=', $start)->count(),
             'avg_minutes' => $minutes->isEmpty() ? null : (int) round($minutes->avg()),
             'sales' => $sales,
         ];
@@ -77,12 +78,12 @@ class TodayOverview extends Widget
     {
         // Aggregated by the database (2026-11-16): no per-order rows are loaded.
         $buckets = new DayBuckets($days, PlatformSettings::timezone());
-        $delivered = Order::query()->where('status', OrderStatus::Delivered->value);
+        $delivered = DemoData::reportOrders(Order::query())->where('status', OrderStatus::Delivered->value);
 
         return [
-            'received' => $buckets->counts(Order::query(), 'created_at'),
+            'received' => $buckets->counts(DemoData::reportOrders(Order::query()), 'created_at'),
             'delivered' => $buckets->counts($delivered, 'delivered_at'),
-            'cancelled' => $buckets->counts(OrderStatusHistory::query()->where('to_status', OrderStatus::Cancelled->value), 'created_at'),
+            'cancelled' => $buckets->counts(DemoData::reportViaOrder(OrderStatusHistory::query())->where('to_status', OrderStatus::Cancelled->value), 'created_at'),
             'minutes' => $buckets->averageMinutes($delivered, 'created_at', 'delivered_at'),
         ];
     }

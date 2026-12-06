@@ -96,6 +96,19 @@ trait GeneralTrait
         } elseif ($e instanceof BusinessRuleException) {
             // WAFFRLI (2026-10-31): domain-rule refusal from a reusable
             // service; its message is written to be client-safe.
+            if ($e->retryAfter !== null) {
+                // 2026-12-06: a refusal with a known wait (OTP cooldowns, rate
+                // limits) says so in machine-readable form: `retry_after`
+                // (seconds, additive key of the usual envelope) and the
+                // standard Retry-After header. Existing keys are unchanged.
+                $wait = max(1, $e->retryAfter);
+
+                return response([
+                    'data' => null, 'status' => false, 'error' => $e->getMessage(), 'statusCode' => $e->getStatus(),
+                    'retry_after' => $wait, 'retry_after_source' => $e->retryAfterSource,
+                ], $e->getStatus())->header('Retry-After', (string) $wait);
+            }
+
             return $this->apiResponse(null, false, $e->getMessage(), $e->getStatus());
 
         } elseif ($e instanceof QueryException) {

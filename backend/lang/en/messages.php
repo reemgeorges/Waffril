@@ -174,6 +174,8 @@ return [
         'cart_empty' => 'The cart is empty.',
         'branch_closed' => 'The branch is closed at that time.',
         'branch_not_accepting' => 'The branch is not accepting orders right now.',
+        'demo_product_not_orderable' => 'This is a demo product for display and testing only; it cannot be ordered.',
+        'demo_account_real_product' => 'Test accounts can order demo products only.',
         'ordering_paused' => 'Ordering is temporarily paused.',
         'delivery_not_covered' => 'We do not deliver to this address from this branch.',
         'below_min_order' => 'The minimum order for this branch is :amount.',

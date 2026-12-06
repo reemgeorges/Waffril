@@ -13,7 +13,12 @@ use RuntimeException;
  */
 class BusinessRuleException extends RuntimeException
 {
-    public function __construct(string $message, protected int $status = 422)
+    /**
+     * @param  ?int  $retryAfter  seconds until a retry can succeed (429 answers): sent as `retry_after` in the
+     *                            envelope and as the Retry-After HTTP header
+     * @param  ?string  $retryAfterSource  where the wait comes from (see PhoneOtpService::SOURCE_*)
+     */
+    public function __construct(string $message, protected int $status = 422, public readonly ?int $retryAfter = null, public readonly ?string $retryAfterSource = null)
     {
         parent::__construct($message);
     }

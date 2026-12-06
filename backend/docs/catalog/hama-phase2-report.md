@@ -12,11 +12,11 @@ added without a source.
 | Photos of a store's own products | **0** | There are no products yet |
 | Illustrative store-category photos | **7** of 7 | One for every category |
 | Illustrative product photos (library, attached to nothing) | **38** | Sweets ×8, shawarma ×2, tawook ×2, kebab/grills ×3, pizza ×2, manakish ×2, fatayer, kibbeh ×2, falafel ×2, hummus, fattoush, fries, juices ×2, coffee ×2, tea, groceries and produce ×4, spices, olives |
-| **Licensed photos in total** | **45** | 14 Wikimedia Commons + 31 Flickr; `database/seeders/Real/data/hama/media/sources.json` |
+| **Licensed photos in total** | **45** | 1 Wikimedia Commons + 44 Flickr; `database/seeders/Real/data/hama/media/sources.json` |
 | Products | **0** | No reliable published menu for any of these stores |
 | Prices | **0** | Same |
 
-Licences: CC BY 2.0 (24), CC BY-SA 2.0 (11), CC BY-SA 3.0 (1), CC BY-SA 4.0 (9). Attribution (title,
+Licences: CC BY 2.0 (27), CC BY-SA 2.0 (17), CC BY-SA 4.0 (1). Attribution (title,
 author, licence, source page) is stored with each file in `hama/manifest.json` on import and shown to
 users on the "Photo credits" page (`/credits`, API `GET /api/v1/customer/content/media-credits`).
 
@@ -27,22 +27,30 @@ catalogue. Most of the Flickr photos were not taken in Syria; they were chosen b
 dish or the kind of shop clearly. "Looked at" means the image itself was viewed here before it was
 listed. Every Flickr file has a fixed SHA-1, checked again on download.
 
+**Replaced after the production import (2026-12-05).** The production import downloaded 32 photos;
+Wikimedia refused the other 13 (all Commons files except حلاوة الجبن الحموية) with HTTP 429. Those 13
+were replaced by licensed Flickr photos with the same targets, so the file paths do not change; each
+entry keeps the old Commons page in `replaces`. The three `halawet-el-jibn-plated` and
+`halawet-el-jibn-preparation-hama-*` targets keep their names, but no licensed Flickr photo of halawet
+el jibn was found: they now show knafeh and a sweets seller in an Arab market (see their titles), not
+halawet el jibn and not Hama. Rename or drop them if that matters before they are used.
+
 | Kind | Target | Photo | Author | Licence | Source | Looked at |
 |---|---|---|---|---|---|---|
-| `store_category` | `hama-sweets-bakeries` | [Baklava shop, Damascus, Syria](https://commons.wikimedia.org/wiki/File:Baklava_shop,_Damascus,_Syria.jpg) | James Gordon from Los Angeles, California, USA | CC BY 2.0 | Wikimedia Commons | yes |
-| `store_category` | `hama-supermarkets` | [Fruit market in Hama](https://commons.wikimedia.org/wiki/File:Fruit_market_in_Hama.jpg) | Bernard Gagnon | CC BY-SA 3.0 | Wikimedia Commons | yes |
-| `store_category` | `hama-restaurants` | [Hummus with MInced Meat & Pine Nuts, Damascus (2254591633)](https://commons.wikimedia.org/wiki/File:Hummus_with_MInced_Meat_%26_Pine_Nuts,_Damascus_(2254591633).jpg) | Dan from Brussels, Europe | CC BY-SA 2.0 | Wikimedia Commons | no |
-| `store_category` | `hama-pizza-fast-food` | [Falafel frying in Aleppo](https://commons.wikimedia.org/wiki/File:Falafel_frying_in_Aleppo.jpg) | Preacher lad | CC BY-SA 4.0 | Wikimedia Commons | no |
+| `store_category` | `hama-sweets-bakeries` | [Baklava, Istanbul](https://www.flickr.com/photos/21013862@N08/2251578144) | twiga_swala | CC BY-SA 2.0 | Flickr via Openverse | yes |
+| `store_category` | `hama-supermarkets` | [Junk food, grocery store, Houston, TX, USA](https://www.flickr.com/photos/37996580417@N01/8495570358) | gruntzooki | CC BY-SA 2.0 | Flickr via Openverse | yes |
+| `store_category` | `hama-restaurants` | [Lebanese Restaurant](https://www.flickr.com/photos/11121785@N00/3751000527) | Tracy Hunter | CC BY 2.0 | Flickr via Openverse | yes |
+| `store_category` | `hama-pizza-fast-food` | [Pizza!](https://www.flickr.com/photos/51797879@N00/6559894035) | simsimt | CC BY-SA 2.0 | Flickr via Openverse | yes |
 | `illustrative_product` | `halawet-el-jibn` | [حلاوة الجبن الحموية](https://commons.wikimedia.org/wiki/File:%D8%AD%D9%84%D8%A7%D9%88%D8%A9_%D8%A7%D9%84%D8%AC%D8%A8%D9%86_%D8%A7%D9%84%D8%AD%D9%85%D9%88%D9%8A%D8%A9.jpg) | Mahmood ALsalama | CC BY-SA 4.0 | Wikimedia Commons | yes |
-| `illustrative_product` | `halawet-el-jibn-plated` | [7alawet el-jeben](https://commons.wikimedia.org/wiki/File:7alawet_el-jeben.jpg) | Mervat Salman | CC BY-SA 4.0 | Wikimedia Commons | yes |
-| `illustrative_product` | `halawet-el-jibn-preparation-hama-1` | [Hama حلاوة الجبن Halawat al-jibn 8620](https://commons.wikimedia.org/wiki/File:Hama_%D8%AD%D9%84%D8%A7%D9%88%D8%A9_%D8%A7%D9%84%D8%AC%D8%A8%D9%86_Halawat_al-jibn_8620.jpg) | Dosseman | CC BY-SA 4.0 | Wikimedia Commons | no |
-| `illustrative_product` | `halawet-el-jibn-preparation-hama-2` | [Hama حلاوة الجبن Halawat al-jibn 8613](https://commons.wikimedia.org/wiki/File:Hama_%D8%AD%D9%84%D8%A7%D9%88%D8%A9_%D8%A7%D9%84%D8%AC%D8%A8%D9%86_Halawat_al-jibn_8613.jpg) | Dosseman | CC BY-SA 4.0 | Wikimedia Commons | no |
-| `illustrative_product` | `baklava-tray` | [Baklava shop, Damascus, Syria - 1](https://commons.wikimedia.org/wiki/File:Baklava_shop,_Damascus,_Syria_-_1.jpg) | James Gordon from Los Angeles, California, USA | CC BY 2.0 | Wikimedia Commons | no |
-| `illustrative_product` | `baklava-assorted` | [Baklava shop, Damascus, Syria - 2](https://commons.wikimedia.org/wiki/File:Baklava_shop,_Damascus,_Syria_-_2.jpg) | James Gordon from Los Angeles, California, USA | CC BY 2.0 | Wikimedia Commons | no |
-| `illustrative_product` | `syrian-sweets-assorted` | [حلواني مع أصناف من الحلويات](https://commons.wikimedia.org/wiki/File:%D8%AD%D9%84%D9%88%D8%A7%D9%86%D9%8A_%D9%85%D8%B9_%D8%A3%D8%B5%D9%86%D8%A7%D9%81_%D9%85%D9%86_%D8%A7%D9%84%D8%AD%D9%84%D9%88%D9%8A%D8%A7%D8%AA.jpg) | Zingo ringo | CC BY-SA 4.0 | Wikimedia Commons | no |
-| `illustrative_product` | `syrian-sweets-display` | [Siria, tiendas (2001) 01](https://commons.wikimedia.org/wiki/File:Siria,_tiendas_(2001)_01.jpg) | LBM1948 | CC BY-SA 4.0 | Wikimedia Commons | no |
-| `illustrative_product` | `hummus` | [Hummus in Syrian restaurant](https://commons.wikimedia.org/wiki/File:Hummus_in_Syrian_restaurant.jpg) | Carole Marxer | CC BY-SA 4.0 | Wikimedia Commons | no |
-| `illustrative_product` | `falafel-hummus-plate` | [Syrianstylebreakfast](https://commons.wikimedia.org/wiki/File:Syrianstylebreakfast.jpg) | Peteravivangel | CC BY-SA 4.0 | Wikimedia Commons | no |
+| `illustrative_product` | `halawet-el-jibn-plated` | [Knafah, Knafeh](https://www.flickr.com/photos/11316976@N00/4472848853) | watashiwani | CC BY 2.0 | Flickr via Openverse | yes |
+| `illustrative_product` | `halawet-el-jibn-preparation-hama-1` | [Arabic sweet](https://www.flickr.com/photos/13808203@N02/8596486219) | Marco Zanferrari | CC BY-SA 2.0 | Flickr via Openverse | yes |
+| `illustrative_product` | `halawet-el-jibn-preparation-hama-2` | [Arab sweet](https://www.flickr.com/photos/16105436@N00/2361263900) | Kai Hendry | CC BY 2.0 | Flickr via Openverse | yes |
+| `illustrative_product` | `baklava-tray` | [Baklava](https://www.flickr.com/photos/22251370@N02/7631793876) | marc kjerland | CC BY-SA 2.0 | Flickr via Openverse | yes |
+| `illustrative_product` | `baklava-assorted` | [baklava shop](https://www.flickr.com/photos/54357435@N00/8418808248) | valkyrieh116 | CC BY-SA 2.0 | Flickr via Openverse | yes |
+| `illustrative_product` | `syrian-sweets-assorted` | [Syrian sweets and buiscuits at the Hamidia market](https://www.flickr.com/photos/25335072@N08/4886093478) | leilita78 | CC BY-SA 2.0 | Flickr via Openverse | yes |
+| `illustrative_product` | `syrian-sweets-display` | [Tripoly Souk: Arabic Sweets](https://www.flickr.com/photos/67257673@N00/285828855) | S.O.H | CC BY 2.0 | Flickr via Openverse | yes |
+| `illustrative_product` | `hummus` | [Small hummus plate](https://www.flickr.com/photos/12505664@N00/27816796763) | illustir | CC BY 2.0 | Flickr via Openverse | yes |
+| `illustrative_product` | `falafel-hummus-plate` | [tripoli appetizer plate](https://www.flickr.com/photos/49215102@N00/3520035693) | goodiesfirst | CC BY 2.0 | Flickr via Openverse | yes |
 | `store_category` | `hama-grills` | [Ground beef kebab](https://www.flickr.com/photos/94540264@N06/15006443834) | AAB_BAA | CC BY 2.0 | Flickr via Openverse | yes |
 | `store_category` | `hama-cafes-juices` | [Juice Stand](https://www.flickr.com/photos/11121785@N00/101864935) | Tracy Hunter | CC BY 2.0 | Flickr via Openverse | yes |
 | `store_category` | `hama-pharmacies` | [Looking back at the pharmacy](https://www.flickr.com/photos/143641059@N08/40057761592) | Northwest Retail | CC BY-SA 2.0 | Flickr via Openverse | yes |
@@ -136,6 +144,14 @@ admin panel), prints it, and refuses to write until that rate is the approved on
 (`WAFFRLI_APPROVED_OPERATIONAL_RATE`) or the operator confirms it with `--rate=<the printed
 value>`. The production rate was not read here: no production access was used. The tests use their
 own rates (130 and 140 new SYP per USD) only inside the test database.
+
+## Replacement import, verified locally (2026-12-05)
+
+The local volume was put in the same state as production (the same 32 files; the Commons
+supermarket photo removed), then the command was run for real, without `--replace`:
+`Imported 13, kept 32 already on the disk, refused 0`. All 13 Flickr files matched their SHA-1; the
+MD5 of each of the 32 existing files was the same before and after (0 changed); 45 WebP files and 45
+manifest records with author and licence. Expected on the server: the same line.
 
 ## Verified locally (not on production)
 
