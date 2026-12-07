@@ -209,4 +209,17 @@ return [
         'device_updated' => 'Device updated.',
         'device_removed' => 'Device removed; it will no longer receive notifications.',
     ],
+    'assisted_otp' => [
+        'disabled' => 'Assisted OTP is not enabled.',
+        'reauth_required' => 'Confirm your password again to issue a code.',
+        'reauth_failed' => 'The password is not correct.',
+        'reauth_locked' => 'Too many wrong passwords. Try again later.',
+        'verification_required' => 'Choose how you verified the customer, confirm it, and give a case reference and a reason (at least 10 characters).',
+        'account_not_eligible' => 'This account is suspended, closed or inactive: no code can be issued.',
+    ],
+    'testing' => [
+        'cash_only' => 'Testing mode: pay on delivery (cash) only. Your wallet is not used.',
+        'account_not_eligible' => 'Only an active customer can be authorized for testing.',
+        'no_refund' => 'This is a testing-mode order: nothing was collected, so nothing can be refunded.',
+    ],
 ];

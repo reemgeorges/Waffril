@@ -1,0 +1,46 @@
+meta {
+  name: Featured products
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{base_url}}/api/v1/customer/products/featured?per_page=20
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("status flag is true", function () {
+    expect(res.getBody().status).to.equal(true);
+  });
+
+  test("a page of product cards with branch and pagination", function () {
+    const d = res.getBody().data;
+    expect(d.products).to.be.an("array");
+    expect(d.pagination).to.include.all.keys("current_page", "per_page", "total", "last_page");
+    d.products.forEach(function (p) {
+      expect(p).to.include.all.keys("id", "branch_product_id", "name", "image_url", "categories", "price", "offer", "is_available", "requires_options", "is_featured", "featured_sort_order", "branch");
+      expect(p.is_featured).to.equal(true);
+      expect(p.branch).to.include.all.keys("id", "name", "is_open_now", "is_accepting_orders", "store");
+    });
+  });
+
+  test("no product twice", function () {
+    const ids = res.getBody().data.products.map(function (p) { return p.id; });
+    expect(new Set(ids).size).to.equal(ids.length);
+  });
+
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}
+
+docs {
+  Backend-controlled (Products → Featured in the admin panel), in the admin's order, limited to the customer's delivery city, active stores and branches and available products. Not favorites, offers or best sellers.
+}

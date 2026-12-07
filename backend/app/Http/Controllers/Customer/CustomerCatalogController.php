@@ -63,6 +63,15 @@ class CustomerCatalogController extends CustomerController
         });
     }
 
+    public function featuredProducts(Request $request)
+    {
+        return $this->respond(function () use ($request) {
+            $page = $this->catalog->featuredProducts($this->customer($request), $this->perPage($request, 20));
+
+            return $this->paginated($page, 'products', fn ($row) => $row);
+        });
+    }
+
     public function offers(Request $request)
     {
         return $this->respond(fn () => ['offers' => $this->catalog->offers($this->customer($request))]);

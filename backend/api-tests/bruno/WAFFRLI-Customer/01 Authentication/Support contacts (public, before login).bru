@@ -1,0 +1,35 @@
+meta {
+  name: Support contacts (public, before login)
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{base_url}}/api/v1/customer/auth/support
+  body: none
+  auth: none
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("status flag is true", function () {
+    expect(res.getBody().status).to.equal(true);
+  });
+
+  test("only the three approved fields", function () {
+    expect(res.getBody().data).to.have.all.keys("support_phone", "support_whatsapp", "otp_assistance_enabled");
+    expect(res.getBody().data.otp_assistance_enabled).to.be.a("boolean");
+  });
+
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}
+
+docs {
+  Public, throttled per IP (30/min). Shown on the OTP screen as a "Contact support" button. support_phone and support_whatsapp are E.164 or null (never invented; admins set them in Platform settings → Support). otp_assistance_enabled says whether staff can issue an assisted code: it never reveals a code.
+}

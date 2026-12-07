@@ -1540,6 +1540,27 @@
        }
       },
       "description": "Route: `POST /api/v1/customer/auth/recovery/verify`. Same request in Bruno: `WAFFRLI-Customer/01 Authentication/Recovery - verify (account restored).bru`."
+     },
+     {
+      "v": "17",
+      "name": "Support contacts (public, before login)",
+      "method": "GET",
+      "endpoint": "<<base_url>>/api/v1/customer/auth/support",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\n\ntest(\"HTTP 200\", function () {\n  expect(res.getStatus()).to.equal(200);\n});\ntest(\"status flag is true\", function () {\n  expect(res.getBody().status).to.equal(true);\n});\n\ntest(\"only the three approved fields\", function () {\n  expect(res.getBody().data).to.have.all.keys(\"support_phone\", \"support_whatsapp\", \"otp_assistance_enabled\");\n  expect(res.getBody().data.otp_assistance_enabled).to.be.a(\"boolean\");\n});\n\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.include.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});",
+      "auth": {
+       "authType": "none",
+       "authActive": true
+      },
+      "body": {
+       "contentType": null,
+       "body": null
+      },
+      "requestVariables": [],
+      "responses": {},
+      "description": "Public, throttled per IP (30/min). Shown on the OTP screen as a \"Contact support\" button. support_phone and support_whatsapp are E.164 or null (never invented; admins set them in Platform settings → Support). otp_assistance_enabled says whether staff can issue an assisted code: it never reveals a code."
      }
     ],
     "auth": {
@@ -3206,6 +3227,27 @@
        }
       },
       "description": "Route: `GET /api/v1/customer/branches/{branch}/products/{product}`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Product of another branch - not found.bru`."
+     },
+     {
+      "v": "17",
+      "name": "Featured products",
+      "method": "GET",
+      "endpoint": "<<base_url>>/api/v1/customer/products/featured?per_page=20",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\n\ntest(\"HTTP 200\", function () {\n  expect(res.getStatus()).to.equal(200);\n});\ntest(\"status flag is true\", function () {\n  expect(res.getBody().status).to.equal(true);\n});\n\ntest(\"a page of product cards with branch and pagination\", function () {\n  const d = res.getBody().data;\n  expect(d.products).to.be.an(\"array\");\n  expect(d.pagination).to.include.all.keys(\"current_page\", \"per_page\", \"total\", \"last_page\");\n  d.products.forEach(function (p) {\n    expect(p).to.include.all.keys(\"id\", \"branch_product_id\", \"name\", \"image_url\", \"categories\", \"price\", \"offer\", \"is_available\", \"requires_options\", \"is_featured\", \"featured_sort_order\", \"branch\");\n    expect(p.is_featured).to.equal(true);\n    expect(p.branch).to.include.all.keys(\"id\", \"name\", \"is_open_now\", \"is_accepting_orders\", \"store\");\n  });\n});\n\ntest(\"no product twice\", function () {\n  const ids = res.getBody().data.products.map(function (p) { return p.id; });\n  expect(new Set(ids).size).to.equal(ids.length);\n});\n\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.include.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});",
+      "auth": {
+       "authType": "inherit",
+       "authActive": true
+      },
+      "body": {
+       "contentType": null,
+       "body": null
+      },
+      "requestVariables": [],
+      "responses": {},
+      "description": "Backend-controlled (Products → Featured in the admin panel), in the admin's order, limited to the customer's delivery city, active stores and branches and available products. Not favorites, offers or best sellers."
      }
     ],
     "auth": {

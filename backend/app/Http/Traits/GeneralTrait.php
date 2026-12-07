@@ -117,7 +117,19 @@ trait GeneralTrait
         } elseif ($e instanceof ThrottleRequestsException) {
             // Phase 3C (2026-10-25): Laravel's ThrottleRequestsException (429)
             // from the `throttle:` middleware on the auth routes.
-            return $this->apiResponse(null, false, $e->getMessage() ?: 'Too many requests. Please try again later.', 429);
+            // 2026-12-07: the route throttle's own wait is passed on as
+            // `retry_after` (seconds) beside the usual envelope, with its headers.
+            $headers = $e->getHeaders();
+            $wait = isset($headers['Retry-After']) ? max(1, (int) $headers['Retry-After']) : null;
+            $message = $e->getMessage() ?: 'Too many requests. Please try again later.';
+            if ($wait === null) {
+                return $this->apiResponse(null, false, $message, 429);
+            }
+
+            return response([
+                'data' => null, 'status' => false, 'error' => $message, 'statusCode' => 429,
+                'retry_after' => $wait, 'retry_after_source' => 'route_throttle',
+            ], 429)->withHeaders($headers);
 
         } elseif ($e instanceof HttpExceptionInterface) {
             // WAFFRLI (2026-11-05): HTTP exceptions keep their own status in

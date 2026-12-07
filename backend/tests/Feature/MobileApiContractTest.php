@@ -23,16 +23,17 @@ class MobileApiContractTest extends TestCase
         $document = Yaml::parseFile(base_path(BuildMobileApiContractCommand::PATH));
         $operations = collect($document['paths'])->flatMap(fn ($ops, $path) => collect($ops)->map(fn ($op, $method) => $op + ['path' => $path, 'method' => $method])->values())->values();
 
-        $this->assertCount(97, $operations, '68 customer + 29 driver operations (4 delivery-offer endpoints 2026-11-10; 2 read-only content endpoints 2026-11-12; authenticated home sliders 2026-11-19; 2026-11-22: product rating replaced by order rating + driver rating; 2026-12-05: photo credits).');
+        $this->assertCount(99, $operations, '70 customer + 29 driver operations (4 delivery-offer endpoints 2026-11-10; 2 read-only content endpoints 2026-11-12; authenticated home sliders 2026-11-19; 2026-11-22: product rating replaced by order rating + driver rating; 2026-12-05: photo credits; 2026-12-07: featured products + public support contacts).');
         $public = $operations->filter(fn ($op) => empty($op['security']))->map(fn ($op) => $op['method'].' '.$op['path'])->sort()->values()->all();
         $this->assertSame([
             // 2026-11-12: published Terms & Conditions and FAQ, read-only (shown during registration).
             // 2026-12-05: photo credits (licence attribution of catalogue photos), read-only.
-            'get /api/v1/customer/content/faqs', 'get /api/v1/customer/content/media-credits', 'get /api/v1/customer/content/terms',
+            // 2026-12-07: support contacts shown on the OTP screen before login (two configured settings, nothing else).
+            'get /api/v1/customer/auth/support', 'get /api/v1/customer/content/faqs', 'get /api/v1/customer/content/media-credits', 'get /api/v1/customer/content/terms',
             'post /api/v1/customer/auth/otp/request', 'post /api/v1/customer/auth/otp/verify', 'post /api/v1/customer/auth/recovery/request',
             'post /api/v1/customer/auth/recovery/verify', 'post /api/v1/customer/auth/register', 'post /api/v1/driver/login',
         ], $public, 'Only sign-in endpoints and the read-only published content are public.');
-        $this->assertTrue(collect($public)->every(fn ($e) => str_starts_with($e, 'post ') || str_contains($e, '/content/')), 'Public GETs are content reads only.');
+        $this->assertTrue(collect($public)->every(fn ($e) => str_starts_with($e, 'post ') || str_contains($e, '/content/') || $e === 'get /api/v1/customer/auth/support'), 'Public GETs are content reads and the support contacts only.');
         foreach ($public as $endpoint) {
             $op = $operations->first(fn ($o) => $endpoint === $o['method'].' '.$o['path']);
             $this->assertNotEmpty($op['x-throttle'], "{$endpoint} must be rate limited.");

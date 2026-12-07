@@ -38,6 +38,9 @@ Route::prefix('customer')->group(function () {
         Route::post('auth/recovery/verify', [CustomerAuthController::class, 'recover']);
     });
 
+    // OTP-screen support contacts (2026-12-07): public, throttled per IP.
+    Route::middleware('throttle:customer-support')->get('auth/support', [CustomerAuthController::class, 'support']);
+
     // Published app content (2026-11-12): read-only, public so registration can
     // show the terms, throttled per IP. Drafts are never exposed.
     Route::middleware('throttle:customer-content')->group(function () {
@@ -77,6 +80,7 @@ Route::prefix('customer')->group(function () {
         Route::get('branches/{branch}/products', [CustomerCatalogController::class, 'branchProducts'])->whereNumber('branch');
         Route::get('branches/{branch}/products/{product}', [CustomerCatalogController::class, 'product'])->whereNumber(['branch', 'product']);
         Route::get('search', [CustomerCatalogController::class, 'search'])->middleware('throttle:60,1');
+        Route::get('products/featured', [CustomerCatalogController::class, 'featuredProducts']);
         Route::get('offers', [CustomerCatalogController::class, 'offers']);
 
         // Product favorites only (ratings belong to delivered orders).

@@ -6,13 +6,36 @@ use App\Http\Requests\Model\Customer\CustomerPhoneRequest;
 use App\Http\Requests\Model\Customer\CustomerRegisterRequest;
 use App\Http\Requests\Model\Customer\CustomerVerifyOtpRequest;
 use App\Http\Resources\Model\Customer\CustomerProfileResource;
+use App\Services\Customer\Auth\AssistedOtpService;
 use App\Services\Customer\Auth\CustomerAuthService;
+use App\Support\Settings\PlatformSettings;
 use Illuminate\Http\Request;
 
 /** WAFFRLI customer API (2026-11-03) — phone OTP login/registration, logout, recovery. */
 class CustomerAuthController extends CustomerController
 {
     public function __construct(protected CustomerAuthService $auth) {}
+
+    /**
+     * Public (before login): the support contacts configured by the admins
+     * (PlatformSettings support.phone / support.whatsapp, E.164) so the OTP
+     * screen can offer "Contact support". Nothing is invented: null when not
+     * configured. `otp_assistance_enabled` only says whether staff can issue
+     * assisted codes (config); it never reveals who or how.
+     */
+    public function support()
+    {
+        return $this->respond(fn () => [
+            'support_phone' => $this->contact(PlatformSettings::get('support.phone')),
+            'support_whatsapp' => $this->contact(PlatformSettings::get('support.whatsapp')),
+            'otp_assistance_enabled' => AssistedOtpService::enabled(),
+        ]);
+    }
+
+    protected function contact(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^\+[1-9]\d{6,14}$/', $value) ? $value : null;
+    }
 
     public function requestOtp(CustomerPhoneRequest $request)
     {

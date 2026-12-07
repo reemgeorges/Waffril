@@ -4359,6 +4359,33 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - customer-otp-verify
+  /api/v1/customer/auth/support:
+    get:
+      tags:
+        - Customer
+      operationId: customer.authSupport.get
+      summary: 'Customerauthcontroller Support'
+      description: |-
+        Public (no token).
+        Throttle: `customer-support`.
+        Handler: `Customer\CustomerAuthController@support`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-support
   /api/v1/customer/branches:
     get:
       tags:
@@ -7915,6 +7942,39 @@ paths:
                 status: true
                 error: null
                 statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+  /api/v1/customer/products/featured:
+    get:
+      tags:
+        - Customer
+      operationId: customer.productsFeatured.get
+      summary: 'Customercatalogcontroller Featuredproducts'
+      description: |-
+        Requires a `user` token.
+        Throttle: `customer-api`.
+        Handler: `Customer\CustomerCatalogController@featuredProducts`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          customerToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
         400:
           $ref: '#/components/responses/BadRequest'
         401:

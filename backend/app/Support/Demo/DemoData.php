@@ -10,6 +10,7 @@ use App\Models\PlusPlan;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
+use App\Support\Testing\TestingMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -46,6 +47,16 @@ final class DemoData
     public static function isDemoUser(?User $user): bool
     {
         return $user !== null && is_string($user->email) && str_ends_with(mb_strtolower($user->email), '@'.self::EMAIL_DOMAIN);
+    }
+
+    /**
+     * Customers confined to the demo catalogue: demo-domain accounts, and
+     * existing customers an admin authorised while testing mode is on
+     * (App\Support\Testing\TestingMode). Everyone else is a real customer.
+     */
+    public static function isIsolatedCustomer(?User $user): bool
+    {
+        return self::isDemoUser($user) || TestingMode::isActiveTestAccount($user);
     }
 
     public static function isDemoDriver(?Driver $driver): bool
@@ -96,7 +107,7 @@ final class DemoData
             return;
         }
         $demo = self::demoProductIds($ids);
-        if (self::isDemoUser($user)) {
+        if (self::isIsolatedCustomer($user)) {
             if (count($demo) !== count($ids)) {
                 throw new BusinessRuleException(__('messages.customer.demo_account_real_product'), 422);
             }
@@ -137,7 +148,7 @@ final class DemoData
     /** The PLUS plans this customer may see and request. */
     public static function plansFor(Builder $query, ?User $user): Builder
     {
-        return self::isDemoUser($user) ? $query->where('code', 'like', 'demo-%') : $query->where('code', 'not like', 'demo-%');
+        return self::isIsolatedCustomer($user) ? $query->where('code', 'like', 'demo-%') : $query->where('code', 'not like', 'demo-%');
     }
 
     /* -------------------------------------------------------------- reports */
@@ -163,7 +174,8 @@ final class DemoData
     /** Customers: demo customers left out (unless enabled). NULL e-mails are real customers. */
     public static function reportUsers(Builder $query, string $column = 'email'): Builder
     {
-        return self::inReports() ? $query : $query->where(fn (Builder $q) => $q->whereNull($column)->orWhere($column, 'not like', '%@'.self::EMAIL_DOMAIN));
+        return self::inReports() ? $query : $query->where(fn (Builder $q) => $q->whereNull($column)->orWhere($column, 'not like', '%@'.self::EMAIL_DOMAIN))
+            ->where($query->getModel()->qualifyColumn('is_test_account'), false);
     }
 
     /** Rows that belong to a customer (wallets, PLUS memberships…). */

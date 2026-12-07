@@ -195,6 +195,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Public, read-only app content (terms, FAQ).
+        RateLimiter::for('customer-support', fn (Request $request) => Limit::perMinute(30)->by('customer-support:'.$request->ip()));
         RateLimiter::for('customer-content', fn (Request $request) => Limit::perMinute(60)->by('customer-content:'.$request->ip()));
 
         RateLimiter::for('customer-api', function (Request $request) {

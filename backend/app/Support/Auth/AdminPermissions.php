@@ -29,7 +29,7 @@ final class AdminPermissions
                 PlatformPermissions::CITIES_MANAGE,
                 PlatformPermissions::DELIVERY_MANAGE,
             ],
-            'customers' => ['customers.view', 'customers.suspend', 'customers.anonymize'],
+            'customers' => ['customers.view', 'customers.suspend', 'customers.anonymize', 'customers.assist_otp'],
             'drivers' => ['drivers.view', 'drivers.manage', 'drivers.track'],
             'catalog' => ['catalog.view', 'catalog.manage', 'ratings.moderate', 'offers.manage'],
             'orders' => [
@@ -41,6 +41,8 @@ final class AdminPermissions
             'system' => ['notifications.view', 'notifications.marketing', 'admins.manage', 'roles.manage', 'audit.view', 'errors.view', 'errors.manage'],
             // 2026-11-12: Terms & Conditions and FAQ.
             'content' => ['content.manage'],
+            // 2026-12-07: testing mode and test customer accounts.
+            'testing' => ['testing.manage'],
         ];
     }
 
