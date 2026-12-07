@@ -37,11 +37,13 @@ class TestingModeService
         if ((bool) $user->is_test_account === $authorized) {
             return $user;
         }
-        $user->forceFill([
-            'is_test_account' => $authorized,
-            'test_authorized_by_admin_id' => $authorized ? $admin->getKey() : null,
-            'test_authorized_at' => $authorized ? now() : null,
-        ])->save();
+        // Revocation only clears the live flag: who authorised and when is kept, so the
+        // account's test orders, PLUS memberships and wallet rows stay isolated from reports.
+        $user->forceFill($authorized ? [
+            'is_test_account' => true,
+            'test_authorized_by_admin_id' => $admin->getKey(),
+            'test_authorized_at' => now(),
+        ] : ['is_test_account' => false])->save();
         AdminAudit::log($authorized ? 'testing.account_authorized' : 'testing.account_revoked', $user, ['customer_id' => $user->id], $admin);
 
         return $user;

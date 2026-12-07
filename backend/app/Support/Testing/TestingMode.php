@@ -52,9 +52,20 @@ final class TestingMode
             && ! $user->trashed() && $user->is_active && ! $user->isSuspended();
     }
 
-    /** The order was placed by a test account (kept after the mode is switched off). */
+    /** The account is, or ever was, authorised for testing (the history survives revocation). */
+    public static function everTestAccount(?User $user): bool
+    {
+        return $user !== null && ((bool) $user->is_test_account || $user->test_authorized_at !== null);
+    }
+
+    /**
+     * The order was placed by a test account. Historical: it stays a test order
+     * after the mode is switched off AND after the customer's authorisation is
+     * revoked, because the DEMO- number is permanent and the account's
+     * `test_authorized_at` history is never cleared.
+     */
     public static function isTestOrder(Order $order): bool
     {
-        return str_starts_with((string) $order->order_number, 'DEMO-') && (bool) $order->user?->is_test_account;
+        return str_starts_with((string) $order->order_number, 'DEMO-') && self::everTestAccount($order->user);
     }
 }

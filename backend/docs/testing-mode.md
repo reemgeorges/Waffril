@@ -20,6 +20,7 @@ PLUS plans (demo plans) and membership; ratings; notifications. It cannot order 
 * **Cash on delivery only**: a wallet payment is refused (`422`), so no real wallet balance moves; refunds of test orders are refused (nothing was collected); driver cash settlements concern demo drivers and are excluded from reports.
 * Test accounts and everything tied to them (wallets, PLUS memberships/cycles/requests) are left out of customer/PLUS/finance figures permanently (even after the mode is switched off).
 * While the mode is on the test account ignores the branch's opening hours and "accepting orders" for **its own orders** (and an admin can accept them). The platform pause (`orders.accepting_new`) still applies.
+* Revoking a customer only clears the live flag; `test_authorized_at` is kept as history. Their `DEMO-` orders stay test orders (no refunds, demo drivers, out of reports), and their PLUS memberships, requests, cycles and wallet rows stay out of customer/PLUS/finance figures. A revoked customer is an ordinary customer again for new orders.
 * Switching the mode off: the marked accounts become ordinary customers again (demo products blocked). Past test orders keep their `DEMO-` numbers.
 
 ## Blockers audit (`TestingReadiness`, also on the page)

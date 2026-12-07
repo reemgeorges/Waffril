@@ -175,7 +175,8 @@ final class DemoData
     public static function reportUsers(Builder $query, string $column = 'email'): Builder
     {
         return self::inReports() ? $query : $query->where(fn (Builder $q) => $q->whereNull($column)->orWhere($column, 'not like', '%@'.self::EMAIL_DOMAIN))
-            ->where($query->getModel()->qualifyColumn('is_test_account'), false);
+            ->where($query->getModel()->qualifyColumn('is_test_account'), false)
+            ->whereNull($query->getModel()->qualifyColumn('test_authorized_at'));
     }
 
     /** Rows that belong to a customer (wallets, PLUS memberships…). */

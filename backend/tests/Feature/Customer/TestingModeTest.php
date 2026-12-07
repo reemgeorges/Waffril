@@ -10,13 +10,19 @@ use App\Models\Branch;
 use App\Models\Driver;
 use App\Models\Order;
 use App\Models\OrderPayment;
+use App\Models\PlusMembership;
+use App\Models\PlusPlan;
+use App\Models\PlusRequest;
 use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\WalletTransaction;
+use App\Services\Driver\DriverDeliveryService;
+use App\Services\Driver\DriverRecommendationService;
 use App\Services\Order\OrderAdminService;
 use App\Services\Order\RefundService;
+use App\Services\Plus\PlusService;
 use App\Services\Testing\TestingModeService;
 use App\Services\Testing\TestingReadiness;
 use App\Support\Demo\DemoData;
@@ -282,5 +288,120 @@ class TestingModeTest extends CustomerTestCase
             ->set('data.mode', true)->call('save');
         $this->assertTrue(TestingMode::enabled());
         $this->assertSame(1, AdminAuditLog::where('action', 'testing.mode_changed')->count());
+    }
+
+    /* ------------------------------------------------ revocation and lifecycle */
+
+    protected function placeTestOrder(User $user): Order
+    {
+        $token = $this->loginCustomer($user);
+        $cart = $this->add($token)->assertOk()->json('data.cart');
+
+        return Order::findOrFail($this->checkout($token, $cart['id'])->assertOk()->json('data.order.id'));
+    }
+
+    public function test_the_full_delivery_lifecycle_of_a_test_order_with_a_demo_driver(): void
+    {
+        $baseline = WalletTransaction::count();
+        $user = $this->realCustomer();
+        $this->enableFor($user);
+        $order = $this->placeTestOrder($user);
+        $admin = $this->admin(['orders.view', 'orders.accept', 'orders.assign']);
+
+        app(OrderAdminService::class)->accept($order, $admin);
+        $driver = app(DriverRecommendationService::class)->recommend($order->fresh(), 5)->first()['driver'];   // only demo drivers are ever recommended
+        $this->assertTrue(DemoData::isDemoDriver($driver));
+        app(OrderAdminService::class)->assignDriver($order->fresh(), $driver, $admin);
+
+        $driver->forceFill(['password' => 'test-only-password-1'])->save();
+        $driverToken = $this->postJson('/api/v1/driver/login', ['phone' => $driver->phone, 'password' => 'test-only-password-1'])->assertOk()->json('data.token');
+        $this->app['auth']->forgetGuards();
+        $as = fn () => $this->withHeaders(['Authorization' => 'Bearer '.$driverToken, 'Accept' => 'application/json']);
+
+        $as()->postJson("/api/v1/driver/orders/{$order->id}/pickup")->assertOk()->assertJsonPath('data.order.status', 'picked_up');
+        $due = (string) DriverDeliveryService::cashDue($order->fresh());
+        $this->app['auth']->forgetGuards();
+        $as()->postJson("/api/v1/driver/orders/{$order->id}/deliver", ['cash_collected' => $due, 'currency' => strtolower((string) $order->fresh()->currency->code)])
+            ->assertOk()->assertJsonPath('data.order.status', 'delivered');
+
+        $fresh = $order->fresh();
+        $this->assertSame('delivered', $fresh->status->value);
+        $this->assertStringStartsWith('DEMO-', $fresh->order_number);
+        $this->assertSame($baseline, WalletTransaction::count(), 'No wallet movement during the whole lifecycle.');
+
+        // Finance and operational figures leave the delivered test order out, with the mode on and after revocation.
+        config(['waffrli.demo.include_in_reports' => false]);
+        foreach ([true, false] as $stillAuthorised) {
+            if (! $stillAuthorised) {
+                app(TestingModeService::class)->authorizeCustomer($this->admin(), $user->fresh(), false);
+            }
+            $this->assertFalse(DemoData::reportOrders(Order::query())->whereKey($order->id)->exists());
+            $this->assertFalse(DemoData::reportViaOrder(OrderPayment::query())->where('order_id', $order->id)->exists());
+        }
+    }
+
+    public function test_a_test_order_stays_a_test_order_after_the_customer_is_revoked_or_the_mode_is_off(): void
+    {
+        $user = $this->realCustomer();
+        $this->enableFor($user);
+        $order = $this->placeTestOrder($user);
+        $this->assertTrue(TestingMode::isTestOrder($order->fresh()));
+
+        app(TestingModeService::class)->authorizeCustomer($this->admin(), $user->fresh(), false);
+        $revoked = $user->fresh();
+        $this->assertFalse((bool) $revoked->is_test_account);
+        $this->assertNotNull($revoked->test_authorized_at, 'The history of the authorisation is kept.');
+        $this->assertTrue(TestingMode::isTestOrder($order->fresh()), 'isTestOrder survives revocation.');
+
+        app(TestingModeService::class)->setMode($this->admin(), false);
+        $this->assertTrue(TestingMode::isTestOrder($order->fresh()), '… and the mode being switched off.');
+
+        // Refunds stay refused for the historical test order; nothing real was ever captured.
+        $this->expectException(BusinessRuleException::class);
+        $this->expectExceptionMessage(__('messages.testing.no_refund'));
+        app(RefundService::class)->refund($order->payments()->firstOrFail(), '1', 'other', null, $this->admin(['refunds.create']), (string) Str::uuid());
+    }
+
+    public function test_a_real_order_is_never_a_test_order_and_a_revoked_account_orders_normally(): void
+    {
+        $user = $this->realCustomer();
+        $this->enableFor($user);
+        app(TestingModeService::class)->authorizeCustomer($this->admin(), $user->fresh(), false);
+
+        $token = $this->loginCustomer($user->fresh());
+        $this->add($token)->assertStatus(422)->assertJsonPath('error', __('messages.customer.demo_product_not_orderable'));
+
+        $template = Order::query()->whereKey(Order::query()->min('id'))->firstOrFail();
+        $real = $template->replicate()->forceFill(['user_id' => $user->id, 'order_number' => 'WF-REAL01']);
+        $real->save();
+        $this->assertFalse(TestingMode::isTestOrder($real->load('user')), 'No DEMO- number: a real order of an ex-tester stays real.');
+        $other = $template->replicate()->forceFill(['user_id' => $this->realCustomer('+963944000222')->id, 'order_number' => 'DEMO-9999']);
+        $other->save();
+        $this->assertFalse(TestingMode::isTestOrder($other->load('user')), 'A never-authorised customer is not a tester.');
+    }
+
+    public function test_test_plus_memberships_wallets_and_the_customer_stay_out_of_reports_after_revocation(): void
+    {
+        config(['waffrli.demo.include_in_reports' => false]);
+        $user = $this->realCustomer();
+        $this->enableFor($user);
+        $admin = $this->admin(['plus.approve']);
+        $plan = PlusPlan::query()->where('code', 'like', 'demo-%')->firstOrFail();
+        app(PlusService::class)->approveNew(PlusRequest::create(['user_id' => $user->id, 'type' => 'new', 'requested_plan_id' => $plan->id]), $admin, PlusMembership::POLICY_MONTHLY);
+        $membership = PlusMembership::query()->where('user_id', $user->id)->firstOrFail();
+
+        $inReports = fn () => [
+            DemoData::reportViaUser(PlusMembership::query())->whereKey($membership->id)->exists(),
+            DemoData::reportUsers(User::query())->whereKey($user->id)->exists(),
+            DemoData::reportViaUser(PlusRequest::query())->where('user_id', $user->id)->exists(),
+        ];
+        $this->assertSame([false, false, false], $inReports(), 'Isolated while authorised.');
+
+        app(TestingModeService::class)->authorizeCustomer($this->admin(), $user->fresh(), false);
+        $this->assertSame([false, false, false], $inReports(), 'Still isolated after revocation.');
+
+        // A customer that was never a tester remains in the figures.
+        $real = $this->realCustomer('+963944000333');
+        $this->assertTrue(DemoData::reportUsers(User::query())->whereKey($real->id)->exists());
     }
 }
