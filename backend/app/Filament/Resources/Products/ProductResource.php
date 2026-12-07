@@ -16,25 +16,33 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Product;
+use App\Support\Auth\AdminPermissions;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Support\Collection;
 
 /**
  * WAFFRLI (2026-10-31). Store-owned products: one image, several
@@ -95,6 +103,10 @@ class ProductResource extends AdminResource
                         ->helperText(__('admin.help.product_image')),
                     Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true)
                         ->helperText(__('admin.help.product_active')),
+                    Toggle::make('is_featured')->label(__('admin.featured.toggle'))->default(false)
+                        ->helperText(__('admin.featured.toggle_help'))->live(),
+                    TextInput::make('featured_sort_order')->label(__('admin.featured.order_label'))->numeric()->integer()->minValue(0)->maxValue(1000000)
+                        ->helperText(__('admin.featured.order_help'))->visible(fn ($get) => (bool) $get('is_featured')),
                 ]),
             ]),
         ]);
@@ -123,6 +135,12 @@ class ProductResource extends AdminResource
                     ->color(fn ($state) => (int) $state > 0 ? 'success' : 'warning')
                     ->url(fn (Product $record) => $edit($record, 'branch-prices'))
                     ->extraAttributes(['class' => 'wf-stat-link'])->width(TableDefaults::COMPACT_WIDTH),
+                IconColumn::make('is_featured')->label(__('admin.featured.column'))->boolean()->trueIcon('heroicon-s-star')->falseIcon('heroicon-o-star')
+                    ->trueColor('warning')->falseColor('gray')->sortable()->width(TableDefaults::COMPACT_WIDTH),
+                TextInputColumn::make('featured_sort_order')->label(__('admin.featured.order'))->type('number')->sortable()
+                    ->rules(['nullable', 'integer', 'min:0', 'max:1000000'])
+                    ->visible(fn () => static::can('viewAny'))
+                    ->disabled(fn (Product $record) => ! static::can('update', $record) || ! $record->is_featured)->width('6rem'),
                 Columns::status(),
             ])
             ->searchPlaceholder(__('admin.table.search_product_name'))
@@ -137,6 +155,8 @@ class ProductResource extends AdminResource
                         true: fn (Builder $query) => $query->has('branchProducts'),
                         false: fn (Builder $query) => $query->doesntHave('branchProducts'),
                     ),
+                TernaryFilter::make('is_featured')->label(__('admin.featured.filter'))
+                    ->trueLabel(__('admin.featured.only'))->falseLabel(__('admin.featured.not')),
                 TernaryFilter::make('is_active')->label(__('admin.fields.status'))
                     ->trueLabel(__('admin.table.active'))->falseLabel(__('admin.table.inactive')),
                 TrashedFilter::make(),
@@ -148,10 +168,54 @@ class ProductResource extends AdminResource
                 RowActions::more([
                     EditAction::make()->label(__('admin.table.edit_details')),
                     ...RowActions::activation(static::class),
+                    ...RowActions::switch(static::class, 'is_featured',
+                        on: ['feature', 'admin.featured.feature', 'admin.featured.feature_confirm', 'heroicon-m-star'],
+                        off: ['unfeature', 'admin.featured.unfeature', 'admin.featured.unfeature_confirm', 'heroicon-o-star'],
+                        using: fn (Product $record, bool $value) => static::setFeatured(collect([$record]), $value)),
                     DeleteAction::make(), RestoreAction::make(),
                 ]),
             ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('feature')->label(__('admin.featured.bulk_feature'))->icon('heroicon-m-star')->requiresConfirmation()
+                        ->modalDescription(__('admin.featured.bulk_confirm'))->deselectRecordsAfterCompletion()
+                        ->authorize(fn () => static::can('viewAny') && static::canEditAny())
+                        ->action(fn (Collection $records) => static::setFeatured($records, true)),
+                    BulkAction::make('unfeature')->label(__('admin.featured.bulk_unfeature'))->icon('heroicon-o-star')->color('gray')->requiresConfirmation()
+                        ->modalDescription(__('admin.featured.bulk_confirm'))->deselectRecordsAfterCompletion()
+                        ->authorize(fn () => static::can('viewAny') && static::canEditAny())
+                        ->action(fn (Collection $records) => static::setFeatured($records, false)),
+                ]),
+            ])
             ->defaultSort('created_at', 'desc');
+    }
+
+    protected static function canEditAny(): bool
+    {
+        return AdminPermissions::currentAllows('catalog.manage');
+    }
+
+    /**
+     * Features or unfeatures products (single or bulk). Newly featured
+     * products without an order go to the end of the featured list;
+     * unfeaturing clears the order. Requires catalog.manage per record.
+     *
+     * @param  Collection<int, Product>  $records
+     */
+    public static function setFeatured(Collection $records, bool $featured): void
+    {
+        $next = (int) Product::query()->where('is_featured', true)->max('featured_sort_order');
+        foreach ($records as $product) {
+            if (! static::can('update', $product)) {
+                continue;
+            }
+            if ($featured) {
+                $product->forceFill(['is_featured' => true, 'featured_sort_order' => $product->featured_sort_order ?? ++$next])->save();
+            } else {
+                $product->forceFill(['is_featured' => false, 'featured_sort_order' => null])->save();
+            }
+        }
+        Notification::make()->title(__('admin.featured.changed'))->success()->send();
     }
 
     public static function getEloquentQuery(): Builder

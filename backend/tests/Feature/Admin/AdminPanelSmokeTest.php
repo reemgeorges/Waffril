@@ -25,6 +25,9 @@ class AdminPanelSmokeTest extends AdminPanelTestCase
             }
         }
 
+        // The OTP assistance page exists only while its feature switch is on (off by default).
+        config(['waffrli.assisted_otp.enabled' => true]);
+
         foreach (Filament::getPanel('admin')->getPages() as $page) {
             $this->get($page::getUrl())->assertOk();
         }

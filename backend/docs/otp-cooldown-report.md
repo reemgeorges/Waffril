@@ -72,3 +72,15 @@ dcp exec app sh -c 'grep -h "lightotp delivery failed" storage/logs/*.log | tail
 ```
 Compare the number of delivered sends in the chain and the age of the last one
 with `30·2^(n-1)`.
+
+## Review of 2026-12-07: provider policy and local waiting
+* Re-verification was attempted: `api.lightotp.com` / `lightotp.com` are not reachable from the build environment and a web search found no public
+  LightOTP documentation. **The 30 s doubling schedule, the 6 h cap and the 6 h reset therefore remain unverified.** Do not treat them as the provider's documented policy.
+* To avoid an unnecessary or wrong local wait, the mirror is now configurable (`config/otp.php` → `provider_mirror`):
+  `OTP_PROVIDER_MIRROR_ENABLED=false` removes every local provider wait (LightOTP's own cooldown message / HTTP 429 `Retry-After` still stop the send and are passed on
+  as `retry_after` with `retry_after_source = provider_cooldown | provider_rate_limit`); `OTP_PROVIDER_MIRROR_CAP_SECONDS` lowers the longest mirrored wait.
+  Defaults are unchanged (mirror on, 6 h cap) because the production diagnostics showed it active and no contradicting provider answer was seen.
+  Recommended once you can read LightOTP's real answers: compare a provider cooldown message with `PhoneOtpService::providerWaitAfter(n)`; if they differ, switch the mirror off or lower the cap.
+* Route-level throttles (`customer-otp`: 5/min per IP and 3/min per normalised phone; `customer-otp-verify`: 20/min per IP) now answer 429 with `retry_after`,
+  `retry_after_source = route_throttle` and `Retry-After`. Service-level limits (5 sends/hour per phone, 20/hour per IP, 5 attempts per code, 10 verifies/15 min) are unchanged.
+* Success answers add `resend_in_source`; `expires_in`, `resend_in` and `retry_after` are integer seconds.

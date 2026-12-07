@@ -120,7 +120,7 @@ class CustomerAuthService
         }
 
         // Same answer either way: never reveal whether a phone has a recoverable account.
-        return ['channel' => null, 'expires_in' => (int) config('otp.ttl_minutes', 10) * 60, 'resend_in' => (int) config('otp.resend_cooldown_seconds', 60)];
+        return ['channel' => null, 'expires_in' => (int) config('otp.ttl_minutes', 10) * 60, 'resend_in' => (int) config('otp.resend_cooldown_seconds', 60), 'resend_in_source' => PhoneOtpService::SOURCE_RESEND];
     }
 
     public function recover(string $phone, string $code, array $device, ?string $ip): array

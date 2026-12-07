@@ -321,6 +321,24 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - customer-otp-verify
+  /api/v1/customer/auth/support:
+    get:
+      tags:
+        - customer
+      operationId: customer.authSupport.get
+      summary: 'Customerauthcontroller Support'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-support
   /api/v1/customer/branches:
     get:
       tags:
@@ -1731,6 +1749,31 @@ paths:
         - customer
       operationId: customer.productCategories.get
       summary: 'Customercatalogcontroller Productcategories'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/customer/products/featured:
+    get:
+      tags:
+        - customer
+      operationId: customer.productsFeatured.get
+      summary: 'Customercatalogcontroller Featuredproducts'
       parameters:
         -
           $ref: '#/components/parameters/AcceptLanguage'

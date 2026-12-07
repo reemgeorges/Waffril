@@ -212,4 +212,24 @@ return [
         'include_in_reports' => (bool) env('WAFFRLI_DEMO_DATA_IN_REPORTS', env('APP_ENV', 'production') !== 'production'),
 
     ],
+
+    /*
+     * 2026-12-07 — ADMIN-ASSISTED customer OTP (Filament page "OTP assistance").
+     * OFF unless WAFFRLI_ASSISTED_OTP_ENABLED=true. An operator with the
+     * dedicated permission `customers.assist_otp` (not part of any role
+     * template) may issue ONE single-use login/registration code after
+     * independently verifying the phone owner (docs/security/assisted-otp.md).
+     * The code is shown once to the operator, stored hashed, expires quickly
+     * and is never logged.
+     */
+    'assisted_otp' => [
+        'enabled' => (bool) env('WAFFRLI_ASSISTED_OTP_ENABLED', false),
+        'ttl_minutes' => 5,
+        'reauth_minutes' => 5,
+        'per_admin_per_hour' => 10,
+        'per_phone_per_hour' => 3,
+        // Ways the operator proved the phone's owner is the person asking.
+        // A caller merely claiming a number is NOT a method.
+        'verification_methods' => ['outbound_call_to_number', 'in_person', 'verified_video_call', 'verified_registered_contact'],
+    ],
 ];

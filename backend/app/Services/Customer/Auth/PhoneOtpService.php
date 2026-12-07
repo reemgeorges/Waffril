@@ -142,7 +142,7 @@ class PhoneOtpService
             // apps behave exactly as with a real SMS; the row says test_fixed.
             Log::notice('otp.fixed_test_code_issued', ['purpose' => $purpose, 'phone_hash' => substr($hash, 0, 12)]);
 
-            return ['channel' => $this->configuredChannel(), 'expires_in' => $ttl * 60, 'resend_in' => $cooldown];
+            return ['channel' => $this->configuredChannel(), 'expires_in' => $ttl * 60, 'resend_in' => $cooldown, 'resend_in_source' => self::SOURCE_RESEND];
         }
 
         $idempotencyKey = (string) Str::uuid();
@@ -180,11 +180,13 @@ class PhoneOtpService
             };
         }
 
-        $resendIn = $dispatch->provider === 'lightotp'
-            ? max($cooldown, self::providerWaitAfter($chain + 1))
-            : $cooldown;
+        $mirrored = $dispatch->provider === 'lightotp' && config('otp.provider_mirror.enabled', true) ? self::providerWaitAfter($chain + 1) : 0;
+        $resendIn = max($cooldown, $mirrored);
 
-        return ['channel' => $channel, 'expires_in' => $ttl * 60, 'resend_in' => $resendIn];
+        // `resend_in` (seconds until the next code may be requested) says where
+        // the number comes from, like `retry_after_source` on a 429.
+        return ['channel' => $channel, 'expires_in' => $ttl * 60, 'resend_in' => $resendIn,
+            'resend_in_source' => $mirrored > $cooldown ? self::SOURCE_PROVIDER_MIRROR : self::SOURCE_RESEND];
     }
 
     /** The channel real sends use with the configured provider (LightOTP delivers on WhatsApp; the others as configured). */
@@ -200,7 +202,7 @@ class PhoneOtpService
             return 0;
         }
 
-        return (int) min(self::PROVIDER_COOLDOWN_CAP, self::PROVIDER_COOLDOWN_BASE * (2 ** min(20, $sends - 1)));
+        return (int) min(max(0, (int) config('otp.provider_mirror.cap_seconds', self::PROVIDER_COOLDOWN_CAP)), self::PROVIDER_COOLDOWN_BASE * (2 ** min(20, $sends - 1)));
     }
 
     /**
@@ -212,7 +214,7 @@ class PhoneOtpService
      */
     protected function providerCooldown(string $hash): array
     {
-        if (config('waffrli.messaging.driver') !== 'lightotp') {
+        if (config('waffrli.messaging.driver') !== 'lightotp' || ! config('otp.provider_mirror.enabled', true)) {
             return [0, 0];
         }
 

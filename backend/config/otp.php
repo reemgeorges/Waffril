@@ -37,6 +37,20 @@ return [
     // regardless of channel.
     'resend_cooldown_seconds' => 60,
 
+    // LightOTP's escalating per-number wait, mirrored locally so a request the
+    // provider would refuse is not sent (App\Services\Customer\Auth\PhoneOtpService).
+    // The schedule (30 s doubling per send) is the one the project was built
+    // on; it has NOT been re-verified against LightOTP's public documentation
+    // (unreachable from the build environment) — see docs/otp-cooldown-report.md.
+    // `enabled=false` removes every local provider wait: the provider's own
+    // answer (cooldown message or HTTP 429 with Retry-After) is then the only
+    // authority and is still passed to the app unchanged. `cap_seconds`
+    // lowers the longest mirrored wait (default 6 h).
+    'provider_mirror' => [
+        'enabled' => (bool) env('OTP_PROVIDER_MIRROR_ENABLED', true),
+        'cap_seconds' => (int) env('OTP_PROVIDER_MIRROR_CAP_SECONDS', 21600),
+    ],
+
     // How many verify() attempts a single issued code tolerates before it
     // is locked out (independent of whether any attempt is ever correct).
     'max_attempts' => 5,

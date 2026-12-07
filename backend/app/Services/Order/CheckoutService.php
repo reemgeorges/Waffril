@@ -27,6 +27,7 @@ use App\Support\Demo\DemoData;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use App\Support\Settings\PlatformSettings;
+use App\Support\Testing\TestingMode;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\QueryException;
@@ -122,7 +123,8 @@ class CheckoutService
         DemoData::assertOrderable($user, BranchProduct::query()->whereIn('id', array_column($lines, 'branch_product_id'))->pluck('product_id')->all());
 
         $currency = $this->currency($user, $data['currency_id'] ?? null);
-        $scheduledFor = $this->validateTiming($branch, $data['scheduled_for'] ?? null);
+        $isolated = DemoData::isIsolatedCustomer($user);
+        $scheduledFor = $this->validateTiming($branch, $data['scheduled_for'] ?? null, $user);
 
         // Serialize everything that can be consumed: the member's active cycle.
         PlusCycle::query()->where('user_id', $user->id)->where('status', PlusCycle::STATUS_ACTIVE)->lockForUpdate()->get();
@@ -143,9 +145,13 @@ class CheckoutService
 
         $total = $priced['total'];
         $walletAmount = $this->walletAmount($user, $currency, $data['wallet_amount'] ?? null, $total);
+        if ($user->is_test_account && $isolated && $walletAmount->isGreaterThan(0)) {
+            // Testing mode: cash on delivery only, so no real wallet balance is ever touched.
+            throw new BusinessRuleException(__('messages.testing.cash_only'), 422);
+        }
         $quote = $priced['quote'];
 
-        $order = $this->createOrderRow($user, $branch, $address, $currency, $priced, $scheduledFor, $data);
+        $order = $this->createOrderRow($user, $branch, $address, $currency, $priced, $scheduledFor, $data + ['test_order' => $user->is_test_account && $isolated]);
 
         foreach ($priced['items'] as $item) {
             $options = $item['options'];
@@ -219,7 +225,7 @@ class CheckoutService
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
             try {
-                return Order::create($attributes + ['order_number' => $data['order_number'] ?? self::orderNumber()]);
+                return Order::create($attributes + ['order_number' => $data['order_number'] ?? ($data['test_order'] ?? false ? 'DEMO-'.substr(self::orderNumber(), 2) : self::orderNumber())]);
             } catch (QueryException $e) {
                 // SQLite names the column, MySQL the unique index (uq_orders_number):
                 // was the column only, so a collision on MySQL failed the checkout.
@@ -276,9 +282,14 @@ class CheckoutService
         return CurrencyPolicy::paymentCurrency($user, $currencyId);
     }
 
-    protected function validateTiming(Branch $branch, ?string $scheduledFor): ?Carbon
+    protected function validateTiming(Branch $branch, ?string $scheduledFor, ?User $user = null): ?Carbon
     {
+        // Testing mode: a test account may order from a closed or paused demo branch.
+        $bypass = $user !== null && $user->is_test_account && DemoData::isIsolatedCustomer($user) && TestingMode::bypassesBranchAvailability();
         if ($scheduledFor === null) {
+            if ($bypass) {
+                return null;
+            }
             if (! $branch->is_accepting_orders) {
                 throw new BusinessRuleException(__('messages.customer.branch_not_accepting'), 422);
             }
@@ -295,7 +306,7 @@ class CheckoutService
         if ($at->lt($from) || $at->gt($to)) {
             throw new BusinessRuleException(__('messages.customer.schedule_invalid', ['from' => $from->toIso8601String(), 'to' => $to->toIso8601String()]), 422);
         }
-        if (! $this->hours->isOpenAt($branch, $at)) {
+        if (! $bypass && ! $this->hours->isOpenAt($branch, $at)) {
             throw new BusinessRuleException(__('messages.customer.branch_closed'), 422);
         }
 

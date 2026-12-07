@@ -275,6 +275,8 @@ class WaffrliDemoSeederTest extends AdminPanelTestCase
         $this->seedDemo();
         $this->actingAsAdmin($this->superAdmin());
 
+        config(['waffrli.assisted_otp.enabled' => true]);
+
         foreach (Filament::getPanel('admin')->getPages() as $page) {
             $this->get($page::getUrl())->assertOk();
         }

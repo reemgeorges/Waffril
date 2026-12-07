@@ -15,6 +15,7 @@ use App\Services\Realtime\Realtime;
 use App\Services\Wallet\WalletLedger;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Money\Money;
+use App\Support\Testing\TestingMode;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -53,6 +54,10 @@ class RefundService
 
             $payment = OrderPayment::query()->lockForUpdate()->findOrFail($payment->getKey());
             $order = $payment->order;
+            if (TestingMode::isTestOrder($order)) {
+                // A testing-mode order never collected real money: nothing is credited to a real wallet.
+                throw new BusinessRuleException(__('messages.testing.no_refund'), 422);
+            }
             $value = Money::of($amount);
 
             if ($value->isLessThanOrEqualTo(0) || $value->getScale() > Money::STORAGE_SCALE) {

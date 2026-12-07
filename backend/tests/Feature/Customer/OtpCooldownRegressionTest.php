@@ -209,4 +209,52 @@ class OtpCooldownRegressionTest extends CustomerTestCase
         $this->postJson('/api/v1/customer/auth/otp/verify', ['phone' => self::PHONE, 'code' => $code, 'device_id' => 'd'])->assertOk();
         $this->postJson('/api/v1/customer/auth/otp/verify', ['phone' => self::PHONE, 'code' => $code, 'device_id' => 'd'])->assertStatus(422);
     }
+
+    public function test_success_answers_say_where_resend_in_comes_from(): void
+    {
+        $this->accept();
+        $this->request()->assertOk()->assertJsonPath('data.resend_in', 60)->assertJsonPath('data.resend_in_source', PhoneOtpService::SOURCE_RESEND)
+            ->assertJsonPath('data.expires_in', 600)->assertJsonPath('data.channel', 'whatsapp');
+        $this->travel(61)->seconds();
+        $this->request()->assertOk()->assertJsonPath('data.resend_in', 60);
+        $this->travel(61)->seconds();
+        $this->request()->assertOk()->assertJsonPath('data.resend_in', 120)->assertJsonPath('data.resend_in_source', PhoneOtpService::SOURCE_PROVIDER_MIRROR);
+    }
+
+    public function test_the_route_throttle_answers_with_retry_after_and_its_source(): void
+    {
+        $this->accept();
+        $this->request()->assertOk();
+        foreach (range(1, 2) as $i) {
+            $this->request()->assertStatus(429);   // service cooldown, not yet the route limit
+        }
+        $response = $this->request();               // 4th within the minute: the per-phone route throttle (3/min)
+        $response->assertStatus(429)->assertJsonPath('retry_after_source', 'route_throttle')->assertJsonPath('statusCode', 429);
+        $this->assertGreaterThanOrEqual(1, $response->json('retry_after'));
+        $this->assertLessThanOrEqual(60, $response->json('retry_after'));
+        $this->assertSame((string) $response->json('retry_after'), $response->headers->get('Retry-After'));
+    }
+
+    public function test_the_provider_mirror_can_be_switched_off_without_hiding_the_providers_own_answer(): void
+    {
+        config(['otp.provider_mirror.enabled' => false]);
+        $ok = ['id' => 'm', 'messageStatus' => 'Pending'];
+        Http::fake(['api.lightotp.com/SendMessage' => Http::sequence()->push($ok)->push($ok)->push($ok)
+            ->push(['errorMessage' => 'Please wait 00:02:00 before sending a new code to this number.'], 400)]);
+        foreach (range(1, 3) as $i) {
+            $this->request()->assertOk()->assertJsonPath('data.resend_in', 60);
+            $this->travel(61)->seconds();
+        }
+        // The provider still has the last word, passed through unchanged.
+        $this->assertCooldown($this->request(), 120, PhoneOtpService::SOURCE_PROVIDER);
+    }
+
+    public function test_the_mirror_cap_lowers_the_longest_local_wait(): void
+    {
+        config(['otp.provider_mirror.cap_seconds' => 90]);
+        $this->assertSame(60, PhoneOtpService::providerWaitAfter(2));
+        $this->assertSame(90, PhoneOtpService::providerWaitAfter(3));
+        $this->assertSame(90, PhoneOtpService::providerWaitAfter(12));
+        $this->assertSame(0, PhoneOtpService::providerWaitAfter(0));
+    }
 }

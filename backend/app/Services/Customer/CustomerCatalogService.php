@@ -39,6 +39,9 @@ class CustomerCatalogService
 {
     protected ?Currency $default = null;
 
+    /** @var array<int|string, ?Currency> display currency per user, resolved once per request (lists price many products) */
+    protected array $displayCurrencies = [];
+
     public function __construct(protected BranchHoursService $hours) {}
 
     public function deliveryCity(User $user): City
@@ -205,6 +208,46 @@ class CustomerCatalogService
         ];
     }
 
+    /**
+     * Featured products (backend-controlled: products.is_featured), ordered by
+     * featured_sort_order then id. Only products sold and AVAILABLE at an
+     * active branch of an active store in the customer's delivery city;
+     * a product sold at several branches appears ONCE (its lowest branch
+     * row id), so pagination counts products, not branch rows.
+     */
+    public function featuredProducts(User $user, int $perPage)
+    {
+        $city = $this->deliveryCity($user);
+        $eligible = BranchProduct::query()->where('branch_products.is_available', true)
+            ->whereIn('branch_products.branch_id', $this->branchQuery($city)->select('branches.id'))
+            ->whereHas('product', fn ($p) => $p->where('is_active', true)->where('is_featured', true));
+        $firstRows = (clone $eligible)->selectRaw('MIN(branch_products.id)')->groupBy('branch_products.product_id');
+
+        $page = BranchProduct::query()->whereIn('branch_products.id', $firstRows)
+            ->join('products', 'products.id', '=', 'branch_products.product_id')
+            ->orderByRaw('products.featured_sort_order IS NULL')->orderBy('products.featured_sort_order')->orderBy('products.id')
+            ->select('branch_products.*')
+            ->with(['product.categories', 'product.optionGroups', 'branch.store', 'branch.openingHours',
+                'branch.hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())])
+            ->paginate($perPage);
+
+        $branches = $page->getCollection()->pluck('branch')->unique('id');
+        $offers = Offer::query()->currentlyActive()->whereIn('store_id', $branches->pluck('store_id')->unique())->whereNotNull('product_id')->get();
+        $page->setCollection($page->getCollection()->map(fn ($bp) => $this->productSummary($bp,
+            $offers->where('product_id', $bp->product_id)->filter(fn ($o) => $o->store_id === $bp->branch->store_id && ($o->branch_id === null || $o->branch_id === $bp->branch_id)), $user) + [
+                'is_featured' => true,
+                'featured_sort_order' => $bp->product->featured_sort_order,
+                'branch' => [
+                    'id' => $bp->branch->id, 'name' => $bp->branch->name,
+                    'is_open_now' => $this->hours->isOpenAt($bp->branch, now()),
+                    'is_accepting_orders' => (bool) $bp->branch->is_accepting_orders,
+                    'store' => ['id' => $bp->branch->store->id, 'name' => $bp->branch->store->name, 'logo_url' => $this->url($bp->branch->store->logo)],
+                ],
+            ]));
+
+        return $page;
+    }
+
     public function offers(User $user): Collection
     {
         $city = $this->deliveryCity($user);
@@ -268,7 +311,7 @@ class CustomerCatalogService
     {
         $this->default ??= Currency::query()->default()->first();
         $value = BigDecimal::of((string) ($amount ?? '0'));
-        $display = CurrencyPolicy::displayCurrency($user);
+        $display = $this->displayCurrencies[$user?->id ?? 0] ??= CurrencyPolicy::displayCurrency($user);
         if (! $this->default || ! $display) {
             throw new BusinessRuleException(__('messages.customer.currency_not_payable'), 422);
         }

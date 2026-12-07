@@ -20,6 +20,8 @@ class Product extends BaseModel
         'description' => 'description',
         'image' => 'image',
         'is_active' => 'is_active',
+        'is_featured' => 'is_featured',
+        'featured_sort_order' => 'featured_sort_order',
     ];
 
     protected $translatable = ['name', 'description'];
@@ -28,7 +30,19 @@ class Product extends BaseModel
 
     protected $casts = [
         'is_active' => 'boolean',
+        'is_featured' => 'boolean',
+        'featured_sort_order' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        // An order only means something while the product is featured.
+        static::saving(function (self $product) {
+            if (! $product->is_featured) {
+                $product->featured_sort_order = null;
+            }
+        });
+    }
 
     public function store(): BelongsTo
     {
