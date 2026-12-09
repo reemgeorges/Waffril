@@ -243,7 +243,7 @@ trait WaffrliFixtures
         DB::table('orders')->where('id', $offered->id)->update(['dispatch_state' => 'offering', 'dispatch_round' => 1, 'dispatch_attempts' => 1]);
 
         // PLUS: plan discount, new request approved into membership/cycle/snapshot.
-        $plan = PlusPlan::create(['code' => 'gold', 'name' => ['en' => 'Gold'], 'free_deliveries_per_cycle' => 2, 'display_price' => 5]);
+        $plan = PlusPlan::create(['code' => PlusPlan::DEFAULT_CODE, 'name' => ['en' => 'Gold'], 'free_deliveries_per_cycle' => 2, 'display_price' => 5]);
         PlusStoreDiscount::create(['plus_plan_id' => $plan->id, 'store_id' => $store->id, 'discount_type' => 'percent', 'discount_value' => 10, 'max_discount_amount' => 5]);
         app(PlusService::class)->approveNew(PlusRequest::create(['user_id' => $user->id, 'type' => 'new', 'requested_plan_id' => $plan->id]), $admin, PlusMembership::POLICY_MONTHLY);
 

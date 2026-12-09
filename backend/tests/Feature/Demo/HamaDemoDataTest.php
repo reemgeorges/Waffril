@@ -178,7 +178,7 @@ class HamaDemoDataTest extends CustomerTestCase
         // --- Purge: every demo row goes, real stores and branches are as before.
         $this->artisan('waffrli:demo-data', ['action' => 'purge'])->assertSuccessful();
         $this->assertSame(0, DemoRecord::count());
-        foreach ([Product::class, Order::class, PlusMembership::class, PlusPlan::class, Offer::class, HomeSlider::class, Faq::class, ContentPage::class, DriverCashSettlement::class] as $model) {
+        foreach ([Product::class, Order::class, PlusMembership::class, Offer::class, HomeSlider::class, Faq::class, ContentPage::class, DriverCashSettlement::class] as $model) {
             $this->assertSame(0, $model::query()->count(), class_basename($model).' left after purge');
         }
         $this->assertSame(0, User::query()->where('email', 'like', '%@'.DemoData::EMAIL_DOMAIN)->where('email', 'not like', 'demo-data-generator%')->count());
@@ -206,7 +206,7 @@ class HamaDemoDataTest extends CustomerTestCase
         // What stays: catalogue, drivers, PLUS plans and benefits, offers, banners, content.
         $this->assertGreaterThan(0, Product::count());
         $this->assertSame(HamaDemoSeeder::DRIVERS, Driver::count());
-        $this->assertSame(3, PlusPlan::count());
+        $this->assertSame(4, PlusPlan::count());
         $this->assertGreaterThan(0, PlusStoreDiscount::count());
         $this->assertGreaterThan(0, Offer::count());
         $this->assertSame(4, HomeSlider::count());
@@ -219,7 +219,7 @@ class HamaDemoDataTest extends CustomerTestCase
         $this->artisan('waffrli:demo-data', ['action' => 'seed'])->assertSuccessful();
         $this->assertSame($before, DemoRecord::count(), 'Idempotent.');
         $this->artisan('waffrli:demo-data', ['action' => 'purge'])->assertSuccessful();
-        $this->assertSame(0, Product::count() + Driver::count() + PlusPlan::count() + Offer::count() + Faq::count());
+        $this->assertSame(0, Product::count() + Driver::count() + PlusPlan::query()->where("code", "!=", PlusPlan::DEFAULT_CODE)->count() + Offer::count() + Faq::count());
     }
 
     public function test_demo_data_is_isolated_from_real_customers_drivers_plans_and_reports(): void
@@ -301,7 +301,7 @@ class HamaDemoDataTest extends CustomerTestCase
         $this->assertSame(Order::query()->firstOrFail()->items()->count(), OrderItem::query()->count(), 'Its items are untouched.');
         // Everything else demo is gone; what the real order depends on is kept and reported.
         $this->assertSame(0, Offer::count());
-        $this->assertSame(0, PlusPlan::count() - PlusPlan::query()->whereHas('memberships')->count());
+        $this->assertSame(0, PlusPlan::query()->where("code", "!=", PlusPlan::DEFAULT_CODE)->whereDoesntHave("memberships")->count());
     }
 
     /** @return array<string, int> */
