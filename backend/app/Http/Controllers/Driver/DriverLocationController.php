@@ -12,8 +12,6 @@ class DriverLocationController extends Controller
 {
     use GeneralTrait;
 
-    use GeneralTrait;
-
     public function __construct(protected DriverDeliveryService $deliveries, protected DriverMovementService $movement) {}
 
     public function update(DriverLocationRequest $request)

@@ -2846,6 +2846,7 @@ paths:
                   type: string
                 channel:
                   enum:
+                    - fake
                     - email
                     - sms
                     - whatsapp
