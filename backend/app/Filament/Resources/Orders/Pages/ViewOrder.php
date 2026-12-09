@@ -13,6 +13,7 @@ use App\Models\OrderCancellation;
 use App\Models\OrderPayment;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\DriverDeliveryService;
+use App\Services\Driver\DriverMovementReport;
 use App\Services\Driver\DriverRecommendationService;
 use App\Services\Order\OrderAdminService;
 use App\Services\Order\RefundService;
@@ -84,6 +85,14 @@ class ViewOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('driverMovement')->label(__('driver_movement.order_title'))->icon('heroicon-o-map')->color('gray')
+                ->visible(fn () => AdminPermissions::currentAllows('orders.view'))
+                ->modalHeading(__('driver_movement.order_title'))->modalWidth('4xl')->modalSubmitAction(false)
+                ->modalContent(function (Order $record) {
+                    abort_unless(AdminPermissions::currentAllows('orders.view'), 403);
+                    $report = app(DriverMovementReport::class)->order((int) $record->id);
+                    return view('filament.driver-movement.order', compact('record', 'report'));
+                }),
             $this->acceptAction(),
             $this->assignAction(),
             $this->sendOfferAction(),

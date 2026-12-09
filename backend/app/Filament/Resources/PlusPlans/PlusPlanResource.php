@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\PlusPlans;
 
 use App\Filament\Resources\PlusMemberships\PlusMembershipResource;
-use App\Filament\Resources\PlusPlans\Pages\CreatePlusPlan;
 use App\Filament\Resources\PlusPlans\Pages\EditPlusPlan;
 use App\Filament\Resources\PlusPlans\Pages\ListPlusPlans;
 use App\Filament\Resources\PlusPlans\RelationManagers\StoreDiscountsRelationManager;
@@ -12,9 +11,7 @@ use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
 use App\Models\PlusPlan;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
@@ -25,10 +22,8 @@ use Filament\Support\Enums\TextSize;
 use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 /**
  * WAFFRLI PLUS (2026-10-31). Plans and their fixed benefits (free
@@ -52,7 +47,6 @@ class PlusPlanResource extends AdminResource
     {
         return $schema->components([
             Section::make()->columnSpanFull()->schema([
-                TextInput::make('code')->label(__('admin.fields.code'))->required()->maxLength(50)->alphaDash()->unique(ignoreRecord: true),
                 Fields::translatable('name'),
                 Fields::translatable('description', required: false, multiline: true),
                 Grid::make(3)->schema([
@@ -66,18 +60,13 @@ class PlusPlanResource extends AdminResource
                         ->helperText(__('plus_plan.delivery_discount_help')),
                     Fields::money('display_price', required: false)->helperText(__('admin.plus.display_price_help')),
                 ]),
-                Grid::make(2)->schema([
-                    TextInput::make('sort_order')->label(__('admin.fields.sort_order'))->integer()->minValue(0)->default(0),
-                    Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true),
-                ]),
+                Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(false),
             ]),
         ]);
     }
 
     /**
-     * PLUS plans (table UX overhaul 2026-11-12): few records, so each plan
-     * is a card — name (code underneath), duration and free deliveries in
-     * words, the number of store discounts and members (a link), status.
+     * One editable commercial plan; legacy/demo plans are not listed here.
      */
     public static function table(Table $table): Table
     {
@@ -87,7 +76,6 @@ class PlusPlanResource extends AdminResource
                     Split::make([
                         Stack::make([
                             TextColumn::make('name')->label(__('admin.fields.name'))->weight(FontWeight::SemiBold)->size(TextSize::Large),
-                            TextColumn::make('code')->label(__('admin.fields.code'))->searchable()->color('gray')->size(TextSize::Small),
                         ])->space(1),
                         Columns::status()->grow(false),
                     ]),
@@ -115,19 +103,18 @@ class PlusPlanResource extends AdminResource
                     ])->extraAttributes(['class' => 'wf-card-stats']),
                 ])->space(3),
             ])
-            ->contentGrid(['md' => 2, 'xl' => 3])
+            ->contentGrid(['md' => 1, 'xl' => 1])
             ->recordUrl(null)
-            ->filters([TrashedFilter::make()])
             ->recordActions([
                 RowActions::primary(EditAction::make()->label(__('admin.table.edit'))),
-                RowActions::more([DeleteAction::make(), RestoreAction::make()]),
             ])
-            ->defaultSort('sort_order');
+            ->defaultSort('id');
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->withoutGlobalScopes([SoftDeletingScope::class]);
+        // Old demo plans and membership snapshots remain in the database.
+        return parent::getEloquentQuery()->where('code', PlusPlan::DEFAULT_CODE);
     }
 
     public static function getRelations(): array
@@ -139,7 +126,6 @@ class PlusPlanResource extends AdminResource
     {
         return [
             'index' => ListPlusPlans::route('/'),
-            'create' => CreatePlusPlan::route('/create'),
             'edit' => EditPlusPlan::route('/{record}/edit'),
         ];
     }

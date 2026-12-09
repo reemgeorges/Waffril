@@ -6,11 +6,9 @@ use App\Enums\OrderStatus;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
-/**
- * WAFFRLI (2026-10-31). Platform driver — separate auth domain (future
- * `driver` Sanctum guard); accounts are created by admins.
- */
+/** WAFFRLI platform driver, separate authentication domain. */
 class Driver extends BaseAuthModel implements HasLocalePreference
 {
     public const AVAILABILITY_OFFLINE = 'offline';
@@ -29,9 +27,21 @@ class Driver extends BaseAuthModel implements HasLocalePreference
         'language' => 'language',
     ];
 
-    protected $hidden = ['password'];
+    protected $hidden = ['password', 'movement_epoch', 'movement_epoch_at'];
 
     protected $search = ['name', 'phone'];
+
+    protected static function booted(): void
+    {
+        parent::booted();
+        // Prevent joining GPS points across offline/online or activation transitions.
+        static::saving(function (self $driver): void {
+            if ($driver->isDirty(['availability', 'is_active'])) {
+                $driver->movement_epoch = (string) Str::uuid();
+                $driver->movement_epoch_at = now()->utc();
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -41,6 +51,7 @@ class Driver extends BaseAuthModel implements HasLocalePreference
             'last_lat' => 'decimal:7',
             'last_lng' => 'decimal:7',
             'last_location_at' => 'datetime',
+            'movement_epoch_at' => 'datetime',
         ];
     }
 
@@ -61,10 +72,7 @@ class Driver extends BaseAuthModel implements HasLocalePreference
 
     public function activeOrders(): HasMany
     {
-        return $this->hasMany(Order::class)->whereIn('status', [
-            OrderStatus::Assigned->value,
-            OrderStatus::PickedUp->value,
-        ]);
+        return $this->hasMany(Order::class)->whereIn('status', [OrderStatus::Assigned->value, OrderStatus::PickedUp->value]);
     }
 
     public function collectedPayments(): HasMany
@@ -77,13 +85,11 @@ class Driver extends BaseAuthModel implements HasLocalePreference
         return $this->hasMany(DriverCashSettlement::class);
     }
 
-    /** WAFFRLI (2026-11-03): live notifications on the private Reverb channel driver.{id}. */
     public function receivesBroadcastNotificationsOn(): string
     {
         return 'driver.'.$this->getKey();
     }
 
-    /** WAFFRLI (2026-11-04): notifications (incl. queued) are rendered in the recipient's app language. */
     public function preferredLocale(): string
     {
         return in_array($this->language, ['ar', 'en'], true) ? $this->language : config('app.locale');

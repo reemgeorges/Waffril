@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\PlusPlans\Pages;
 
 use App\Filament\Resources\PlusPlans\PlusPlanResource;
-use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListPlusPlans extends ListRecords
@@ -12,6 +11,6 @@ class ListPlusPlans extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [];
     }
 }

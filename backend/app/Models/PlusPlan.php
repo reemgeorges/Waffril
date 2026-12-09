@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class PlusPlan extends BaseModel
 {
+    public const DEFAULT_CODE = 'waffrli-plus';
+
     protected $fillable = [
         'code' => 'code',
         'name' => 'name',

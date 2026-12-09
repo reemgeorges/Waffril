@@ -2,18 +2,20 @@
 
 namespace App\Policies;
 
-/**
- * WAFFRLI (2026-10-31). Delete = soft delete; confirmed cycles keep their snapshots.
- */
+use App\Models\PlusPlan;
+use Illuminate\Contracts\Auth\Authenticatable;
+
+/** Only the seeded commercial plan can be edited; no creation or deletion from admin. */
 class PlusPlanPolicy extends AdminResourcePolicy
 {
     protected ?string $viewPermission = 'plus.view';
-
     protected ?string $managePermission = 'plus.manage';
-
-    protected bool $canCreate = true;
-
+    protected bool $canCreate = false;
     protected bool $canUpdate = true;
+    protected bool $canDelete = false;
 
-    protected bool $canDelete = true;
+    public function update(Authenticatable $actor, mixed $record = null): bool
+    {
+        return parent::update($actor, $record) && $record instanceof PlusPlan && $record->code === PlusPlan::DEFAULT_CODE;
+    }
 }
