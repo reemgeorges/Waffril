@@ -16,7 +16,7 @@ class PlusPlanQuotaAndOrderNumberTest extends CustomerTestCase
         $plan = PlusPlan::where('code', 'demo-plus-basic')->firstOrFail();
         $plan->update(['free_deliveries_override' => 3, 'delivery_discount_percent_override' => 25]);
         $this->assertSame(25, PlusService::deliveryDiscountPercent($plan));
-        $token = $this->loginCustomer($this->demoCustomer(8));
+        $token = $this->loginCustomer($this->demoCustomer(7));
         $listed = collect($this->api($token)->getJson('/api/v1/customer/plus/plans')->assertOk()->json('data.plans'))->firstWhere('id', $plan->id);
         $this->assertSame(3, $listed['free_deliveries_per_cycle']);
         $this->assertSame(25, $listed['delivery_discount_percent']);
@@ -29,7 +29,7 @@ class PlusPlanQuotaAndOrderNumberTest extends CustomerTestCase
         $admin->assignRole(Admin::SUPER_ADMIN_ROLE);
 
         $request = PlusRequest::create([
-            'user_id' => $this->demoCustomer(8)->id,
+            'user_id' => $this->demoCustomer(7)->id,
             'type' => PlusRequest::TYPE_NEW,
             'requested_plan_id' => $plan->id,
             'source' => 'customer',
