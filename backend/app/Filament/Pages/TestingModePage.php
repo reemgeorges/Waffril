@@ -27,6 +27,8 @@ use Filament\Schemas\Schema;
  */
 class TestingModePage extends Page
 {
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static string|\UnitEnum|null $navigationGroup = 'platform';
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-beaker';
@@ -54,7 +56,7 @@ class TestingModePage extends Page
 
     public function mount(): void
     {
-        $this->form->fill(['mode' => TestingMode::enabled(), 'bypass' => TestingMode::bypassesBranchAvailability() || ! TestingMode::enabled()]);
+        $this->form->fill(['mode' => TestingMode::enabled(), 'bypass' => TestingMode::branchBypassConfigured()]);
     }
 
     public function form(Schema $schema): Schema

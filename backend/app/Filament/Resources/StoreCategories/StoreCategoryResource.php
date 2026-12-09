@@ -6,6 +6,7 @@ use App\Filament\Resources\StoreCategories\Pages\ManageStoreCategories;
 use App\Filament\Resources\Stores\StoreResource;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\Columns;
+use App\Filament\Support\AutomaticCategorySlug;
 use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\SafeCategoryDelete;
@@ -67,7 +68,7 @@ class StoreCategoryResource extends AdminResource
     public static function formFields(): array
     {
         return [
-            Fields::translatable('name', fillsSlug: true)->columnSpanFull(),
+            Fields::translatable('name')->columnSpanFull(),
             Grid::make(2)->columnSpanFull()->schema([
                 FileUpload::make('image')->label(__('admin.fields.image'))->image()->disk('public')->directory('store-categories')->maxSize(2048)
                     ->helperText(__('admin.help.category_image')),
@@ -78,7 +79,7 @@ class StoreCategoryResource extends AdminResource
                         ->helperText(__('admin.help.sort_order')),
                 ]),
             ]),
-            Fields::moreSettings([Fields::slug('store_categories')])->columnSpanFull(),
+            AutomaticCategorySlug::make('store_categories'),
         ];
     }
 

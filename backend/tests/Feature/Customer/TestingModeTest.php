@@ -85,11 +85,14 @@ class TestingModeTest extends CustomerTestCase
         return $this->api($token)->withHeaders(['Idempotency-Key' => (string) Str::uuid()])->postJson("/api/v1/customer/carts/{$cartId}/checkout", $body);
     }
 
-    protected function enableFor(User $user): void
+    protected function enableFor(User $user, bool $bypass = true): void
     {
         $admin = $this->admin();
         app(TestingModeService::class)->setMode($admin, true);
         app(TestingModeService::class)->authorizeCustomer($admin, $user, true);
+        if ($bypass) {
+            app(TestingModeService::class)->setBranchBypass($admin, true);
+        }
     }
 
     public function test_normal_rules_hold_while_testing_mode_is_off(): void
@@ -126,6 +129,12 @@ class TestingModeTest extends CustomerTestCase
         // Reports leave the order, the payment and the customer out (production default).
         config(['waffrli.demo.include_in_reports' => false]);
         $this->assertFalse(DemoData::reportOrders(Order::query())->whereKey($row->id)->exists());
+        foreach (['real' => false, 'demo' => true, 'all' => true] as $scope => $included) {
+            session()->put(\App\Filament\Support\DashboardData::SESSION_KEY, $scope);
+            $this->assertSame($included, \App\Filament\Support\DashboardData::reportOrders(Order::query())->whereKey($row->id)->exists());
+        }
+        session()->forget(\App\Filament\Support\DashboardData::SESSION_KEY);
+        $this->assertFalse(DemoData::reportOrders(Order::query())->whereKey($row->id)->exists());
         $this->assertFalse(DemoData::reportViaOrder(OrderPayment::query())->where('order_id', $row->id)->exists());
         $this->assertFalse(DemoData::reportUsers(User::query())->whereKey($user->id)->exists());
         $this->assertTrue(User::query()->whereKey($user->id)->exists());
@@ -149,18 +158,24 @@ class TestingModeTest extends CustomerTestCase
         $this->assertSame($baseline, WalletTransaction::count());
     }
 
-    public function test_a_closed_or_paused_branch_does_not_block_a_test_account_unless_the_bypass_is_off(): void
+    public function test_test_accounts_respect_closed_and_paused_branches_by_default(): void
     {
         $user = $this->realCustomer();
-        $this->enableFor($user);
+        $this->enableFor($user, false);
+        $this->assertFalse(TestingMode::bypassesBranchAvailability());
         $token = $this->loginCustomer($user);
-        $this->shami()->forceFill(['is_accepting_orders' => false])->save();
-        $cart = $this->add($token)->assertOk()->json('data.cart');
-        $this->checkout($token, $cart['id'])->assertOk();
-
-        app(TestingModeService::class)->setBranchBypass($this->admin(), false);
+        $branch = $this->shami();
+        $branch->forceFill(['is_accepting_orders' => false])->save();
         $cart = $this->add($token)->assertOk()->json('data.cart');
         $this->checkout($token, $cart['id'])->assertStatus(422)->assertJsonPath('error', __('messages.customer.branch_not_accepting'));
+
+        $branch->forceFill(['is_accepting_orders' => true])->save();
+        $branch->openingHours()->delete();
+        $branch->hourExceptions()->delete();
+        $this->checkout($token, $cart['id'])->assertStatus(422)->assertJsonPath('error', __('messages.customer.branch_closed'));
+
+        app(TestingModeService::class)->setBranchBypass($this->admin(), true);
+        $this->checkout($token, $cart['id'])->assertOk();
     }
 
     public function test_the_platform_pause_still_applies_to_test_accounts(): void

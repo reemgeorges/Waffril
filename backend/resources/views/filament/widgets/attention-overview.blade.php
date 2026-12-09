@@ -2,7 +2,7 @@
      Data: App\Filament\Widgets\OperationsOverview::items(). Styled by the admin
      theme (.wf-attention, .wf-task). A tile with work carries its tone, an
      icon and the words "Needs action"; colour is never the only signal. --}}
-<x-filament-widgets::widget>
+<x-filament-widgets::widget wire:poll.30s>
     <section class="wf-attention" data-testid="attention-overview" aria-labelledby="wf-attention-title">
         <header class="wf-attention__head">
             <div>

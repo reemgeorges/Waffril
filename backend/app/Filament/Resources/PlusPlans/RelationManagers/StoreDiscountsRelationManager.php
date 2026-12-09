@@ -64,7 +64,6 @@ class StoreDiscountsRelationManager extends RelationManager
                 ->rule(fn (?PlusStoreDiscount $record) => Rule::unique('plus_store_discounts', 'store_id')
                     ->where('plus_plan_id', $this->getOwnerRecord()->id)->ignore($record?->id)),
             ...self::discountFields(),
-            TextInput::make('note')->label(__('admin.fields.note'))->maxLength(255),
             Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true),
         ]);
     }

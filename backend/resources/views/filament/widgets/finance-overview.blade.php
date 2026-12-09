@@ -2,7 +2,7 @@
      payment totals (database values, never converted between currencies),
      shown at each currency's own precision with thousands separators.
      Styled by the admin theme (.wf-data-table). --}}
-<x-filament-widgets::widget>
+<x-filament-widgets::widget wire:poll.30s>
     <x-filament::section :heading="__('admin.dashboard_stats.finance')" :description="__('admin.dashboard_stats.finance_help')" icon="heroicon-o-banknotes">
         <div class="wf-flush wf-scroll-x">
             <table class="wf-data-table" data-testid="finance-overview">

@@ -2,7 +2,7 @@
      Data: App\Filament\Widgets\TodayOverview. Each card: icon chip, today's
      figure, a 14-day sparkline of the same measure and the change since
      yesterday in words (never colour alone). --}}
-<x-filament-widgets::widget>
+<x-filament-widgets::widget wire:poll.30s>
     <section class="wf-kpis" data-testid="today-overview" aria-labelledby="wf-today-title">
         <header class="wf-kpis__head">
             <h2 id="wf-today-title" class="wf-h2">{{ __('admin.dashboard.today') }}</h2>

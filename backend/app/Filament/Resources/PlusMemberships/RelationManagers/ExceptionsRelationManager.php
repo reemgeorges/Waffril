@@ -13,7 +13,6 @@ use App\Support\Auth\AdminPermissions;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Group;
@@ -49,8 +48,7 @@ class ExceptionsRelationManager extends RelationManager
             // custom discount with its limits in words, and who approved it.
             ->modifyQueryUsing(fn ($query) => $query->with(['store', 'approvedBy']))
             ->columns([
-                TextColumn::make('store.name')->label(__('admin.fields.store'))->weight(FontWeight::SemiBold)
-                    ->description(fn ($record) => $record->note),
+                TextColumn::make('store.name')->label(__('admin.fields.store'))->weight(FontWeight::SemiBold),
                 TextColumn::make('discount_value')->label(__('admin.fields.discount_value'))->badge()
                     ->state(fn ($record) => $record->is_excluded ? __('admin.table.excluded')
                         : '−'.($record->discount_type === 'percent' ? Fields::formatDecimal($record->discount_value).'%' : Fields::catalogMoney($record->discount_value)))
@@ -71,7 +69,6 @@ class ExceptionsRelationManager extends RelationManager
                             ->options(fn () => Store::all()->mapWithKeys(fn ($s) => [$s->id => $s->name])),
                         Toggle::make('is_excluded')->label(__('admin.fields.is_excluded'))->live(),
                         Group::make(StoreDiscountsRelationManager::discountFields())->visible(fn (Get $get) => ! $get('is_excluded')),
-                        TextInput::make('note')->label(__('admin.fields.note'))->required()->maxLength(255),
                     ])
                     ->action(fn (array $data) => BusinessAction::run(fn ($admin) => app(PlusService::class)
                         ->saveException($this->getOwnerRecord(), Store::findOrFail($data['store_id']), $data, $admin))),

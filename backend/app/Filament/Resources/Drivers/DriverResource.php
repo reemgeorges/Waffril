@@ -141,6 +141,8 @@ class DriverResource extends AdminResource
                         ->action(fn (Driver $record) => BusinessAction::run(fn ($admin) => app(DriverAdminService::class)->forceOffline($record, $admin))),
                 ]),
             ])
+            ->paginationPageOptions([10, 25, 50, 100, 'all'])
+            ->defaultPaginationPageOption('all')
             ->defaultSort('name');
     }
 

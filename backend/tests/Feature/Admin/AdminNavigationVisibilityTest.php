@@ -11,8 +11,7 @@ use App\Models\ErrorEvent;
  * WAFFRLI (2026-11-16) — technical screens stay out of the everyday sidebar:
  *  - Monitoring → Errors is a developer diagnostic: never in the sidebar,
  *    still reachable directly with errors.view, refused to everyone else;
- *  - Currency redenominations only appear while the currency-switch feature
- *    flag is on; the Currencies page is always there.
+ *  - Financial and technical configuration screens remain direct-access only.
  */
 class AdminNavigationVisibilityTest extends AdminPanelTestCase
 {
@@ -37,7 +36,7 @@ class AdminNavigationVisibilityTest extends AdminPanelTestCase
         $this->get(ErrorEventResource::getUrl('index'))->assertForbidden();
     }
 
-    public function test_redenomination_entry_follows_the_feature_flag_and_currencies_stay(): void
+    public function test_currency_entries_stay_hidden_with_either_feature_flag(): void
     {
         $this->actingAsAdmin($this->superAdmin());
 
@@ -45,13 +44,13 @@ class AdminNavigationVisibilityTest extends AdminPanelTestCase
         $this->assertFalse(CurrencyRedenominationResource::shouldRegisterNavigation());
         $html = $this->sidebar();
         $this->assertStringNotContainsString(CurrencyRedenominationResource::getUrl('index'), $html);
-        $this->assertStringContainsString(CurrencyResource::getUrl('index'), $html);
+        $this->assertFalse(CurrencyResource::shouldRegisterNavigation());
+        $this->assertStringNotContainsString(CurrencyResource::getUrl('index'), $html);
         $this->get(CurrencyResource::getUrl('index'))->assertOk();
 
-        // With the flag on it is registered again (shown under Currencies) and
-        // explains that it changes the accounting base, not the SYP display.
+        // The feature still works by authorised URL; its sidebar entry stays hidden.
         config(['waffrli.currency.redenomination_enabled' => true]);
-        $this->assertTrue(CurrencyRedenominationResource::shouldRegisterNavigation());
+        $this->assertFalse(CurrencyRedenominationResource::shouldRegisterNavigation());
         $this->get(CurrencyRedenominationResource::getUrl('index'))->assertOk()
             ->assertSee(__('admin.redenomination.base_not_denomination'));
     }

@@ -61,6 +61,9 @@ class PlusPlanResource extends AdminResource
                     TextInput::make('free_deliveries_override')->label(__('admin.plus.plan_free_deliveries'))
                         ->integer()->minValue(0)->maxValue(100)
                         ->helperText(__('admin.plus.plan_free_deliveries_help')),
+                    TextInput::make('delivery_discount_percent_override')->label(__('plus_plan.delivery_discount'))
+                        ->integer()->minValue(0)->maxValue(100)->suffix('%')
+                        ->helperText(__('plus_plan.delivery_discount_help')),
                     Fields::money('display_price', required: false)->helperText(__('admin.plus.display_price_help')),
                 ]),
                 Grid::make(2)->schema([
@@ -96,6 +99,9 @@ class PlusPlanResource extends AdminResource
                             ->formatStateUsing(fn ($state) => $state === null
                                 ? __('admin.plus.platform_default')
                                 : trans_choice('admin.table.free_per_cycle', (int) $state, ['count' => (int) $state])),
+                        TextColumn::make('delivery_discount_percent_override')->label(__('plus_plan.delivery_discount'))
+                            ->placeholder(__('admin.plus.platform_default'))
+                            ->formatStateUsing(fn ($state) => $state === null ? __('admin.plus.platform_default') : $state.'%'),
                     ])->space(1),
                     Split::make([
                         TextColumn::make('store_discounts_count')->counts('storeDiscounts')->label(__('admin.plus.store_discounts'))->badge()->color('gold')->grow(false)

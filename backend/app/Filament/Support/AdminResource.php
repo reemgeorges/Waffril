@@ -15,6 +15,18 @@ abstract class AdminResource extends Resource
 {
     protected static string $labelKey = '';
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        if (in_array(static::$labelKey, [
+            'wallet', 'wallet_transaction', 'currency', 'currency_redenomination',
+            'payment_method', 'setting', 'audit_log', 'error_event',
+        ], true)) {
+            return false;
+        }
+
+        return parent::shouldRegisterNavigation();
+    }
+
     public static function getModelLabel(): string
     {
         return __('admin.resources.'.static::$labelKey.'.singular');

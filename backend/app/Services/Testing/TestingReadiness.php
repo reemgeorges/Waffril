@@ -34,7 +34,7 @@ final class TestingReadiness
 
         $add('platform_accepting', (bool) PlatformSettings::get('orders.accepting_new'), 'orders.accepting_new');
         $add('testing_mode', TestingMode::enabled(), TestingMode::enabled() ? 'on' : 'off');
-        $add('branch_bypass', TestingMode::bypassesBranchAvailability(), 'testing.bypass_branch_availability');
+        $add('branch_bypass', true, TestingMode::bypassesBranchAvailability() ? 'on (explicit override)' : 'off (normal branch hours)');
 
         $accounts = User::query()->where('is_test_account', true);
         $usable = (clone $accounts)->where('is_active', true)->where('account_status', User::ACCOUNT_ACTIVE)->get();

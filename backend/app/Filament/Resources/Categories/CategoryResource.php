@@ -6,6 +6,7 @@ use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\Columns;
+use App\Filament\Support\AutomaticCategorySlug;
 use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\SafeCategoryDelete;
@@ -66,7 +67,7 @@ class CategoryResource extends AdminResource
     public static function formFields(): array
     {
         return [
-            Fields::translatable('name', fillsSlug: true)->columnSpanFull(),
+            Fields::translatable('name')->columnSpanFull(),
             Select::make('parent_id')->label(__('admin.fields.parent'))
                 ->options(fn (?Category $record) => Category::query()->when($record, fn ($query) => $query->whereKeyNot($record->id))
                     ->get()->mapWithKeys(fn ($c) => [$c->id => $c->name]))
@@ -82,7 +83,7 @@ class CategoryResource extends AdminResource
                         ->helperText(__('admin.help.sort_order')),
                 ]),
             ]),
-            Fields::moreSettings([Fields::slug('categories')])->columnSpanFull(),
+            AutomaticCategorySlug::make('categories'),
         ];
     }
 

@@ -120,8 +120,9 @@ class ViewOrder extends ViewRecord
             ->visible(fn (Order $record) => ! DeliveryOfferService::enabled()
                 && in_array($record->status, [OrderStatus::Accepted, OrderStatus::Assigned], true) && AdminPermissions::currentAllows('orders.assign'))
             ->schema(fn (Order $record) => [
-                Select::make('driver_id')->label(__('admin.orders.recommended_drivers'))->required()
-                    ->options(app(DriverRecommendationService::class)->recommend($record)->mapWithKeys(fn ($row) => [
+                Select::make('driver_id')->label(__('admin.orders.recommended_drivers'))->required()->searchable()
+                    ->optionsLimit(PHP_INT_MAX)
+                    ->options(app(DriverRecommendationService::class)->recommend($record, PHP_INT_MAX)->mapWithKeys(fn ($row) => [
                         $row['driver']->id => $row['driver']->name.' — '.($row['distance_km'] !== null ? $row['distance_km'].' km' : __('admin.drivers.no_position')),
                     ]))
                     ->helperText(__('admin.orders.recommendation_help')),
@@ -134,7 +135,7 @@ class ViewOrder extends ViewRecord
     /** Eligible drivers for a NEW round, fairest first (only free, available, same-city drivers). */
     protected function offerDriverOptions(Order $record): array
     {
-        return app(DriverRecommendationService::class)->dispatchCandidates($record, $record->dispatch_round + 1, 50)
+        return app(DriverRecommendationService::class)->dispatchCandidates($record, $record->dispatch_round + 1, PHP_INT_MAX)
             ->mapWithKeys(fn ($row) => [$row['driver']->id => implode(' — ', array_filter([
                 $row['driver']->name,
                 $row['meta']['location_used'] ? __('admin.dispatch.meta_distance', ['km' => $row['meta']['distance_km']]) : __('admin.dispatch.meta_no_fresh_gps'),
@@ -146,6 +147,7 @@ class ViewOrder extends ViewRecord
     protected function offerDriverField(Order $record): Select
     {
         return Select::make('driver_id')->label(__('admin.dispatch.choose_driver'))->required()->searchable()
+            ->optionsLimit(PHP_INT_MAX)
             ->options(fn () => $this->offerDriverOptions($record))
             ->helperText(__('admin.dispatch.choose_driver_help', ['seconds' => DeliveryOfferService::timeoutSeconds()]));
     }
@@ -199,7 +201,8 @@ class ViewOrder extends ViewRecord
                 && in_array($record->status, [OrderStatus::Accepted, OrderStatus::Assigned], true) && AdminPermissions::currentAllows('orders.force_assign'))
             ->schema(fn (Order $record) => [
                 Select::make('driver_id')->label(__('admin.orders.recommended_drivers'))->required()->searchable()
-                    ->options(app(DriverRecommendationService::class)->recommend($record, 50)->mapWithKeys(fn ($row) => [
+                    ->optionsLimit(PHP_INT_MAX)
+                    ->options(app(DriverRecommendationService::class)->recommend($record, PHP_INT_MAX)->mapWithKeys(fn ($row) => [
                         $row['driver']->id => $row['driver']->name.' — '.($row['distance_km'] !== null ? $row['distance_km'].' km' : __('admin.drivers.no_position')),
                     ])),
                 Textarea::make('reason')->label(__('admin.dispatch.force_reason'))->required()->minLength(5)->maxLength(500),

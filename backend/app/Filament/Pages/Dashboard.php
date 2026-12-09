@@ -6,7 +6,7 @@ use App\Enums\OrderStatus;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Stores\StoreResource;
 use App\Models\Order;
-use App\Support\Demo\DemoData;
+use App\Filament\Support\DashboardData;
 use App\Support\Time\AdminTimezone;
 use Filament\Pages\Dashboard as BaseDashboard;
 use Illuminate\Contracts\View\View;
@@ -26,6 +26,13 @@ use Illuminate\Contracts\View\View;
  */
 class Dashboard extends BaseDashboard
 {
+    public function setDashboardScope(string $scope): void
+    {
+        abort_unless(in_array($scope, ['real', 'demo', 'all'], true), 422);
+        session()->put(DashboardData::SESSION_KEY, $scope);
+        $this->redirect(static::getUrl());
+    }
+
     public function getTitle(): string
     {
         return __('admin.dashboard.title');
@@ -69,12 +76,13 @@ class Dashboard extends BaseDashboard
 
         return view('filament.dashboard.hero', [
             'title' => $this->getTitle(),
+            'dataScope' => DashboardData::scope(),
             'greeting' => ($now->hour < 12 ? __('admin.dashboard.good_morning') : __('admin.dashboard.good_evening'))
                 .(auth()->user()?->name ? ($locale === 'ar' ? '، ' : ', ').auth()->user()->name : ''),
             'date' => $now->isoFormat($locale === 'ar' ? 'dddd، D MMMM YYYY' : 'dddd, D MMMM YYYY'),
             'chips' => $canOrders ? [
-                ['tone' => 'transit', 'label' => __('admin.dashboard.active_deliveries'), 'count' => DemoData::reportOrders(Order::query())->whereIn('status', OrderStatus::active())->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'on_the_road'])],
-                ['tone' => 'warning', 'label' => __('admin.dashboard.pending_orders'), 'count' => DemoData::reportOrders(Order::query())->where('status', OrderStatus::Pending->value)->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'pending'])],
+                ['tone' => 'transit', 'label' => __('admin.dashboard.active_deliveries'), 'count' => DashboardData::reportOrders(Order::query())->whereIn('status', OrderStatus::active())->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'on_the_road'])],
+                ['tone' => 'warning', 'label' => __('admin.dashboard.pending_orders'), 'count' => DashboardData::reportOrders(Order::query())->where('status', OrderStatus::Pending->value)->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'pending'])],
             ] : [],
             'shortcuts' => $shortcuts,
         ]);

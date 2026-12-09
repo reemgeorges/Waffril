@@ -32,7 +32,8 @@ class CustomerPlusController extends CustomerController
         return $this->respond(fn () => ['program' => self::program(), 'plans' => DemoData::plansFor(PlusPlan::query(), $this->customer($request))->where('is_active', true)->with('storeDiscounts.store')->orderBy('sort_order')->get()->map(fn ($p) => [
             'id' => $p->id, 'code' => $p->code, 'name' => $p->name, 'description' => $p->description,
             // What a newly confirmed cycle receives (platform setting since 2026-11-12).
-            'duration_days' => $p->default_duration_days, 'free_deliveries_per_cycle' => PlusService::freeDeliveriesLimit(),
+            'duration_days' => $p->default_duration_days, 'free_deliveries_per_cycle' => $p->free_deliveries_override ?? PlusService::freeDeliveriesLimit(),
+            'delivery_discount_percent' => PlusService::deliveryDiscountPercent($p),
             'display_price' => CurrencyPolicy::operationalAmount($p->display_price),
             'currency' => CurrencyPolicy::displayCurrency(null)?->code,
             'store_benefits' => $p->storeDiscounts->where('is_active', true)->map(fn ($d) => [

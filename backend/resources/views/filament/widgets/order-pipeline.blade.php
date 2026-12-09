@@ -1,7 +1,7 @@
 {{-- WAFFRLI dashboard, "Order pipeline" (UX redesign 2026-11-11).
      Data: App\Filament\Widgets\OrdersByStatusChart. Bar length = count relative
      to the busiest open stage; the number is always written beside it. --}}
-<x-filament-widgets::widget>
+<x-filament-widgets::widget wire:poll.30s>
     <x-filament::section :heading="__('admin.dashboard.pipeline_heading')" :description="trans_choice('admin.dashboard.pipeline_open', $open, ['count' => $open])">
         <ol class="wf-pipeline" data-testid="order-pipeline">
             @foreach ($stages as $stage)

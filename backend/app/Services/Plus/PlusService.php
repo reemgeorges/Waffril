@@ -324,7 +324,7 @@ class PlusService
                 'max_discount_amount' => $excluded ? null : ($data['max_discount_amount'] ?? null),
                 'min_order_amount' => $excluded ? null : ($data['min_order_amount'] ?? null),
                 'max_uses_per_cycle' => $excluded ? null : ($data['max_uses_per_cycle'] ?? null),
-                'note' => $data['note'] ?? null,
+                ...(array_key_exists('note', $data) ? ['note' => $data['note']] : []),
                 'is_active' => true,
                 'approved_by_admin_id' => $admin->id,
             ]
@@ -369,7 +369,7 @@ class PlusService
             'free_deliveries_total' => $membership->free_deliveries_override
                 ?? $plan->free_deliveries_override
                 ?? self::freeDeliveriesLimit(),
-            'delivery_discount_percent' => self::deliveryDiscountPercent(),
+            'delivery_discount_percent' => self::deliveryDiscountPercent($plan),
             'confirmed_by_admin_id' => $admin->id,
             'confirmed_at' => now(),
         ]);
@@ -402,9 +402,9 @@ class PlusService
     }
 
     /** % off the delivery fee once a cycle's free deliveries are used up (admin setting). */
-    public static function deliveryDiscountPercent(): int
+    public static function deliveryDiscountPercent(?PlusPlan $plan = null): int
     {
-        return max(0, min(100, (int) PlatformSettings::get('plus.delivery_discount_percentage')));
+        return max(0, min(100, (int) ($plan?->delivery_discount_percent_override ?? PlatformSettings::get('plus.delivery_discount_percentage'))));
     }
 
     /**

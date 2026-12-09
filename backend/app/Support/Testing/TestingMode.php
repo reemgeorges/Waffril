@@ -23,7 +23,7 @@ use App\Support\Settings\PlatformSettings;
  *  - cash on delivery only (no wallet debit), no refund to a wallet: nothing
  *    real is captured, credited or settled;
  *  - may bypass the branch's open / accepting-orders state while testing
- *    (`testing.bypass_branch_availability`, default on) because the demo
+ *    (`testing.bypass_branch_availability`, explicit opt-in only) because the demo
  *    catalogue sits on real stores whose hours are real.
  */
 final class TestingMode
@@ -37,12 +37,15 @@ final class TestingMode
         return (bool) PlatformSettings::get(self::MODE_KEY);
     }
 
-    /** Default ON while the mode is on: the setting only exists to turn it off. */
+    /** Branch bypass must be explicitly enabled by an authorised administrator. */
+    public static function branchBypassConfigured(): bool
+    {
+        return (bool) PlatformSettings::get(self::BYPASS_KEY);
+    }
+
     public static function bypassesBranchAvailability(): bool
     {
-        $value = PlatformSettings::get(self::BYPASS_KEY);
-
-        return self::enabled() && ($value === null || (bool) $value);
+        return self::enabled() && self::branchBypassConfigured();
     }
 
     /** An authorised test account right now: mode on, marked, and allowed to sign in. */
