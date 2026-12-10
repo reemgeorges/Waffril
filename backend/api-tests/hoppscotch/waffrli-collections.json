@@ -84,38 +84,8 @@
        "body": null
       },
       "requestVariables": [],
-      "responses": {
-       "200 — Dev - read last OTP (development only)": {
-        "name": "200 — Dev - read last OTP (development only)",
-        "originalRequest": {
-         "v": "6",
-         "name": "200 — Dev - read last OTP (development only)",
-         "method": "GET",
-         "endpoint": "<<base_url>>/api/v1/dev/otp?phone=<<peek_phone>>",
-         "headers": [],
-         "params": [],
-         "body": {
-          "contentType": null,
-          "body": null
-         },
-         "auth": {
-          "authType": "inherit",
-          "authActive": true
-         },
-         "requestVariables": []
-        },
-        "status": "OK",
-        "code": 200,
-        "headers": [
-         {
-          "key": "Content-Type",
-          "value": "application/json"
-         }
-        ],
-        "body": "{\n  \"data\": {\n    \"phone\": \"+12025550101\",\n    \"channel\": \"sms\",\n    \"code\": \"123456\",\n    \"sent_at\": \"2026-10-31T18:52:11+00:00\"\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
-       }
-      },
-      "description": "DEVELOPMENT ONLY. This route does not exist in production (see routes/api/v1/dev.php).\n\nRoute: `GET /api/v1/dev/otp`. Same request in Bruno: `WAFFRLI-Customer/01 Authentication/Dev - read last OTP (development only).bru`."
+      "responses": {},
+      "description": "DEVELOPMENT ONLY. This route does not exist in production (see routes/api/v1/dev.php)."
      },
      {
       "v": "17",
@@ -433,38 +403,8 @@
        "body": null
       },
       "requestVariables": [],
-      "responses": {
-       "200 — Dev - read last OTP (development only)": {
-        "name": "200 — Dev - read last OTP (development only)",
-        "originalRequest": {
-         "v": "6",
-         "name": "200 — Dev - read last OTP (development only)",
-         "method": "GET",
-         "endpoint": "<<base_url>>/api/v1/dev/otp?phone=<<peek_phone>>",
-         "headers": [],
-         "params": [],
-         "body": {
-          "contentType": null,
-          "body": null
-         },
-         "auth": {
-          "authType": "inherit",
-          "authActive": true
-         },
-         "requestVariables": []
-        },
-        "status": "OK",
-        "code": 200,
-        "headers": [
-         {
-          "key": "Content-Type",
-          "value": "application/json"
-         }
-        ],
-        "body": "{\n  \"data\": {\n    \"phone\": \"+12025550101\",\n    \"channel\": \"sms\",\n    \"code\": \"123456\",\n    \"sent_at\": \"2026-10-31T18:52:11+00:00\"\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
-       }
-      },
-      "description": "Route: `GET /api/v1/dev/otp`. Same request in Bruno: `WAFFRLI-Customer/01 Authentication/Dev - read new account OTP (development only).bru`."
+      "responses": {},
+      "description": null
      },
      {
       "v": "17",
@@ -1348,38 +1288,8 @@
        "body": null
       },
       "requestVariables": [],
-      "responses": {
-       "200 — Dev - read last OTP (development only)": {
-        "name": "200 — Dev - read last OTP (development only)",
-        "originalRequest": {
-         "v": "6",
-         "name": "200 — Dev - read last OTP (development only)",
-         "method": "GET",
-         "endpoint": "<<base_url>>/api/v1/dev/otp?phone=<<peek_phone>>",
-         "headers": [],
-         "params": [],
-         "body": {
-          "contentType": null,
-          "body": null
-         },
-         "auth": {
-          "authType": "inherit",
-          "authActive": true
-         },
-         "requestVariables": []
-        },
-        "status": "OK",
-        "code": 200,
-        "headers": [
-         {
-          "key": "Content-Type",
-          "value": "application/json"
-         }
-        ],
-        "body": "{\n  \"data\": {\n    \"phone\": \"+12025550101\",\n    \"channel\": \"sms\",\n    \"code\": \"123456\",\n    \"sent_at\": \"2026-10-31T18:52:11+00:00\"\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
-       }
-      },
-      "description": "Route: `GET /api/v1/dev/otp`. Same request in Bruno: `WAFFRLI-Customer/01 Authentication/Dev - read recovery OTP (development only).bru`."
+      "responses": {},
+      "description": null
      },
      {
       "v": "17",
@@ -1560,7 +1470,7 @@
       },
       "requestVariables": [],
       "responses": {},
-      "description": "Public, throttled per IP (30/min). Shown on the OTP screen as a \"Contact support\" button. support_phone and support_whatsapp are E.164 or null (never invented; admins set them in Platform settings → Support). otp_assistance_enabled says whether staff can issue an assisted code: it never reveals a code."
+      "description": "Public, throttled per IP (30/min). Shown on the OTP screen as a \"Contact support\" button. support_phone and support_whatsapp are E.164 or null (never invented; admins set them in Platform settings → Support). otp_assistance_enabled says whether staff can issue an assisted code: it never reveals a code.\n\nRoute: `GET /api/v1/customer/auth/support`. Same request in Bruno: `WAFFRLI-Customer/01 Authentication/Support contacts (public, before login).bru`."
      }
     ],
     "auth": {
@@ -3247,7 +3157,7 @@
       },
       "requestVariables": [],
       "responses": {},
-      "description": "Backend-controlled (Products → Featured in the admin panel), in the admin's order, limited to the customer's delivery city, active stores and branches and available products. Not favorites, offers or best sellers."
+      "description": "Backend-controlled (Products → Featured in the admin panel), in the admin's order, limited to the customer's delivery city, active stores and branches and available products. Not favorites, offers or best sellers.\n\nRoute: `GET /api/v1/customer/products/featured`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Featured products.bru`."
      }
     ],
     "auth": {
@@ -8826,6 +8736,27 @@
        }
       },
       "description": "Route: `POST /api/v1/driver/location`. Same request in Bruno: `WAFFRLI-Driver/06 GPS Location/Null island (0,0) rejected.bru`."
+     },
+     {
+      "v": "17",
+      "name": "Get today's distance",
+      "method": "GET",
+      "endpoint": "<<base_url>>/api/v1/driver/distance/today",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\n\ntest(\"HTTP 200 and standard envelope\", function () {\n  expect(res.getStatus()).to.equal(200);\n  const b = res.getBody();\n  expect(b).to.have.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.status).to.equal(true);\n  expect(b.statusCode).to.equal(200);\n});\ntest(\"Integer distances in meters and platform date\", function () {\n  const d = res.getBody().data;\n  expect(d.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);\n  expect(d.timezone).to.be.a(\"string\");\n  for (const k of [\"total_m\", \"on_order_m\", \"idle_m\", \"transition_m\", \"segments\"]) {\n    expect(Number.isInteger(d[k])).to.equal(true);\n    expect(d[k]).to.be.at.least(0);\n  }\n  expect(d.total_m).to.equal(d.on_order_m + d.idle_m + d.transition_m);\n});",
+      "auth": {
+       "authType": "inherit",
+       "authActive": true
+      },
+      "body": {
+       "contentType": null,
+       "body": null
+      },
+      "requestVariables": [],
+      "responses": {},
+      "description": "Route: `GET /api/v1/driver/distance/today`. Same request in Bruno: `WAFFRLI-Driver/06 GPS Location/Get today's distance.bru`."
      }
     ],
     "auth": {

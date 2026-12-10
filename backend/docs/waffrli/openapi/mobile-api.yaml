@@ -2300,6 +2300,31 @@ paths:
       security:
         -
           bearerAuth: []
+  /api/v1/driver/distance/today:
+    get:
+      tags:
+        - driver
+      operationId: driver.distanceToday.get
+      summary: 'Driverdistancecontroller Today'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
   /api/v1/driver/location:
     post:
       tags:
