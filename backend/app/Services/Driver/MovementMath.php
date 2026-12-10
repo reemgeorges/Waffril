@@ -31,6 +31,18 @@ final class MovementMath
     /** Same order AND same assignment AND same phase at both GPS observations. */
     public static function commonOrders(array $before, array $after): array
     {
-        return array_filter($after, fn ($value, $id) => isset($before[$id]) && $before[$id] === $value, ARRAY_FILTER_USE_BOTH);
+        return array_filter($after, function ($value, $id) use ($before): bool {
+            if (! isset($before[$id])) {
+                return false;
+            }
+
+            // MySQL JSON objects may return keys in a different order than SQLite.
+            // Normalize key order without weakening strict value/type comparison.
+            $previous = $before[$id];
+            ksort($previous, SORT_STRING);
+            ksort($value, SORT_STRING);
+
+            return $previous === $value;
+        }, ARRAY_FILTER_USE_BOTH);
     }
 }
