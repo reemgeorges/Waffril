@@ -9031,6 +9031,39 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - driver-api
+  /api/v1/driver/distance/today:
+    get:
+      tags:
+        - Driver
+      operationId: driver.distanceToday.get
+      summary: 'Driverdistancecontroller Today'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverDistanceController@today`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
   /api/v1/driver/location:
     post:
       tags:
