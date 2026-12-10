@@ -3,6 +3,7 @@
 use App\Http\Controllers\Driver\DriverAuthController;
 use App\Http\Controllers\Driver\DriverAvailabilityController;
 use App\Http\Controllers\Driver\DriverCashController;
+use App\Http\Controllers\Driver\DriverDistanceController;
 use App\Http\Controllers\Driver\DriverLocationController;
 use App\Http\Controllers\Driver\DriverNotificationController;
 use App\Http\Controllers\Driver\DriverOfferController;
@@ -45,6 +46,7 @@ Route::prefix('driver')->group(function () {
         Route::post('offers/{offer}/reject', [DriverOfferController::class, 'reject'])->whereNumber('offer');
 
         Route::post('location', [DriverLocationController::class, 'update'])->middleware('throttle:driver-location');
+        Route::get('distance/today', [DriverDistanceController::class, 'today']);
 
         Route::get('cash/summary', [DriverCashController::class, 'summary']);
         Route::get('cash/collections', [DriverCashController::class, 'collections']);

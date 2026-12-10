@@ -1,0 +1,31 @@
+meta {
+  name: Get today's distance
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/api/v1/driver/distance/today
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200 and standard envelope", function () {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b).to.have.all.keys("data", "status", "error", "statusCode");
+    expect(b.status).to.equal(true);
+    expect(b.statusCode).to.equal(200);
+  });
+  test("Integer distances in meters and platform date", function () {
+    const d = res.getBody().data;
+    expect(d.date).to.match(/^\d{4}-\d{2}-\d{2}$/);
+    expect(d.timezone).to.be.a("string");
+    for (const k of ["total_m", "on_order_m", "idle_m", "transition_m", "segments"]) {
+      expect(Number.isInteger(d[k])).to.equal(true);
+      expect(d[k]).to.be.at.least(0);
+    }
+    expect(d.total_m).to.equal(d.on_order_m + d.idle_m + d.transition_m);
+  });
+}
