@@ -177,7 +177,7 @@ class DemoOrderSeeder extends Seeder
         return OrderCancellationRequest::query()->where('order_id', $order->id)->where('status', OrderCancellationRequest::STATUS_PENDING)->firstOrFail();
     }
 
-    /** Daily cash settlements: one settled exactly, one disputed, one still open; older cash stays unsettled. */
+    /** Daily cash settlements: one settled exactly, one partially paid, one still open; older cash stays unsettled. */
     protected function settlements(): void
     {
         $admin = $this->context->operator();
@@ -190,7 +190,7 @@ class DemoOrderSeeder extends Seeder
         $plan = [
             // [driver, order whose delivery date is the business date, received (null = leave open), note]
             [5, 'DEMO-0020', 'exact', null],
-            [6, 'DEMO-0015', '2.00', 'Demo: driver handed in less cash; under review'],
+            [6, 'DEMO-0015', '2.00', 'Demo: partial cash receipt'],
             [6, 'DEMO-0022', null, null],
         ];
 
@@ -210,7 +210,7 @@ class DemoOrderSeeder extends Seeder
             $this->context->at(Carbon::parse($deliveredAt)->addHours(1), function () use ($service, $driver, $usd, $date, $admin, $received, $note) {
                 $settlement = $service->prepare($driver, $usd, $date, $admin);
                 if ($received !== null && $settlement->expected_amount > 0) {
-                    $service->settle($settlement, $received === 'exact' ? (string) $settlement->expected_amount : $received, $note, $admin);
+                    $service->recordPayment($settlement, $received === 'exact' ? (string) $settlement->expected_amount : $received, $note, $admin, (string) \Illuminate\Support\Str::uuid());
                 }
             });
         }

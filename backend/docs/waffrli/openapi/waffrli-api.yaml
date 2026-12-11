@@ -7615,6 +7615,8 @@ paths:
                   membership:
                     status: active
                     status_label: Active
+                    membership_status: active
+                    has_active_cycle: true
                     plan:
                       id: 1
                       name: 'PLUS Basic'
@@ -8708,11 +8710,23 @@ paths:
                 $ref: '#/components/schemas/Envelope'
               example:
                 data:
-                  settlements: []
+                  settlements:
+                    -
+                      id: 1
+                      business_date: '2026-12-10'
+                      currency: SYP
+                      expected_amount: '100000.00'
+                      received_amount: '60000.00'
+                      written_off_amount: '0.00'
+                      remaining_amount: '40000.00'
+                      status: open
+                      status_label: Open
+                      settled_at: null
+                      note: null
                   pagination:
                     current_page: 1
                     per_page: 20
-                    total: 0
+                    total: 1
                     last_page: 1
                 status: true
                 error: null
@@ -8758,6 +8772,7 @@ paths:
                       to_collect_on_active_deliveries: '0.0000'
                       collected_unsettled: '25.1400'
                       collected_in_open_or_disputed_settlements: '0.0000'
+                      remaining_balance: '25.1400'
                 status: true
                 error: null
                 statusCode: 200

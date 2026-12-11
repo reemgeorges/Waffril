@@ -166,6 +166,7 @@ class CustomerResource extends AdminResource
                 SelectFilter::make('plus')->label(__('admin.nav.plus'))
                     ->options([
                         PlusStatus::ACTIVE => __('admin.plus_status.active'),
+                        PlusStatus::EXPIRED => __('admin.plus_status.expired'),
                         PlusStatus::PENDING => __('admin.plus_status.pending'),
                         PlusStatus::NONE => __('admin.plus_status.none'),
                     ])

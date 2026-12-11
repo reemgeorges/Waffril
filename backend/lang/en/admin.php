@@ -715,6 +715,8 @@ return [
         'snapshot_immutable' => 'A confirmed cycle keeps its benefits: plan or exception changes apply to future cycles only.',
         'store_discounts' => 'Store discounts',
         'membership_active' => 'Active',
+        'membership_expired' => 'Expired',
+        'membership_scheduled' => 'Scheduled',
         'membership_cancelled' => 'Cancelled (no renewal)',
         'membership_ended' => 'Ended',
         'cycle_scheduled' => 'Scheduled',
@@ -1235,6 +1237,8 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'receipt_id' => 'Receipt',
+        'remaining_amount' => 'Remaining balance',
         'exception' => 'Error type',
         'customer_id' => 'Customer',
         'accepting' => 'Accepting orders',
@@ -1376,6 +1380,7 @@ return [
         'role__created' => 'Role added',
         'role__updated' => 'Role updated',
         'settings__updated' => 'Platform settings changed',
+        'settlement__written_off' => 'Driver balance written off',
         'settlement__prepared' => 'Settlement day prepared',
         'settlement__recorded' => 'Cash received from driver recorded',
         'settlement__dispute_resolved' => 'Settlement difference resolved',
@@ -1417,6 +1422,7 @@ return [
     ],
     'plus_status' => [
         'active' => 'Active member',
+        'expired' => 'Expired',
         'ending' => 'Active until cycle end (not renewing)',
         'scheduled' => 'Next cycle scheduled',
         'pending' => 'Request awaiting review',

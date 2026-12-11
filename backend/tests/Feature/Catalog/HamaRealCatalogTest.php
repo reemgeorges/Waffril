@@ -254,10 +254,12 @@ class HamaRealCatalogTest extends CustomerTestCase
         $this->assertSame([1600, 800], [$size[0], $size[1]], 'Longest side 1600 px, aspect ratio kept.');
         // backend-web (nginx, another uid) serves these read-only from the shared volume:
         // files must be world-readable and folders world-traversable.
-        $mode = fn (string $path) => fileperms(Storage::disk('public')->path($path)) & 0777;
-        $this->assertSame(0644, $mode($cover));
-        foreach (['hama', 'hama/stores', "hama/stores/{$entry['slug']}"] as $folder) {
-            $this->assertSame(0755, $mode($folder), $folder);
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $mode = fn (string $path) => fileperms(Storage::disk('public')->path($path)) & 0777;
+            $this->assertSame(0644, $mode($cover));
+            foreach (['hama', 'hama/stores', "hama/stores/{$entry['slug']}"] as $folder) {
+                $this->assertSame(0755, $mode($folder), $folder);
+            }
         }
 
         $manifest = json_decode(Storage::disk('public')->get('hama/manifest.json'), true);

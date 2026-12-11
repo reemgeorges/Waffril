@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -23,6 +24,9 @@ class PlusMembership extends BasePlatformModel
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUS_ENDED = 'ended';
+
+    public const DISPLAY_EXPIRED = 'expired';
+    public const DISPLAY_SCHEDULED = 'scheduled';
 
     protected $fillable = [
         'user_id' => 'user_id',
@@ -68,6 +72,45 @@ class PlusMembership extends BasePlatformModel
     public function activeCycle(): HasOne
     {
         return $this->hasOne(PlusCycle::class)->where('status', PlusCycle::STATUS_ACTIVE);
+    }
+
+    /** Benefits apply only to an active cycle inside its actual time window. */
+    public function validCycle(): HasOne
+    {
+        return $this->hasOne(PlusCycle::class)->where('status', PlusCycle::STATUS_ACTIVE)
+            ->where('starts_at', '<=', now())->where('ends_at', '>', now());
+    }
+
+    public function expiredCycles(): HasMany
+    {
+        return $this->hasMany(PlusCycle::class)->where(function ($q) {
+            $q->where('status', PlusCycle::STATUS_EXPIRED)
+                ->orWhere(fn ($q) => $q->whereIn('status', [PlusCycle::STATUS_ACTIVE, PlusCycle::STATUS_SCHEDULED])->where('ends_at', '<=', now()));
+        });
+    }
+
+    public function getEffectiveStatusAttribute(): string
+    {
+        // Explicit cancellation/end remain visible, including cancel-at-period-end.
+        if ($this->status !== self::STATUS_ACTIVE) {
+            return $this->status;
+        }
+        if ($this->validCycle?->isCurrentlyValid()) {
+            return self::STATUS_ACTIVE;
+        }
+
+        return ($this->expired_cycles_exists ?? $this->expiredCycles()->exists())
+            ? self::DISPLAY_EXPIRED : self::DISPLAY_SCHEDULED;
+    }
+
+    public function scopeEffectiveStatus(Builder $query, string $state): Builder
+    {
+        return match ($state) {
+            self::STATUS_ACTIVE => $query->where('status', self::STATUS_ACTIVE)->whereHas('validCycle'),
+            self::DISPLAY_EXPIRED => $query->where('status', self::STATUS_ACTIVE)->whereDoesntHave('validCycle')->whereHas('expiredCycles'),
+            self::DISPLAY_SCHEDULED => $query->where('status', self::STATUS_ACTIVE)->whereDoesntHave('validCycle')->whereDoesntHave('expiredCycles'),
+            default => $query->where('status', $state),
+        };
     }
 
     public function exceptions(): HasMany

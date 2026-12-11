@@ -191,7 +191,7 @@ final class ErrorMonitor
     {
         $base = base_path().DIRECTORY_SEPARATOR;
 
-        return str_starts_with($file, $base) ? substr($file, strlen($base)) : basename($file);
+        return str_replace('\\', '/', str_starts_with($file, $base) ? substr($file, strlen($base)) : basename($file));
     }
 
     private static function cut(?string $value, int $length): ?string

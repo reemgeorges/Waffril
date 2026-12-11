@@ -25,6 +25,11 @@ tests {
   });
 
   test("read-only settlement rows", function () {
-    res.getBody().data.settlements.forEach(s => expect(s.status).to.be.oneOf(["open", "settled", "disputed"]));
+    res.getBody().data.settlements.forEach(s => {
+      expect(s.status).to.be.oneOf(["open", "settled", "disputed"]);
+      for (const k of ["expected_amount", "received_amount", "written_off_amount", "remaining_amount"]) {
+        expect(s[k]).to.be.a("string");
+      }
+    });
   });
 }

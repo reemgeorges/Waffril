@@ -183,11 +183,13 @@ class FilamentPanelTest extends AdminPanelTestCase
         $this->assertSame('25.0000', (string) $settlement->expected_amount);
 
         Livewire::test(ListDriverCashSettlements::class)
-            ->callAction(TestAction::make('settle')->table($settlement), ['received_amount' => '20']);
-        $this->assertSame(DriverCashSettlement::STATUS_OPEN, $settlement->fresh()->status, 'a difference without a note is refused');
+            ->callAction(TestAction::make('settle')->table($settlement), ['received_amount' => '20', 'operation_id' => (string) \Illuminate\Support\Str::uuid()]);
+        $this->assertSame(DriverCashSettlement::STATUS_OPEN, $settlement->fresh()->status);
+        $this->assertSame('20.0000', $settlement->fresh()->received_amount);
+        $this->assertSame('5.0000', $settlement->fresh()->remaining_amount);
 
         Livewire::test(ListDriverCashSettlements::class)
-            ->callAction(TestAction::make('settle')->table($settlement), ['received_amount' => '25']);
+            ->callAction(TestAction::make('settle')->table($settlement), ['received_amount' => '5', 'operation_id' => (string) \Illuminate\Support\Str::uuid()]);
         $this->assertSame(DriverCashSettlement::STATUS_SETTLED, $settlement->fresh()->status);
     }
 

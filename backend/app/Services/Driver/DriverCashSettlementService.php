@@ -7,6 +7,7 @@ use App\Models\Admin;
 use App\Models\Currency;
 use App\Models\Driver;
 use App\Models\DriverCashSettlement;
+use App\Models\DriverCashSettlementReceipt;
 use App\Models\OrderPayment;
 use App\Services\Audit\AdminAudit;
 use App\Support\Auth\AdminPermissions;
@@ -14,112 +15,169 @@ use App\Support\Money\Money;
 use App\Support\Settings\PlatformSettings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
-/**
- * WAFFRLI (2026-10-31) — daily driver → platform cash reconciliation,
- * one record per driver, currency and business day (platform timezone).
- *
- * prepare(): links every cash payment the driver actually collected that
- * day and is not yet settled; expected = Σ collected_amount.
- * settle(): records the cash received; equal → settled, different →
- * disputed (note required). resolveDispute(): closes a disputed day.
- * Settled records are final. There is no merchant settlement.
- */
+/** All writes to the reconciliation and its append-only receipt ledger. */
 class DriverCashSettlementService
 {
     public function prepare(Driver $driver, Currency $currency, string $businessDate, Admin $admin): DriverCashSettlement
     {
         $this->authorize($admin);
 
-        return DB::transaction(function () use ($driver, $currency, $businessDate, $admin) {
-            $settlement = DriverCashSettlement::query()->firstOrCreate(
-                ['driver_id' => $driver->id, 'currency_id' => $currency->id, 'business_date' => $businessDate],
-                ['status' => DriverCashSettlement::STATUS_OPEN, 'expected_amount' => 0]
-            );
-            $settlement = DriverCashSettlement::query()->lockForUpdate()->findOrFail($settlement->id);
+        $businessDate = Carbon::parse($businessDate, PlatformSettings::timezone())->toDateString();
 
-            if ($settlement->status === DriverCashSettlement::STATUS_SETTLED) {
-                throw new BusinessRuleException(__('admin.errors.settlement_closed'));
+        return DB::transaction(function () use ($driver, $currency, $businessDate, $admin) {
+            // Serialize prepare calls even before a settlement row exists.
+            Driver::withTrashed()->whereKey($driver->id)->lockForUpdate()->firstOrFail();
+
+            // SQLite may store the Eloquent date cast with midnight appended;
+            // MySQL stores a DATE. Match the calendar date on both engines.
+            $settlement = DriverCashSettlement::query()
+                ->where('driver_id', $driver->id)
+                ->where('currency_id', $currency->id)
+                ->whereDate('business_date', $businessDate)
+                ->lockForUpdate()->first();
+
+            if ($settlement === null) {
+                $settlement = DriverCashSettlement::create([
+                    'driver_id' => $driver->id,
+                    'currency_id' => $currency->id,
+                    'business_date' => $businessDate,
+                    'status' => DriverCashSettlement::STATUS_OPEN,
+                    'expected_amount' => 0,
+                ]);
             }
 
-            $tz = PlatformSettings::timezone();
-            $start = Carbon::parse($businessDate, $tz)->startOfDay()->utc();
-            $end = $start->copy()->addDay();
-
-            OrderPayment::query()
+            $localStart = Carbon::parse($businessDate, PlatformSettings::timezone())->startOfDay();
+            $start = $localStart->copy()->utc();
+            $end = $localStart->copy()->addDay()->utc();
+            $added = OrderPayment::query()
                 ->where('collected_by_driver_id', $driver->id)
                 ->where('currency_id', $currency->id)
                 ->whereNull('driver_cash_settlement_id')
                 ->where('collected_amount', '>', 0)
                 ->whereHas('method', fn ($q) => $q->where('kind', 'cash'))
                 ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
-                ->lockForUpdate()
                 ->update(['driver_cash_settlement_id' => $settlement->id, 'updated_at' => now()]);
 
-            $expected = (string) (OrderPayment::query()->where('driver_cash_settlement_id', $settlement->id)->sum('collected_amount') ?: '0');
-            $settlement->update(['expected_amount' => Money::toStorage($expected)]);
-
-            AdminAudit::log('settlement.prepared', $settlement, ['expected' => Money::toStorage($expected)], $admin);
+            // Refresh a closed day only when genuinely new collections arrived.
+            if ($settlement->status === DriverCashSettlement::STATUS_SETTLED && $added === 0) {
+                throw new BusinessRuleException(__('admin.errors.settlement_closed'));
+            }
+            $total = Money::of('0');
+            foreach ($settlement->payments()->lockForUpdate()->get(['collected_amount']) as $payment) {
+                $total = $total->plus((string) $payment->collected_amount);
+            }
+            $expected = Money::toStorage($total);
+            $settlement->expected_amount = $expected;
+            if (Money::of($settlement->remaining_amount)->isPositive()) {
+                $settlement->status = DriverCashSettlement::STATUS_OPEN;
+                $settlement->settled_by_admin_id = null;
+                $settlement->settled_at = null;
+            }
+            $settlement->save();
+            AdminAudit::log('settlement.prepared', $settlement, ['expected' => $expected], $admin);
 
             return $settlement->refresh();
-        });
+        }, 3);
     }
 
-    public function settle(DriverCashSettlement $settlement, string $received, ?string $note, Admin $admin): DriverCashSettlement
+    /** Compatibility entry for existing internal callers; UI supplies a persistent operation UUID. */
+    public function settle(DriverCashSettlement $settlement, string $received, ?string $note, Admin $admin, string $operationId): DriverCashSettlement
+    {
+        return $this->recordPayment($settlement, $received, $note, $admin, $operationId);
+    }
+
+    /** Each receipt is a NEW payment, never a replacement of the cumulative total. */
+    public function recordPayment(DriverCashSettlement $settlement, string $received, ?string $note, Admin $admin, string $operationId): DriverCashSettlement
     {
         $this->authorize($admin);
+        $value = $this->positiveAmount($received);
 
-        return DB::transaction(function () use ($settlement, $received, $note, $admin) {
-            $settlement = DriverCashSettlement::query()->lockForUpdate()->findOrFail($settlement->getKey());
-            if ($settlement->status !== DriverCashSettlement::STATUS_OPEN) {
-                throw new BusinessRuleException(__('admin.errors.settlement_not_open'));
-            }
-
-            $value = Money::of($received);
-            if ($value->isLessThan(0)) {
-                throw new BusinessRuleException(__('admin.errors.amount_must_be_positive'));
-            }
-
-            $matches = $value->isEqualTo((string) $settlement->expected_amount);
-            if (! $matches && blank($note)) {
-                throw new BusinessRuleException(__('admin.errors.discrepancy_note_required'));
-            }
-
-            $settlement->update([
-                'received_amount' => Money::toStorage($value),
-                'status' => $matches ? DriverCashSettlement::STATUS_SETTLED : DriverCashSettlement::STATUS_DISPUTED,
-                'settled_by_admin_id' => $admin->id,
-                'settled_at' => $matches ? now() : null,
-                'note' => $note,
-            ]);
-
-            AdminAudit::log('settlement.recorded', $settlement, ['received' => Money::toStorage($value), 'status' => $settlement->status], $admin);
-
-            return $settlement;
-        });
+        return $this->record($settlement, DriverCashSettlementReceipt::KIND_PAYMENT, $value, $note, $admin, $operationId);
     }
 
+    /** Explicitly waive the shown remaining balance; no cash is invented. */
+    public function writeOff(DriverCashSettlement $settlement, string $remaining, string $note, Admin $admin, string $operationId): DriverCashSettlement
+    {
+        $this->authorize($admin);
+        $note = trim($note);
+        if ($note === '') {
+            throw new BusinessRuleException(__('settlement_receipts.note_required'), 422);
+        }
+
+        return $this->record($settlement, DriverCashSettlementReceipt::KIND_WRITE_OFF, $this->positiveAmount($remaining), $note, $admin, $operationId);
+    }
+
+    /** Older internal callers may still resolve a disputed day, now explicitly as a write-off. */
     public function resolveDispute(DriverCashSettlement $settlement, string $note, Admin $admin): DriverCashSettlement
     {
-        $this->authorize($admin);
+        if ($settlement->status !== DriverCashSettlement::STATUS_DISPUTED) {
+            throw new BusinessRuleException(__('admin.errors.settlement_not_disputed'));
+        }
+        return $this->writeOff($settlement, $settlement->remaining_amount, $note, $admin, (string) Str::uuid());
+    }
 
-        return DB::transaction(function () use ($settlement, $note, $admin) {
+    private function record(DriverCashSettlement $settlement, string $kind, string $amount, ?string $note, Admin $admin, string $operationId): DriverCashSettlement
+    {
+        $operationId = strtolower(trim($operationId));
+        $note = filled($note) ? trim($note) : null;
+        if (! Str::isUuid($operationId) || ($note !== null && mb_strlen($note) > 500)) {
+            throw new BusinessRuleException(__('settlement_receipts.invalid_submission'), 422);
+        }
+
+        return DB::transaction(function () use ($settlement, $kind, $amount, $note, $admin, $operationId) {
             $settlement = DriverCashSettlement::query()->lockForUpdate()->findOrFail($settlement->getKey());
-            if ($settlement->status !== DriverCashSettlement::STATUS_DISPUTED) {
-                throw new BusinessRuleException(__('admin.errors.settlement_not_disputed'));
+            $existing = $settlement->receipts()->where('operation_id', $operationId)->lockForUpdate()->first();
+            if ($existing) {
+                if ($existing->kind !== $kind || ! Money::of((string) $existing->amount)->isEqualTo($amount)
+                    || (int) $existing->admin_id !== (int) $admin->id || $existing->note !== $note) {
+                    throw new BusinessRuleException(__('settlement_receipts.conflicting_submission'), 409);
+                }
+
+                return $settlement; // Same operation, including retry after closure.
+            }
+            if (! in_array($settlement->status, [DriverCashSettlement::STATUS_OPEN, DriverCashSettlement::STATUS_DISPUTED], true)) {
+                throw new BusinessRuleException(__('admin.errors.settlement_closed'), 409);
+            }
+            $remaining = Money::of($settlement->remaining_amount);
+            if (Money::of($amount)->isGreaterThan($remaining)) {
+                throw new BusinessRuleException(__('settlement_receipts.overpayment'), 422);
+            }
+            if ($kind === DriverCashSettlementReceipt::KIND_WRITE_OFF && ! $remaining->isEqualTo($amount)) {
+                throw new BusinessRuleException(__('settlement_receipts.balance_changed'), 409);
             }
 
-            $settlement->update([
-                'status' => DriverCashSettlement::STATUS_SETTLED,
-                'settled_by_admin_id' => $admin->id,
-                'settled_at' => now(),
-                'note' => trim(($settlement->note ? $settlement->note.' | ' : '').$note),
+            $receipt = $settlement->receipts()->create([
+                'admin_id' => $admin->id, 'operation_id' => $operationId,
+                'kind' => $kind, 'amount' => $amount, 'note' => $note,
             ]);
+            $field = $kind === DriverCashSettlementReceipt::KIND_PAYMENT ? 'received_amount' : 'written_off_amount';
+            $settlement->{$field} = Money::toStorage(Money::of((string) ($settlement->{$field} ?? '0'))->plus($amount));
+            $closed = Money::of($settlement->remaining_amount)->isZero();
+            $settlement->status = $closed ? DriverCashSettlement::STATUS_SETTLED : DriverCashSettlement::STATUS_OPEN;
+            $settlement->settled_by_admin_id = $closed ? $admin->id : null;
+            $settlement->settled_at = $closed ? now() : null;
+            $settlement->note = $note ?? $settlement->note;
+            $settlement->save();
 
-            AdminAudit::log('settlement.dispute_resolved', $settlement, [], $admin);
+            $action = $kind === DriverCashSettlementReceipt::KIND_PAYMENT ? 'settlement.recorded' : 'settlement.written_off';
+            AdminAudit::log($action, $settlement, [
+                'receipt_id' => $receipt->id, 'amount' => $amount,
+                'remaining_amount' => $settlement->remaining_amount, 'status' => $settlement->status, 'note' => $note,
+            ], $admin);
 
-            return $settlement;
-        });
+            return $settlement->refresh();
+        }, 3);
+    }
+
+    private function positiveAmount(string $value): string
+    {
+        if (! preg_match('/^\d{1,14}(?:\.\d{1,4})?$/D', $value) || ! Money::of($value)->isPositive()) {
+            throw new BusinessRuleException(__('settlement_receipts.positive_amount'), 422);
+        }
+
+        return Money::toStorage($value);
     }
 
     protected function authorize(Admin $admin): void

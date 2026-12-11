@@ -148,7 +148,18 @@ final class DemoData
     /** The PLUS plans this customer may see and request. */
     public static function plansFor(Builder $query, ?User $user): Builder
     {
-        return self::isIsolatedCustomer($user) ? $query->where('code', 'like', 'demo-%') : $query->where('code', 'not like', 'demo-%');
+        if (self::isIsolatedCustomer($user)) {
+            // Demo fixtures still use their own plans. After the operator
+            // archives all old plans, testing accounts can see/request the
+            // same single commercial plan. Product/driver isolation is unchanged.
+            if (PlusPlan::query()->where('code', 'like', 'demo-%')->where('is_active', true)->exists()) {
+                return $query->where('code', 'like', 'demo-%');
+            }
+
+            return $query->where('code', PlusPlan::DEFAULT_CODE);
+        }
+
+        return $query->where('code', 'not like', 'demo-%');
     }
 
     /* -------------------------------------------------------------- reports */

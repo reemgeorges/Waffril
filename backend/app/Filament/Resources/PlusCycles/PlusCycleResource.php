@@ -55,7 +55,7 @@ class PlusCycleResource extends AdminResource
                     ->formatStateUsing(fn ($state, PlusCycle $record) => $record->user?->fullName().' '.$state),
                 TextEntry::make('cycle_number')->label(__('admin.fields.cycle_number')),
                 TextEntry::make('plan_name')->label(__('admin.fields.plan'))->formatStateUsing(fn ($state) => self::planName($state)),
-                TextEntry::make('status')->label(__('admin.fields.status'))->badge()->formatStateUsing(fn ($state) => __("admin.plus.cycle_{$state}")),
+                TextEntry::make('display_status')->state(fn (PlusCycle $record) => $record->display_status)->label(__('admin.fields.status'))->badge()->formatStateUsing(fn ($state) => __("admin.plus.cycle_{$state}")),
                 TextEntry::make('starts_at')->label(__('admin.fields.starts_at'))->dateTime(),
                 TextEntry::make('ends_at')->label(__('admin.fields.ends_at'))->dateTime(),
                 TextEntry::make('renewal_policy')->label(__('admin.fields.renewal_policy'))->formatStateUsing(fn ($state) => __("admin.plus.policy_{$state}")),
@@ -98,7 +98,7 @@ class PlusCycleResource extends AdminResource
                 TextColumn::make('free_deliveries_used')->label(__('admin.table.free_deliveries'))
                     ->formatStateUsing(fn ($state, PlusCycle $record) => __('admin.table.deliveries_used', ['used' => (int) $state, 'total' => (int) $record->free_deliveries_total]))
                     ->visibleFrom('md'),
-                TextColumn::make('status')->label(__('admin.fields.status'))->badge()->formatStateUsing(fn ($state) => __("admin.plus.cycle_{$state}"))
+                TextColumn::make('display_status')->state(fn (PlusCycle $record) => $record->display_status)->label(__('admin.fields.status'))->badge()->formatStateUsing(fn ($state) => __("admin.plus.cycle_{$state}"))
                     ->color(fn ($state) => match ($state) {
                         'active' => 'success', 'scheduled' => 'info', 'cancelled' => 'danger', default => 'gray'
                     }),
@@ -106,7 +106,17 @@ class PlusCycleResource extends AdminResource
             ->searchPlaceholder(__('admin.table.search_cycles'))
             ->filters([
                 SelectFilter::make('status')->label(__('admin.fields.status'))
-                    ->options(collect(['scheduled', 'active', 'expired', 'cancelled'])->mapWithKeys(fn ($s) => [$s => __("admin.plus.cycle_{$s}")])),
+                    ->options(collect(['scheduled', 'active', 'expired', 'cancelled'])->mapWithKeys(fn ($s) => [$s => __("admin.plus.cycle_{$s}")]))
+                    ->query(function ($query, array $data) {
+                        $state = $data['value'] ?? null;
+                        return match ($state) {
+                            'active' => $query->where('status', 'active')->where('starts_at', '<=', now())->where('ends_at', '>', now()),
+                            'expired' => $query->where(fn ($q) => $q->where('status', 'expired')->orWhere(fn ($q) => $q->whereIn('status', ['active', 'scheduled'])->where('ends_at', '<=', now()))),
+                            'scheduled' => $query->where('ends_at', '>', now())->where(fn ($q) => $q->where('status', 'scheduled')->orWhere(fn ($q) => $q->where('status', 'active')->where('starts_at', '>', now()))),
+                            'cancelled' => $query->where('status', 'cancelled'),
+                            default => $query,
+                        };
+                    }),
             ])
             ->recordActions([RowActions::primary(ViewAction::make()->label(__('admin.table.view'))->url(fn (PlusCycle $record) => self::getUrl('view', ['record' => $record])))])
             ->defaultSort('starts_at', 'desc');

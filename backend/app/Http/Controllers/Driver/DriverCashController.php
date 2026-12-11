@@ -45,16 +45,26 @@ class DriverCashController extends Controller
                 $rows[$code]['to_collect_on_active_deliveries'] = $rows[$code]['to_collect_on_active_deliveries']->plus(DriverDeliveryService::cashDue($order));
             }
 
-            foreach ($this->cashCollections($driver->id)->with(['currency', 'settlement'])->get() as $payment) {
+            foreach ($this->cashCollections($driver->id)->whereNull('driver_cash_settlement_id')->with('currency')->get() as $payment) {
                 $code = $payment->currency->code;
                 $rows[$code] ??= ['currency' => $code, 'to_collect_on_active_deliveries' => BigDecimal::zero(), 'collected_unsettled' => BigDecimal::zero(), 'collected_in_open_or_disputed_settlements' => BigDecimal::zero()];
                 $amount = BigDecimal::of((string) $payment->collected_amount);
-                if (! $payment->settlement) {
-                    $rows[$code]['collected_unsettled'] = $rows[$code]['collected_unsettled']->plus($amount);
-                } elseif ($payment->settlement->status !== DriverCashSettlement::STATUS_SETTLED) {
-                    $rows[$code]['collected_in_open_or_disputed_settlements'] = $rows[$code]['collected_in_open_or_disputed_settlements']->plus($amount);
+                $rows[$code]['collected_unsettled'] = $rows[$code]['collected_unsettled']->plus($amount);
+            }
+
+            // Count each prepared settlement once, net of receipts and write-offs.
+            foreach (DriverCashSettlement::query()->where('driver_id', $driver->id)
+                ->with('currency')->get() as $settlement) {
+                $code = $settlement->currency->code;
+                $rows[$code] ??= ['currency' => $code, 'to_collect_on_active_deliveries' => BigDecimal::zero(), 'collected_unsettled' => BigDecimal::zero(), 'collected_in_open_or_disputed_settlements' => BigDecimal::zero()];
+                if ($settlement->status !== DriverCashSettlement::STATUS_SETTLED) {
+                    $rows[$code]['collected_in_open_or_disputed_settlements'] = $rows[$code]['collected_in_open_or_disputed_settlements']->plus($settlement->remaining_amount);
                 }
             }
+            foreach ($rows as &$row) {
+                $row['remaining_balance'] = $row['collected_unsettled']->plus($row['collected_in_open_or_disputed_settlements']);
+            }
+            unset($row);
 
             // Per currency, never summed across currencies; SYP in its displayed denomination (new).
             $rows = array_values(array_map(fn ($row) => array_map(fn ($v) => $v instanceof BigDecimal ? Denomination::presentString(Money::toStorage($v), $row['currency']) : $v, $row), $rows));

@@ -28,6 +28,8 @@ tests {
     res.getBody().data.currencies.forEach(c => {
       expect(c.currency).to.match(/^[A-Z]{3}$/);
       expect(c.collected_unsettled).to.be.a("string");
+      expect(c.collected_in_open_or_disputed_settlements).to.be.a("string");
+      expect(c.remaining_balance).to.be.a("string");
     });
   });
 }

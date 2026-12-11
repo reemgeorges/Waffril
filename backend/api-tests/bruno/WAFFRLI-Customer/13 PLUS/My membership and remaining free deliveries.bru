@@ -22,5 +22,12 @@ tests {
     const b = res.getBody();
     expect(b).to.include.all.keys("data", "status", "error", "statusCode");
     expect(b.statusCode).to.equal(res.getStatus());
+    const m = b.data.membership;
+    if (m) {
+      expect(m.status).to.be.oneOf(["active", "expired", "scheduled", "cancelled", "ended"]);
+      expect(m.has_active_cycle).to.equal(m.current_cycle !== null);
+      if (m.status === "active") expect(m.has_active_cycle).to.equal(true);
+      if (m.status === "expired") expect(m.current_cycle).to.equal(null);
+    }
   });
 }

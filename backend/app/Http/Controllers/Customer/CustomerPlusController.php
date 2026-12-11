@@ -73,13 +73,13 @@ class CustomerPlusController extends CustomerController
     {
         return $this->respond(function () use ($request) {
             $user = $this->customer($request);
-            $m = PlusMembership::query()->where('user_id', $user->id)->with(['plan', 'nextPlan'])->first();
+            $m = PlusMembership::query()->where('user_id', $user->id)->with(['plan', 'nextPlan', 'validCycle'])->withExists('expiredCycles')->first();
             if (! $m) {
                 return ['membership' => null];
             }
             $cycles = PlusCycle::query()->where('plus_membership_id', $m->id)->with('discounts.store')->orderBy('cycle_number')->get();
             $cycle = fn ($c) => $c ? [
-                'id' => $c->id, 'number' => $c->cycle_number, 'status' => $c->status, 'status_label' => Label::of('plus_cycle', $c->status),
+                'id' => $c->id, 'number' => $c->cycle_number, 'status' => $c->display_status, 'status_label' => Label::of('plus_cycle', $c->display_status),
                 'plan_name' => $c->plan_name, 'plan_label' => is_array($c->plan_name) ? ($c->plan_name[app()->getLocale()] ?? collect($c->plan_name)->filter()->first()) : $c->plan_name,
                 'starts_at' => $c->starts_at->toIso8601String(), 'ends_at' => $c->ends_at->toIso8601String(),
                 'free_deliveries_total' => $c->free_deliveries_total, 'free_deliveries_used' => $c->free_deliveries_used,
@@ -93,13 +93,14 @@ class CustomerPlusController extends CustomerController
             ] : null;
 
             return ['membership' => [
-                'status' => $m->status, 'status_label' => Label::of('plus_membership', $m->status), 'plan' => ['id' => $m->plan?->id, 'name' => $m->plan?->name],
+                'status' => $m->effective_status, 'status_label' => Label::of('plus_membership', $m->effective_status),
+                'membership_status' => $m->status, 'has_active_cycle' => $cycles->contains(fn (PlusCycle $c) => $c->isCurrentlyValid()), 'plan' => ['id' => $m->plan?->id, 'name' => $m->plan?->name],
                 'next_plan' => $m->nextPlan ? ['id' => $m->nextPlan->id, 'name' => $m->nextPlan->name] : null,
                 'renewal_policy' => $m->renewal_policy, 'renewal_policy_label' => Label::of('plus_policy', $m->renewal_policy), 'custom_duration_days' => $m->custom_duration_days,
                 'cancelled_at' => $m->cancelled_at?->toIso8601String(),
-                'current_cycle' => $cycle($cycles->firstWhere('status', PlusCycle::STATUS_ACTIVE)),
-                'next_cycle' => $cycle($cycles->firstWhere('status', PlusCycle::STATUS_SCHEDULED)),
-                'past_cycles' => $cycles->whereIn('status', [PlusCycle::STATUS_EXPIRED, PlusCycle::STATUS_CANCELLED])->map(fn ($c) => ['number' => $c->cycle_number, 'status' => $c->status, 'status_label' => Label::of('plus_cycle', $c->status), 'starts_at' => $c->starts_at->toIso8601String(), 'ends_at' => $c->ends_at->toIso8601String()])->values(),
+                'current_cycle' => $cycle($cycles->first(fn (PlusCycle $c) => $c->isCurrentlyValid())),
+                'next_cycle' => $cycle($cycles->first(fn (PlusCycle $c) => $c->display_status === PlusCycle::STATUS_SCHEDULED)),
+                'past_cycles' => $cycles->filter(fn (PlusCycle $c) => in_array($c->display_status, [PlusCycle::STATUS_EXPIRED, PlusCycle::STATUS_CANCELLED], true))->map(fn ($c) => ['number' => $c->cycle_number, 'status' => $c->display_status, 'status_label' => Label::of('plus_cycle', $c->display_status), 'starts_at' => $c->starts_at->toIso8601String(), 'ends_at' => $c->ends_at->toIso8601String()])->values(),
             ]];
         });
     }
@@ -109,7 +110,7 @@ class CustomerPlusController extends CustomerController
     {
         return $this->respond(function () use ($request) {
             $user = $this->customer($request);
-            $cycle = PlusCycle::query()->where('user_id', $user->id)->where('status', PlusCycle::STATUS_ACTIVE)->where('ends_at', '>', now())->with('discounts.store')->first();
+            $cycle = PlusCycle::query()->where('user_id', $user->id)->where('status', PlusCycle::STATUS_ACTIVE)->where('starts_at', '<=', now())->where('ends_at', '>', now())->with('discounts.store')->first();
             $branch = $request->query('branch_id') ? app(CustomerCatalogService::class)->branchInCity($user, $request->query('branch_id')) : null;
             $discounts = $cycle ? $cycle->discounts->when($branch, fn ($c) => $c->where('store_id', $branch->store_id)) : collect();
 

@@ -715,6 +715,8 @@ return [
         'snapshot_immutable' => 'لا تتغير مزايا الدورة بعد تأكيدها: تعديل الخطة أو الاستثناءات يسري على الدورات القادمة فقط.',
         'store_discounts' => 'خصومات المتاجر',
         'membership_active' => 'فعّال',
+        'membership_expired' => 'منتهي الصلاحية',
+        'membership_scheduled' => 'مجدول',
         'membership_cancelled' => 'ملغى (لن يتجدد)',
         'membership_ended' => 'منتهٍ',
         'cycle_scheduled' => 'مجدولة',
@@ -1235,6 +1237,8 @@ return [
     ],
     // مفاتيح تفاصيل سجل التدقيق التي ليست حقولاً في النماذج (2026-11-16).
     'audit_keys' => [
+        'receipt_id' => 'إيصال',
+        'remaining_amount' => 'الرصيد المتبقي',
         'exception' => 'نوع الخطأ',
         'customer_id' => 'العميل',
         'accepting' => 'استقبال الطلبات',
@@ -1376,6 +1380,7 @@ return [
         'role__created' => 'إضافة دور وظيفي',
         'role__updated' => 'تعديل دور وظيفي',
         'settings__updated' => 'تعديل إعدادات المنصة',
+        'settlement__written_off' => 'شطب رصيد السائق',
         'settlement__prepared' => 'تجهيز تسوية يوم',
         'settlement__recorded' => 'تسجيل مبلغ مستلم من سائق',
         'settlement__dispute_resolved' => 'معالجة فرق في تسوية',
@@ -1417,6 +1422,7 @@ return [
     ],
     'plus_status' => [
         'active' => 'مشترك فعّال',
+        'expired' => 'منتهي الصلاحية',
         'ending' => 'فعّال حتى نهاية الدورة (لن يتجدد)',
         'scheduled' => 'اشتراك بدورة قادمة',
         'pending' => 'طلب بانتظار المراجعة',

@@ -29,7 +29,7 @@ class SchemaIntegrityTest extends AdminPanelTestCase
         'product_category', 'products', 'product_option_groups', 'product_options', 'branch_products', 'branch_product_options', 'offers', 'favorites',
         'user_addresses', 'carts', 'cart_items', 'cart_item_options',
         'plus_plans', 'plus_memberships', 'plus_store_discounts', 'plus_requests', 'plus_cycles', 'plus_cycle_discounts',
-        'payment_methods', 'wallets', 'driver_cash_settlements', 'orders', 'order_items', 'order_item_options', 'order_status_histories',
+        'payment_methods', 'wallets', 'driver_cash_settlements', 'driver_cash_settlement_receipts', 'orders', 'order_items', 'order_item_options', 'order_status_histories',
         'order_cancellation_requests', 'order_cancellations', 'order_payments', 'order_refunds', 'wallet_transactions',
         'legacy_product_ratings', 'order_ratings', 'driver_ratings',
         'admin_audit_logs',
@@ -37,7 +37,7 @@ class SchemaIntegrityTest extends AdminPanelTestCase
 
     public function test_all_approved_tables_exist(): void
     {
-        $this->assertCount(68, self::TABLES, 'original 66 tables, archived product ratings, plus 2 new rating tables');
+        $this->assertCount(69, self::TABLES, 'Approved tables including settlement receipts');
         foreach (self::TABLES as $table) {
             $this->assertTrue(Schema::hasTable($table), "Missing table {$table}");
         }

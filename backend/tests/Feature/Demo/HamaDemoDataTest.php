@@ -147,7 +147,7 @@ class HamaDemoDataTest extends CustomerTestCase
 
         // --- Finance, engagement, offers, PLUS, content
         $this->assertGreaterThan(0, DriverCashSettlement::query()->where('status', DriverCashSettlement::STATUS_SETTLED)->count());
-        $this->assertGreaterThan(0, DriverCashSettlement::query()->where('status', DriverCashSettlement::STATUS_DISPUTED)->count());
+        $this->assertGreaterThan(0, DriverCashSettlement::query()->where('status', DriverCashSettlement::STATUS_OPEN)->where('received_amount', '>', 0)->whereColumn('received_amount', '<', 'expected_amount')->count());
         $this->assertGreaterThan(0, DriverCashSettlement::query()->where('status', DriverCashSettlement::STATUS_OPEN)->count());
         $this->assertGreaterThan(40, OrderRating::count());
         $this->assertGreaterThan(0, Offer::query()->where('ends_at', '<', now())->count());

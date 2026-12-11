@@ -107,6 +107,23 @@ class PlusCycle extends BasePlatformModel
         return $this->hasMany(Order::class);
     }
 
+    public function isCurrentlyValid(): bool
+    {
+        return $this->status === self::STATUS_ACTIVE && $this->starts_at->lte(now()) && $this->ends_at->gt(now());
+    }
+
+    public function getDisplayStatusAttribute(): string
+    {
+        if (in_array($this->status, [self::STATUS_ACTIVE, self::STATUS_SCHEDULED], true) && $this->ends_at->lte(now())) {
+            return self::STATUS_EXPIRED;
+        }
+        if ($this->status === self::STATUS_ACTIVE && $this->starts_at->gt(now())) {
+            return self::STATUS_SCHEDULED;
+        }
+
+        return $this->status;
+    }
+
     public function remainingFreeDeliveries(): int
     {
         return max(0, $this->free_deliveries_total - $this->free_deliveries_used);

@@ -325,7 +325,7 @@ class HamaDemoActivity
 
     /* ------------------------------------------------------------- finance */
 
-    /** Driver cash settlements per business day: most settled exactly, some disputed, some still open. */
+    /** Driver cash settlements per business day: most settled exactly, some partially paid, some still open. */
     public function settlements(): void
     {
         $service = app(DriverCashSettlementService::class);
@@ -349,7 +349,9 @@ class HamaDemoActivity
                     if ($mode !== 'open' && BigDecimal::of((string) $settlement->expected_amount)->isPositive()) {
                         $received = $mode === 'exact' ? (string) $settlement->expected_amount
                             : (string) BigDecimal::of((string) $settlement->expected_amount)->multipliedBy('0.9')->toScale((int) $currency->decimals, RoundingMode::DOWN);
-                        $service->settle($settlement, $received, $mode === 'short' ? 'Demo: driver handed in less cash; under review' : null, $admin);
+                        if (BigDecimal::of($received)->isPositive()) {
+                            $service->recordPayment($settlement, $received, $mode === 'short' ? 'Demo: partial cash receipt' : null, $admin, (string) \Illuminate\Support\Str::uuid());
+                        }
                     }
                 });
                 $this->seeder->counts['settlements'] = ($this->seeder->counts['settlements'] ?? 0) + 1;

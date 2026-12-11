@@ -311,10 +311,10 @@ class DriverApiTest extends TestCase
 
     public function test_cash_views_and_settlements_are_the_drivers_own(): void
     {
-        $token = $this->login(6); // has a disputed and an open settlement in the demo data
+        $token = $this->login(6); // has a partially paid and an unpaid settlement in the demo data
         $settlements = $this->api($token)->getJson('/api/v1/driver/cash/settlements')->assertOk()->json('data.settlements');
         $this->assertCount(2, $settlements);
-        $this->assertEqualsCanonicalizing(['disputed', 'open'], array_column($settlements, 'status'));
+        $this->assertEqualsCanonicalizing(['open', 'open'], array_column($settlements, 'status'));
 
         $collections = $this->api($token)->getJson('/api/v1/driver/cash/collections?per_page=50')->assertOk()->json('data.collections');
         $own = OrderPayment::where('collected_by_driver_id', DemoPeopleSeeder::driver(6)->id)->where('collected_amount', '>', 0)->count();

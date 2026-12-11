@@ -117,7 +117,7 @@ class SypOperationalCurrencyTest extends CustomerTestCase
         $settlements = app(DriverCashSettlementService::class);
         $settlement = $settlements->prepare($driver, $order->currency, now(PlatformSettings::timezone())->toDateString(), $admin);
         $this->assertTrue(Money::of($settlement->expected_amount)->isEqualTo($order->total));
-        $settlements->settle($settlement, $order->total, null, $admin);
+        $settlements->settle($settlement, $order->total, null, $admin, (string) Str::uuid());
         $refund = app(RefundService::class)->refund($payment, '100', 'syp_test', null, $admin, (string) Str::uuid());
         $this->assertSame($order->currency_id, $refund->currency_id);
         $this->assertTrue(Money::of($refund->amount)->isEqualTo('100'));
