@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\Plus\StorePlusDiscounts;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -27,7 +29,47 @@ class Store extends BaseModel
 
     protected array $fileAttributes = ['logo' => 'single'];
 
-    protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer', 'plus_discount_percent' => 'decimal:2'];
+    protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer'];
+
+    /** A percentage assigned through `plus_discount_percent`, written to the PLUS plan row once the store is saved. */
+    protected string|int|float|null $pendingPlusPercent = null;
+
+    protected bool $hasPendingPlusPercent = false;
+
+    protected static function booted(): void
+    {
+        static::saved(function (Store $store) {
+            if (! $store->hasPendingPlusPercent) {
+                return;
+            }
+            $pending = $store->pendingPlusPercent;
+            $store->hasPendingPlusPercent = false;
+            $store->pendingPlusPercent = null;
+            $service = app(StorePlusDiscounts::class);
+            // Only a real change is written: saving a form with the unchanged value never touches other rules.
+            if ((float) ($service->percentFor($store->id) ?? 0) !== (float) ($pending ?? 0)) {
+                $service->set($store, $pending);
+            }
+        });
+    }
+
+    /**
+     * WAFFRLI PLUS (2026-12-11): not a column any more. Reads and writes the
+     * plan's `plus_store_discounts` row — the single source of truth shared
+     * with PLUS Management (see StorePlusDiscounts).
+     */
+    protected function plusDiscountPercent(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => $this->exists ? (app(StorePlusDiscounts::class)->percentFor($this->id) ?? '0') : '0',
+            set: function ($value) {
+                $this->pendingPlusPercent = $value;
+                $this->hasPendingPlusPercent = true;
+
+                return [];
+            },
+        );
+    }
 
     public function categories(): BelongsToMany
     {
@@ -61,11 +103,6 @@ class Store extends BaseModel
      */
     public function plusDiscountPercentText(): ?string
     {
-        $text = (string) ($this->plus_discount_percent ?? '0');
-        if (str_contains($text, '.')) {
-            $text = rtrim(rtrim($text, '0'), '.');
-        }
-
-        return $text === '' || (float) $text <= 0 ? null : $text;
+        return $this->exists ? app(StorePlusDiscounts::class)->percentFor($this->id) : null;
     }
 }

@@ -512,6 +512,8 @@ return [
         'section_work' => 'Work area and vehicle',
     ],
     'errors' => [
+        'invalid_discount' => 'The PLUS discount must be between 0 and 100.',
+        'no_active_plus_plan' => 'There is no active PLUS plan to attach the store discount to.',
         'dispatch_direct_assignment_disabled' => 'Delivery offers are on: send a delivery offer instead (drivers must accept). Use emergency assignment only if necessary.',
         'force_assign_reason_required' => 'Give a reason for the emergency assignment.',
         'dispatch_no_pending_offer' => 'There is no pending delivery offer to withdraw.',
@@ -682,6 +684,11 @@ return [
         'status_reversed' => 'Returned',
     ],
     'plus' => [
+        'participating_stores' => 'Participating stores',
+        'participating_stores_empty' => 'No stores have an active PLUS discount yet.',
+        'participating_stores_modal' => 'Stores with an active PLUS discount',
+        'participating_stores_close' => 'Close',
+        'participating_stores_hint' => 'Open the plan to manage them',
         'plan_free_deliveries' => 'Free deliveries for this plan',
         'plan_free_deliveries_help' => 'Leave blank to use the platform setting. Enter 0 to offer no free deliveries. Applies to NEW cycles only; member exceptions take priority.',
         'platform_default' => 'Platform default',
@@ -1285,6 +1292,9 @@ return [
         'target' => 'Target',
         'target_hash' => 'Target fingerprint',
         'verification_method' => 'Verification method',
+        'plan_id' => 'Plan',
+        'before' => 'Before',
+        'percent' => 'Percentage',
     ],
     'languages' => [
         'ar' => 'Arabic',
