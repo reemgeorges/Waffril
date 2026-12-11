@@ -711,11 +711,11 @@ export function OffersPage() {
   const offers = useOffers();
   return (
     <div>
-      <PageHeader title={t('offersTitle')} />
+      <PageHeader title={t('offersTitle')} subtitle={t('offersPageSubtitle')} />
       <QueryView
         query={offers}
         isEmpty={(l) => l.length === 0}
-        empty={<EmptyState title={t('offersTitle')} body={t('offersEmpty')} />}
+        empty={<EmptyState title={t('offersEmptyTitle')} body={t('offersEmptyBody')} />}
       >
         {(list) => (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

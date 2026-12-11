@@ -1,18 +1,20 @@
+import type { TFunction } from 'i18next';
 import { useQueries } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { http } from '@/app/api';
-import type { BranchSummary, Pagination, ProductSummary } from '@/shared/api/types';
+import type { BranchSummary, Offer, Pagination, ProductSummary } from '@/shared/api/types';
 import { percentNumber } from '@/shared/format/format';
 import { Icon } from '@/shared/ui/Icon';
 import { EmptyState, Img, ListSkeleton, SectionTitle, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 import { useCustomerContext, useMe } from '../account/api';
+import { usePlusMembership } from '../plus/api';
 import { useBranches, useOffers, useSliders, useStoreCategories } from './api';
-import { BranchCard, ProductCard, ProductGrid } from './components';
+import { BranchCard, priceText, ProductCard, ProductGrid } from './components';
 
-/** F14 Home: location, search, promotions, categories, suggested stores, offers, discover, more stores. */
+/** F14 Home, in the app's order: location and search, promotions (+ PLUS), categories, suggested stores, offers, products, explore. */
 export function HomePage() {
   const { t } = useTranslation();
   const context = useCustomerContext();
@@ -108,8 +110,13 @@ function SearchBox() {
 function Sliders() {
   const { t } = useTranslation();
   const sliders = useSliders();
+  const membership = usePlusMembership();
   const list = sliders.data ?? [];
-  if (!list.length) return null;
+  // As in the app: the PLUS card joins the carousel only for customers known to have no
+  // membership (an unknown subscription hides it rather than promote PLUS to a member).
+  const promotePlus = membership.isSuccess && membership.data === null;
+  const count = list.length + (promotePlus ? 1 : 0);
+  if (!count) return null;
   return (
     <section aria-roledescription="carousel" aria-label={t('homeSlidesLabel')}>
       <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
@@ -133,15 +140,49 @@ function Sliders() {
               key={slide.id}
               role="group"
               aria-roledescription="slide"
-              aria-label={t('homeSlidePosition', { index: i + 1, count: list.length })}
+              aria-label={t('homeSlidePosition', { index: i + 1, count })}
               className="w-[85%] shrink-0 snap-start sm:w-[60%] lg:w-[45%]"
             >
               {target ? <Link to={target}>{body}</Link> : body}
             </div>
           );
         })}
+        {promotePlus ? (
+          <div
+            role="group"
+            aria-roledescription="slide"
+            aria-label={t('homeSlidePosition', { index: count, count })}
+            className="w-[85%] shrink-0 snap-start sm:w-[60%] lg:w-[45%]"
+          >
+            <PlusBanner />
+          </div>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+/** The app's PLUS carousel card: deep emerald surface, gold rim and label, the promise and a gold action. */
+function PlusBanner() {
+  const { t } = useTranslation();
+  return (
+    <Link
+      to="/plus"
+      className="relative flex h-44 flex-col justify-between overflow-hidden rounded-card border border-gold/60 bg-[#051a0e] p-5 text-white sm:h-56"
+    >
+      <div>
+        <p dir="ltr" className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-gold">
+          <Icon name="crown" className="size-3.5" />
+          WAFFRLI PLUS
+        </p>
+        <h3 className="mt-1 text-lg font-bold sm:text-xl">{t('plusTitle')}</h3>
+        <p className="text-sm text-white/75">{t('plusBody')}</p>
+      </div>
+      <span className="btn-sm inline-flex w-fit items-center gap-1 rounded-chip bg-gold px-3 font-bold text-on-gold">
+        {t('plusCta')}
+        <Icon name="chevron" className="size-4" />
+      </span>
+    </Link>
   );
 }
 
@@ -151,7 +192,7 @@ function Categories() {
   if (categories.isError || (categories.data && !categories.data.length)) return null;
   return (
     <section>
-      <SectionTitle title={t('shopByCategory')} action={{ to: '/categories', label: t('categoriesMore') }} />
+      <SectionTitle title={t('navCategories')} action={{ to: '/categories', label: t('seeAll') }} />
       {categories.isPending ? (
         <Skeleton className="h-28" />
       ) : (
@@ -193,16 +234,6 @@ function SuggestedStores() {
           <EmptyState title={t('storesEmptyTitle')} body={t('storesEmptyBody')} />
         )}
       </section>
-      {list.length > 6 ? (
-        <section>
-          <SectionTitle title={t('homeMoreStoresTitle')} />
-          <div className="grid gap-3 md:grid-cols-2">
-            {list.slice(6, 12).map((b) => (
-              <BranchCard key={b.id} branch={b} />
-            ))}
-          </div>
-        </section>
-      ) : null}
     </>
   );
 }
@@ -214,7 +245,7 @@ function FeaturedOffers() {
   if (!list.length) return null; // hidden when none or failed (as in the app)
   return (
     <section>
-      <SectionTitle title={t('offersTitle')} action={{ to: '/offers', label: t('seeAll') }} />
+      <SectionTitle title={t('offersTitle')} action={{ to: '/offers', label: t('offersViewAll') }} />
       <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
         {list.slice(0, 8).map((offer) => (
           <OfferCard key={offer.id} offer={offer} />
@@ -224,12 +255,29 @@ function FeaturedOffers() {
   );
 }
 
-export function OfferCard({ offer, wide = false }: { offer: import('@/shared/api/types').Offer; wide?: boolean }) {
+/** The offer's stub text: the real percent or fixed amount, else "special offer". Nothing is computed. */
+function offerStub(offer: Offer, t: TFunction): string {
+  if (offer.discount_type === 'percent' && typeof offer.discount_value === 'string' && offer.discount_value) {
+    return `${ltrPercent(offer.discount_value)} ${t('offerStubOff')}`;
+  }
+  if (offer.discount_type === 'fixed' && typeof offer.discount_value === 'object') {
+    const amount = priceText(offer.discount_value);
+    if (amount) return `${amount} ${t('offerStubOff')}`;
+  }
+  return t('offerBadge');
+}
+
+function ltrPercent(value: string): string {
+  return `\u2066${percentNumber(value)}%\u2069`;
+}
+
+/**
+ * Featured offer as in the app (2026-12-06 redesign): a deep emerald coupon with the product photo on
+ * the end side, a perforated gold edge, a champagne-gold discount stub, the product, the store and a
+ * quiet "Order now" cue. No prices or savings are shown: the offers API has none.
+ */
+export function OfferCard({ offer, wide = false }: { offer: Offer; wide?: boolean }) {
   const { t } = useTranslation();
-  const label =
-    offer.discount_type === 'percent' && typeof offer.discount_value === 'string'
-      ? t('offerPercent', { percent: percentNumber(offer.discount_value) })
-      : t('offerBadge');
   const target = offer.branch?.id
     ? offer.product
       ? `/stores/${offer.branch.id}/products/${offer.product.id}`
@@ -238,13 +286,29 @@ export function OfferCard({ offer, wide = false }: { offer: import('@/shared/api
       ? `/search?q=${encodeURIComponent(offer.store.name)}`
       : '/offers';
   return (
-    <Link to={target} className={`card flex items-center gap-3 p-3 hover:shadow-md ${wide ? '' : 'w-72 shrink-0'}`}>
-      <Img src={offer.product?.image_url} alt="" icon="tag" className="size-16 shrink-0 rounded-chip" />
-      <div className="min-w-0 flex-1">
-        <span className="inline-block rounded-chip bg-gold px-2 py-0.5 text-xs font-bold text-on-gold">{label}</span>
-        <h3 className="mt-1 truncate font-bold">{offer.product?.name ?? offer.name}</h3>
-        <p className="truncate text-sm text-muted">{offer.store?.name}</p>
+    <Link
+      to={target}
+      className={`relative flex min-h-32 overflow-hidden rounded-card bg-gradient-to-br from-[#0a3b29] to-[#05241a] text-white shadow-md transition-shadow hover:shadow-lg ${wide ? '' : 'w-64 shrink-0 sm:w-72'}`}
+    >
+      <div className="flex min-w-0 flex-1 flex-col p-3 pe-4">
+        <span className="w-fit rounded-chip bg-gradient-to-br from-[#e6cf94] to-[#d8ac55] px-2 py-0.5 text-sm font-extrabold text-[#1f1405]">
+          {offerStub(offer, t)}
+        </span>
+        <h3 className="mt-1.5 line-clamp-2 text-sm font-bold">
+          {offer.product?.name ?? offer.name ?? offer.store?.name}
+        </h3>
+        <p className="truncate text-xs font-medium text-[#e6cf94]/90">{offer.store?.name}</p>
+        <span className="mt-auto flex items-center gap-0.5 pt-1.5 text-xs font-bold text-gold">
+          {t('homeSlideOpenStore')}
+          <Icon name="chevron" className="size-3.5" />
+        </span>
       </div>
+      {/* Perforation: two notches and a dashed gold line between the information and the photo. */}
+      <div aria-hidden className="relative w-0 border-s border-dashed border-gold/70">
+        <span className="absolute -top-2 -start-2 size-4 rounded-full bg-bg" />
+        <span className="absolute -bottom-2 -start-2 size-4 rounded-full bg-bg" />
+      </div>
+      <Img src={offer.product?.image_url} alt="" icon="tag" className="w-[38%] shrink-0 self-stretch" />
     </Link>
   );
 }
@@ -253,7 +317,10 @@ export function OfferCard({ offer, wide = false }: { offer: import('@/shared/api
 function Discover() {
   const { t } = useTranslation();
   const branches = useBranches({});
+  const offers = useOffers();
   const open = (branches.data?.pages[0]?.branches ?? []).filter((b) => b.is_open_now).slice(0, 3);
+  // As in the app: products a featured offer already shows are left out.
+  const offered = new Set((offers.data ?? []).map((o) => o.product?.id).filter((id) => id != null));
   const results = useQueries({
     queries: open.map((b) => ({
       queryKey: ['catalog', 'branch-products', b.id, null, '', 6, 'discover'],
@@ -269,13 +336,13 @@ function Discover() {
     const branch = open[i];
     if (!branch) return;
     for (const product of r.data?.products ?? []) {
-      if (product.is_available && product.image_url) picks.push({ product, branch });
+      if (product.is_available && product.image_url && !offered.has(product.id)) picks.push({ product, branch });
     }
   });
   if (!picks.length) return null;
   return (
     <section>
-      <SectionTitle title={t('homeDiscoverTitle')} />
+      <SectionTitle title={t('homeProductsTitle')} />
       <ProductGrid>
         {picks.slice(0, 6).map(({ product, branch }) => (
           <ProductCard

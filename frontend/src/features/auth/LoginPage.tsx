@@ -7,7 +7,7 @@ import { authClient } from '@/app/api';
 import { isApiError } from '@/shared/api/errors';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { safeNext } from '@/shared/auth/safe-next';
-import { ltr } from '@/shared/format/format';
+import { durationLabel, ltr } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { normalizePhone } from '@/shared/phone/normalize';
 import { ConfirmDialog } from '@/shared/ui/Dialog';
@@ -50,6 +50,16 @@ function useNow(active: boolean): number {
 function mmss(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
   return ltr(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+}
+
+/** Like useErrorMessage, but a throttled code request shows the wait (otpCooldown), as in the app. */
+function useOtpErrorMessage() {
+  const { t } = useTranslation();
+  const errorMessage = useErrorMessage();
+  return (error: unknown): string =>
+    isApiError(error) && error.kind === 'rateLimited' && error.retryAfter
+      ? t('otpCooldown', { time: durationLabel(t, error.retryAfter) })
+      : errorMessage(error);
 }
 
 /**
@@ -147,7 +157,7 @@ interface OtpSent {
 
 function PhoneStep({ onSent }: { onSent: (phone: string, purpose: Purpose, r: OtpSent) => void }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
+  const errorMessage = useOtpErrorMessage();
   const [dial, setDial] = useState<string>('963');
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -236,7 +246,7 @@ function OtpStep({
   onRecoveryStarted: (r: OtpSent) => void;
 }) {
   const { t } = useTranslation();
-  const errorMessage = useErrorMessage();
+  const errorMessage = useOtpErrorMessage();
   const toast = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

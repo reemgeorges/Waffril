@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import type { LocalizedText } from '../api/types';
 import { formatMoney, type CurrencyInfo, type MoneyLanguage } from '../money/money';
 
@@ -89,4 +90,15 @@ export function percentNumber(value: string | number | null | undefined): string
   const text = String(value);
   if (!/^-?\d+(\.\d+)?$/.test(text)) return '';
   return text.includes('.') ? text.replace(/0+$/, '').replace(/\.$/, '') : text;
+}
+
+/** "38m 33s" / "38 دقيقة و33 ثانية": a readable wait, never raw seconds (as in the app). Rounds up. */
+export function durationLabel(t: TFunction, seconds: number): string {
+  const total = seconds <= 0 ? 0 : Math.ceil(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return m === 0 ? t('durationHours', { h }) : t('durationHoursMinutes', { h, m });
+  if (m > 0) return s === 0 ? t('durationMinutes', { m }) : t('durationMinutesSeconds', { m, s });
+  return t('durationSeconds', { s });
 }
