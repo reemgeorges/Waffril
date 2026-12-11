@@ -26,6 +26,7 @@ use App\Services\Model\Setting\SettingManagementService;
 use App\Services\Model\Test\TestService;
 use App\Services\Model\User\UserService;
 use App\Services\Monitoring\ErrorMonitor;
+use App\Services\Plus\StorePlusDiscounts;
 use App\Services\Push\FakePushTransport;
 use App\Services\Push\FcmHttpV1Transport;
 use App\Support\Broadcasting\RecordingBroadcaster;
@@ -79,6 +80,9 @@ class AppServiceProvider extends ServiceProvider
                 return $app->make($service);
             });
         }
+
+        // Request/job scoped: the store → PLUS percentage map is never stale across writes (2026-12-11).
+        $this->app->scoped(StorePlusDiscounts::class);
 
         $this->app->singleton(ExceptionHandler::class, Handler::class);
 

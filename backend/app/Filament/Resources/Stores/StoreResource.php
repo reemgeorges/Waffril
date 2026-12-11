@@ -117,6 +117,8 @@ class StoreResource extends AdminResource
                     Section::make(__('admin.stores.section_plus'))->icon('heroicon-o-star')->schema([
                         TextInput::make('plus_discount_percent')->label(__('admin.fields.plus_discount_percent'))
                             ->numeric()->minValue(0)->maxValue(100)->step(0.01)->rule('decimal:0,2')->default(0)->suffix('%')->required()
+                            // The value lives in the plan's store-discount row (shared with PLUS Management), not on the store.
+                            ->afterStateHydrated(fn ($component, ?Store $record) => $component->state($record?->plus_discount_percent ?? 0))
                             ->helperText(__('admin.help.plus_discount_percent')),
                     ]),
                 ]),

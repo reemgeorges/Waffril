@@ -11,6 +11,7 @@ use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
 use App\Models\PlusPlan;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -92,9 +93,20 @@ class PlusPlanResource extends AdminResource
                             ->formatStateUsing(fn ($state) => $state === null ? __('admin.plus.platform_default') : $state.'%'),
                     ])->space(1),
                     Split::make([
-                        TextColumn::make('store_discounts_count')->counts('storeDiscounts')->label(__('admin.plus.store_discounts'))->badge()->color('gold')->grow(false)
+                        // Only ACTIVE store discounts count (the "no store discounts" label is shown only when there truly are none).
+                        TextColumn::make('active_store_discounts_count')->counts('activeStoreDiscounts')->label(__('admin.plus.store_discounts'))->badge()->color('gold')->grow(false)
                             ->icon('heroicon-m-building-storefront')
-                            ->formatStateUsing(fn ($state) => trans_choice('admin.table.store_discounts_count', (int) $state, ['count' => (int) $state])),
+                            ->formatStateUsing(fn ($state) => trans_choice('admin.table.store_discounts_count', (int) $state, ['count' => (int) $state]))
+                            ->tooltip(__('admin.plus.participating_stores'))->extraAttributes(['class' => 'wf-stat-link'])
+                            ->action(
+                                Action::make('participatingStores')->label(__('admin.plus.participating_stores'))
+                                    ->modalHeading(__('admin.plus.participating_stores_modal'))->modalWidth('lg')
+                                    ->modalSubmitAction(false)->modalCancelActionLabel(__('admin.plus.participating_stores_close'))
+                                    ->modalContent(fn (PlusPlan $record) => view('filament.plus.participating-stores', [
+                                        'discounts' => $record->activeStoreDiscounts()->with('store')->get()->sortBy(fn ($d) => (string) $d->store?->name)->values(),
+                                        'editUrl' => static::getUrl('edit', ['record' => $record]),
+                                    ])),
+                            ),
                         TextColumn::make('memberships_count')->counts('memberships')->label(__('admin.resources.plus_membership.plural'))->badge()->grow(false)
                             ->icon('heroicon-m-user-group')->color(fn ($state) => (int) $state > 0 ? 'primary' : 'gray')
                             ->formatStateUsing(fn ($state) => trans_choice('admin.table.members_count', (int) $state, ['count' => (int) $state]))

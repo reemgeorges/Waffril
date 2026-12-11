@@ -512,6 +512,8 @@ return [
         'section_work' => 'مكان العمل والمركبة',
     ],
     'errors' => [
+        'invalid_discount' => 'يجب أن تكون نسبة خصم بلس بين 0 و100.',
+        'no_active_plus_plan' => 'لا توجد خطة بلس فعّالة لربط خصم المتجر بها.',
         'dispatch_direct_assignment_disabled' => 'عروض التوصيل مفعّلة: أرسل عرض توصيل بدلاً من ذلك (يجب أن يقبل السائق). استخدم الإسناد الطارئ عند الضرورة فقط.',
         'force_assign_reason_required' => 'اكتب سبب الإسناد الطارئ.',
         'dispatch_no_pending_offer' => 'لا يوجد عرض توصيل معلّق لسحبه.',
@@ -682,6 +684,11 @@ return [
         'status_reversed' => 'أُعيد المبلغ',
     ],
     'plus' => [
+        'participating_stores' => 'المتاجر المشاركة',
+        'participating_stores_empty' => 'لا توجد متاجر بخصم بلس فعّال بعد.',
+        'participating_stores_modal' => 'المتاجر ذات خصم بلس الفعّال',
+        'participating_stores_close' => 'إغلاق',
+        'participating_stores_hint' => 'افتح الخطة لإدارتها',
         'plan_free_deliveries' => 'التوصيلات المجانية لهذه الخطة',
         'plan_free_deliveries_help' => 'اتركه فارغاً لاستخدام إعداد المنصة. اكتب 0 لمنع التوصيل المجاني بهذه الخطة. ينطبق على الدورات الجديدة فقط، واستثناء الزبون أولويته أعلى.',
         'platform_default' => 'حسب إعداد المنصة',
@@ -1285,6 +1292,9 @@ return [
         'target' => 'الهدف',
         'target_hash' => 'بصمة الهدف',
         'verification_method' => 'طريقة التحقق',
+        'plan_id' => 'الخطة',
+        'before' => 'قبل',
+        'percent' => 'النسبة',
     ],
     'languages' => [
         'ar' => 'عربي',

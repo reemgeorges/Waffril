@@ -43,6 +43,12 @@ class PlusPlan extends BaseModel
         return $this->hasMany(PlusStoreDiscount::class);
     }
 
+    /** Stores currently giving PLUS members a discount under this plan (the "participating stores"). */
+    public function activeStoreDiscounts(): HasMany
+    {
+        return $this->hasMany(PlusStoreDiscount::class)->whereNull('plus_membership_id')->where('is_active', true)->where('is_excluded', false);
+    }
+
     public function memberships(): HasMany
     {
         return $this->hasMany(PlusMembership::class);

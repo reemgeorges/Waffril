@@ -19,6 +19,7 @@ use App\Models\UserAddress;
 use App\Services\Functional\Currency\CurrencyConverter;
 use App\Services\Functional\Delivery\DeliveryFeeResolver;
 use App\Services\Plus\PlusService;
+use App\Services\Plus\StorePlusDiscounts;
 use App\Support\Money\Money;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -126,10 +127,23 @@ class OrderPricingService
             : $convert($amount);
         [$cycleDiscount, $plusDiscount] = $this->plusDiscount($cycle, $branch->store_id, $subtotal, $convertFrom, $currency->decimals);
         $plusPercent = $cycleDiscount && $cycleDiscount->discount_type === 'percent' ? (string) $cycleDiscount->op_discount_value : null;
-        // The store's general PLUS discount, only when the cycle snapshot has
-        // no rule for this store and the member is not excluded from it.
-        if ($cycle !== null && $plusDiscount->isZero() && ! $this->cycleHasStoreRule($cycle, $branch->store_id)) {
-            [$plusPercent, $plusDiscount] = $this->storePlusDiscount($cycle, $branch->store, $subtotal, $currency->decimals);
+        // WAFFRLI PLUS (2026-12-11): the plan's plus_store_discounts row is the single source of
+        // truth for a store's plain percentage. A cycle snapshot of such a row (source "plan",
+        // percent, no limits) follows it live — a changed or switched-off store discount applies
+        // to the very next order. Snapshots with limits or fixed amounts, and member exceptions,
+        // stay immutable for the cycle. With no cycle rule at all the live row applies as well,
+        // unless an approved exception excludes the member from the store.
+        if ($cycle !== null) {
+            $followsLive = $cycleDiscount === null
+                ? ! $this->cycleHasStoreRule($cycle, $branch->store_id)
+                : $this->isPlainPlanPercent($cycleDiscount);
+            if ($followsLive) {
+                [$plusPercent, $plusDiscount] = $this->storePlusDiscount($cycle, $branch->store, $subtotal, $currency->decimals);
+                if ($plusDiscount->isZero()) {
+                    $cycleDiscount = null;
+                    $plusPercent = null;
+                }
+            }
         }
 
         // Public offers only when no PLUS discount applies (PLUS has priority).
@@ -269,7 +283,11 @@ class OrderPricingService
      */
     protected function storePlusDiscount(PlusCycle $cycle, ?Store $store, BigDecimal $base, int $decimals): array
     {
-        $percent = $store ? BigDecimal::of((string) ($store->plus_discount_percent ?? '0')) : BigDecimal::zero();
+        $planId = app(StorePlusDiscounts::class)->plan()?->id;   // the active plan: the same row Store Management edits
+        $live = $store && $planId ? PlusStoreDiscount::query()->where('plus_plan_id', $planId)->whereNull('plus_membership_id')
+            ->where('store_id', $store->id)->where('is_active', true)->where('is_excluded', false)->where('discount_type', 'percent')
+            ->whereNull('max_discount_amount')->whereNull('min_order_amount')->whereNull('max_uses_per_cycle')->first() : null;
+        $percent = $live ? BigDecimal::of((string) $live->discount_value) : BigDecimal::zero();
         if (! $percent->isPositive() || ! $base->isPositive()) {
             return [null, BigDecimal::zero()];
         }
@@ -282,6 +300,13 @@ class OrderPricingService
         $discount = Money::roundTo($base->multipliedBy($percent)->dividedBy(100, 8, RoundingMode::HALF_UP), $decimals);
 
         return [(string) $percent->stripTrailingZeros(), $discount->isGreaterThan($base) ? $base : $discount];
+    }
+
+    /** A plan-sourced percentage without any cap, minimum or usage limit: governed by the live plan row. */
+    protected function isPlainPlanPercent(PlusCycleDiscount $row): bool
+    {
+        return $row->source === 'plan' && $row->discount_type === 'percent'
+            && $row->op_max_discount_amount === null && $row->op_min_order_amount === null && $row->max_uses_per_cycle === null;
     }
 
     /** @param  callable(mixed, ?int): BigDecimal  $convertFrom  amount, source currency id (null = base) */
