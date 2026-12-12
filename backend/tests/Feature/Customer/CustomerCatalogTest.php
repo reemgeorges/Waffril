@@ -7,6 +7,7 @@ use App\Models\BranchProduct;
 use App\Models\City;
 use App\Models\Product;
 use App\Models\Store;
+use App\Models\StoreCategory;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -31,6 +32,59 @@ class CustomerCatalogTest extends CustomerTestCase
 
         $aleppoToken = $this->loginCustomer($this->demoCustomer(9));
         $this->api($aleppoToken)->getJson("/api/v1/customer/branches/{$aleppoBranch->id}")->assertOk()->assertJsonPath('data.branch.id', $aleppoBranch->id);
+    }
+
+    public function test_store_display_order_is_applied_before_pagination_and_search(): void
+    {
+        $user = $this->demoCustomer(1);
+        $token = $this->loginCustomer($user);
+        $cityId = $user->addresses()->where('is_default', true)->value('city_id');
+        Store::query()->update(['sort_order' => 0]);
+        $category = StoreCategory::create([
+            'name' => ['en' => 'Display order fixture', 'ar' => 'ترتيب العرض'],
+            'slug' => 'display-order-fixture',
+            'is_active' => true,
+        ]);
+
+        $branches = [];
+        // Insert branches in deliberately different order from their display ranks.
+        foreach ([0, 2, 1, 2, 0] as $i => $rank) {
+            $store = Store::create([
+                'name' => ['en' => 'DisplayOrderFixture '.$i, 'ar' => 'متجر '.$i],
+                'slug' => 'display-order-fixture-'.$i,
+                'sort_order' => $rank,
+                'is_active' => true,
+            ]);
+            $store->categories()->attach($category->id);
+            $branches[] = Branch::create([
+                'store_id' => $store->id,
+                'city_id' => $cityId,
+                'name' => ['en' => 'Branch '.$i, 'ar' => 'فرع '.$i],
+                'address' => ['en' => 'Address', 'ar' => 'عنوان'],
+                'lat' => 33.5,
+                'lng' => 36.3,
+                'is_active' => true,
+                'is_accepting_orders' => true,
+            ])->id;
+        }
+
+        $expected = [$branches[2], $branches[1], $branches[3], $branches[0], $branches[4]];
+        $listing = '/api/v1/customer/branches';
+        $firstPage = $this->api($token)->getJson($listing.'?per_page=3')->assertOk();
+        $this->assertSame(array_slice($expected, 0, 3), array_column($firstPage->json('data.branches'), 'id'));
+
+        foreach (['store_category_id='.$category->id, 'search=DisplayOrderFixture'] as $filter) {
+            foreach (array_chunk($expected, 2) as $page => $ids) {
+                $response = $this->api($token)->getJson($listing.'?'.$filter.'&per_page=2&page='.($page + 1))
+                    ->assertOk()->assertJsonPath('data.pagination.total', count($expected));
+                $this->assertSame($ids, array_column($response->json('data.branches'), 'id'));
+            }
+        }
+
+        $search = $this->api($token)->getJson('/api/v1/customer/search?q=DisplayOrderFixture')->assertOk();
+        $this->assertSame($expected, array_column($search->json('data.branches'), 'id'));
+        $limited = app(\App\Services\Customer\CustomerCatalogService::class)->search($user, 'DisplayOrderFixture', 2);
+        $this->assertSame(array_slice($expected, 0, 2), $limited['branches']->pluck('id')->all());
     }
 
     public function test_customer_without_an_address_must_choose_one(): void

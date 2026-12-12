@@ -57,8 +57,18 @@ class CustomerCatalogService
     /** Active branches of active stores in the city. */
     public function branchQuery(City $city): Builder
     {
-        return Branch::query()->where('city_id', $city->id)->where('is_active', true)
+        return Branch::query()->where('branches.city_id', $city->id)->where('branches.is_active', true)
             ->whereHas('store', fn ($query) => $query->where('is_active', true));
+    }
+
+    /** Apply store display order before limiting or paginating branch results. */
+    protected function orderBranchesByStore(Builder $query): Builder
+    {
+        return $query->join('stores as display_store', 'display_store.id', '=', 'branches.store_id')
+            ->select('branches.*')
+            ->orderByRaw('CASE WHEN display_store.sort_order IS NULL OR display_store.sort_order = 0 THEN 1 ELSE 0 END')
+            ->orderByRaw('NULLIF(display_store.sort_order, 0)')
+            ->orderBy('branches.id');
     }
 
     public function branchInCity(User $user, int|string $branchId): Branch
@@ -93,12 +103,12 @@ class CustomerCatalogService
 
     public function branches(User $user, array $filters, int $perPage)
     {
-        $page = $this->branchQuery($this->deliveryCity($user))
+        $page = $this->orderBranchesByStore($this->branchQuery($this->deliveryCity($user)))
             ->when($filters['store_category_id'] ?? null, fn ($q, $id) => $q->whereHas('store.categories', fn ($c) => $c->whereKey($id)))
             ->when($filters['search'] ?? null, fn ($q, $term) => $q->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
                 ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term))))
             ->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())])
-            ->orderBy('id')->paginate($perPage);
+            ->paginate($perPage);
 
         $page->setCollection($page->getCollection()->map(fn ($b) => $this->branchSummary($b)));
 
@@ -190,7 +200,7 @@ class CustomerCatalogService
     public function search(User $user, string $term, int $limit = 20): array
     {
         $city = $this->deliveryCity($user);
-        $branches = $this->branchQuery($city)->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
+        $branches = $this->orderBranchesByStore($this->branchQuery($city))->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
             ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term)))
             ->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())])->limit($limit)->get();
 
