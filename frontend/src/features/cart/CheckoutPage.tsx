@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { isApiError } from '@/shared/api/errors';
 import type { Cart } from '@/shared/api/types';
-import { money } from '@/shared/format/format';
+import { formatPercent, isPositive, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { Switch, TextArea } from '@/shared/ui/Field';
 import { Icon } from '@/shared/ui/Icon';
-import { EmptyState, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
+import { EmptyState, Img, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState, Spinner } from '@/shared/ui/states';
 import { useCustomerContext } from '../account/api';
 import { CARTS_KEY, cartBlocker, fetchCart, quotedTotal, useCarts, useCheckout } from './api';
@@ -110,7 +110,8 @@ export function CheckoutPage() {
         },
       },
       {
-        onSuccess: (result) => void navigate(`/orders/${result.order.id}?placed=1`, { replace: true }),
+        onSuccess: (result) =>
+          void navigate(`/order-placed/${result.order.id}`, { replace: true, state: { replayed: result.replayed } }),
         onError: (e) => {
           // Same key on retry: if the first attempt reached the server, the replay returns that order.
           if (isApiError(e) && (e.kind === 'network' || e.kind === 'server')) setProblem({ kind: 'retrySafe' });
@@ -123,129 +124,196 @@ export function CheckoutPage() {
     );
   }
 
+  const quote = preview ? quotedTotal(cart, useFreeDelivery) : null;
+  const plusExhaustedPercent =
+    !freeAvailable && isPositive(preview?.plus_delivery_discount ?? null)
+      ? formatPercent(preview?.plus_delivery_discount_percent ?? null)
+      : '';
+  const muted = 'text-[13px] text-muted';
+
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto max-w-3xl">
       <PageHeader title={t('checkoutTitle')} eyebrow={t('checkoutEyebrow')} back="/cart" />
-      <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
-        <div className="flex flex-col gap-4">
-          <section className="card p-4" aria-labelledby="co-address">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="co-address" className="font-bold">
-                {t('deliveryAddressTitle')}
-              </h2>
-              <Link to="/account/addresses" className="btn-ghost text-accent">
-                {t('changeAddress')}
-              </Link>
-            </div>
-            {address ? (
-              <div className="mt-2 flex items-start gap-2">
-                <Icon name="pin" className="mt-0.5 text-accent" />
-                <div>
-                  <p className="font-semibold">{address.label || t('addressUntitled')}</p>
-                  <p className="text-sm text-muted">
-                    {[address.address_line, address.details, address.city?.name].filter(Boolean).join(' · ')}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p role="alert" className="mt-2 font-semibold text-danger">
-                {t('checkoutNoAddress')}
-              </p>
-            )}
-            <p className="mt-2 text-xs text-muted">{t('checkoutAddressHint')}</p>
-          </section>
-
-          <section className="card p-4" aria-labelledby="co-items">
-            <h2 id="co-items" className="mb-2 font-bold">
-              {cart.branch.store.name} · {cart.branch.name}
+      <div className="relative -mt-10 flex flex-col gap-3 pb-4">
+        <section className="card rounded-[20px] p-4" aria-labelledby="co-address">
+          <div className="flex items-center gap-2">
+            <h2 id="co-address" className="flex-1 text-[15px] font-bold">
+              {address ? t('deliverTo', { label: address.label || address.city?.name || '' }) : t('checkoutNoAddress')}
             </h2>
-            <ul className="flex flex-col gap-1 text-sm">
-              {cart.items.map((item) => (
-                <li key={item.id} className="flex justify-between gap-3">
-                  <span className="min-w-0 break-words">
-                    <span dir="ltr">{item.quantity}×</span> {item.name}
-                  </span>
-                  {item.line_total && item.currency ? (
-                    <span className="shrink-0 font-semibold">{money(item.line_total, item.currency, lang)}</span>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          <section className="card flex flex-col gap-4 p-4" aria-labelledby="co-pay">
-            <h2 id="co-pay" className="font-bold">
-              {t('paymentMethod')}
-            </h2>
-            <div className="flex items-start gap-3 rounded-chip bg-chip p-3">
-              <Icon name="wallet" className="mt-0.5 text-accent" />
-              <div>
-                <p className="font-semibold">{t('cashOnDelivery')}</p>
-                <p className="text-sm text-muted">{t('cashOnDeliveryBody')}</p>
-              </div>
-            </div>
-            {freeAvailable ? (
-              <Switch
-                checked={useFreeDelivery}
-                onChange={setUseFreeDelivery}
-                label={t('freeDelivery')}
-                description={
-                  typeof preview?.free_deliveries_remaining === 'number'
-                    ? t('plusFreeDeliveriesRemaining', { count: preview.free_deliveries_remaining })
-                    : undefined
-                }
-              />
-            ) : null}
-          </section>
-
-          <section className="card p-4">
-            <TextArea
-              label={t('orderNotesHint')}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              maxLength={500}
-            />
-          </section>
-        </div>
-
-        <aside className="card h-fit p-4 lg:sticky lg:top-4" aria-labelledby="co-summary">
-          <h2 id="co-summary" className="mb-3 font-bold">
-            {t('orderSummary')}
-          </h2>
-          {preview ? <AmountSummary preview={preview} useFreeDelivery={useFreeDelivery} /> : null}
-          <p className="mt-2 text-xs text-muted">{t('checkoutServerNote')}</p>
-          {blocker ? (
-            <p role="alert" className="mt-3 rounded-chip bg-danger/10 p-3 text-sm font-semibold text-danger">
-              {blockerMessage(blocker, cart, t)}
+            <Link
+              to="/account/addresses"
+              className="rounded-chip bg-chip px-2.5 py-1.5 text-[13px] font-bold text-muted"
+            >
+              {address ? t('changeAddress') : t('addressAdd')}
+            </Link>
+            <span className="flex size-9 items-center justify-center rounded-full bg-chip text-accent">
+              <Icon name={addressIcon(address?.label)} className="size-[18px]" />
+            </span>
+          </div>
+          {address ? (
+            <p className={`mt-1 font-bold ${muted}`}>
+              {[address.city?.name, address.address_line, address.details].filter(Boolean).join(' · ')}
             </p>
           ) : null}
-          {problem ? (
-            <div role="alert" className="mt-3 rounded-chip bg-danger/10 p-3 text-sm text-danger">
+        </section>
+
+        {problem ? (
+          <section role="alert" className="card flex items-start gap-3 rounded-[20px] p-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-chip text-lg font-bold text-accent">
+              !
+            </span>
+            <div className="text-sm">
               {problem.kind === 'pricesChanged' ? (
-                <p className="font-semibold">{t('pricesChanged')}</p>
-              ) : problem.kind === 'retrySafe' ? (
-                <p className="font-semibold">{t('checkoutRetrySafe')}</p>
+                <p className="font-bold">{t('pricesChanged')}</p>
               ) : (
                 <>
                   <p className="font-bold">{t('checkoutFailedTitle')}</p>
-                  <p>{problem.message}</p>
-                  <p className="mt-1 text-xs">{t('checkoutFailedBody')}</p>
+                  {problem.kind === 'failed' ? <p className="text-danger">{problem.message}</p> : null}
+                  <p className="text-muted">
+                    {problem.kind === 'retrySafe' ? t('checkoutRetrySafe') : t('checkoutFailedBody')}
+                  </p>
                 </>
               )}
             </div>
-          ) : null}
-          <button
-            type="button"
-            className="btn-primary mt-4 w-full"
-            disabled={busy || Boolean(blocker) || !address}
-            aria-busy={busy}
-            onClick={() => void placeOrder(cart)}
+          </section>
+        ) : null}
+        {blocker ? (
+          <p
+            role="alert"
+            className="flex items-start gap-2 rounded-chip bg-danger/10 p-3 text-sm font-semibold text-danger"
           >
+            <Icon name="info" className="mt-0.5 size-4" />
+            {blockerMessage(blocker, cart, t)}
+          </p>
+        ) : null}
+
+        {preview ? (
+          <section className="card rounded-[20px] p-4" aria-labelledby="co-pay">
+            <div className="flex items-center gap-2">
+              <h2 id="co-pay" className="flex-1 text-[15px] font-bold">
+                {t('paymentMethod')}
+              </h2>
+              <span className="flex size-9 items-center justify-center rounded-full bg-chip text-accent">
+                <Icon name="wallet" className="size-[18px]" />
+              </span>
+            </div>
+            <div className="mt-2 flex items-center gap-2 rounded-chip border border-accent p-3">
+              <span className="flex size-5 items-center justify-center rounded-full border-2 border-accent">
+                <span className="size-2.5 rounded-full bg-accent" />
+              </span>
+              <div className="flex-1">
+                <p className="text-sm font-bold">{t('cashOnDelivery')}</p>
+                <p className={muted}>{t('cashOnDeliveryBody')}</p>
+              </div>
+              <div className="text-end">
+                <p className="text-xs text-muted">{t('amountLabel')}</p>
+                <p className="text-sm font-bold text-primary">{quote ? money(quote, preview.currency, lang) : null}</p>
+              </div>
+            </div>
+            {freeAvailable ? (
+              <div className="mt-2">
+                <Switch
+                  checked={useFreeDelivery}
+                  onChange={setUseFreeDelivery}
+                  label={t('freeDelivery')}
+                  description={
+                    typeof preview.free_deliveries_remaining === 'number'
+                      ? t('plusFreeDeliveriesRemaining', { count: preview.free_deliveries_remaining })
+                      : undefined
+                  }
+                />
+              </div>
+            ) : plusExhaustedPercent ? (
+              <p className="mt-2 text-[13px] text-accent">
+                {t('plusFreeExhausted', { percent: plusExhaustedPercent })}
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
+        <section className="card rounded-[20px] p-4" aria-labelledby="co-items">
+          <div className="flex items-center gap-2">
+            <div className="flex-1">
+              <h2 id="co-items" className="text-[15px] font-bold">
+                {t('orderSummary')}
+              </h2>
+              <p className={muted}>
+                {cart.branch.store.name} · {cart.branch.name}
+              </p>
+            </div>
+            <span className="flex size-9 items-center justify-center rounded-full bg-chip text-accent">
+              <Icon name="bag" className="size-[18px]" />
+            </span>
+          </div>
+          <ul className="flex flex-col">
+            {cart.items.map((item) => (
+              <li key={item.id} className="mt-2 flex items-center gap-3">
+                <Img src={item.image_url} alt="" icon="tag" className="size-12 shrink-0 rounded-[12px]" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold break-words">{item.name}</p>
+                  {item.options.length ? (
+                    <p className="text-[13px] text-accent">
+                      {item.options.map((o) => o.name).join(t('listSeparator'))}
+                    </p>
+                  ) : null}
+                  {item.quantity > 1 && item.unit_price && item.currency ? (
+                    <p dir="ltr" className={`${muted} rtl:text-right`}>
+                      {`${item.quantity} × ${money(item.unit_price, item.currency, lang)}`}
+                    </p>
+                  ) : null}
+                </div>
+                {item.line_total && item.currency ? (
+                  <span className="shrink-0 text-sm font-bold">{money(item.line_total, item.currency, lang)}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {preview ? (
+          <AmountSummary
+            preview={preview}
+            useFreeDelivery={useFreeDelivery}
+            title={t('finalAmount')}
+            totalLabel={t('finalTotal')}
+            icon="receipt"
+          />
+        ) : null}
+
+        <TextArea
+          label={t('orderNotesHint')}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          maxLength={500}
+          rows={2}
+        />
+      </div>
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 rounded-t-[24px] border-t border-line bg-surface px-4 pt-3 pb-2 shadow-[0_-8px_20px_-12px_rgba(11,42,28,0.25)] lg:bottom-0">
+        <button
+          type="button"
+          className="btn-primary min-h-[52px] w-full justify-between text-base"
+          disabled={busy || Boolean(blocker) || !address || !preview}
+          aria-busy={busy}
+          onClick={() => void placeOrder(cart)}
+        >
+          <span className="flex items-center gap-2">
             {busy ? <Spinner className="size-4" /> : null}
             {problem?.kind === 'retrySafe' ? t('retry') : t('placeOrder')}
-          </button>
-        </aside>
+          </span>
+          {quote && preview ? <span>{money(quote, preview.currency, lang)}</span> : null}
+        </button>
       </div>
     </div>
   );
+}
+
+/** The app's addressLabelIcon: home, work or a pin, chosen from the saved label. */
+// eslint-disable-next-line react-refresh/only-export-components
+export function addressIcon(label: string | null | undefined): 'home' | 'store' | 'user' | 'pin' {
+  const l = (label ?? '').toLowerCase();
+  const any = (words: string[]) => words.some((w) => l.includes(w));
+  if (any(['المنزل', 'البيت', 'home', 'house'])) return 'home';
+  if (any(['العمل', 'المكتب', 'work', 'office'])) return 'store';
+  if (any(['العائلة', 'الأهل', 'family'])) return 'user';
+  return 'pin';
 }

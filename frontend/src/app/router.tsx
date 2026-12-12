@@ -4,6 +4,7 @@ import { AccountPage, ProfilePage, SettingsPage } from '@/features/account/Accou
 import { AddressesPage } from '@/features/addresses/AddressesPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { CartPage } from '@/features/cart/CartPage';
+import { OrderPlacedPage } from '@/features/cart/OrderPlacedPage';
 import { CheckoutPage } from '@/features/cart/CheckoutPage';
 import {
   CategoriesPage,
@@ -11,9 +12,9 @@ import {
   OffersPage,
   ProductPage,
   SearchPage,
-  StorePage,
   StoresPage,
 } from '@/features/catalog/pages';
+import { StorePage } from '@/features/catalog/StorePage';
 import { CreditsPage, FaqPage, TermsPage } from '@/features/content/ContentPages';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { RatingPage } from '@/features/orders/RatingPage';
@@ -54,6 +55,7 @@ export const routes: RouteObject[] = [
       secured('favorites', <FavoritesPage />),
       secured('cart', <CartPage />),
       secured('checkout/:cartId', <CheckoutPage />),
+      secured('order-placed/:orderId', <OrderPlacedPage />),
       secured('orders', <OrdersPage />),
       secured('orders/:orderId', <OrderDetailPage />),
       secured('orders/:orderId/track', <TrackingPage />),

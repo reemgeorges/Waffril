@@ -59,23 +59,44 @@ export function OpenChip({ branch }: { branch: Pick<BranchSummary, 'is_open_now'
   );
 }
 
+/**
+ * Branch card, as the app's stores list row: photo at the start (PLUS badge on it), name with the
+ * open / closed pill, the store categories, then the minimum order or "delivery by area".
+ */
 export function BranchCard({ branch, compact = false }: { branch: BranchSummary; compact?: boolean }) {
+  const { t } = useTranslation();
   const categories = branch.store.categories?.map((c) => c.name).join(' · ');
+  const plus = percentNumber(branch.store.plus_discount_percent);
   return (
     <Link
       to={`/stores/${branch.id}`}
-      className={`card group flex items-center gap-3 p-3 transition-shadow hover:shadow-md ${compact ? 'w-72 shrink-0' : ''}`}
+      className={`card group flex gap-3 rounded-card p-2.5 transition-shadow hover:shadow-md ${compact ? 'w-72 shrink-0' : ''}`}
     >
-      <Img src={branch.store.logo_url} alt="" className="size-16 shrink-0 rounded-chip" />
-      <div className="min-w-0 flex-1">
-        <h3 className="truncate font-bold group-hover:text-primary">{branch.store.name}</h3>
-        <p className="truncate text-sm text-muted">{[branch.name, categories].filter(Boolean).join(' · ')}</p>
-        <div className="mt-1 flex flex-wrap gap-1">
+      <span className="relative size-[84px] shrink-0 overflow-hidden rounded-[12px]">
+        <Img src={branch.store.logo_url} alt="" className="size-full" />
+        {plus && plus !== '0' ? (
+          <span
+            className="absolute start-1 bottom-1 inline-flex items-center gap-0.5 rounded-[8px] bg-gold px-1.5 text-[11px] font-bold text-on-gold"
+            aria-label={t('plusStoreBadgeSemantics', { percent: `${plus}%` })}
+          >
+            <Icon name="crown" className="size-3" />
+            <span dir="ltr">{`${plus}%`}</span>
+          </span>
+        ) : null}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex items-start gap-2">
+          <h3 className="min-w-0 flex-1 truncate text-[15px] font-bold group-hover:text-primary">
+            {branch.store.name}
+          </h3>
           <OpenChip branch={branch} />
-          <PlusBadge percent={branch.store.plus_discount_percent} />
-        </div>
-      </div>
-      <Icon name="chevron" className="size-5 text-muted" />
+        </span>
+        <span className="truncate text-[13px] text-muted">{[branch.name, categories].filter(Boolean).join(' · ')}</span>
+        <span className="mt-auto flex items-center gap-1 pt-1 text-[13px] text-muted">
+          <Icon name="truck" className="size-4 text-accent" />
+          {branch.min_order ? `${t('minOrder')} ${priceText(branch.min_order)}` : t('deliveryByArea')}
+        </span>
+      </span>
     </Link>
   );
 }

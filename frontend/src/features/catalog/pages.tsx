@@ -1,39 +1,22 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { formatClock, localized, ltr, weekdayName } from '@/shared/format/format';
+import { localized } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { TextArea } from '@/shared/ui/Field';
 import { Icon } from '@/shared/ui/Icon';
-import { Chip, EmptyState, Img, ListSkeleton, LoadMore, PageHeader, QueryView, useErrorMessage } from '@/shared/ui/kit';
-import { ErrorState, Skeleton, Spinner } from '@/shared/ui/states';
+import { EmptyState, Img, ListSkeleton, LoadMore, PageHeader, QueryView, useErrorMessage } from '@/shared/ui/kit';
+import { ErrorState, Spinner } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 import { useCartMutations } from '../cart/api';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { nestSections, rootOf } from './categories';
 import { estimateTotal } from './estimate';
-import {
-  useBranch,
-  useBranchProducts,
-  useBranches,
-  useFavorites,
-  useOffers,
-  useProductCategories,
-  useProduct,
-  useSearch,
-  useStoreCategories,
-} from './api';
-import {
-  BranchCard,
-  FavoriteButton,
-  OpenChip,
-  PlusBadge,
-  PriceTag,
-  priceText,
-  ProductCard,
-  ProductGrid,
-} from './components';
+import { useBranch, useBranches, useFavorites, useOffers, useProduct, useSearch, useStoreCategories } from './api';
+import { BranchCard, FavoriteButton, PriceTag, priceText } from './components';
 import { OfferCard } from './HomePage';
+import { MenuProductRow } from './StorePage';
+import { usePlusMembership } from '../plus/api';
+import type { StoreCategory } from '@/shared/api/types';
 import { firstUnmetGroup, initialSelection, toCartOptions, toggleOption, type Selection } from './options';
 
 function useDebounced<T>(value: T, ms = 350): T {
@@ -53,44 +36,117 @@ function positiveId(raw: string | undefined): number | null {
 export function CategoriesPage() {
   const { t } = useTranslation();
   const categories = useStoreCategories();
+  const membership = usePlusMembership();
+  const promotePlus = membership.isSuccess && membership.data === null;
   return (
-    <div>
-      <PageHeader title={t('navCategories')} eyebrow={t('categoriesEyebrow')} />
-      <QueryView
-        query={categories}
-        loading={<ListSkeleton rows={3} className="h-40" />}
-        isEmpty={(l) => l.length === 0}
-        empty={<EmptyState title={t('storesEmptyTitle')} body={t('storesEmptyBody')} />}
-      >
-        {(list) => (
-          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {list.map((c, i) => (
-              <li key={c.id} className={i === 0 ? 'col-span-2 row-span-2 md:col-span-2' : ''}>
-                <Link
-                  to={`/stores?category=${c.id}`}
-                  className="card group relative block h-full min-h-36 overflow-hidden"
-                >
-                  <Img
-                    src={c.image_url}
-                    alt=""
-                    icon="grid"
-                    className="absolute inset-0 size-full transition-transform group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 to-transparent" />
-                  <span className="absolute inset-x-0 bottom-0 p-3 text-lg font-bold text-white">{c.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </QueryView>
-      <div className="card mt-6 flex flex-col items-start gap-3 p-5 sm:flex-row sm:items-center">
-        <p className="flex-1 font-semibold">{t('categoriesNotSure')}</p>
-        <Link to="/stores" className="btn-primary">
-          {t('categoriesExploreStores')}
-        </Link>
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title={t('navCategories')} subtitle={t('shopByCategory')} />
+      <div className="relative -mt-10">
+        <QueryView
+          query={categories}
+          loading={<ListSkeleton rows={3} className="h-40" />}
+          isEmpty={(l) => l.length === 0}
+          empty={<EmptyState title={t('storesEmptyTitle')} body={t('storesEmptyBody')} />}
+        >
+          {(list) => <CategoryMosaic list={list} />}
+        </QueryView>
+        <div className="mt-3">
+          {promotePlus ? (
+            <Link
+              to="/plus"
+              className="relative flex items-center gap-3 overflow-hidden rounded-[20px] border border-[#e3cb8e]/80 bg-gradient-to-br from-[#0f4a39] to-[#062b20] p-4 text-white shadow-[0_10px_20px_-8px_rgba(201,163,90,0.3)]"
+            >
+              <span className="stub-sweep flex size-12 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#efd9a0] to-[#c9a35a] text-[#1f1405]">
+                <Icon name="crown" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span dir="ltr" className="block text-xs font-bold tracking-[0.18em] text-[#e6cf94]">
+                  WAFFRLI PLUS
+                </span>
+                <span className="block font-bold">{t('plusTitle')}</span>
+                <span className="block text-[13px] text-white/75">{t('plusBody')}</span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold px-3 py-1.5 text-sm font-bold text-on-gold">
+                {t('plusCta')}
+                <Icon name="chevron" className="size-4" />
+              </span>
+            </Link>
+          ) : (
+            <Link to="/stores" className="card flex items-center gap-3 rounded-[20px] p-4">
+              <span className="flex size-11 items-center justify-center rounded-[12px] bg-chip text-accent">
+                <Icon name="store" />
+              </span>
+              <span className="flex-1">
+                <span className="block text-[13px] text-muted">{t('categoriesNotSure')}</span>
+                <span className="block font-bold">{t('categoriesExploreStores')}</span>
+              </span>
+              <Icon name="chevron" className="size-5 text-muted" />
+            </Link>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Tall beside short: the pattern flips on every row, so the two columns interlock (app mosaic). */
+const tileHeight = (i: number) => ((Math.floor(i / 2) + (i % 2)) % 2 === 0 ? 184 : 126);
+
+/**
+ * The app's editorial mosaic: a wide hero, then two interlocking columns of photo tiles that end on
+ * the same line (the shorter column's last tile takes the difference); an odd leftover is a wide tile.
+ */
+function CategoryMosaic({ list }: { list: StoreCategory[] }) {
+  const [hero, ...others] = list;
+  const paired = others.length % 2 === 0 ? others : others.slice(0, -1);
+  const leftover = others.length % 2 === 0 ? null : others.at(-1);
+  const columns: { c: StoreCategory; h: number }[][] = [[], []];
+  paired.forEach((c, i) => columns[i % 2]?.push({ c, h: tileHeight(i) }));
+  const sums = columns.map((col) => col.reduce((n, x) => n + x.h, 0));
+  const diff = (sums[0] ?? 0) - (sums[1] ?? 0);
+  const shorter = diff > 0 ? columns[1] : columns[0];
+  const last = shorter?.at(-1);
+  if (last) last.h += Math.abs(diff);
+  return (
+    <div className="flex flex-col gap-3">
+      {hero ? <CategoryTile category={hero} height={188} /> : null}
+      {paired.length ? (
+        <div className="grid grid-cols-2 gap-3">
+          {columns.map((col, ci) => (
+            <div key={ci} className="flex flex-col gap-3">
+              {col.map(({ c, h }) => (
+                <CategoryTile key={c.id} category={c} height={h} />
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {leftover ? <CategoryTile category={leftover} height={126} /> : null}
+    </div>
+  );
+}
+
+function CategoryTile({ category, height }: { category: StoreCategory; height: number }) {
+  return (
+    <Link
+      to={`/stores?category=${category.id}`}
+      style={{ height }}
+      className="group relative block overflow-hidden rounded-[20px] bg-hero shadow-[0_6px_16px_-8px_rgba(5,61,46,0.4)]"
+    >
+      <Img
+        src={category.image_url}
+        alt=""
+        icon="grid"
+        className="absolute inset-0 size-full transition-transform duration-[380ms] group-hover:scale-105"
+      />
+      <span className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#053d2e]/90 via-[#053d2e]/40 to-transparent" />
+      <span className="absolute inset-x-0 bottom-0 flex items-end gap-2 p-3">
+        <span className="flex-1 text-[17px] leading-tight font-bold text-white">{category.name}</span>
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-gold/70 bg-white/15 text-gold backdrop-blur-sm">
+          <Icon name="chevron" className="size-4" />
+        </span>
+      </span>
+    </Link>
   );
 }
 
@@ -116,14 +172,9 @@ export function StoresPage() {
 
   return (
     <div>
-      <PageHeader
-        title={t('storesTitle')}
-        eyebrow={t('storesEyebrow')}
-        subtitle={total !== undefined ? t('storesCount', { count: total }) : undefined}
-      />
-      <div className="mb-4 flex flex-col gap-3">
-        <label className="flex items-center gap-2 rounded-button border border-line bg-surface px-3">
-          <Icon name="search" className="text-muted" />
+      <PageHeader title={t('storesTitle')} eyebrow={t('storesEyebrow')} />
+      <div className="relative -mt-10 mb-4 flex flex-col gap-3">
+        <label className="flex h-[54px] items-center gap-2 rounded-[18px] border border-line bg-surface px-4 shadow-[0_4px_18px_-6px_rgba(11,42,28,0.12)]">
           <span className="sr-only">{t('storesSearchHint')}</span>
           <input
             type="search"
@@ -132,6 +183,7 @@ export function StoresPage() {
             placeholder={t('storesSearchHint')}
             className="min-h-12 min-w-0 flex-1 bg-transparent outline-none"
           />
+          <Icon name="search" className="text-muted" />
         </label>
         {categories.data?.length ? (
           <div
@@ -142,7 +194,7 @@ export function StoresPage() {
             <button
               type="button"
               aria-pressed={!categoryId}
-              className={`btn-secondary btn-sm shrink-0 ${!categoryId ? 'border-primary bg-primary text-on-primary' : ''}`}
+              className={`shrink-0 rounded-[17px] border px-4 py-1.5 text-sm font-semibold ${!categoryId ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface'}`}
               onClick={() => setCategory(null)}
             >
               {t('allFilter')}
@@ -152,7 +204,7 @@ export function StoresPage() {
                 key={c.id}
                 type="button"
                 aria-pressed={categoryId === c.id}
-                className={`btn-secondary btn-sm shrink-0 ${categoryId === c.id ? 'border-primary bg-primary text-on-primary' : ''}`}
+                className={`shrink-0 rounded-[17px] border px-4 py-1.5 text-sm font-semibold ${categoryId === c.id ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface'}`}
                 onClick={() => setCategory(c.id)}
               >
                 {c.name}
@@ -169,6 +221,12 @@ export function StoresPage() {
         <EmptyState title={t('storesEmptyTitle')} body={t('storesEmptyBody')} />
       ) : (
         <>
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="text-[17px] font-bold">{t('storesInCity')}</h2>
+            {total !== undefined ? (
+              <span className="text-[13px] text-muted">{t('storesCount', { count: total })}</span>
+            ) : null}
+          </div>
           <div
             className={`grid gap-3 md:grid-cols-2 ${branches.isPlaceholderData ? 'opacity-60' : ''}`}
             aria-busy={branches.isFetching}
@@ -180,178 +238,6 @@ export function StoresPage() {
           <LoadMore query={branches} />
         </>
       )}
-    </div>
-  );
-}
-
-/** F18/F19/F20: store header, hours, menu sections, products. */
-export function StorePage() {
-  const { t, i18n } = useTranslation();
-  const branchId = positiveId(useParams().branchId);
-  const branch = useBranch(branchId ?? 0);
-  const [categoryId, setCategoryId] = useState<number | null>(null);
-  const [search, setSearch] = useState('');
-  const debounced = useDebounced(search);
-  const products = useBranchProducts(branchId ?? 0, { categoryId, search: debounced });
-  const categoryTree = useProductCategories();
-  const errorMessage = useErrorMessage();
-  if (!branchId) return <NotFoundPage />;
-  if (branch.isPending) return <ListSkeleton rows={4} className="h-32" />;
-  if (branch.isError) return <ErrorState message={errorMessage(branch.error)} onRetry={() => void branch.refetch()} />;
-  const b = branch.data;
-  const list = products.data?.pages.flatMap((p) => p.products) ?? [];
-  const sections = nestSections(b.product_categories ?? [], categoryTree.data);
-  const activeRoot = rootOf(sections, categoryId);
-  const chip = (selected: boolean) =>
-    `btn-secondary btn-sm shrink-0 ${selected ? 'border-primary bg-primary text-on-primary' : ''}`;
-
-  return (
-    <div>
-      <section className="card mb-5 overflow-hidden">
-        <div className="flex flex-col gap-4 bg-hero p-5 text-on-hero sm:flex-row sm:items-center">
-          <Img src={b.store.logo_url} alt="" className="size-20 shrink-0 rounded-card border-2 border-on-hero/30" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-bold break-words">{b.store.name}</h1>
-            <p className="text-on-hero/80">{[b.name, b.address].filter(Boolean).join(' · ')}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <OpenChip branch={b} />
-              <PlusBadge percent={b.store.plus_discount_percent} />
-              {b.store.categories?.map((c) => (
-                <Chip key={c.id}>{c.name}</Chip>
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6">
-          {b.min_order ? (
-            <p className="text-sm">
-              <span className="text-muted">{t('minOrder')}: </span>
-              <span className="font-semibold">{priceText(b.min_order)}</span>
-            </p>
-          ) : null}
-          {b.phone ? (
-            <a href={`tel:${b.phone}`} className="flex items-center gap-1 text-sm font-semibold text-accent">
-              <Icon name="phone" className="size-4" />
-              {ltr(b.phone)}
-            </a>
-          ) : null}
-          {b.opening_hours?.length ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer font-semibold">
-                <Icon name="clock" className="me-1 inline size-4" />
-                {t('openingHours')}
-              </summary>
-              <dl className="mt-2 grid grid-cols-[auto_auto] gap-x-4 gap-y-1">
-                {b.opening_hours.map((h, i) => (
-                  <div key={i} className="contents">
-                    <dt className="text-muted">{weekdayName(h.day_of_week, i18n.language)}</dt>
-                    <dd dir="ltr" className="text-end">{`${formatClock(h.opens_at)} – ${formatClock(h.closes_at)}`}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
-          ) : null}
-        </div>
-      </section>
-
-      <div className="sticky top-0 z-20 -mx-4 mb-4 flex flex-col gap-2 bg-bg/95 px-4 py-2 backdrop-blur">
-        <label className="flex items-center gap-2 rounded-button border border-line bg-surface px-3">
-          <Icon name="search" className="text-muted" />
-          <span className="sr-only">{t('searchHint')}</span>
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('searchHint')}
-            className="min-h-11 min-w-0 flex-1 bg-transparent outline-none"
-          />
-        </label>
-        {sections.length ? (
-          <div role="group" aria-label={t('menuSections')} className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              aria-pressed={categoryId === null}
-              className={chip(categoryId === null)}
-              onClick={() => setCategoryId(null)}
-            >
-              {t('allFilter')}
-            </button>
-            {sections.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={activeRoot?.id === c.id}
-                className={chip(activeRoot?.id === c.id)}
-                onClick={() => setCategoryId(c.id)}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {activeRoot?.children.length ? (
-          <div
-            role="group"
-            aria-label={`${t('menuSubsections')}: ${activeRoot.name}`}
-            className="scrollbar-none flex gap-2 overflow-x-auto pb-1"
-          >
-            <button
-              type="button"
-              aria-pressed={categoryId === activeRoot.id}
-              className={chip(categoryId === activeRoot.id)}
-              onClick={() => setCategoryId(activeRoot.id)}
-            >
-              {t('allFilter')}
-            </button>
-            {activeRoot.children.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={categoryId === c.id}
-                className={chip(categoryId === c.id)}
-                onClick={() => setCategoryId(c.id)}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-
-      <h2 className="sr-only">{t('productsTitle')}</h2>
-      {products.isPending ? (
-        <ProductGrid>
-          {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-56" />
-          ))}
-        </ProductGrid>
-      ) : products.isError ? (
-        <ErrorState message={errorMessage(products.error)} onRetry={() => void products.refetch()} />
-      ) : list.length === 0 ? (
-        <EmptyState title={t('productsEmptyTitle')} body={t('productsEmptyBody')} />
-      ) : (
-        <>
-          <ProductGrid>
-            {list.map((p) => (
-              <ProductCard key={p.id} product={p} branchId={b.id} />
-            ))}
-          </ProductGrid>
-          <LoadMore query={products} />
-        </>
-      )}
-      <CartShortcut />
-    </div>
-  );
-}
-
-function CartShortcut() {
-  const { t } = useTranslation();
-  return (
-    <div className="mt-6 flex justify-center">
-      <Link to="/cart" className="btn-secondary">
-        <Icon name="cart" />
-        {t('viewCart')}
-      </Link>
     </div>
   );
 }
@@ -410,97 +296,126 @@ export function ProductPage() {
     );
   }
 
+  const favorite = {
+    id: p.id,
+    name: p.name,
+    image_url: p.image_url,
+    store: p.branch.store ? { id: p.branch.store.id, name: p.branch.store.name } : null,
+  };
+  // As the app's product screen: photo, summary card with the base-price box, option groups (or
+  // "no options"), quantity and note, then the add-to-cart bar with the informational total.
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader title={p.name} eyebrow={t('productEyebrow')} back={`/stores/${branchId}`} />
-      <div className="grid gap-6 md:grid-cols-2">
-        <div className="relative">
-          <Img src={p.image_url} alt={p.name} icon="tag" className="aspect-square w-full rounded-card" />
-          <FavoriteButton
-            product={{
-              id: p.id,
-              name: p.name,
-              image_url: p.image_url,
-              store: p.branch.store ? { id: p.branch.store.id, name: p.branch.store.name } : null,
-            }}
-            className="absolute end-3 top-3"
-          />
+    <div className="mx-auto max-w-2xl">
+      <PageHeader title={t('productTitle')} eyebrow={t('productEyebrow')} back={`/stores/${branchId}`} />
+      <div className="relative -mt-10 flex flex-col gap-3 pb-4">
+        <div className="relative h-[188px] overflow-hidden rounded-[20px] sm:h-64">
+          <Img src={p.image_url} alt={p.name} icon="tag" className="size-full" />
+          <FavoriteButton product={favorite} className="absolute end-3 top-3 size-10" />
         </div>
-        <div className="flex flex-col gap-4">
-          <div>
-            <Link to={`/stores/${branchId}`} className="text-sm font-semibold text-accent">
-              {p.branch.store.name} · {p.branch.name}
-            </Link>
-            <PriceTag product={p} className="mt-1 text-xl" />
-            {p.description ? <p className="mt-2 whitespace-pre-line text-muted">{p.description}</p> : null}
-            {!p.is_available ? <p className="mt-2 font-semibold text-danger">{t('unavailable')}</p> : null}
-            {branchClosed ? <p className="mt-2 text-sm font-semibold text-danger">{t('closedNow')}</p> : null}
-          </div>
-
-          {groups.length ? (
-            <div className="flex flex-col gap-4">
-              <h2 className="font-bold">{t('productOptions')}</h2>
-              {groups.map((g) => {
-                const chosen = sel[g.id] ?? [];
-                const single = g.max_select === 1;
-                return (
-                  <fieldset
-                    key={g.id}
-                    id={`group-${g.id}`}
-                    tabIndex={-1}
-                    className={`rounded-card border p-3 ${unmet === g.id ? 'border-danger' : 'border-line'}`}
-                    aria-describedby={`group-${g.id}-rule`}
-                  >
-                    <legend className="px-1 font-semibold">{g.name}</legend>
-                    <p id={`group-${g.id}-rule`} className="mb-2 text-xs text-muted">
-                      {g.min_select >= 1 ? `${t('optionRequired')} · ` : ''}
-                      {single ? t('optionChooseOne') : t('optionChooseUpTo', { count: g.max_select })}
-                    </p>
-                    <ul className="flex flex-col gap-1">
-                      {g.options.map((o) => {
-                        const disabled = o.is_available === false;
-                        const delta =
-                          o.price_delta && /[1-9]/.test(o.price_delta.amount) ? `+ ${priceText(o.price_delta)}` : '';
-                        return (
-                          <li key={o.id}>
-                            <label
-                              className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-chip px-2 hover:bg-chip ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
-                            >
-                              <input
-                                type={single ? 'radio' : 'checkbox'}
-                                name={`group-${g.id}`}
-                                className="size-5 accent-[var(--wf-primary)]"
-                                checked={chosen.includes(o.id)}
-                                disabled={disabled}
-                                onChange={() => {
-                                  setSelection(toggleOption(sel, g, o.id));
-                                  if (unmet === g.id) setUnmet(null);
-                                }}
-                                onClick={(e) => {
-                                  // Let an optional single choice be cleared by clicking it again.
-                                  if (single && g.min_select === 0 && chosen.includes(o.id)) {
-                                    e.preventDefault();
-                                    setSelection(toggleOption(sel, g, o.id));
-                                  }
-                                }}
-                              />
-                              <span className="flex-1">{o.name}</span>
-                              {disabled ? (
-                                <span className="text-xs text-muted">{t('unavailable')}</span>
-                              ) : (
-                                <span className="text-sm text-muted">{delta}</span>
-                              )}
-                            </label>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </fieldset>
-                );
-              })}
+        <section className="card rounded-[20px] p-3">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-xl leading-snug font-bold break-words">{p.name}</h1>
+              <Link to={`/stores/${branchId}`} className="text-[13px] text-muted hover:text-primary">
+                {p.branch.store.name} · {p.branch.name}
+              </Link>
             </div>
+            <div className="min-w-[104px] rounded-chip bg-chip px-2 py-1.5 text-center">
+              <p className="text-xs text-muted">{t('basePrice')}</p>
+              <PriceTag product={p} className="justify-center" />
+            </div>
+          </div>
+          {p.description ? <p className="mt-2 text-sm whitespace-pre-line text-muted">{p.description}</p> : null}
+          {!p.is_available ? (
+            <span className="mt-2 inline-block rounded-full bg-bg px-3 py-1 text-xs font-semibold text-muted">
+              {t('unavailable')}
+            </span>
           ) : null}
+          {branchClosed ? <p className="mt-2 text-sm font-semibold text-danger">{t('closedNow')}</p> : null}
+        </section>
 
+        {groups.length ? (
+          groups.map((g) => {
+            const chosen = sel[g.id] ?? [];
+            const single = g.max_select === 1;
+            return (
+              <fieldset
+                key={g.id}
+                id={`group-${g.id}`}
+                tabIndex={-1}
+                className={`card rounded-[20px] p-3 ${unmet === g.id ? 'border-danger ring-1 ring-danger' : ''}`}
+                aria-describedby={`group-${g.id}-rule`}
+              >
+                <legend className="sr-only">{g.name}</legend>
+                <p aria-hidden="true" className="text-[15px] font-bold">
+                  {g.name}
+                </p>
+                <p
+                  id={`group-${g.id}-rule`}
+                  className={`mb-2 text-xs ${unmet === g.id ? 'text-danger' : 'text-muted'}`}
+                >
+                  {[
+                    g.min_select >= 1 ? t('optionRequired') : null,
+                    single ? t('optionChooseOne') : t('optionChooseUpTo', { count: g.max_select }),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+                <ul className="flex flex-col gap-2">
+                  {g.options.map((o) => {
+                    const disabled = o.is_available === false;
+                    const on = chosen.includes(o.id);
+                    const delta =
+                      o.price_delta && /[1-9]/.test(o.price_delta.amount) ? `+ ${priceText(o.price_delta)}` : '';
+                    return (
+                      <li key={o.id}>
+                        <label
+                          className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border px-3 transition-colors ${on ? 'border-accent bg-chip' : 'border-line'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+                        >
+                          <span className="flex-1 text-sm font-semibold">{o.name}</span>
+                          {disabled ? (
+                            <span className="text-xs text-muted">{t('unavailable')}</span>
+                          ) : delta ? (
+                            <span className="text-[13px] font-semibold text-accent">{delta}</span>
+                          ) : null}
+                          <input
+                            type={single ? 'radio' : 'checkbox'}
+                            name={`group-${g.id}`}
+                            className="size-5 accent-[var(--wf-primary)]"
+                            checked={on}
+                            disabled={disabled}
+                            onChange={() => {
+                              setSelection(toggleOption(sel, g, o.id));
+                              if (unmet === g.id) setUnmet(null);
+                            }}
+                            onClick={(e) => {
+                              // Let an optional single choice be cleared by clicking it again.
+                              if (single && g.min_select === 0 && on) {
+                                e.preventDefault();
+                                setSelection(toggleOption(sel, g, o.id));
+                              }
+                            }}
+                          />
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </fieldset>
+            );
+          })
+        ) : (
+          <section className="card rounded-[20px] p-3">
+            <h2 className="text-[15px] font-bold">{t('productOptions')}</h2>
+            <p className="text-xs text-muted">{t('noOptions')}</p>
+          </section>
+        )}
+
+        <section className="card rounded-[20px] p-3">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-[15px] font-bold">{t('quantity')}</h2>
+            <Stepper value={quantity} onChange={setQuantity} min={1} max={99} disabled={!p.is_available} />
+          </div>
           <TextArea
             label={t('itemNotesHint')}
             value={notes}
@@ -508,34 +423,30 @@ export function ProductPage() {
             maxLength={255}
             rows={2}
           />
-
-          <div className="flex items-center gap-3">
-            <span className="font-semibold">{t('quantity')}</span>
-            <Stepper value={quantity} onChange={setQuantity} min={1} max={99} />
-          </div>
-          {estimate ? (
-            <p className="flex items-baseline justify-between gap-3" aria-live="polite">
-              <span className="font-semibold">{t('productEstimate')}</span>
-              <span className="text-lg font-bold">{priceText(estimate)}</span>
-            </p>
-          ) : null}
-          {error ? (
-            <p role="alert" className="text-sm text-danger">
-              {error}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={!p.is_available || add.isPending}
-            aria-busy={add.isPending}
-            onClick={submit}
-          >
-            {add.isPending ? <Spinner className="size-4" /> : <Icon name="cart" />}
+        </section>
+        {error ? (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        ) : null}
+      </div>
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 pt-1 pb-3 lg:bottom-0">
+        <button
+          type="button"
+          className={`flex h-[58px] w-full items-center gap-2 rounded-[29px] bg-primary px-2.5 text-on-primary shadow-[0_10px_20px_-10px_rgba(7,92,61,0.6)] ${p.is_available ? '' : 'opacity-55'}`}
+          disabled={!p.is_available || add.isPending}
+          aria-busy={add.isPending}
+          onClick={submit}
+        >
+          <span className="flex size-[38px] items-center justify-center rounded-full bg-white/25">
+            {add.isPending ? <Spinner className="size-[18px]" /> : <Icon name="cart" className="size-5" />}
+          </span>
+          <span className="flex-1 truncate text-center text-base font-bold" aria-live="polite">
             {t('addToCart')}
-          </button>
-          <p className="text-xs text-muted">{t('checkoutServerNote')}</p>
-        </div>
+            {estimate ? ` · ${priceText(estimate)}` : ''}
+          </span>
+          <span className="w-10" />
+        </button>
       </div>
     </div>
   );
@@ -557,32 +468,33 @@ export function Stepper({
   label?: string;
 }) {
   const { t } = useTranslation();
+  // The app's QuantityStepper: a compact hairline track, a tonal − key, the count, a filled + key.
   return (
     <div
       role="group"
       aria-label={label ?? t('quantity')}
-      className="inline-flex items-center gap-1 rounded-button border border-line bg-surface p-1"
+      className="inline-flex h-9 items-center gap-1 rounded-full border-[0.8px] border-line bg-surface p-[3px]"
     >
       <button
         type="button"
-        className="btn-ghost"
+        className="flex size-[30px] items-center justify-center rounded-full bg-chip text-accent transition-transform active:scale-90 disabled:opacity-40"
         aria-label={t('cartDecrease')}
         disabled={disabled || value <= min}
         onClick={() => onChange(value - 1)}
       >
-        <Icon name="minus" />
+        <Icon name="minus" className="size-[18px]" />
       </button>
-      <output aria-live="polite" className="min-w-8 text-center font-bold" dir="ltr">
+      <output aria-live="polite" className="min-w-7 text-center text-[15px] font-bold" dir="ltr">
         {value}
       </output>
       <button
         type="button"
-        className="btn-ghost"
+        className="flex size-[30px] items-center justify-center rounded-full bg-primary text-on-primary transition-transform active:scale-90 disabled:opacity-40"
         aria-label={t('cartIncrease')}
         disabled={disabled || value >= max}
         onClick={() => onChange(value + 1)}
       >
-        <Icon name="plus" />
+        <Icon name="plus" className="size-[18px]" />
       </button>
     </div>
   );
@@ -604,8 +516,8 @@ export function SearchPage() {
   const tooShort = debounced.trim().length < 2;
   return (
     <div>
-      <PageHeader title={t('searchTitle')} />
-      <label className="mb-5 flex items-center gap-2 rounded-button border border-line bg-surface px-3">
+      <PageHeader title={t('searchTitle')} eyebrow={t('storesEyebrow')} />
+      <label className="relative -mt-10 mb-5 flex h-[54px] items-center gap-2 rounded-[18px] border border-line bg-surface px-4 shadow-[0_4px_18px_-6px_rgba(11,42,28,0.12)]">
         <Icon name="search" className="text-muted" />
         <span className="sr-only">{t('searchTitle')}</span>
         <input
@@ -630,7 +542,12 @@ export function SearchPage() {
         <div className="flex flex-col gap-6" aria-busy={search.isFetching}>
           {search.data.branches.length ? (
             <section>
-              <h2 className="mb-3 text-lg font-bold">{t('searchStores')}</h2>
+              <div className="mb-3 flex items-baseline justify-between gap-2">
+                <h2 className="text-[17px] font-bold">{t('searchStores')}</h2>
+                <span className="text-[13px] text-muted">
+                  {t('storesCount', { count: search.data.branches.length })}
+                </span>
+              </div>
               <div className="grid gap-3 md:grid-cols-2">
                 {search.data.branches.map((b) => (
                   <BranchCard key={b.id} branch={b} />
@@ -640,19 +557,22 @@ export function SearchPage() {
           ) : null}
           {search.data.products.length ? (
             <section>
-              <h2 className="mb-3 text-lg font-bold">{t('searchProducts')}</h2>
-              <ProductGrid>
+              <h2 className="mb-3 inline-block border-b-2 border-gold pb-0.5 text-[17px] font-bold">
+                {t('searchProducts')}
+              </h2>
+              <ul className="grid gap-3 md:grid-cols-2">
                 {search.data.products.map((p) =>
                   p.branch ? (
-                    <ProductCard
-                      key={`${p.branch.id}-${p.id}`}
-                      product={p}
-                      branchId={p.branch.id}
-                      storeName={p.branch.store?.name}
-                    />
+                    <li key={`${p.branch.id}-${p.id}`}>
+                      <MenuProductRow
+                        product={p}
+                        branchId={p.branch.id}
+                        subtitle={p.branch.store?.name ?? p.branch.name}
+                      />
+                    </li>
                   ) : null,
                 )}
-              </ProductGrid>
+              </ul>
             </section>
           ) : null}
         </div>
@@ -667,40 +587,45 @@ export function FavoritesPage() {
   const favorites = useFavorites();
   return (
     <div>
-      <PageHeader title={t('favoritesTitle')} subtitle={t('favoritesSubtitle')} />
-      <QueryView
-        query={favorites}
-        isEmpty={(l) => l.length === 0}
-        empty={
-          <EmptyState
-            title={t('favoritesEmptyTitle')}
-            body={t('favoritesEmptyBody')}
-            action={
-              <Link to="/stores" className="btn-primary">
-                {t('cartBrowse')}
-              </Link>
-            }
-          />
-        }
-      >
-        {(list) => (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((f) => (
-              <li key={f.id} className="card relative flex items-center gap-3 p-3">
-                <Img src={f.image_url} alt="" icon="tag" className="size-16 shrink-0 rounded-chip" />
-                <Link
-                  to={`/search?q=${encodeURIComponent(f.name)}`}
-                  className="min-w-0 flex-1 after:absolute after:inset-0"
-                >
-                  <h2 className="truncate font-semibold">{f.name}</h2>
-                  <p className="truncate text-sm text-muted">{localized(f.store?.name, currentLanguage())}</p>
+      <PageHeader title={t('favoritesTitle')} eyebrow={t('favoritesSubtitle')} />
+      <div className="relative -mt-10">
+        <QueryView
+          query={favorites}
+          isEmpty={(l) => l.length === 0}
+          empty={
+            <EmptyState
+              title={t('favoritesEmptyTitle')}
+              body={t('favoritesEmptyBody')}
+              action={
+                <Link to="/stores" className="btn-primary">
+                  {t('cartBrowse')}
                 </Link>
-                <FavoriteButton product={f} className="relative z-10" />
-              </li>
-            ))}
-          </ul>
-        )}
-      </QueryView>
+              }
+            />
+          }
+        >
+          {(list) => (
+            <ul className="grid gap-3 md:grid-cols-2">
+              {list.map((f) => (
+                <li key={f.id} className="card relative flex items-center gap-3 rounded-card p-2.5">
+                  <Img src={f.image_url} alt="" icon="tag" className="h-[84px] w-[92px] shrink-0 rounded-[12px]" />
+                  <Link
+                    to={`/search?q=${encodeURIComponent(f.name)}`}
+                    className="min-w-0 flex-1 after:absolute after:inset-0"
+                  >
+                    <h2 className="truncate font-semibold">{f.name}</h2>
+                    <p className="truncate text-sm text-muted">{localized(f.store?.name, currentLanguage())}</p>
+                  </Link>
+                  <FavoriteButton
+                    product={f}
+                    className="relative z-10 rounded-full bg-surface text-[#e5484d] shadow-md"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryView>
+      </div>
     </div>
   );
 }
