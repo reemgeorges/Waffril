@@ -4,14 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { isApiError } from '@/shared/api/errors';
 import type { Cart } from '@/shared/api/types';
-import { isPositive, money } from '@/shared/format/format';
+import { money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { Switch, TextArea } from '@/shared/ui/Field';
 import { Icon } from '@/shared/ui/Icon';
 import { EmptyState, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState, Spinner } from '@/shared/ui/states';
 import { useCustomerContext } from '../account/api';
-import { useWallets } from '../wallet/api';
 import { CARTS_KEY, cartBlocker, fetchCart, quotedTotal, useCarts, useCheckout } from './api';
 import { AmountSummary, blockerMessage } from './CartPage';
 
@@ -32,8 +31,8 @@ type Problem = { kind: 'pricesChanged' } | { kind: 'retrySafe' } | { kind: 'fail
  * F28 checkout. Rules (handoff 02 F28 / 04 E38):
  * - one Idempotency-Key per checkout screen, reused on every retry (a replay returns the same order);
  * - the cart is re-read right before submitting; a changed total stops and shows the new prices;
- * - body = what the app sends: address_id, use_free_delivery, wallet_amount "max" (opt-in), notes;
- * - payment = cash on delivery plus an optional wallet part. No online payment exists.
+ * - body = what the app sends: address_id, use_free_delivery, notes (no wallet part, as in the app);
+ * - payment = cash on delivery covers the whole total (the app offers no wallet part). No online payment.
  */
 export function CheckoutPage() {
   const { t } = useTranslation();
@@ -41,14 +40,12 @@ export function CheckoutPage() {
   const cartId = Number(useParams().cartId);
   const carts = useCarts();
   const context = useCustomerContext();
-  const wallets = useWallets();
   const checkout = useCheckout();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
   const [idempotencyKey] = useState(newIdempotencyKey);
   const [useFreeDelivery, setUseFreeDelivery] = useState(true);
-  const [useWallet, setUseWallet] = useState(false);
   const [notes, setNotes] = useState('');
   const [problem, setProblem] = useState<Problem>(null);
   const [verifying, setVerifying] = useState(false);
@@ -76,8 +73,6 @@ export function CheckoutPage() {
   const address = context.data.selected_address;
   const preview = cart.preview;
   const blocker = cartBlocker(cart);
-  const wallet = preview ? wallets.data?.find((w) => w.currency === preview.currency) : undefined;
-  const walletUsable = Boolean(wallet && isPositive(wallet.balance));
   const freeAvailable = Boolean(preview?.free_delivery_available);
   const busy = verifying || checkout.isPending;
 
@@ -111,7 +106,6 @@ export function CheckoutPage() {
         input: {
           address_id: address.id,
           use_free_delivery: freeAvailable ? useFreeDelivery : false,
-          ...(useWallet && walletUsable ? { wallet_amount: 'max' as const } : {}),
           ...(trimmed ? { notes: trimmed } : {}),
         },
       },
@@ -190,21 +184,6 @@ export function CheckoutPage() {
                 <p className="text-sm text-muted">{t('cashOnDeliveryBody')}</p>
               </div>
             </div>
-            {walletUsable && wallet ? (
-              <Switch
-                checked={useWallet}
-                onChange={setUseWallet}
-                label={t('walletPay')}
-                description={t('walletCovers', {
-                  amount: money(wallet.balance, wallet.currency, lang, {
-                    code: wallet.currency,
-                    symbol: wallet.symbol,
-                  }),
-                })}
-              />
-            ) : preview ? (
-              <p className="text-sm text-muted">{t('walletNoBalance', { currency: preview.currency })}</p>
-            ) : null}
             {freeAvailable ? (
               <Switch
                 checked={useFreeDelivery}

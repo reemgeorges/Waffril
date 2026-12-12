@@ -85,6 +85,10 @@ export async function mockCustomer(page: Page) {
     } else if (request.method() === 'POST' && /^carts\/\d+\/checkout$/.test(path)) {
       writes.push({ method: 'POST', path, headers: request.headers(), body: request.postDataJSON() });
       return route.fulfill({ json: envelope(load('checkout')) });
+    } else if (request.method() === 'POST' && path === 'notifications/read') {
+      // Opening Notifications marks the loaded unread rows read once, as the app does.
+      writes.push({ method: 'POST', path, headers: request.headers(), body: request.postDataJSON() });
+      return route.fulfill({ json: envelope({ updated: 0 }) });
     }
     unexpected.push(`${request.method()} ${pathname}`);
     return route.abort();

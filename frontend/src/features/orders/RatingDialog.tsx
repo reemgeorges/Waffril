@@ -102,13 +102,14 @@ export function RatingDialog({
   );
 }
 
-function RatingForm({
+export function RatingForm({
   orderId,
   target,
   saved,
   canRate,
   driverName,
   autoFocus,
+  startEditing = false,
 }: {
   orderId: number;
   target: 'order' | 'driver';
@@ -116,13 +117,14 @@ function RatingForm({
   canRate: boolean;
   driverName?: string | undefined;
   autoFocus?: boolean;
+  startEditing?: boolean;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
   const errorMessage = useErrorMessage();
   const actions = useOrderActions(orderId);
   const mutation = target === 'order' ? actions.rateOrder : actions.rateDriver;
-  const [editing, setEditing] = useState(!saved);
+  const [editing, setEditing] = useState(!saved || startEditing);
   const [rating, setRating] = useState(saved?.rating ?? 0);
   const [comment, setComment] = useState(saved?.comment ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -130,8 +132,19 @@ function RatingForm({
   const title = target === 'order' ? t('rateOrderTitle') : t('rateDriverTitle');
 
   return (
-    <section className="rounded-card border border-line p-4" aria-label={title}>
-      <h3 className="font-bold">{title}</h3>
+    <section className="p-3" aria-label={title}>
+      <div className="flex items-center gap-2">
+        <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-chip text-accent">
+          <Icon name={target === 'order' ? 'receipt' : 'scooter'} />
+        </span>
+        <h3 className="flex-1 font-bold">{title}</h3>
+        {saved && !editing ? (
+          <span className="flex items-center gap-1 text-xs font-semibold text-accent">
+            <Icon name="check" className="size-3.5" />
+            {t('ratingSavedLabel')}
+          </span>
+        ) : null}
+      </div>
       <p className="mb-3 text-sm text-muted">
         {target === 'order'
           ? t('rateOrderSubtitle')

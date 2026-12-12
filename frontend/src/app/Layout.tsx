@@ -2,6 +2,11 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import mark from '@resources/assets/brand/waffrli_mark.png';
+import navAccount from '@resources/assets/icons/nav_account.svg';
+import navCart from '@resources/assets/icons/nav_cart.svg';
+import navCategories from '@resources/assets/icons/nav_categories.svg';
+import navHome from '@resources/assets/icons/nav_home.svg';
+import navOrders from '@resources/assets/icons/nav_orders.svg';
 import { useCarts } from '@/features/cart/api';
 import { useUnreadCount } from '@/features/notifications/api';
 import { useAuth } from '@/shared/auth/AuthProvider';
@@ -13,13 +18,27 @@ import { Icon, type IconName } from '@/shared/ui/Icon';
 import { ErrorState } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 
-const NAV: { to: string; key: string; icon: IconName; end?: boolean }[] = [
-  { to: '/', key: 'navHome', icon: 'home', end: true },
-  { to: '/categories', key: 'navCategories', icon: 'grid' },
-  { to: '/cart', key: 'navCart', icon: 'cart' },
-  { to: '/orders', key: 'navOrders', icon: 'receipt' },
-  { to: '/account', key: 'navAccount', icon: 'user' },
+const NAV: { to: string; key: string; icon: IconName; asset: string; end?: boolean }[] = [
+  { to: '/', key: 'navHome', icon: 'home', asset: navHome, end: true },
+  { to: '/categories', key: 'navCategories', icon: 'grid', asset: navCategories },
+  { to: '/cart', key: 'navCart', icon: 'cart', asset: navCart },
+  { to: '/orders', key: 'navOrders', icon: 'receipt', asset: navOrders },
+  { to: '/account', key: 'navAccount', icon: 'user', asset: navAccount },
 ];
+
+/** The app's own navigation icon (assets/icons/nav_*.svg), tinted with the current colour. */
+function NavIcon({ asset, className = 'size-[22px]' }: { asset: string; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`block bg-current ${className}`}
+      style={{
+        mask: `url("${asset}") center / contain no-repeat`,
+        WebkitMask: `url("${asset}") center / contain no-repeat`,
+      }}
+    />
+  );
+}
 
 function LanguageToggle() {
   const { t } = useTranslation();
@@ -181,30 +200,73 @@ export function Layout() {
         {t('footerRights', { year: new Date().getFullYear() })}
       </footer>
 
-      {/* Bottom navigation below 1024 px (phones and tablets), as in the app. */}
-      <nav
-        aria-label={t('mainNavigation')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-nav-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
-      >
-        <ul className="grid grid-cols-5">
-          {NAV.map((item) => (
-            <li key={item.to}>
-              <NavLink
-                to={item.to}
-                end={item.end ?? false}
-                className={({ isActive }) =>
-                  `relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-center text-[11px] font-semibold ${isActive ? 'text-nav-active' : 'text-nav-inactive'}`
-                }
-              >
-                <span className="relative">
-                  <Icon name={item.icon} className="size-6" />
-                  {item.to === '/cart' ? <Badge count={cartCount} /> : null}
-                </span>
-                <span className="max-w-full truncate">{t(item.key)}</span>
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+      {/* Bottom navigation below 1024 px, as in the app (app_bottom_nav.dart): a full-width bar that
+          rises into a soft hump around the cart, drawn as a green circle; the selected tab sits on a
+          soft pill and lifts a touch. */}
+      <nav aria-label={t('mainNavigation')} className="fixed inset-x-0 bottom-0 z-40 lg:hidden">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute start-1/2 top-0 size-[68px] -translate-x-1/2 -translate-y-5 rounded-full border-t border-nav-line bg-surface shadow-[0_-4px_10px_-6px_rgba(11,42,28,0.18)] rtl:translate-x-1/2"
+        />
+        <div className="relative border-t border-nav-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_8px_rgba(11,42,28,0.08)] dark:shadow-none">
+          <ul className="relative grid grid-cols-5">
+            {NAV.map((item) =>
+              item.to === '/cart' ? (
+                <li key={item.to} className="flex justify-center">
+                  <NavLink
+                    to={item.to}
+                    className="group relative flex min-h-16 flex-col items-center justify-end pb-1.5"
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span
+                          className={`absolute -top-6 flex size-[54px] items-center justify-center rounded-full bg-primary text-on-primary shadow-[0_6px_14px_-4px_rgba(7,92,61,0.55)] transition-transform duration-200 group-active:scale-95 ${isActive ? 'ring-2 ring-gold ring-offset-2 ring-offset-surface' : ''}`}
+                        >
+                          <NavIcon asset={item.asset} className="size-6" />
+                          {cartCount ? (
+                            <span className="absolute -top-0.5 -end-0.5 flex min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[11px] leading-5 font-bold text-on-gold ring-2 ring-surface">
+                              {cartCount > 99 ? '99+' : cartCount}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span
+                          className={`max-w-full truncate text-[11px] font-semibold ${isActive ? 'text-nav-active' : 'text-nav-inactive'}`}
+                        >
+                          {t(item.key)}
+                        </span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ) : (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.end ?? false}
+                    className={({ isActive }) =>
+                      `group flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 text-center text-[11px] font-semibold ${isActive ? 'text-nav-active' : 'text-nav-inactive'}`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <span
+                          className={`flex h-[30px] items-center justify-center rounded-full transition-all duration-[240ms] ease-[cubic-bezier(0.33,1,0.68,1)] ${isActive ? 'w-[52px] bg-chip' : 'w-[30px] bg-transparent'}`}
+                        >
+                          <span
+                            className={`transition-transform duration-[260ms] ease-[cubic-bezier(0.34,1.56,0.64,1)] ${isActive ? '-translate-y-px scale-[1.08]' : ''}`}
+                          >
+                            <NavIcon asset={item.asset} />
+                          </span>
+                        </span>
+                        <span className="max-w-full truncate">{t(item.key)}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ),
+            )}
+          </ul>
+        </div>
       </nav>
     </div>
   );

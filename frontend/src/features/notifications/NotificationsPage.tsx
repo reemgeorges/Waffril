@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { AppNotification } from '@/shared/api/types';
@@ -6,7 +7,6 @@ import { currentLanguage } from '@/shared/i18n';
 import { Icon } from '@/shared/ui/Icon';
 import { EmptyState, ListSkeleton, LoadMore, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState } from '@/shared/ui/states';
-import { useToast } from '@/shared/ui/Toast';
 import { notificationTarget, useMarkRead, useNotifications } from './api';
 
 function dayKey(iso: string): string {
@@ -14,14 +14,13 @@ function dayKey(iso: string): string {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-/** F44: grouped by day; marking read is always explicit (opening the page marks nothing). */
+/** F44, as the app: grouped by day; opening the page marks the loaded unread rows read once (no "mark all" button). */
 export function NotificationsPage() {
   const { t } = useTranslation();
   const lang = currentLanguage();
   const query = useNotifications();
   const { many, one } = useMarkRead();
   const navigate = useNavigate();
-  const toast = useToast();
   const errorMessage = useErrorMessage();
   const items = query.data?.pages.flatMap((p) => p.notifications) ?? [];
   const unreadLoaded = items.filter((n) => !n.read_at).map((n) => n.id);
@@ -34,6 +33,14 @@ export function NotificationsPage() {
     groups.set(k, [...(groups.get(k) ?? []), n]);
   }
 
+  // Once per visit, like the app's markSeen: later refreshes never re-send it.
+  const seen = useRef(false);
+  useEffect(() => {
+    if (seen.current || !query.isSuccess) return;
+    seen.current = true;
+    if (unreadLoaded.length) many.mutate(unreadLoaded.slice(0, 100));
+  }, [query.isSuccess, unreadLoaded, many]);
+
   function open(n: AppNotification) {
     if (!n.read_at) one.mutate(n.id);
     const target = notificationTarget(n);
@@ -42,25 +49,7 @@ export function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
-        title={t('notifications')}
-        subtitle={t('notificationsSubtitle')}
-        actions={
-          unreadLoaded.length ? (
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              disabled={many.isPending}
-              onClick={() =>
-                many.mutate(unreadLoaded.slice(0, 100), { onError: (e) => toast.show(errorMessage(e), 'error') })
-              }
-            >
-              <Icon name="check" className="size-4" />
-              <span className="sr-only sm:not-sr-only">{t('notificationsMarkAllRead')}</span>
-            </button>
-          ) : null
-        }
-      />
+      <PageHeader title={t('notifications')} eyebrow={t('notificationsSubtitle')} />
       {query.isPending ? (
         <ListSkeleton rows={4} className="h-20" />
       ) : query.isError ? (

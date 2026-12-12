@@ -36,9 +36,9 @@ describe('order detail', () => {
       }),
     );
     renderApp('/orders/1', 'en');
-    await user.click(await screen.findByRole('button', { name: 'Rate Order' }));
-    const dialog = await screen.findByRole('dialog');
-    const form = within(dialog).getByRole('region', { name: 'Order rating' });
+    // As in the app: "Rate Order" on the details opens the rating page.
+    await user.click(await screen.findByRole('link', { name: /Rate Order/ }));
+    const form = await screen.findByRole('region', { name: 'Order rating' });
     await user.click(within(form).getByLabelText(/^4 of 5 stars/));
     await user.type(within(form).getByLabelText('Add a comment (optional)'), '  Great  ');
     await user.click(within(form).getByRole('button', { name: 'Submit order rating' }));
@@ -56,8 +56,8 @@ describe('order detail', () => {
       }),
     );
     renderApp('/orders/1', 'en');
-    await user.click(await screen.findByRole('button', { name: 'Rate Driver' }));
-    const form = within(await screen.findByRole('dialog')).getByRole('region', { name: 'Driver rating' });
+    await user.click(await screen.findByRole('link', { name: /Rate Driver/ }));
+    const form = await screen.findByRole('region', { name: 'Driver rating' });
     await user.click(within(form).getByLabelText(/^5 of 5 stars/));
     await user.click(within(form).getByRole('button', { name: 'Submit driver rating' }));
     await waitFor(() => expect(bodies).toEqual([{ rating: 5, comment: null }]));

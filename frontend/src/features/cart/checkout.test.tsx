@@ -73,7 +73,7 @@ describe('checkout', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('opts into wallet_amount "max" only when the customer turns the wallet on', async () => {
+  it('pays cash on delivery only, as the app: no wallet option and no wallet_amount, even with a balance', async () => {
     const user = userEvent.setup();
     server.use(
       http.get('*/api/v1/customer/wallet', () =>
@@ -82,11 +82,11 @@ describe('checkout', () => {
     );
     const calls = captureCheckout([() => ok(fixtures.checkout)]);
     renderApp('/checkout/1', 'en');
-    await user.click(await screen.findByRole('switch', { name: /Pay from wallet/ }));
-    await user.click(screen.getByRole('switch', { name: /free PLUS delivery/ }));
+    await user.click(await screen.findByRole('switch', { name: /free PLUS delivery/ }));
+    expect(screen.queryByRole('switch', { name: /wallet/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Place order' }));
     await waitFor(() => expect(calls).toHaveLength(1));
-    expect(calls[0]?.body).toEqual({ address_id: 1, use_free_delivery: false, wallet_amount: 'max' });
+    expect(calls[0]?.body).toEqual({ address_id: 1, use_free_delivery: false });
   });
 
   it('shows the server message on a validation failure without retrying', async () => {
