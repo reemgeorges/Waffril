@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
@@ -115,6 +116,13 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerAuthRateLimiters();
+
+        // WAFFRLI (2026-12-12): links built during a request (admin alerts,
+        // Filament URLs) must use the public APP_URL, not the address the
+        // request arrived on. Web orders reach Laravel through the BFF on the
+        // private Docker network (http://backend-web:8080), so an alert raised
+        // there pointed admins to a host their browser cannot resolve.
+        self::pinRootUrl();
 
         // WAFFRLI (2026-11-21, capacity audit): at most one `last_used_at`
         // write per token per minute instead of one per API request.
@@ -229,5 +237,21 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($request->ip().'|'.$identifier);
         });
+    }
+
+    /**
+     * In production, generate every absolute URL from APP_URL (scheme and
+     * host), whatever host the current request used. Other environments keep
+     * Laravel's default (the request host) so local and test URLs still work.
+     */
+    public static function pinRootUrl(): void
+    {
+        $root = rtrim((string) config('app.url'), '/');
+        if (! app()->environment('production') || ! preg_match('#^https?://[^/]+#', $root)) {
+            return;
+        }
+
+        URL::forceRootUrl($root);
+        URL::forceScheme((string) parse_url($root, PHP_URL_SCHEME));
     }
 }
