@@ -12,7 +12,8 @@ import { ErrorState, Skeleton } from '@/shared/ui/states';
 import { useCustomerContext, useMe } from '../account/api';
 import { usePlusMembership } from '../plus/api';
 import { useBranches, useOffers, useSliders, useStoreCategories } from './api';
-import { BranchCard, priceText, ProductCard, ProductGrid } from './components';
+import { CategoryWheel, HomeSlider, HomeStoreTile } from './HomeCarousels';
+import { priceText, ProductCard, ProductGrid } from './components';
 
 /** F14 Home, in the app's order: location and search, promotions (+ PLUS), categories, suggested stores, offers, products, explore. */
 export function HomePage() {
@@ -108,58 +109,15 @@ function SearchBox() {
 }
 
 function Sliders() {
-  const { t } = useTranslation();
   const sliders = useSliders();
   const membership = usePlusMembership();
   const list = sliders.data ?? [];
   // As in the app: the PLUS card joins the carousel only for customers known to have no
   // membership (an unknown subscription hides it rather than promote PLUS to a member).
   const promotePlus = membership.isSuccess && membership.data === null;
-  const count = list.length + (promotePlus ? 1 : 0);
-  if (!count) return null;
-  return (
-    <section aria-roledescription="carousel" aria-label={t('homeSlidesLabel')}>
-      <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
-        {list.map((slide, i) => {
-          const target = slide.action === 'store' && slide.store?.branch_id ? `/stores/${slide.store.branch_id}` : null;
-          const body = (
-            <div className="relative h-44 overflow-hidden rounded-card sm:h-56">
-              <Img src={slide.image_url} alt="" icon="tag" className="absolute inset-0 size-full" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                {slide.title ? <h3 className="text-lg font-bold">{slide.title}</h3> : null}
-                {slide.subtitle ? <p className="text-sm text-white/85">{slide.subtitle}</p> : null}
-                {target ? (
-                  <span className="btn-primary btn-sm mt-2 bg-gold text-on-gold">{t('homeSlideOpenStore')}</span>
-                ) : null}
-              </div>
-            </div>
-          );
-          return (
-            <div
-              key={slide.id}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={t('homeSlidePosition', { index: i + 1, count })}
-              className="w-[85%] shrink-0 snap-start sm:w-[60%] lg:w-[45%]"
-            >
-              {target ? <Link to={target}>{body}</Link> : body}
-            </div>
-          );
-        })}
-        {promotePlus ? (
-          <div
-            role="group"
-            aria-roledescription="slide"
-            aria-label={t('homeSlidePosition', { index: count, count })}
-            className="w-[85%] shrink-0 snap-start sm:w-[60%] lg:w-[45%]"
-          >
-            <PlusBanner />
-          </div>
-        ) : null}
-      </div>
-    </section>
-  );
+  if (sliders.isPending || membership.isPending)
+    return <Skeleton className="aspect-[2.15/1] max-h-[380px] rounded-[22px]" />;
+  return <HomeSlider slides={list} extras={promotePlus ? [{ id: 'plus', node: <PlusBanner /> }] : []} />;
 }
 
 /** The app's PLUS carousel card: deep emerald surface, gold rim and label, the promise and a gold action. */
@@ -168,7 +126,8 @@ function PlusBanner() {
   return (
     <Link
       to="/plus"
-      className="relative flex h-44 flex-col justify-between overflow-hidden rounded-card border border-gold/60 bg-[#051a0e] p-5 text-white sm:h-56"
+      draggable={false}
+      className="relative flex size-full flex-col justify-between overflow-hidden rounded-[22px] border border-gold/60 bg-[#051a0e] p-5 text-white sm:p-7"
     >
       <div>
         <p dir="ltr" className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-gold">
@@ -194,18 +153,9 @@ function Categories() {
     <section>
       <SectionTitle title={t('navCategories')} action={{ to: '/categories', label: t('seeAll') }} />
       {categories.isPending ? (
-        <Skeleton className="h-28" />
+        <Skeleton className="h-28 rounded-[26px]" />
       ) : (
-        <ul className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
-          {categories.data.map((c) => (
-            <li key={c.id} className="shrink-0">
-              <Link to={`/stores?category=${c.id}`} className="flex w-24 flex-col items-center gap-2 text-center">
-                <Img src={c.image_url} alt="" icon="grid" className="size-20 rounded-full border border-line" />
-                <span className="line-clamp-2 text-sm font-semibold">{c.name}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <CategoryWheel categories={categories.data} />
       )}
     </section>
   );
@@ -225,9 +175,9 @@ function SuggestedStores() {
         {branches.isPending ? (
           <Skeleton className="h-24" />
         ) : list.length ? (
-          <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
-            {list.slice(0, 6).map((b) => (
-              <BranchCard key={b.id} branch={b} compact />
+          <div className="scrollbar-none -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pt-1 pb-3">
+            {list.slice(0, 8).map((b) => (
+              <HomeStoreTile key={b.id} branch={b} />
             ))}
           </div>
         ) : (
@@ -247,8 +197,8 @@ function FeaturedOffers() {
     <section>
       <SectionTitle title={t('offersTitle')} action={{ to: '/offers', label: t('offersViewAll') }} />
       <div className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
-        {list.slice(0, 8).map((offer) => (
-          <OfferCard key={offer.id} offer={offer} />
+        {list.slice(0, 8).map((offer, i) => (
+          <OfferCard key={offer.id} offer={offer} index={i} />
         ))}
       </div>
     </section>
@@ -276,7 +226,7 @@ function ltrPercent(value: string): string {
  * the end side, a perforated gold edge, a champagne-gold discount stub, the product, the store and a
  * quiet "Order now" cue. No prices or savings are shown: the offers API has none.
  */
-export function OfferCard({ offer, wide = false }: { offer: Offer; wide?: boolean }) {
+export function OfferCard({ offer, wide = false, index = 0 }: { offer: Offer; wide?: boolean; index?: number }) {
   const { t } = useTranslation();
   const target = offer.branch?.id
     ? offer.product
@@ -291,7 +241,10 @@ export function OfferCard({ offer, wide = false }: { offer: Offer; wide?: boolea
       className={`relative flex min-h-32 overflow-hidden rounded-card bg-gradient-to-br from-[#0a3b29] to-[#05241a] text-white shadow-md transition-shadow hover:shadow-lg ${wide ? '' : 'w-64 shrink-0 sm:w-72'}`}
     >
       <div className="flex min-w-0 flex-1 flex-col p-3 pe-4">
-        <span className="w-fit rounded-chip bg-gradient-to-br from-[#e6cf94] to-[#d8ac55] px-2 py-0.5 text-sm font-extrabold text-[#1f1405]">
+        <span
+          className="stub-sweep w-fit rounded-chip bg-gradient-to-br from-[#e6cf94] to-[#d8ac55] px-2 py-0.5 text-sm font-extrabold text-[#1f1405]"
+          style={{ ['--sweep-delay' as string]: `${index * 0.9}s` }}
+        >
           {offerStub(offer, t)}
         </span>
         <h3 className="mt-1.5 line-clamp-2 text-sm font-bold">

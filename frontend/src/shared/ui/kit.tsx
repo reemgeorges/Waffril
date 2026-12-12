@@ -25,6 +25,11 @@ export function useErrorMessage() {
   };
 }
 
+/**
+ * The app's inner-page header (BrandHeaderScaffold + BrandHeaderPainter): deep emerald with a soft
+ * lighter glow, thin flowing gold curves and a gold-edged wave into the page; a gold eyebrow over a
+ * large white title, an optional caption under it and actions at the end edge.
+ */
 export function PageHeader({
   title,
   eyebrow,
@@ -41,24 +46,73 @@ export function PageHeader({
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
-    <div className="mb-5 flex items-start gap-2">
-      {back ? (
-        <button
-          type="button"
-          className="btn-ghost -ms-2 mt-0.5"
-          aria-label={t('back')}
-          onClick={() => (back === true ? void navigate(-1) : void navigate(back))}
-        >
-          <Icon name="back" />
-        </button>
-      ) : null}
-      <div className="min-w-0 flex-1">
-        {eyebrow ? <p className="text-sm font-semibold text-accent">{eyebrow}</p> : null}
-        <h1 className="text-2xl font-bold break-words">{title}</h1>
-        {subtitle ? <p className="mt-1 text-muted">{subtitle}</p> : null}
+    <div className="relative -mx-4 -mt-6 mb-5 overflow-hidden px-4 pt-5 pb-12 text-on-hero sm:mx-0 sm:mt-0 sm:rounded-t-[22px] sm:px-6">
+      <BrandHeaderArt />
+      <div className="relative flex items-start gap-2">
+        {back ? (
+          <button
+            type="button"
+            className="btn-ghost -ms-2 mt-3 text-on-hero hover:bg-white/10"
+            aria-label={t('back')}
+            onClick={() => (back === true ? void navigate(-1) : void navigate(back))}
+          >
+            <Icon name="back" />
+          </button>
+        ) : null}
+        <div className="min-w-0 flex-1 pt-1">
+          {eyebrow ? <p className="truncate text-sm font-semibold text-gold">{eyebrow}</p> : null}
+          <h1 className="text-[22px] leading-tight font-bold break-words sm:text-2xl">{title}</h1>
+          {subtitle ? <p className="mt-1 text-sm text-on-hero/80">{subtitle}</p> : null}
+        </div>
+        {actions ? <div className="header-actions flex shrink-0 items-center gap-1 text-on-hero">{actions}</div> : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
     </div>
+  );
+}
+
+/** Decorative header art (not mirrored in RTL, as in the app). */
+function BrandHeaderArt() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 size-full"
+      viewBox="0 0 400 140"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <clipPath id="wf-header-shape">
+          <path d="M0 0H400V110C280 142 136 88 0 120Z" />
+        </clipPath>
+      </defs>
+      <path d="M0 0H400V110C280 142 136 88 0 120Z" fill="var(--wf-hero)" />
+      <g clipPath="url(#wf-header-shape)">
+        <circle cx="48" cy="7" r="192" fill="color-mix(in srgb, var(--wf-hero) 68%, var(--wf-primary))" opacity="0.4" />
+        <path
+          d="M112 -6C168 59 312 11 408 64"
+          fill="none"
+          stroke="var(--wf-gold)"
+          strokeOpacity="0.32"
+          strokeWidth="1.1"
+          vectorEffect="non-scaling-stroke"
+        />
+        <path
+          d="M-8 87C120 31 248 109 408 34"
+          fill="none"
+          stroke="var(--wf-gold)"
+          strokeOpacity="0.2"
+          strokeWidth="1.1"
+          vectorEffect="non-scaling-stroke"
+        />
+      </g>
+      <path
+        d="M400 110C280 142 136 88 0 120"
+        fill="none"
+        stroke="var(--wf-gold)"
+        strokeOpacity="0.45"
+        strokeWidth="1.2"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   );
 }
 

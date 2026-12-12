@@ -33,6 +33,44 @@
   src: url('../../resources/assets/fonts/cairo/Cairo-Bold.ttf') format('truetype');
 }
 
+/* Noto Kufi Arabic (SIL OFL 1.1, resources/assets/fonts/noto_kufi_arabic/OFL.txt): the app's
+   Arabic UI face (AppTheme.kufiFamily). There is no Bold file: 700 maps to SemiBold, as in the app. */
+@font-face {
+  font-family: 'Noto Kufi Arabic';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/noto_kufi_arabic/NotoKufiArabic-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Kufi Arabic';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/noto_kufi_arabic/NotoKufiArabic-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Kufi Arabic';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/noto_kufi_arabic/NotoKufiArabic-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Kufi Arabic';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/noto_kufi_arabic/NotoKufiArabic-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Kufi Arabic';
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/noto_kufi_arabic/NotoKufiArabic-SemiBold.ttf') format('truetype');
+}
+
 /* Design tokens: handoff 06 §2.1 (AppColors), light and dark. */
 :root {
   --wf-background: #f0f3ed;
@@ -112,6 +150,11 @@
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
   }
+  /* As in the app: Noto Kufi Arabic for the Arabic UI, Cairo for English. */
+  html[lang='ar'] {
+    --font-sans: 'Noto Kufi Arabic', 'Cairo', system-ui, sans-serif;
+    font-family: 'Noto Kufi Arabic', 'Cairo', system-ui, sans-serif;
+  }
   body {
     overflow-x: hidden;
     min-height: 100dvh;
@@ -140,7 +183,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 48px;
+    min-height: 50px;
     padding-inline: 1.25rem;
     border-radius: var(--radius-button);
     background: var(--wf-primary);
@@ -168,10 +211,18 @@
   .btn-ghost:hover {
     background: color-mix(in srgb, currentColor 10%, transparent);
   }
+  /* The app's "glass lite" surface (app_glass.dart): faint frosted glass pre-blended over the page,
+     a fine rim and a soft diffuse shadow under the card. */
   .card {
-    background: var(--wf-surface);
-    border: 1px solid var(--wf-border);
+    background: linear-gradient(135deg, #f8f9f6, #f3f5f1);
+    border: 0.8px solid rgba(11, 42, 28, 0.09);
     border-radius: var(--radius-card);
+    box-shadow: 0 4px 18px -6px rgba(11, 42, 28, 0.08);
+  }
+  [data-theme='dark'] .card {
+    background: linear-gradient(135deg, #393c40, #2c2f33);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 4px 18px -6px rgba(0, 0, 0, 0.32);
   }
   .btn-secondary,
   .btn-danger {
@@ -239,6 +290,54 @@
     scrollbar-width: none;
   }
   .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Home category wheel (app home_category_carousel.dart): --sel is 0 (side card) .. 1 (selected). */
+.wheel-card {
+  background: color-mix(
+    in srgb,
+    #075c3d calc(var(--sel) * 100%),
+    color-mix(in srgb, var(--wf-surface) 88%, transparent)
+  );
+  border-color: color-mix(in srgb, #d8ac55 calc(var(--sel) * 100%), rgba(255, 255, 255, 0.55));
+  box-shadow: 0 calc(3px + 2px * var(--sel)) calc(14px + 6px * var(--sel)) -4px
+    rgba(0, 0, 0, calc(0.07 + 0.1 * var(--sel)));
+}
+.wheel-card .wheel-photo {
+  border-radius: calc(12px + 38% * var(--sel));
+}
+.wheel-card .wheel-label {
+  color: color-mix(in srgb, #ffffff calc(var(--sel) * 100%), var(--wf-text));
+}
+
+/* Offer coupon stub: a slow light sweep now and then (app _Stub), off with reduced motion. */
+@keyframes stub-sweep {
+  0%,
+  72% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+.stub-sweep {
+  position: relative;
+  overflow: hidden;
+}
+.stub-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: stub-sweep 4.8s ease-in-out infinite;
+  animation-delay: var(--sweep-delay, 0s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stub-sweep::after {
+    animation: none;
     display: none;
   }
 }
