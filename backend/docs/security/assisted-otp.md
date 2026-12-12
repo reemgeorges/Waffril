@@ -3,7 +3,7 @@
 For a customer whose WhatsApp/SMS code does not arrive, an authorised operator
 may generate **one** single-use login/registration code in the admin panel and give
 it to the customer **after independently verifying who they are**. It is **off by
-default** in code; `.env.production.example` turns it on for production.
+default** in code; production turns it on in the server's `.env.production` (see Rollout).
 
 ## Where it is (2026-12-12)
 * Sidebar, group **Customers & drivers**: **Generate Customer OTP** / «توليد رمز دخول للعميل»
