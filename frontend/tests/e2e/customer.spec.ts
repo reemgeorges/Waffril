@@ -58,8 +58,8 @@ test('checkout sends one Idempotency-Key with the CSRF header and opens the orde
   const { writes, unexpected } = await mockCustomer(page);
   await page.addInitScript(() => localStorage.setItem('waffrli.language', 'en'));
   await page.goto('/checkout/1');
-  await page.getByRole('button', { name: 'Place order' }).click();
-  await expect(page).toHaveURL(/\/orders\/\d+\?placed=1$/);
+  await page.getByRole('button', { name: /^Place order/ }).click();
+  await expect(page).toHaveURL(/\/order-placed\/\d+$/);
   expect(writes).toHaveLength(1);
   expect(writes[0]?.headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
   expect(writes[0]?.headers['x-csrf-token']).toBe('e2e');

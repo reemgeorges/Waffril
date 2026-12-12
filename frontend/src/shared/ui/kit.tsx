@@ -70,6 +70,20 @@ export function PageHeader({
   );
 }
 
+/** The app's small gold "PLUS" tag next to a PLUS line. */
+export function PlusTag() {
+  return (
+    <span
+      aria-hidden="true"
+      dir="ltr"
+      className="inline-flex items-center gap-0.5 rounded-[6px] bg-gold px-1.5 text-[9.5px] leading-[1.4] font-bold text-on-gold"
+    >
+      <Icon name="crown" className="size-2.5" />
+      PLUS
+    </span>
+  );
+}
+
 /** Decorative header art (not mirrored in RTL, as in the app). */
 function BrandHeaderArt() {
   return (
@@ -248,17 +262,28 @@ export function SummaryRow({
   value,
   strong = false,
   tone,
+  strike = false,
+  suffix,
 }: {
   label: string;
   value: string;
   strong?: boolean;
   tone?: 'success';
+  strike?: boolean;
+  suffix?: ReactNode;
 }) {
   if (!value) return null;
   return (
     <div className={`flex items-baseline justify-between gap-3 ${strong ? 'text-lg font-bold' : ''}`}>
-      <dt className={strong ? '' : 'text-muted'}>{label}</dt>
-      <dd className={tone === 'success' ? 'font-semibold text-accent' : 'font-semibold'}>{value}</dd>
+      <dt className={`flex items-center gap-1.5 ${strong ? '' : 'text-muted'}`}>
+        {label}
+        {suffix}
+      </dt>
+      <dd
+        className={`${tone === 'success' ? 'font-semibold text-accent' : 'font-semibold'} ${strike ? 'text-muted line-through' : ''}`}
+      >
+        {value}
+      </dd>
     </div>
   );
 }

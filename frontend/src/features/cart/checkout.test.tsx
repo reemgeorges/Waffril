@@ -35,14 +35,13 @@ function captureCheckout(responses: Array<() => Response>) {
 beforeEach(() => server.use(authenticatedSession, ...customerHandlers));
 
 describe('checkout', () => {
-  it('sends the app body with one Idempotency-Key and opens the placed order', async () => {
+  it('sends the app body with one Idempotency-Key and opens the order-received page', async () => {
     const user = userEvent.setup();
     const calls = captureCheckout([() => ok(fixtures.checkout)]);
     const { router } = renderApp('/checkout/1', 'en');
     await user.type(await screen.findByLabelText(/notes/i), '  ring twice  ');
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${fixtures.checkout.order.id}`));
-    expect(router.state.location.search).toBe('?placed=1');
+    await user.click(screen.getByRole('button', { name: /^Place order/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/order-placed/${fixtures.checkout.order.id}`));
     expect(calls).toHaveLength(1);
     expect(calls[0]?.key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     expect(calls[0]?.csrf).toBe('test-csrf');
@@ -53,10 +52,10 @@ describe('checkout', () => {
     const user = userEvent.setup();
     const calls = captureCheckout([() => HttpResponse.error(), () => ok({ ...fixtures.checkout, replayed: true })]);
     const { router } = renderApp('/checkout/1', 'en');
-    await user.click(await screen.findByRole('button', { name: 'Place order' }));
+    await user.click(await screen.findByRole('button', { name: /^Place order/ }));
     expect(await screen.findByText(/Retrying is safe/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(router.state.location.pathname).toBe(`/orders/${fixtures.checkout.order.id}`));
+    await user.click(screen.getByRole('button', { name: /^Try again/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/order-placed/${fixtures.checkout.order.id}`));
     expect(calls).toHaveLength(2);
     expect(calls[1]?.key).toBe(calls[0]?.key);
   });
@@ -68,7 +67,7 @@ describe('checkout', () => {
     server.use(http.get('*/api/v1/customer/carts/:id', () => ok({ cart: changed })));
     const calls = captureCheckout([() => ok(fixtures.checkout)]);
     renderApp('/checkout/1', 'en');
-    await user.click(await screen.findByRole('button', { name: 'Place order' }));
+    await user.click(await screen.findByRole('button', { name: /^Place order/ }));
     expect(await screen.findByText(/Prices were updated/)).toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
@@ -84,7 +83,7 @@ describe('checkout', () => {
     renderApp('/checkout/1', 'en');
     await user.click(await screen.findByRole('switch', { name: /free PLUS delivery/ }));
     expect(screen.queryByRole('switch', { name: /wallet/i })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
+    await user.click(screen.getByRole('button', { name: /^Place order/ }));
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]?.body).toEqual({ address_id: 1, use_free_delivery: false });
   });
@@ -93,7 +92,7 @@ describe('checkout', () => {
     const user = userEvent.setup();
     const calls = captureCheckout([() => fail(422, 'The store is closed.')]);
     renderApp('/checkout/1', 'en');
-    await user.click(await screen.findByRole('button', { name: 'Place order' }));
+    await user.click(await screen.findByRole('button', { name: /^Place order/ }));
     expect(await screen.findByText('The store is closed.')).toBeInTheDocument();
     expect(calls).toHaveLength(1);
   });
@@ -139,7 +138,7 @@ describe('cart rules', () => {
     if (blocked.preview) blocked.preview.delivery_covered = false;
     server.use(http.get('*/api/v1/customer/carts', () => ok({ carts: [blocked] })));
     renderApp('/checkout/1', 'en');
-    expect(await screen.findByRole('button', { name: 'Place order' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: /^Place order/ })).toBeDisabled();
     expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
   });
 });

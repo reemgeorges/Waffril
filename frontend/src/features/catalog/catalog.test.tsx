@@ -22,7 +22,7 @@ describe('product page', () => {
     await user.click(await screen.findByRole('radio', { name: /Tannour bread/ }));
     await user.click(screen.getByRole('checkbox', { name: /Garlic sauce/ }));
     await user.click(screen.getByRole('button', { name: 'Increase quantity' }));
-    await user.click(screen.getByRole('button', { name: 'Add to cart' }));
+    await user.click(screen.getByRole('button', { name: /^Add to cart/ }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
       branch_id: 1,
@@ -39,7 +39,7 @@ describe('product page', () => {
     const user = userEvent.setup();
     server.use(http.post(api('cart/items'), () => fail(422, 'This product is unavailable.')));
     renderApp('/stores/1/products/1', 'en');
-    await user.click(await screen.findByRole('button', { name: 'Add to cart' }));
+    await user.click(await screen.findByRole('button', { name: /^Add to cart/ }));
     expect(await screen.findByText('This product is unavailable.')).toBeInTheDocument();
   });
 
@@ -53,7 +53,7 @@ describe('product page', () => {
     const retry = await screen.findByRole('button', { name: 'Try again' });
     failing = false;
     await user.click(retry);
-    expect(await screen.findByRole('button', { name: 'Add to cart' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Add to cart/ })).toBeInTheDocument();
   });
 });
 
