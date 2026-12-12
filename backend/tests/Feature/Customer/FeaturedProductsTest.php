@@ -84,7 +84,14 @@ class FeaturedProductsTest extends CustomerTestCase
         $this->assertNotContains($rows[2]->branch_id, $listed->pluck('branch.id')->all(), 'An inactive branch never sells a featured product.');
 
         // A product that is featured but sold only in another city never appears.
-        $aleppo = BranchProduct::whereHas('branch', fn ($q) => $q->whereHas('city', fn ($c) => $c->where('name->en', 'Aleppo')))->first();
+        // The demo stores sell every Aleppo product in Damascus too, so the test
+        // makes one that only an Aleppo branch sells (picking an existing row made
+        // the result depend on the database's row order).
+        $source = BranchProduct::whereHas('branch', fn ($q) => $q->whereHas('city', fn ($c) => $c->where('name->en', 'Aleppo')))->orderBy('id')->firstOrFail();
+        $product = $source->product->replicate(['is_featured', 'featured_sort_order']);
+        $product->save();
+        $aleppo = BranchProduct::create(['branch_id' => $source->branch_id, 'product_id' => $product->id, 'store_id' => $source->store_id, 'price' => $source->price, 'is_available' => true]);
+        $this->assertFalse(BranchProduct::where('product_id', $product->id)->whereHas('branch', fn ($b) => $b->where('city_id', $this->demoCustomer(1)->addresses()->where('is_default', true)->value('city_id')))->exists());
         $this->feature([$aleppo], [9]);
         $ids = array_column($this->api($token)->getJson('/api/v1/customer/products/featured?per_page=50')->json('data.products'), 'id');
         $this->assertNotContains($aleppo->product_id, $ids);
