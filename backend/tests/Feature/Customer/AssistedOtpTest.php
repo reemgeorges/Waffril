@@ -101,18 +101,19 @@ class AssistedOtpTest extends CustomerTestCase
         $this->assertSame(6, strlen($this->issue($ok)['code']));
     }
 
-    public function test_recent_password_reauthentication_is_required(): void
+    public function test_authenticated_admin_can_issue_without_retyping_password_or_support_metadata(): void
     {
         $admin = $this->operator();
-        $this->actingAs($admin, 'admin_web');
+        $other = $this->operator();
         $this->assertTrue($this->refused(fn () => $this->issue($admin), 403));
-
-        $this->assertTrue($this->refused(fn () => AssistedOtpReauth::confirm($admin, 'wrong'), 403));
-        AssistedOtpReauth::confirm($admin, 'correct-horse-battery');
-        $this->assertNotEmpty($this->issue($admin)['code']);
-
-        $this->travel(6)->minutes();                     // reauth window is 5 minutes
-        $this->assertTrue($this->refused(fn () => $this->issue($admin, ['phone' => '+963911000111']), 403));
+        $this->actingAs($admin, 'admin_web');
+        $this->assertTrue($this->refused(fn () => $this->issue($other), 403));
+        $this->assertFalse(AssistedOtpReauth::fresh());
+        $result = app(AssistedOtpService::class)->issue($admin, ['phone' => self::PHONE, 'attested' => true]);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $result['code']);
+        $audit = AdminAuditLog::where('action', 'customer_otp.assisted_issued')->firstOrFail();
+        $this->assertTrue($audit->properties['verification_attested']);
+        $this->assertNull($audit->properties['case_reference']);
     }
 
     public function test_reauth_failures_are_limited(): void
@@ -124,11 +125,11 @@ class AssistedOtpTest extends CustomerTestCase
         $this->assertTrue($this->refused(fn () => AssistedOtpReauth::confirm($admin, 'correct-horse-battery'), 429));
     }
 
-    public function test_independent_verification_and_a_case_are_mandatory(): void
+    public function test_attestation_is_mandatory_and_optional_metadata_is_validated(): void
     {
         $admin = $this->operator();
         $this->reauth($admin);
-        foreach ([['attested' => false], ['method' => 'caller_said_so'], ['method' => ''], ['case_reference' => ''], ['case_reference' => '!!'], ['reason' => 'short']] as $bad) {
+        foreach ([['attested' => false], ['method' => 'caller_said_so'], ['case_reference' => '!!'], ['reason' => 'short']] as $bad) {
             $this->assertTrue($this->refused(fn () => $this->issue($admin, $bad), 422), json_encode($bad));
         }
         $this->assertSame(0, Otp::where('channel', 'admin_assisted')->count());
@@ -269,17 +270,13 @@ class AssistedOtpTest extends CustomerTestCase
         $admin = $this->operator();
         $this->actingAs($admin, 'admin_web');
         Livewire::test(AssistedOtpPage::class)
-            ->assertSee(__('admin.assisted_otp.step_reauth'))
-            ->set('data.password', 'wrong')->call('confirmPassword')
-            ->set('data.password', 'correct-horse-battery')->call('confirmPassword')
             ->assertSee(__('admin.assisted_otp.step_issue'))
-            ->set('data.phone', self::PHONE)->set('data.method', 'in_person')->set('data.case_reference', 'CASE-7')
-            ->set('data.reason', 'Customer cannot receive WhatsApp.')->set('data.attested', true)
+            ->set('data.phone', self::PHONE)->set('data.attested', true)
             ->call('issue')
             ->assertSet('issuedFor', fn ($v) => $v !== null && ! str_contains($v, self::PHONE))
             ->call('forgetCode')->assertSet('issuedCode', null);
         $this->assertSame(1, Otp::where('channel', 'admin_assisted')->count());
-        $this->assertFalse(AssistedOtpReauth::fresh(), 'Hiding the code ends the reauthentication.');
+        $this->assertFalse(AssistedOtpReauth::fresh(), 'Issuance needs no separate password confirmation.');
     }
 
     public function test_the_page_is_forbidden_without_the_permission(): void

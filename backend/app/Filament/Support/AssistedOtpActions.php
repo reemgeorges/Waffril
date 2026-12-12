@@ -3,13 +3,10 @@
 namespace App\Filament\Support;
 
 use App\Models\User;
-use App\Services\Customer\Auth\AssistedOtpReauth;
 use App\Services\Customer\Auth\AssistedOtpService;
 use App\Support\Auth\AdminPermissions;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Text;
 use Filament\Support\Enums\FontFamily;
@@ -20,10 +17,9 @@ use Livewire\Component;
 
 /**
  * WAFFRLI (2026-12-12) — "Generate login code" for one customer, shared by the
- * Customers table and the customer page. It only drives the existing
- * AssistedOtpReauth (recent password re-confirmation) and
- * AssistedOtpService::issue (permission, switch, verification method, case,
- * reason, attestation, account state, rate limits, secure random code, 5-minute
+ * Customers table and the customer page. It uses the authenticated admin
+ * session and AssistedOtpService::issue (permission, switch, attestation,
+ * account state, rate limits, secure random code, 5-minute
  * expiry, hashed single-use storage, previous codes invalidated, audit without
  * the code). No authentication logic lives here.
  *
@@ -50,8 +46,6 @@ final class AssistedOtpActions
 
     public static function issue(): Action
     {
-        $methods = fn () => collect(AssistedOtpService::methods())->mapWithKeys(fn ($m) => [$m => __("admin.assisted_otp.methods.{$m}")])->all();
-
         return Action::make(self::ISSUE)
             ->label(__('admin.assisted_otp.generate_login_code'))
             ->icon('heroicon-o-key')
@@ -61,32 +55,16 @@ final class AssistedOtpActions
             ->modalHeading(__('admin.assisted_otp.generate_login_code'))
             ->modalDescription(__('admin.assisted_otp.rules'))
             ->modalIcon('heroicon-o-key')
-            ->modalWidth(Width::TwoExtraLarge)
+            ->modalWidth(Width::Large)
             ->modalSubmitActionLabel(__('admin.assisted_otp.issue'))
             ->fillForm(fn (User $record) => ['phone' => $record->phone])
             ->schema([
                 TextInput::make('phone')->label(__('admin.assisted_otp.phone'))->disabled()->dehydrated(false)->extraInputAttributes(['dir' => 'ltr']),
-                TextInput::make('password')->label(__('admin.assisted_otp.password'))->password()->revealable(false)->autocomplete('current-password')
-                    ->helperText(__('admin.assisted_otp.reauth_help'))
-                    ->required(fn () => ! AssistedOtpReauth::fresh())
-                    ->visible(fn () => ! AssistedOtpReauth::fresh()),
-                Select::make('method')->label(__('admin.assisted_otp.method'))->options($methods)->required()->helperText(__('admin.assisted_otp.method_help')),
-                TextInput::make('case_reference')->label(__('admin.assisted_otp.case'))->maxLength(64)->required(),
-                Textarea::make('reason')->label(__('admin.assisted_otp.reason'))->rows(2)->minLength(10)->maxLength(500)->required(),
                 Checkbox::make('attested')->label(__('admin.assisted_otp.attest'))->accepted(),
             ])
             ->action(function (User $record, array $data, Action $action, Component $livewire) {
-                if (! AssistedOtpReauth::fresh()) {
-                    $confirmed = BusinessAction::run(fn ($admin) => AssistedOtpReauth::confirm($admin, (string) ($data['password'] ?? '')) ?? true, __('admin.assisted_otp.reauth_ok'));
-                    if ($confirmed === null) {
-                        $action->halt();
-                    }
-                }
                 $result = BusinessAction::run(fn ($admin) => app(AssistedOtpService::class)->issue($admin, [
                     'phone' => (string) $record->phone,
-                    'method' => (string) ($data['method'] ?? ''),
-                    'case_reference' => (string) ($data['case_reference'] ?? ''),
-                    'reason' => (string) ($data['reason'] ?? ''),
                     'attested' => (bool) ($data['attested'] ?? false),
                 ], request()->ip()), __('admin.assisted_otp.issued'));
                 if (! is_array($result)) {
@@ -98,7 +76,7 @@ final class AssistedOtpActions
             });
     }
 
-    /** Shows the code once: copy button, expiry; closing forgets the code and the re-confirmation. */
+    /** Shows the code once: copy button, expiry; closing discards the code. */
     public static function show(): Action
     {
         return Action::make(self::SHOW)

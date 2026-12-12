@@ -47,8 +47,7 @@ class AssistedOtpAdminActionsTest extends CustomerTestCase
 
     protected function form(array $over = []): array
     {
-        return $over + ['password' => 'correct-horse-battery', 'method' => 'outbound_call_to_number', 'case_reference' => 'CASE-2001',
-            'reason' => 'Customer cannot receive the WhatsApp code.', 'attested' => true];
+        return $over + ['attested' => true];
     }
 
     public function test_the_403_comes_from_the_switch_and_a_super_admin_opens_the_page_when_it_is_on(): void
@@ -98,10 +97,11 @@ class AssistedOtpAdminActionsTest extends CustomerTestCase
             ->assertOk()->assertJsonPath('data.status', 'logged_in')->assertJsonPath('data.user.id', $customer->id);
         $this->postJson('/api/v1/customer/auth/otp/verify', ['phone' => self::PHONE, 'code' => $code, 'device_id' => 'web-1'])->assertStatus(422);
 
-        // The audit names the case, never the code.
+        // The audit records verification, never the code.
         $audit = AdminAuditLog::query()->where('action', 'customer_otp.assisted_issued')->latest('id')->firstOrFail();
         $this->assertStringNotContainsString($code, json_encode($audit->getAttributes()));
-        $this->assertStringContainsString('CASE-2001', json_encode($audit->getAttributes()));
+        $this->assertTrue($audit->properties['verification_attested']);
+        $this->assertNull($audit->properties['case_reference']);
     }
 
     public function test_the_customer_page_action_issues_a_code_that_expires(): void
@@ -121,12 +121,12 @@ class AssistedOtpAdminActionsTest extends CustomerTestCase
         Carbon::setTestNow();
     }
 
-    public function test_a_wrong_password_issues_nothing(): void
+    public function test_missing_verification_attestation_issues_nothing(): void
     {
         $customer = User::factory()->create(['phone' => self::PHONE]);
         $this->actingAs($this->superAdmin(), 'admin_web');
         Livewire::test(ListCustomers::class)
-            ->callAction(TestAction::make(AssistedOtpActions::ISSUE)->table($customer), $this->form(['password' => 'wrong-password']));
+            ->callAction(TestAction::make(AssistedOtpActions::ISSUE)->table($customer), $this->form(['attested' => false]));
         $this->assertSame(0, Otp::where('channel', 'admin_assisted')->count());
     }
 

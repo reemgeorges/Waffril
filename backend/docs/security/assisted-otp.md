@@ -30,8 +30,7 @@ The page is hidden and every call refused when the feature is off or the permiss
 `GET /api/v1/customer/auth/support` returns `otp_assistance_enabled` (the switch only).
 
 ## Mandatory independent verification (before issuing)
-A caller who merely says "this is my number" is **not** verified. The operator must verify with one of these and
-record which one (the form offers only these):
+A caller who merely says "this is my number" is **not** verified. The operator must verify independently using an appropriate method, such as:
 
 1. **outbound_call_to_number** — the operator phones the number themselves (from the company line) and the customer answers.
 2. **in_person** — in person, with an identity check.
@@ -40,18 +39,17 @@ record which one (the form offers only these):
 
 Never use details supplied by the requester as the only proof. Do **not** read a code to anyone who cannot be verified:
 use another verified delivery channel instead (for example an in-app message to the signed-in device, or WhatsApp from the
-company number to the verified person) or ask them to retry later. The form also needs a **case reference**, a **reason**
-(≥ 10 characters) and the operator's attestation.
+company number to the verified person) or ask them to retry later. The simplified form requires only the phone and the operator's explicit ownership verification attestation. Support metadata is optional and is never fabricated.
 
 ## What the system enforces
-* Recent re-authentication: the admin re-types their own password (valid 5 minutes, 5 wrong attempts lock it for 15 minutes).
+* An active authenticated admin session with the dedicated permission is required. No separate password prompt is used; protect admin sessions carefully because this feature can grant customer account access.
 * A new CSPRNG code (6 digits); only its bcrypt hash is stored in `otps` (`channel = admin_assisted`, `delivery_provider = admin_assisted`).
 * Expires in **5 minutes**; earlier outstanding login codes of that phone are invalidated; single use; the normal attempt ceiling (5) applies.
 * Limits: 3 per phone and 10 per admin per hour.
 * Suspended, closed/deleted or inactive accounts are refused (the usual sign-in rules still apply when the customer enters the code). No access token is issued to the admin: the customer signs in in the app with the code.
 * The code is shown **once** in the page and cleared with "Done"; existing codes can never be read back. There is no fixed or universal code.
 * It is not a provider delivery: it has no `delivered_at`, so it never counts in LightOTP's mirrored cooldown chain.
-* Audit (`customer_otp.assisted_issued` / `_refused` / `_reauth_failed`): admin, time, IP, reason, case reference, verification method, a **masked** phone (+963••••750) and a hash prefix. Never the code or the full phone.
+* Audit (`customer_otp.assisted_issued` / `_refused` / `_reauth_failed`): admin, time, verification attestation, optional support metadata, a **masked** phone (+963••••750) and a hash prefix. Never the code or the full phone.
 
 ## Rollout (production VPS)
 The backend containers read `.env.production` through `env_file` **when the container is created**,

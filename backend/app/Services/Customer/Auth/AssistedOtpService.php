@@ -21,9 +21,8 @@ use Illuminate\Support\Facades\RateLimiter;
  * it to the customer after INDEPENDENTLY verifying who they are (see
  * docs/security/assisted-otp.md). Guarantees:
  *  - off unless waffrli.assisted_otp.enabled; dedicated permission
- *    `customers.assist_otp`; the admin's password re-confirmed recently
- *    (AssistedOtpReauth); a documented verification method, an attestation,
- *    a case reference and a reason are mandatory;
+ *    `customers.assist_otp`; the active admin session and explicit independent
+ *    ownership verification attestation are required; support metadata is optional;
  *  - a new CSPRNG code; only its bcrypt hash is stored (same `otps` table,
  *    same attempt ceiling, single use and verification as a delivered code);
  *    short expiry; earlier outstanding codes of the phone are invalidated;
@@ -32,7 +31,7 @@ use Illuminate\Support\Facades\RateLimiter;
  *    issued here — the customer still signs in with the code in the app;
  *  - it is NOT a provider delivery: delivery_provider is `admin_assisted`
  *    with no delivered_at, so LightOTP's mirrored cooldown never counts it;
- *  - the audit entry has the admin, reason, case, method and a MASKED target,
+ *  - the audit entry has the admin, attestation and a MASKED target,
  *    never the code or the full phone.
  * No fixed or universal code exists, and existing codes cannot be read back.
  */
@@ -57,7 +56,7 @@ class AssistedOtpService
     }
 
     /**
-     * @param  array{phone: string, method: string, case_reference: string, reason: string, attested: bool}  $input
+     * @param  array{phone: string, attested: bool, method?: string, case_reference?: string, reason?: string}  $input
      * @return array{code: string, expires_in: int, phone_masked: string, registered: bool}
      */
     public function issue(Admin $admin, array $input, ?string $ip = null): array
@@ -68,16 +67,18 @@ class AssistedOtpService
         if (! AdminPermissions::allows($admin, 'customers.assist_otp')) {
             throw new BusinessRuleException(__('admin.errors.forbidden'), 403);
         }
-        if (! AssistedOtpReauth::fresh()) {
-            throw new BusinessRuleException(__('messages.assisted_otp.reauth_required'), 403);
+        if (AdminPermissions::current()?->getKey() !== $admin->getKey()) {
+            throw new BusinessRuleException(__('admin.errors.forbidden'), 403);
         }
 
         $method = (string) ($input['method'] ?? '');
         $case = trim((string) ($input['case_reference'] ?? ''));
         $reason = trim((string) ($input['reason'] ?? ''));
-        if (! in_array($method, self::methods(), true) || empty($input['attested'])
-            || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._\/-]{2,63}$/', $case) || mb_strlen($reason) < 10 || mb_strlen($reason) > 500) {
-            throw new BusinessRuleException(__('messages.assisted_otp.verification_required'), 422);
+        if (($input['attested'] ?? false) !== true
+            || ($method !== '' && ! in_array($method, self::methods(), true))
+            || ($case !== '' && ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._\/-]{2,63}$/', $case))
+            || ($reason !== '' && (mb_strlen($reason) < 10 || mb_strlen($reason) > 500))) {
+            throw new BusinessRuleException(__('admin.assisted_otp.attest'), 422);
         }
         $phone = PhoneNumber::normalize((string) ($input['phone'] ?? ''));
         if ($phone === null) {
@@ -121,8 +122,9 @@ class AssistedOtpService
         // The code is never part of the audit entry.
         AdminAudit::log('customer_otp.assisted_issued', $user, [
             'target' => self::mask($phone), 'target_hash' => substr($hash, 0, 12), 'registered' => $user !== null,
-            'purpose' => PhoneOtpService::PURPOSE_LOGIN, 'verification_method' => $method, 'case_reference' => $case,
-            'reason' => $reason, 'expires_in' => $ttl * 60,
+            'purpose' => PhoneOtpService::PURPOSE_LOGIN, 'verification_attested' => true,
+            'verification_method' => $method !== '' ? $method : null, 'case_reference' => $case !== '' ? $case : null,
+            'reason' => $reason !== '' ? $reason : null, 'expires_in' => $ttl * 60,
         ], $admin);
 
         return ['code' => $code, 'expires_in' => $ttl * 60, 'phone_masked' => self::mask($phone), 'registered' => $user !== null];
@@ -137,7 +139,7 @@ class AssistedOtpService
         if ($user->trashed()) {
             throw new BusinessRuleException(__('messages.assisted_otp.account_not_eligible'), 409);
         }
-        if ($user->isSuspended() || ! $user->is_active) {
+        if ($user->isSuspended() || ! $user->is_active || $user->anonymized_at) {
             throw new BusinessRuleException(__('messages.assisted_otp.account_not_eligible'), 403);
         }
     }
