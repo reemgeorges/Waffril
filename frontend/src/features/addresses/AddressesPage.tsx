@@ -5,7 +5,8 @@ import { isApiError } from '@/shared/api/errors';
 import { ConfirmDialog, Modal } from '@/shared/ui/Dialog';
 import { TextArea, TextField } from '@/shared/ui/Field';
 import { Icon } from '@/shared/ui/Icon';
-import { Chip, EmptyState, PageHeader, QueryView, useErrorMessage } from '@/shared/ui/kit';
+import { addressIcon } from '../cart/CheckoutPage';
+import { EmptyState, PageHeader, QueryView, useErrorMessage } from '@/shared/ui/kit';
 import { Spinner } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 import { useAddressMutations, useAddresses, type AddressInput } from './api';
@@ -25,94 +26,91 @@ export function AddressesPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader
-        title={t('addressesTitle')}
-        subtitle={t('addressesSubtitle')}
-        back="/account"
-        actions={
-          <button type="button" className="btn-primary btn-sm" onClick={() => setEditing('new')}>
-            <Icon name="plus" className="size-4" />
-            <span className="sr-only sm:not-sr-only">{t('addressAddTitle')}</span>
-          </button>
-        }
-      />
-      <QueryView
-        query={addresses}
-        isEmpty={(list) => list.length === 0}
-        empty={
-          <EmptyState
-            title={t('addressesEmptyTitle')}
-            body={t('addressesEmptyBody')}
-            action={
-              <button type="button" className="btn-primary" onClick={() => setEditing('new')}>
-                {t('addressAdd')}
-              </button>
-            }
-          />
-        }
-      >
-        {(list) => (
-          <ul className="flex flex-col gap-3">
-            {list.map((address) => (
-              <li key={address.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <span className="mt-0.5 rounded-chip bg-chip p-2 text-accent">
-                    <Icon name="pin" />
-                  </span>
-                  <div className="min-w-0">
+      <PageHeader title={t('addressesTitle')} eyebrow={t('addressesSubtitle')} back="/account" />
+      <div className="relative -mt-10">
+        <QueryView
+          query={addresses}
+          isEmpty={(list) => list.length === 0}
+          empty={<EmptyState title={t('addressesEmptyTitle')} body={t('addressesEmptyBody')} />}
+        >
+          {(list) => (
+            // As the app: cards with a radio that makes the address the default (selected = green
+            // border), the label icon, the label and line, and a tonal edit key.
+            <ul className="flex flex-col gap-3">
+              {list.map((address) => (
+                <li
+                  key={address.id}
+                  className={`card flex items-center gap-3 rounded-[20px] p-3 ${address.is_default ? 'border-accent ring-1 ring-accent' : ''}`}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={address.is_default}
+                    aria-label={`${t('addressSetDefault')}: ${address.label || t('addressUntitled')}`}
+                    disabled={makeDefault.isPending}
+                    onClick={() =>
+                      address.is_default
+                        ? undefined
+                        : makeDefault.mutate(address.id, {
+                            onSuccess: () => toast.show(t('addressSaved')),
+                            onError: (e) => toast.show(errorMessage(e), 'error'),
+                          })
+                    }
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${address.is_default ? 'border-accent' : 'border-line'}`}
+                  >
+                    {address.is_default ? <span className="size-3 rounded-full bg-accent" /> : null}
+                  </button>
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-bold break-words">{address.label || t('addressUntitled')}</h2>
-                      {address.is_default ? <Chip tone="success">{t('addressSelected')}</Chip> : null}
+                      {address.is_default ? (
+                        <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-semibold text-accent">
+                          {t('addressSelected')}
+                        </span>
+                      ) : null}
                     </div>
-                    <p className="text-sm break-words text-muted">
-                      {[address.address_line, address.details, address.city?.name].filter(Boolean).join(' · ')}
+                    <p className="text-[13px] break-words text-muted">
+                      {[address.city?.name, address.address_line, address.details].filter(Boolean).join(' · ')}
                     </p>
                   </div>
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {!address.is_default ? (
-                    <button
-                      type="button"
-                      className="btn-secondary btn-sm"
-                      disabled={makeDefault.isPending}
-                      onClick={() =>
-                        makeDefault.mutate(address.id, {
-                          onSuccess: () => toast.show(t('addressSaved')),
-                          onError: (e) => toast.show(errorMessage(e), 'error'),
-                        })
-                      }
-                    >
-                      {t('addressSetDefault')}
-                    </button>
-                  ) : null}
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-chip text-accent">
+                    <Icon name={addressIcon(address.label)} className="size-[18px]" />
+                  </span>
                   <button
                     type="button"
-                    className="btn-ghost"
+                    className="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] bg-chip text-accent"
                     aria-label={`${t('addressEdit')}: ${address.label ?? ''}`}
+                    title={t('addressEdit')}
                     onClick={() => setEditing(address)}
                   >
-                    <Icon name="edit" />
+                    <Icon name="edit" className="size-[18px]" />
                   </button>
-                  <button
-                    type="button"
-                    className="btn-ghost text-danger"
-                    aria-label={`${t('addressDelete')}: ${address.label ?? ''}`}
-                    onClick={() => setDeleting(address)}
-                  >
-                    <Icon name="trash" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </QueryView>
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryView>
+        <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 border-t border-line bg-bg px-4 py-3 lg:bottom-0">
+          <button type="button" className="btn-primary w-full" onClick={() => setEditing('new')}>
+            <Icon name="plus" className="size-5" />
+            {t('addressAdd')}
+          </button>
+        </div>
+      </div>
 
       {editing ? (
         <AddressFormDialog
           address={editing === 'new' ? null : editing}
           isFirst={!addresses.data?.length}
           onClose={() => setEditing(null)}
+          {...(editing !== 'new'
+            ? {
+                onDelete: () => {
+                  setDeleting(editing);
+                  setEditing(null);
+                },
+              }
+            : {})}
         />
       ) : null}
 
@@ -144,11 +142,13 @@ export function AddressFormDialog({
   isFirst,
   onClose,
   onSaved,
+  onDelete,
 }: {
   address: Address | null;
   isFirst: boolean;
   onClose: () => void;
   onSaved?: (address: Address) => void;
+  onDelete?: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -305,6 +305,12 @@ export function AddressFormDialog({
             </p>
           ) : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            {address && onDelete ? (
+              <button type="button" className="btn-ghost text-danger sm:me-auto" onClick={onDelete}>
+                <Icon name="trash" className="size-5" />
+                {t('delete')}
+              </button>
+            ) : null}
             <button type="button" className="btn-secondary" onClick={onClose}>
               {t('cancel')}
             </button>

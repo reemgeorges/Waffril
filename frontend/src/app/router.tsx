@@ -21,7 +21,13 @@ import { RatingPage } from '@/features/orders/RatingPage';
 import { TrackingPage } from '@/features/orders/TrackingPage';
 import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
 import { OrdersPage } from '@/features/orders/OrdersPage';
-import { PlusPage } from '@/features/plus/PlusPage';
+import {
+  PlusBenefitsPage,
+  PlusDiscountsPage,
+  PlusPage,
+  PlusRequestPage,
+  PlusRequestsPage,
+} from '@/features/plus/PlusPage';
 import { WalletPage } from '@/features/wallet/WalletPage';
 import { HomeOrLanding } from '@/pages/HomeOrLanding';
 import { NotFoundPage } from '@/pages/NotFoundPage';
@@ -66,6 +72,10 @@ export const routes: RouteObject[] = [
       secured('account/settings', <SettingsPage />),
       secured('wallet', <WalletPage />),
       secured('plus', <PlusPage />),
+      secured('plus/request', <PlusRequestPage />),
+      secured('plus/discounts', <PlusDiscountsPage />),
+      secured('plus/benefits', <PlusBenefitsPage />),
+      secured('plus/requests', <PlusRequestsPage />),
       secured('notifications', <NotificationsPage />),
       { path: '*', element: <NotFoundPage /> },
     ],

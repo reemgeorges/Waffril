@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import type { TFunction } from 'i18next';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { PlusCycle, PlusPlan, StoreDiscount } from '@/shared/api/types';
-import { formatDate, formatDateTime, formatPercent, localized, percentNumber } from '@/shared/format/format';
+import { Link, useNavigate } from 'react-router';
+import type { PlusCycle, PlusMembership, PlusPlan, PlusProgram, PlusRequest, StoreDiscount } from '@/shared/api/types';
+import { formatDate, formatDateTime, localized, money, percentNumber } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { ConfirmDialog } from '@/shared/ui/Dialog';
-import { TextArea } from '@/shared/ui/Field';
-import { Icon } from '@/shared/ui/Icon';
-import { Chip, EmptyState, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
+import { Icon, type IconName } from '@/shared/ui/Icon';
+import { Img, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
+import { useBranches } from '../catalog/api';
 import {
   safeWhatsappUrl,
   useEligibleDiscounts,
@@ -19,373 +21,764 @@ import {
   type PlusRequestType,
 } from './api';
 
-/** F31–F33: membership, plans, requests (admin-approved, paid outside the app), discounts. */
-export function PlusPage() {
-  const { t } = useTranslation();
-  const lang = currentLanguage();
+type View = 'unavailable' | 'intro' | 'pending' | 'rejected' | 'active' | 'stopped' | 'expired';
+
+/** Plans, membership and requests read together, as the app's PlusOverview. */
+function usePlusOverview() {
   const plans = usePlusPlans();
   const membership = usePlusMembership();
   const requests = usePlusRequests();
-  const eligible = useEligibleDiscounts();
-  const errorMessage = useErrorMessage();
-  const [request, setRequest] = useState<{ type: PlusRequestType; plan?: PlusPlan } | null>(null);
-
-  if (plans.isPending || membership.isPending) return <ListSkeleton rows={3} className="h-40" />;
-  if (plans.isError) return <ErrorState message={errorMessage(plans.error)} onRetry={() => void plans.refetch()} />;
-  if (membership.isError)
-    return <ErrorState message={errorMessage(membership.error)} onRetry={() => void membership.refetch()} />;
-
+  const pending = plans.isPending || membership.isPending || requests.isPending;
+  const error = plans.error ?? membership.error ?? requests.error;
+  if (pending || error || !plans.data || membership.data === undefined || !requests.data) {
+    return {
+      pending,
+      error,
+      refetch: () => void Promise.all([plans.refetch(), membership.refetch(), requests.refetch()]),
+      data: null,
+    };
+  }
   const m = membership.data;
-  const program = plans.data.program;
-  const pending = requests.data?.find((r) => r.status === 'pending');
-  const latest = requests.data?.[0];
-  const whatsapp = safeWhatsappUrl(program?.subscription?.whatsapp_url);
-  const active = m?.status === 'active';
-
-  return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader title={t('plusScreenTitle')} subtitle={t('plusScreenSubtitle')} back="/account" />
-
-      {pending ? (
-        <Banner
-          tone="gold"
-          title={t('plusPendingTitle')}
-          body={t('plusPendingRequestNote', { type: pending.type_label })}
-        />
-      ) : latest?.status === 'rejected' && !active ? (
-        <Banner tone="danger" title={t('plusRejectedTitle')} body={latest.admin_note ?? ''} />
-      ) : null}
-
-      {m && active && m.current_cycle ? (
-        <ActiveMembership
-          cycle={m.current_cycle}
-          planName={m.plan?.name ?? m.current_cycle.plan_label ?? ''}
-          next={m.next_cycle}
-        />
-      ) : m && !active ? (
-        <Banner
-          tone="muted"
-          title={m.status === 'stopped' ? t('plusStoppedTitle') : t('plusExpiredTitle')}
-          body={m.status_label}
-        />
-      ) : (
-        <section className="mb-5 rounded-dialog bg-hero p-6 text-on-hero">
-          <Icon name="crown" className="size-10 text-gold" />
-          <h2 className="mt-2 text-2xl font-bold">{t('plusIntroTitle')}</h2>
-          <p className="text-on-hero/85">{t('plusBody')}</p>
-        </section>
-      )}
-
-      {program ? (
-        <section className="mb-6" aria-labelledby="plus-benefits">
-          <h2 id="plus-benefits" className="mb-3 text-lg font-bold">
-            {t('plusBenefitsTitle')}
-          </h2>
-          <ul className="grid gap-3 sm:grid-cols-3">
-            <Benefit
-              icon="truck"
-              title={
-                program.free_deliveries_per_cycle
-                  ? t('plusBenefitFreeTitle', { count: program.free_deliveries_per_cycle })
-                  : t('plusBenefitFreeDeliveries')
-              }
-              body={t('plusBenefitFreeBody')}
-            />
-            {program.delivery_discount_percent ? (
-              <Benefit
-                icon="tag"
-                title={t('plusBenefitDeliveryTitle', { percent: formatPercent(program.delivery_discount_percent) })}
-                body={t('plusBenefitDeliveryBody')}
-              />
-            ) : null}
-            <Benefit icon="store" title={t('plusBenefitStoresTitle')} body={t('plusBenefitStoresBody')} />
-          </ul>
-        </section>
-      ) : null}
-
-      {active ? (
-        <div className="mb-6 flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={Boolean(pending)}
-            onClick={() => setRequest({ type: 'renew' })}
-          >
-            {t('plusRenewRequest')}
-          </button>
-          <button
-            type="button"
-            className="btn-secondary text-danger"
-            disabled={Boolean(pending)}
-            onClick={() => setRequest({ type: 'cancel' })}
-          >
-            {t('plusCancelRequest')}
-          </button>
-        </div>
-      ) : null}
-
-      <section className="mb-6" aria-labelledby="plus-plans">
-        <h2 id="plus-plans" className="mb-3 text-lg font-bold">
-          {t('plusSubscription')}
-        </h2>
-        {plans.data.plans.length === 0 ? (
-          <EmptyState title={t('plusUnavailableTitle')} body={t('plusUnavailableBody')} />
-        ) : (
-          <ul className="grid gap-4 md:grid-cols-2">
-            {plans.data.plans.map((plan) => (
-              <li key={plan.id} className="card flex flex-col gap-3 p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-lg font-bold">{plan.name}</h3>
-                  {m?.plan?.id === plan.id && active ? <Chip tone="success">{t('plusActiveTitle')}</Chip> : null}
-                </div>
-                {plan.description ? <p className="text-sm text-muted">{plan.description}</p> : null}
-                <dl className="grid grid-cols-2 gap-2 text-sm">
-                  {plan.duration_days ? (
-                    <div>
-                      <dt className="text-muted">{t('plusPlanDuration')}</dt>
-                      <dd className="font-semibold">{t('plusDays', { count: plan.duration_days })}</dd>
-                    </div>
-                  ) : null}
-                  <div>
-                    <dt className="text-muted">{t('plusFreeDelivery')}</dt>
-                    <dd className="font-semibold">
-                      {plan.free_deliveries_per_cycle !== null
-                        ? t('plusFreeDeliveriesPerCycle', { count: plan.free_deliveries_per_cycle })
-                        : t('plusFreeDeliveriesPlanShort')}
-                    </dd>
-                  </div>
-                </dl>
-                {plan.display_price ? (
-                  <p className="font-bold text-primary">
-                    {t('plusPriceOffApp', {
-                      price: plan.currency ? `${plan.display_price} ${plan.currency}` : plan.display_price,
-                    })}
-                  </p>
-                ) : null}
-                <Discounts list={plan.store_benefits} lang={lang} />
-                <div className="mt-auto flex flex-wrap gap-2 pt-2">
-                  {!active ? (
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      disabled={Boolean(pending)}
-                      onClick={() => setRequest({ type: 'new', plan })}
-                    >
-                      {t('plusSubmitRequest')}
-                    </button>
-                  ) : m?.plan?.id !== plan.id ? (
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      disabled={Boolean(pending)}
-                      onClick={() => setRequest({ type: 'change', plan })}
-                    >
-                      {t('plusSendRequest')}
-                    </button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="mt-3 text-sm text-muted">{t('plusApprovalNote')}</p>
-        {whatsapp ? (
-          <div className="card mt-4 flex flex-col items-start gap-2 p-4 sm:flex-row sm:items-center">
-            <p className="flex-1 text-sm text-muted">{t('plusWhatsappNote')}</p>
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn-secondary">
-              {t('plusWhatsappSubscribe')}
-            </a>
-          </div>
-        ) : null}
-      </section>
-
-      {eligible.data?.has_active_cycle && eligible.data.discounts.length ? (
-        <section className="card mb-6 p-5" aria-labelledby="plus-eligible">
-          <h2 id="plus-eligible" className="text-lg font-bold">
-            {t('plusDiscountsTitle')}
-          </h2>
-          <p className="mb-3 text-sm text-muted">{t('plusDiscountsSubtitle')}</p>
-          <Discounts list={eligible.data.discounts} lang={lang} />
-          <p className="mt-3 text-xs text-muted">{eligible.data.note ?? t('plusDiscountAtCheckout')}</p>
-        </section>
-      ) : null}
-
-      <section aria-labelledby="plus-req">
-        <h2 id="plus-req" className="mb-3 text-lg font-bold">
-          {t('plusMyRequests')}
-        </h2>
-        {requests.data?.length ? (
-          <ul className="card divide-y divide-line">
-            {requests.data.map((r) => (
-              <li key={r.id} className="flex flex-col gap-1 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold">
-                    {r.type_label}
-                    {r.plan ? ` · ${r.plan.name}` : ''}
-                  </span>
-                  <Chip tone={r.status === 'approved' ? 'success' : r.status === 'rejected' ? 'danger' : 'gold'}>
-                    {r.status_label}
-                  </Chip>
-                </div>
-                <span className="text-sm text-muted">{formatDateTime(r.created_at, lang)}</span>
-                {r.note ? <p className="text-sm">{r.note}</p> : null}
-                {r.admin_note ? <p className="text-sm text-muted">{r.admin_note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-muted">{t('plusNoRequests')}</p>
-        )}
-      </section>
-
-      {request ? <RequestDialog request={request} onClose={() => setRequest(null)} /> : null}
-    </div>
-  );
+  const list = requests.data;
+  const latest = list[0] ?? null;
+  const view: View =
+    m?.status === 'active'
+      ? 'active'
+      : latest?.status === 'pending'
+        ? 'pending'
+        : latest?.status === 'rejected'
+          ? 'rejected'
+          : m?.status === 'cancelled'
+            ? 'stopped'
+            : m?.status === 'ended'
+              ? 'expired'
+              : plans.data.plans.length
+                ? 'intro'
+                : 'unavailable';
+  const plan = plans.data.plans.find((p) => p.id === m?.plan?.id) ?? plans.data.plans[0] ?? null;
+  return {
+    pending: false,
+    error: null,
+    refetch: () => void Promise.all([plans.refetch(), membership.refetch(), requests.refetch()]),
+    data: {
+      view,
+      plan,
+      plans: plans.data.plans,
+      program: plans.data.program,
+      membership: m,
+      requests: list,
+      latest,
+      pendingRequest: list.find((r) => r.status === 'pending') ?? null,
+    },
+  };
 }
 
-function Banner({ tone, title, body }: { tone: 'gold' | 'danger' | 'muted'; title: string; body: string }) {
-  const tones = { gold: 'border-gold bg-gold/15', danger: 'border-danger bg-danger/10', muted: 'border-line bg-chip' };
-  return (
-    <div role="status" className={`mb-5 rounded-card border p-4 ${tones[tone]}`}>
-      <p className="font-bold">{title}</p>
-      {body ? <p className="text-sm">{body}</p> : null}
-    </div>
-  );
+/** The app's isSubscribedAt: active, and the current cycle has not ended (or a next one is approved). */
+function subscribedAt(m: PlusMembership | null, now: number): boolean {
+  if (!m || m.status !== 'active') return false;
+  return (m.current_cycle ? new Date(m.current_cycle.ends_at).getTime() > now : false) || m.next_cycle !== null;
 }
 
-function Benefit({ icon, title, body }: { icon: 'truck' | 'tag' | 'store'; title: string; body: string }) {
-  return (
-    <li className="card flex gap-3 p-4">
-      <Icon name={icon} className="mt-0.5 text-accent" />
-      <div>
-        <p className="font-semibold">{title}</p>
-        <p className="text-sm text-muted">{body}</p>
-      </div>
-    </li>
-  );
-}
+const positivePercent = (v: string | number | null | undefined) => {
+  const p = percentNumber(v);
+  return p && p !== '0' ? p : null;
+};
+const ltrPercent = (p: string) => `⁦${p}%⁩`;
 
-/** Fixed amounts and caps carry no currency in the API: shown as numbers (handoff 04 §9). */
-function Discounts({ list, lang }: { list: StoreDiscount[]; lang: string }) {
+/** The PLUS pages' header: "WAFFRLI PLUS" over the promise, with a back key. */
+function PlusHeader({ title, eyebrow }: { title?: string; eyebrow?: string }) {
   const { t } = useTranslation();
-  if (!list.length) return <p className="text-sm text-muted">{t('plusNoDiscounts')}</p>;
+  return <PageHeader title={title ?? t('plusScreenTitle')} eyebrow={eyebrow ?? t('plusScreenSubtitle')} back />;
+}
+
+/** Pinned bottom action area (the app's _BottomActions). */
+function BottomActions({ children }: { children: ReactNode }) {
   return (
-    <ul className="flex flex-col gap-1 text-sm">
-      {list.map((d, i) => (
-        <li key={i} className="flex flex-wrap justify-between gap-2">
-          <span>{localized(d.store.name, lang)}</span>
-          <span className="font-semibold text-accent">
-            {d.discount_type === 'percent'
-              ? t('plusDiscountPercent', { value: formatPercent(d.discount_value) })
-              : t('plusDiscountFixed', { amount: percentNumber(d.discount_value) })}
-            {d.max_discount ? ` · ${t('plusDiscountUpTo', { amount: percentNumber(d.max_discount) })}` : ''}
-            {d.min_order ? ` · ${t('plusDiscountMinOrder', { amount: percentNumber(d.min_order) })}` : ''}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 border-t border-line bg-bg px-4 py-3 lg:bottom-0">
+      {children}
+    </div>
   );
 }
 
-function ActiveMembership({ cycle, planName, next }: { cycle: PlusCycle; planName: string; next: PlusCycle | null }) {
+function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="mb-2 flex items-center gap-2 text-[17px] font-bold">
+      <span className="h-4 w-1 rounded-full bg-gold" />
+      {children}
+    </h2>
+  );
+}
+
+function NoteCard({ text, warning = false }: { text: string; warning?: boolean }) {
+  return (
+    <p
+      className={`mt-3 flex items-start gap-2 rounded-chip p-3 text-sm ${warning ? 'bg-[#c2413b]/10 text-[#a3324a] dark:text-[#f2b8b5]' : 'bg-chip text-ink'}`}
+    >
+      <Icon name="info" className="mt-0.5 size-4 shrink-0" />
+      {text}
+    </p>
+  );
+}
+
+/**
+ * F31, as the app's PLUS page (2026-12-11 premium edition): a deep-emerald membership card with a
+ * gold rim, notes, the subscription facts as tiles, the benefits (stores open the discounts), the
+ * WhatsApp action and the text actions. Everything shown is the server's.
+ */
+export function PlusPage() {
   const { t } = useTranslation();
   const lang = currentLanguage();
-  const daysLeft = Math.max(0, Math.ceil((new Date(cycle.ends_at).getTime() - Date.now()) / 86_400_000));
-  return (
-    <section className="mb-5 rounded-dialog bg-hero p-6 text-on-hero" aria-labelledby="plus-active">
-      <div className="flex items-center gap-2">
-        <Icon name="crown" className="size-7 text-gold" />
-        <h2 id="plus-active" className="text-xl font-bold">
-          {t('plusActiveTitle')}
-        </h2>
-      </div>
-      <p className="text-on-hero/85">{planName}</p>
-      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat label={t('plusValidUntil')} value={formatDate(cycle.ends_at, lang)} />
-        <Stat label={t('plusDaysLeft')} value={t('plusDays', { count: daysLeft })} />
-        <Stat
-          label={t('plusFreeDeliveriesLeft')}
-          value={`${cycle.free_deliveries_remaining} / ${cycle.free_deliveries_total}`}
-        />
-        {cycle.delivery_discount_percent ? (
-          <Stat label={t('plusDeliverySaved')} value={formatPercent(cycle.delivery_discount_percent)} />
-        ) : null}
-      </dl>
-      {cycle.free_deliveries_remaining === 0 ? (
-        <p className="mt-3 text-sm text-on-hero/85">
-          {cycle.delivery_discount_percent ? t('plusFreeExhausted') : t('plusFreeExhaustedNoDiscount')}
-        </p>
-      ) : null}
-      {next ? (
-        <p className="mt-3 text-sm text-on-hero/85">{`${t('plusNextCycle')}: ${formatDate(next.starts_at, lang)}`}</p>
-      ) : null}
-    </section>
+  const navigate = useNavigate();
+  const overview = usePlusOverview();
+  const errorMessage = useErrorMessage();
+  const [confirm, setConfirm] = useState<{ type: PlusRequestType; question: string } | null>(null);
+  if (overview.pending) return <ListSkeleton rows={3} className="h-40" />;
+  if (overview.error || !overview.data)
+    return <ErrorState message={errorMessage(overview.error)} onRetry={overview.refetch} />;
+  const o = overview.data;
+  const now = Date.now();
+  const lapsed = o.view === 'active' && !subscribedAt(o.membership, now);
+  const offer = lapsed || o.view === 'expired';
+  const shown: View = !offer ? o.view : o.plan ? 'intro' : 'unavailable';
+  const running = o.view === 'active' && !lapsed;
+  const liveCycle = running ? (o.membership?.current_cycle ?? null) : null;
+  const planName = shown === 'intro' ? o.plan?.name : (o.membership?.plan?.name ?? o.plan?.name);
+  const headline = {
+    unavailable: t('plusUnavailableTitle'),
+    intro: t('plusIntroTitle'),
+    pending: t('plusPendingTitle'),
+    rejected: t('plusRejectedTitle'),
+    active: t('plusActiveTitle'),
+    stopped: t('plusStoppedTitle'),
+    expired: t('plusExpiredTitle'),
+  }[shown];
+  const deliveryPercent = positivePercent(
+    liveCycle?.delivery_discount_percent ?? o.plan?.delivery_discount_percent ?? o.program?.delivery_discount_percent,
   );
-}
+  const free = liveCycle?.free_deliveries_total ?? o.plan?.free_deliveries_per_cycle ?? 0;
+  const price = o.plan
+    ? o.plan.display_price
+      ? o.plan.currency
+        ? money(o.plan.display_price, o.plan.currency, lang)
+        : o.plan.display_price
+      : t('plusByAdminApproval')
+    : null;
+  const duration = o.plan?.duration_days ? t('plusDays', { count: o.plan.duration_days }) : null;
+  const facts: Fact[] = liveCycle
+    ? [
+        {
+          icon: 'truck',
+          label: t('plusFreeDeliveriesLeft'),
+          value: `⁦${liveCycle.free_deliveries_remaining} / ${liveCycle.free_deliveries_total}⁩`,
+          tone: 'emerald',
+        },
+        ...(duration
+          ? [{ icon: 'calendar', label: t('plusPlanDuration'), value: duration, tone: 'emerald' } as Fact]
+          : []),
+        ...(o.membership?.next_cycle
+          ? [
+              {
+                icon: 'refresh',
+                label: t('plusNextCycle'),
+                value: formatDate(o.membership.next_cycle.starts_at, lang),
+                tone: 'gold',
+              } as Fact,
+            ]
+          : []),
+        ...(price
+          ? [
+              {
+                icon: 'tag',
+                label: t('plusSubscription'),
+                value: price,
+                tone: 'gold',
+                wide: true,
+                highlight: true,
+              } as Fact,
+            ]
+          : []),
+      ]
+    : o.plan
+      ? [
+          { icon: 'tag', label: t('plusSubscription'), value: price ?? '', tone: 'gold', wide: true, highlight: true },
+          ...(duration
+            ? [{ icon: 'calendar', label: t('plusPlanDuration'), value: duration, tone: 'emerald' } as Fact]
+            : []),
+          {
+            icon: 'truck',
+            label: t('plusFreeDelivery'),
+            value: t('plusDeliveriesCount', { count: o.plan.free_deliveries_per_cycle ?? 0 }),
+            tone: 'emerald',
+          },
+        ]
+      : [{ icon: 'info', label: t('plusSubscription'), value: t('plusUnavailableBody'), tone: 'muted', wide: true }];
+  const exhausted = liveCycle && liveCycle.free_deliveries_remaining === 0 && liveCycle.free_deliveries_total > 0;
 
-function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-chip bg-on-hero/10 p-3">
-      <dt className="text-xs text-on-hero/75">{label}</dt>
-      <dd className="font-bold" dir="auto">
-        {value}
-      </dd>
+    <div className="mx-auto max-w-2xl">
+      <PlusHeader />
+      <div className="relative -mt-10">
+        <MembershipCard view={shown} headline={headline} planName={planName ?? null} cycle={liveCycle} />
+        {o.view === 'rejected' && o.latest?.admin_note ? <NoteCard text={o.latest.admin_note} warning /> : null}
+        {o.view === 'active' && o.pendingRequest ? (
+          <NoteCard text={t('plusPendingRequestNote', { type: o.pendingRequest.type_label })} />
+        ) : null}
+        {exhausted ? (
+          <NoteCard
+            text={
+              deliveryPercent
+                ? t('plusFreeExhausted', { percent: ltrPercent(deliveryPercent) })
+                : t('plusFreeExhaustedNoDiscount')
+            }
+          />
+        ) : null}
+
+        <div className="mt-5">
+          <SectionTitle>{t('plusDetailsTitle')}</SectionTitle>
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+            {facts.map((f, i) => (
+              <FactTile key={i} fact={f} wide={Boolean(f.wide) || (i === facts.length - 1 && facts.length % 2 === 1)} />
+            ))}
+          </div>
+        </div>
+
+        {shown !== 'unavailable' ? (
+          <div className="mt-5">
+            <SectionTitle>{t('plusBenefitsTitle')}</SectionTitle>
+            <ul className="divide-y divide-line overflow-hidden rounded-card border border-line bg-surface">
+              {free > 0 ? <BenefitRow icon="truck" title={t('plusBenefitFreeShort')} badge={`⁦${free}⁩`} /> : null}
+              {deliveryPercent ? (
+                <BenefitRow
+                  icon="tag"
+                  title={t('plusBenefitDeliveryShort')}
+                  body={t('plusBenefitDeliveryAfterFree')}
+                  badge={ltrPercent(deliveryPercent)}
+                />
+              ) : null}
+              <BenefitRow icon="store" gold title={t('plusBenefitStoresTitle')} to="/plus/discounts" />
+            </ul>
+          </div>
+        ) : null}
+
+        {shown !== 'unavailable' && shown !== 'active' ? (
+          <WhatsappButton program={o.program} contactOnly={o.view === 'pending'} />
+        ) : null}
+
+        <div className="mt-2 grid grid-cols-2">
+          {o.view !== 'pending' ? (
+            <Link to="/plus/requests" className="btn-ghost justify-center text-muted">
+              {t('plusMyRequests')}
+            </Link>
+          ) : null}
+          {running ? (
+            <button
+              type="button"
+              className="btn-ghost justify-center text-[#c2413b]"
+              disabled={Boolean(o.pendingRequest)}
+              onClick={() => setConfirm({ type: 'cancel', question: t('plusCancelQuestion') })}
+            >
+              {t('plusCancelMine')}
+            </button>
+          ) : null}
+        </div>
+
+        {lapsed ? (
+          <BottomActions>
+            <button
+              type="button"
+              className="btn-primary w-full"
+              disabled={Boolean(o.pendingRequest)}
+              onClick={() => setConfirm({ type: 'renew', question: t('plusRenewQuestion') })}
+            >
+              {t('plusSubmitRequest')}
+            </button>
+          </BottomActions>
+        ) : !running && ['intro', 'rejected', 'stopped', 'expired'].includes(o.view) ? (
+          <BottomActions>
+            <button type="button" className="btn-primary w-full" onClick={() => void navigate('/plus/request')}>
+              {t('plusSubmitRequest')}
+            </button>
+          </BottomActions>
+        ) : o.view === 'pending' ? (
+          <BottomActions>
+            <button type="button" className="btn-primary w-full" onClick={() => void navigate('/plus/requests')}>
+              {t('plusFollowRequest')}
+            </button>
+          </BottomActions>
+        ) : null}
+      </div>
+      {confirm ? (
+        <SendConfirm type={confirm.type} question={confirm.question} onClose={() => setConfirm(null)} />
+      ) : null}
     </div>
   );
 }
 
-function RequestDialog({
-  request,
+function SendConfirm({
+  type,
+  question,
+  planId,
   onClose,
+  onSent,
 }: {
-  request: { type: PlusRequestType; plan?: PlusPlan };
+  type: PlusRequestType;
+  question: string;
+  planId?: number;
   onClose: () => void;
+  onSent?: () => void;
 }) {
   const { t } = useTranslation();
   const submit = useSubmitPlusRequest();
   const toast = useToast();
   const errorMessage = useErrorMessage();
-  const [note, setNote] = useState('');
-  const title =
-    request.type === 'cancel'
-      ? t('plusCancelQuestion')
-      : request.type === 'renew'
-        ? t('plusRenewQuestion')
-        : t('plusRequestTitle');
   return (
     <ConfirmDialog
       open
       onOpenChange={(open) => !open && onClose()}
-      title={title}
+      title={question}
       body={t('plusRequestReviewNote')}
       confirmLabel={t('plusSend')}
-      danger={request.type === 'cancel'}
+      danger={type === 'cancel'}
       busy={submit.isPending}
       onConfirm={() =>
         submit.mutate(
-          {
-            type: request.type,
-            ...(request.plan ? { plan_id: request.plan.id } : {}),
-            ...(note.trim() ? { note: note.trim() } : {}),
-          },
+          { type, ...(planId ? { plan_id: planId } : {}) },
           {
             onSuccess: () => {
               toast.show(t('plusRequestSent'));
               onClose();
+              onSent?.();
             },
             onError: (e) => toast.show(errorMessage(e) || t('plusRequestNotPossible'), 'error'),
           },
         )
       }
+    />
+  );
+}
+
+/** The membership card: gold-rimmed deep emerald, crown medallion, wordmark, status pill, title, cycle. */
+function MembershipCard({
+  view,
+  headline,
+  planName,
+  cycle,
+}: {
+  view: View;
+  headline: string;
+  planName: string | null;
+  cycle: PlusCycle | null;
+}) {
+  const { t } = useTranslation();
+  const lang = currentLanguage();
+  const status = {
+    active: [t('plusStatusActive'), 'bg-[#3ccb7f]/20 text-[#9fe7bf]'],
+    expired: [t('plusStatusEnded'), 'bg-[#e5484d]/20 text-[#f5b5b7]'],
+    pending: [t('plusStatusPending'), 'bg-gold/20 text-[#f3dca0]'],
+    rejected: [t('plusStatusRejected'), 'bg-[#e5484d]/20 text-[#f5b5b7]'],
+    stopped: [t('plusStatusStopped'), 'bg-white/10 text-white/80'],
+    intro: [t('plusStatusNone'), 'bg-white/10 text-white/80'],
+    unavailable: [t('plusStatusUnavailable'), 'bg-white/10 text-white/80'],
+  }[view];
+  const informative = ['intro', 'pending', 'rejected', 'unavailable'].includes(view);
+  let progress: ReactNode = null;
+  if (cycle) {
+    const start = new Date(cycle.starts_at).getTime();
+    const end = new Date(cycle.ends_at).getTime();
+    const total = Math.max(1, Math.round((end - start) / 86_400_000));
+    const left = Math.max(0, Math.min(total, Math.ceil((end - Date.now()) / 86_400_000)));
+    progress = (
+      <div className="mt-4">
+        <div className="flex items-baseline justify-between text-sm">
+          <span className="text-white/80">{t('plusDaysLeft')}</span>
+          <span className="font-bold text-[#f3dca0]">{t('plusDaysOf', { value: `⁦${left} / ${total}⁩` })}</span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#e3cb8e] to-[#c9a35a]"
+            style={{ width: `${(left / total) * 100}%` }}
+          />
+        </div>
+        <p className="mt-1.5 text-xs text-white/75">
+          {t('plusValidUntil')} {formatDate(cycle.ends_at, lang)}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <section className="relative overflow-hidden rounded-[22px] border-[1.3px] border-[#e3cb8e]/85 bg-gradient-to-br from-[#0f4a39] to-[#083528] p-[18px] text-white shadow-[0_10px_16px_-4px_rgba(201,163,90,0.22)]">
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-10 -end-10 size-40 text-gold"
+        viewBox="0 0 100 100"
+        fill="none"
+      >
+        <circle cx="70" cy="30" r="38" stroke="currentColor" strokeOpacity="0.25" />
+        <circle cx="70" cy="30" r="28" stroke="currentColor" strokeOpacity="0.18" />
+      </svg>
+      <div className="flex items-center gap-3">
+        <span className="flex size-[42px] items-center justify-center rounded-full border border-gold/55 bg-gold/12 text-gold">
+          <Icon name="crown" className="size-[22px]" />
+        </span>
+        <span dir="ltr" className="text-base font-extrabold tracking-[0.12em] text-gold">
+          WAFFRLI PLUS
+        </span>
+      </div>
+      <span className={`mt-4 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${status[1]}`}>{status[0]}</span>
+      <h2 className="mt-2 text-lg font-bold">{planName ?? headline}</h2>
+      {planName && informative ? <p className="text-white/90">{headline}</p> : null}
+      {progress}
+    </section>
+  );
+}
+
+interface Fact {
+  icon: IconName;
+  label: string;
+  value: string;
+  tone: 'emerald' | 'gold' | 'muted';
+  wide?: boolean;
+  highlight?: boolean;
+}
+
+function FactTile({ fact, wide }: { fact: Fact; wide: boolean }) {
+  const tone =
+    fact.tone === 'gold' ? 'text-[#9a7424] dark:text-gold' : fact.tone === 'emerald' ? 'text-accent' : 'text-muted';
+  return (
+    <div
+      className={`card flex items-center gap-3 rounded-card p-3 ${wide ? 'min-[360px]:col-span-2' : ''} ${fact.highlight ? 'border-gold/60' : ''}`}
     >
-      {request.plan ? <p className="mb-3 font-semibold">{request.plan.name}</p> : null}
-      <TextArea
-        label={t('cancelReasonHint')}
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        maxLength={500}
-        rows={2}
-      />
-    </ConfirmDialog>
+      <Icon name={fact.icon} className={`size-6 shrink-0 ${tone}`} />
+      <div className="min-w-0">
+        <p className="text-xs text-muted">{fact.label}</p>
+        <p className={`font-bold ${fact.highlight ? 'text-lg' : ''}`}>{fact.value}</p>
+      </div>
+    </div>
+  );
+}
+
+function BenefitRow({
+  icon,
+  title,
+  body,
+  badge,
+  to,
+  gold = false,
+}: {
+  icon: IconName;
+  title: string;
+  body?: string;
+  badge?: string;
+  to?: string;
+  gold?: boolean;
+}) {
+  const content = (
+    <>
+      <Icon name={icon} className={`size-6 shrink-0 ${gold ? 'text-[#9a7424] dark:text-gold' : 'text-accent'}`} />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        {body ? <span className="block text-[13px] text-muted">{body}</span> : null}
+      </span>
+      {badge ? <span className="rounded-full bg-chip px-2.5 py-0.5 text-sm font-bold text-accent">{badge}</span> : null}
+      {to ? <Icon name="chevron" className="size-5 text-muted" /> : null}
+    </>
+  );
+  return (
+    <li>
+      {to ? (
+        <Link to={to} className="flex items-center gap-3 px-4 py-3 hover:bg-chip">
+          {content}
+        </Link>
+      ) : (
+        <div className="flex items-center gap-3 px-4 py-3">{content}</div>
+      )}
+    </li>
+  );
+}
+
+/** Subscribe (or contact while pending) on WhatsApp with the admins' ready message; activates nothing. */
+function WhatsappButton({ program, contactOnly }: { program: PlusProgram | null; contactOnly: boolean }) {
+  const { t } = useTranslation();
+  const url = safeWhatsappUrl(program?.subscription?.whatsapp_url);
+  if (!url) return <p className="mt-4 text-center text-sm text-muted">{t('plusWhatsappUnavailable')}</p>;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-4 flex min-h-[46px] items-center justify-center gap-2 rounded-button border border-accent/40 bg-accent/5 font-semibold text-accent"
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5">
+        <path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z" />
+        <path
+          fill="#fff"
+          d="M9.2 7.3c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.7 1.2 1.6 2 2.8 2.6.2.1.4.1.5-.1l.7-.8c.2-.2.3-.2.5-.1l1.6.8c.2.1.4.2.4.3 0 .4-.1 1.2-.6 1.6-.5.5-1.4.8-2.3.6-1.3-.3-2.9-1.1-4.3-2.6-1.2-1.3-2-2.8-2.1-3.9-.1-.8.2-1.5.6-1.8Z"
+        />
+      </svg>
+      {contactOnly ? t('plusWhatsappContact') : t('plusWhatsappSubscribe')}
+    </a>
+  );
+}
+
+function CheckTile({ text, muted = false }: { text: string; muted?: boolean }) {
+  return (
+    <li
+      className={`flex items-start gap-2 rounded-[20px] bg-surface p-3 text-sm ${muted ? 'text-muted' : 'font-semibold'}`}
+    >
+      <Icon name="check" className="mt-0.5 size-5 shrink-0 text-accent" />
+      {text}
+    </li>
+  );
+}
+
+/** Submit a PLUS request: the plan's terms and "send" (the app's plusRequest). */
+export function PlusRequestPage() {
+  const { t } = useTranslation();
+  const lang = currentLanguage();
+  const navigate = useNavigate();
+  const overview = usePlusOverview();
+  const errorMessage = useErrorMessage();
+  const [planId, setPlanId] = useState<number | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  if (overview.pending) return <ListSkeleton rows={3} className="h-28" />;
+  if (overview.error || !overview.data)
+    return <ErrorState message={errorMessage(overview.error)} onRetry={overview.refetch} />;
+  const o = overview.data;
+  const selected = o.plans.find((p) => p.id === planId) ?? o.plan ?? o.plans[0] ?? null;
+  const active = o.membership?.status === 'active';
+  const allowed = Boolean(selected && !active && !o.requests.some((r) => r.status === 'pending' && r.type === 'new'));
+  const price = (p: PlusPlan) =>
+    p.display_price ? (p.currency ? money(p.display_price, p.currency, lang) : p.display_price) : null;
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PlusHeader title={t('plusRequestTitle')} eyebrow={t('plusRequestReviewNote')} />
+      <div className="relative -mt-10">
+        {!selected ? (
+          <p className="card rounded-[20px] p-6 text-center">{t('plusUnavailableBody')}</p>
+        ) : (
+          <>
+            {o.plans.length > 1 ? (
+              <div className="mb-3 flex flex-col gap-2">
+                {o.plans.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={p.id === selected.id}
+                    onClick={() => setPlanId(p.id)}
+                    className={`card flex items-center gap-2 rounded-[20px] p-4 text-start ${p.id === selected.id ? 'border-accent ring-1 ring-accent' : ''}`}
+                  >
+                    <span className="flex-1 font-semibold">{p.name}</span>
+                    {price(p) ? <span>{price(p)}</span> : null}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <ul className="flex flex-col gap-2 rounded-[24px] bg-chip p-3">
+              {selected.duration_days ? (
+                <CheckTile text={t('plusCheckDuration', { value: t('plusDays', { count: selected.duration_days }) })} />
+              ) : null}
+              <CheckTile
+                text={t('plusCheckFreeDeliveries', {
+                  value: t('plusDeliveriesCount', { count: selected.free_deliveries_per_cycle ?? 0 }),
+                })}
+              />
+              <CheckTile text={t('plusCheckDiscountsAfter')} muted />
+              {price(selected) ? <CheckTile text={t('plusPriceOffApp', { price: price(selected) })} muted /> : null}
+            </ul>
+            {!allowed ? (
+              <NoteCard
+                text={
+                  o.pendingRequest
+                    ? t('plusPendingRequestNote', { type: o.pendingRequest.type_label })
+                    : t('plusRequestNotPossible')
+                }
+              />
+            ) : null}
+          </>
+        )}
+        <BottomActions>
+          <button type="button" className="btn-primary w-full" disabled={!allowed} onClick={() => setConfirm(true)}>
+            {t('plusSendRequest')}
+          </button>
+        </BottomActions>
+      </div>
+      {confirm && selected ? (
+        <SendConfirm
+          type="new"
+          planId={selected.id}
+          question={t('plusRequestTitle')}
+          onClose={() => setConfirm(false)}
+          onSent={() => void navigate('/plus')}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** "10% off · up to … · min. order …" (fixed amounts and caps carry no currency in the API). */
+function discountText(d: StoreDiscount, t: TFunction): string {
+  return [
+    d.discount_type === 'percent'
+      ? t('plusDiscountPercent', { value: ltrPercent(percentNumber(d.discount_value)) })
+      : t('plusDiscountFixed', { amount: percentNumber(d.discount_value) }),
+    d.max_discount ? t('plusDiscountUpTo', { amount: percentNumber(d.max_discount) }) : null,
+    d.min_order ? t('plusDiscountMinOrder', { amount: percentNumber(d.min_order) }) : null,
+  ]
+    .filter(Boolean)
+    .join(t('listSeparator'));
+}
+
+/** Every participating store with its PLUS discount (the app's plusDiscounts). */
+export function PlusDiscountsPage() {
+  const { t } = useTranslation();
+  const lang = currentLanguage();
+  const navigate = useNavigate();
+  const overview = usePlusOverview();
+  const eligible = useEligibleDiscounts();
+  const branches = useBranches({ perPage: 50 });
+  const errorMessage = useErrorMessage();
+  if (overview.pending) return <ListSkeleton rows={4} className="h-20" />;
+  if (overview.error || !overview.data)
+    return <ErrorState message={errorMessage(overview.error)} onRetry={overview.refetch} />;
+  const o = overview.data;
+  const cycle = subscribedAt(o.membership, Date.now()) ? (o.membership?.current_cycle ?? null) : null;
+  // The app's participatingDiscounts: the plan's rules, overridden by the running cycle's snapshot.
+  const byStore = new Map<number, StoreDiscount>();
+  for (const d of o.plan?.store_benefits ?? []) if (d.store.id > 0) byStore.set(d.store.id, d);
+  for (const d of cycle?.store_discounts ?? []) if (d.store.id > 0) byStore.set(d.store.id, d);
+  const list = [...byStore.values()];
+  const allBranches = branches.data?.pages.flatMap((p) => p.branches) ?? [];
+  const best = (storeId: number) =>
+    allBranches
+      .filter((b) => b.store.id === storeId)
+      .sort(
+        (a, b) =>
+          Number(b.is_accepting_orders) * 2 +
+          Number(b.is_open_now) -
+          (Number(a.is_accepting_orders) * 2 + Number(a.is_open_now)),
+      )[0];
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PlusHeader title={t('plusDiscountsTitle')} eyebrow={t('plusDiscountsSubtitle')} />
+      <div className="relative -mt-10">
+        {list.length === 0 ? (
+          <ul className="rounded-[24px] bg-chip p-3">
+            <CheckTile text={t('plusNoDiscounts')} muted />
+          </ul>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {list.map((d) => {
+              const branch = best(d.store.id);
+              const name = localized(d.store.name, lang);
+              const line =
+                d.discount_type === 'percent' && !d.max_discount && !d.min_order
+                  ? t('plusStoreDiscountLine', { percent: ltrPercent(percentNumber(d.discount_value)) })
+                  : `${t('plusStoreDiscountLabel')}${t('listSeparator')}${discountText(d, t)}`;
+              const body = (
+                <>
+                  <Img src={branch?.store.logo_url} alt="" icon="store" className="size-12 shrink-0 rounded-[12px]" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{name}</span>
+                    <span className="flex items-center gap-1 text-[13px] font-semibold text-[#9a7424] dark:text-gold">
+                      <Icon name="crown" className="size-3.5" />
+                      {line}
+                    </span>
+                    {!branch ? <span className="block text-xs text-muted">{t('plusStoreNotInArea')}</span> : null}
+                  </span>
+                  {branch ? <Icon name="chevron" className="size-5 text-muted" /> : null}
+                </>
+              );
+              return (
+                <li key={d.store.id}>
+                  {branch ? (
+                    <Link to={`/stores/${branch.id}`} className="card flex items-center gap-3 rounded-card p-3">
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className="card flex items-center gap-3 rounded-card p-3 opacity-80">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <p className="mt-3 text-[13px] text-muted">{eligible.data?.note ?? t('plusDiscountAtCheckout')}</p>
+        <BottomActions>
+          <button type="button" className="btn-primary w-full" onClick={() => void navigate('/plus')}>
+            {t('plusShowMembership')}
+          </button>
+        </BottomActions>
+      </div>
+    </div>
+  );
+}
+
+/** The PLUS benefits checklist (the app's plusBenefits). */
+export function PlusBenefitsPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const overview = usePlusOverview();
+  const canSubscribe = overview.data
+    ? overview.data.view !== 'active' && overview.data.view !== 'pending' && overview.data.view !== 'unavailable'
+    : false;
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PlusHeader title={t('plusBenefitsTitle')} eyebrow={t('plusBenefitsSubtitle')} />
+      <ul className="relative -mt-10 flex flex-col gap-2 rounded-[24px] bg-chip p-3">
+        <CheckTile text={t('plusBenefitFreeDeliveries')} />
+        <CheckTile text={t('plusBenefitDiscounts')} />
+        <CheckTile text={t('plusBenefitDashboard')} />
+      </ul>
+      <BottomActions>
+        <button
+          type="button"
+          className="btn-primary w-full"
+          disabled={!canSubscribe}
+          onClick={() => void navigate('/plus/request')}
+        >
+          {t('plusSubscribeNow')}
+        </button>
+      </BottomActions>
+    </div>
+  );
+}
+
+/** Request history (the app's plusRequests). */
+export function PlusRequestsPage() {
+  const { t } = useTranslation();
+  const lang = currentLanguage();
+  const requests = usePlusRequests();
+  const errorMessage = useErrorMessage();
+  return (
+    <div className="mx-auto max-w-2xl">
+      <PlusHeader title={t('plusMyRequests')} eyebrow={t('plusRequestReviewNote')} />
+      <div className="relative -mt-10">
+        {requests.isPending ? (
+          <ListSkeleton rows={3} className="h-24" />
+        ) : requests.isError ? (
+          <ErrorState message={errorMessage(requests.error)} onRetry={() => void requests.refetch()} />
+        ) : !requests.data.length ? (
+          <NoteCard text={t('plusNoRequests')} />
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {requests.data.map((r: PlusRequest) => (
+              <li key={r.id} className="card rounded-[20px] p-4">
+                <div className="flex items-center gap-2">
+                  <span className="flex-1 text-sm font-semibold">{r.type_label}</span>
+                  <span
+                    className={`text-[13px] font-bold ${r.status === 'pending' ? 'text-[#9a7424] dark:text-gold' : r.status === 'rejected' ? 'text-danger' : 'text-accent'}`}
+                  >
+                    {r.status_label}
+                  </span>
+                </div>
+                {r.plan ? <p>{r.plan.name}</p> : null}
+                <p className="text-[13px] text-muted">{formatDateTime(r.created_at, lang)}</p>
+                {r.admin_note ? <p className="mt-1 text-[13px]">{r.admin_note}</p> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }

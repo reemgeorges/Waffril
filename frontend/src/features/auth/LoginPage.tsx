@@ -2,7 +2,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import mark from '@resources/assets/brand/waffrli_mark.png';
+import loginDark from '@resources/assets/images/auth/login_dark.webp';
+import loginLight from '@resources/assets/images/auth/login_light.webp';
+import otpDark from '@resources/assets/images/auth/otp_dark.webp';
+import otpLight from '@resources/assets/images/auth/otp_light.webp';
+import { useTheme } from '@/shared/theme/ThemeProvider';
 import { authClient } from '@/app/api';
 import { isApiError } from '@/shared/api/errors';
 import { useAuth } from '@/shared/auth/AuthProvider';
@@ -83,21 +87,31 @@ export function LoginPage() {
 
   return (
     <section className="mx-auto w-full max-w-md" aria-labelledby="login-title">
-      <div className="card overflow-hidden">
-        <div className="flex items-center gap-3 bg-hero px-6 py-5 text-on-hero">
-          <img src={mark} alt="" width={44} height={44} className="size-11" />
-          <div>
-            <p className="text-sm text-on-hero/80">{t('authEyebrow')}</p>
-            <h1 id="login-title" className="text-xl font-bold">
-              {step.name === 'register'
-                ? t('registerTitle')
-                : step.name === 'otp'
-                  ? step.purpose === 'recovery'
-                    ? t('recoveryTitle')
-                    : t('otpTitle')
-                  : t('loginTitle')}
-            </h1>
+      <div className="card overflow-hidden rounded-[24px]">
+        {/* The app's approved auth design: the artwork band, then the eyebrow with the three-step
+            progress, the title and a gold divider on the page colour. */}
+        <AuthArt step={step.name} />
+        <div className="relative bg-gradient-to-b from-accent/5 to-transparent px-6 pt-5 text-center">
+          <div className="flex items-center justify-center gap-3">
+            <p className="text-sm font-semibold text-accent">
+              {step.name === 'otp' && step.purpose === 'recovery' ? t('recoveryTitle') : t('authEyebrow')}
+            </p>
+            <span aria-hidden="true" className="flex gap-1">
+              {[1, 2, 3].map((n) => {
+                const current = step.name === 'phone' ? 1 : step.name === 'otp' ? 2 : 3;
+                return (
+                  <span
+                    key={n}
+                    className={`h-1 w-5 rounded-full ${n < current ? 'bg-primary' : n === current ? 'bg-gold' : 'bg-line'}`}
+                  />
+                );
+              })}
+            </span>
           </div>
+          <h1 id="login-title" className="mt-2 text-[22px] font-bold">
+            {step.name === 'register' ? t('registerTitle') : step.name === 'otp' ? t('otpTitle') : t('loginTitle')}
+          </h1>
+          <span aria-hidden="true" className="mx-auto mt-2 block h-0.5 w-12 rounded-full bg-gold" />
         </div>
         <div className="p-6">
           {sessionEnded && step.name === 'phone' ? (
@@ -467,5 +481,22 @@ function RegisterStep({ next, onRestart }: { next: string; onRestart: () => void
         {expired ? t('verifyAgain') : t('registerSubmit')}
       </button>
     </form>
+  );
+}
+
+/** The app's header artwork band (login for phone/register, the code artwork for the OTP step). */
+function AuthArt({ step }: { step: Step['name'] }) {
+  const { theme } = useTheme();
+  const otp = step === 'otp';
+  const src = otp ? (theme === 'dark' ? otpDark : otpLight) : theme === 'dark' ? loginDark : loginLight;
+  return (
+    <img
+      src={src}
+      alt=""
+      width={otp ? 853 : 941}
+      height={otp ? 686 : 684}
+      className="block w-full"
+      style={{ aspectRatio: otp ? '853 / 686' : '941 / 684' }}
+    />
   );
 }

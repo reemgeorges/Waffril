@@ -72,9 +72,11 @@ describe('addresses', () => {
       }),
     );
     renderApp('/account/addresses', 'en');
-    await user.click(await screen.findByRole('button', { name: 'Set as default address' }));
+    // As the app: a radio makes an address the default; delete lives in the edit form.
+    await user.click(await screen.findByRole('radio', { name: /^Set as default address: Work/ }));
     await waitFor(() => expect(calls).toEqual(['default:2']));
-    await user.click(screen.getByRole('button', { name: /^Delete address: Work/ }));
+    await user.click(screen.getByRole('button', { name: /^Edit address: Work/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(calls).toEqual(['default:2', 'delete:2']));
   });

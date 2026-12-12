@@ -70,39 +70,45 @@ export function NotificationsPage() {
                     : formatDate(list[0]?.created_at, lang)
               }
             >
-              <h2 className="mb-2 text-sm font-bold text-muted">
+              <h2 className="mb-2 text-sm font-bold">
                 {key === today
                   ? t('notificationsToday')
                   : key === yesterday
                     ? t('notificationsYesterday')
                     : formatDate(list[0]?.created_at, lang)}
               </h2>
-              <ul className="card divide-y divide-line">
-                {list.map((n) => (
-                  <li key={n.id}>
-                    <button
-                      type="button"
-                      onClick={() => open(n)}
-                      className={`flex w-full items-start gap-3 p-4 text-start hover:bg-chip ${n.read_at ? '' : 'bg-chip/60'}`}
-                    >
-                      <span
-                        className={`mt-1 size-2.5 shrink-0 rounded-full ${n.read_at ? 'bg-transparent' : 'bg-accent'}`}
-                        aria-hidden="true"
-                      />
-                      <span className="min-w-0 flex-1">
-                        {n.title ? <span className="block font-bold">{n.title}</span> : null}
-                        <span className="block break-words">{n.message}</span>
-                        <span className="mt-1 block text-xs text-muted">
-                          {formatTime(n.created_at, lang)}
-                          {!n.read_at ? (
-                            <span className="ms-2 font-semibold text-accent">{t('notificationUnread')}</span>
-                          ) : null}
+              {/* As the app: one card per notification (r20) with a topic tile, bold title, message, time
+                  and a gold unread dot; read rows are muted. */}
+              <ul className="flex flex-col gap-2">
+                {list.map((n) => {
+                  const order = Boolean(n.references?.order_id);
+                  const plus = (n.type ?? '').includes('plus') || (n.event ?? '').startsWith('plus');
+                  return (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        onClick={() => open(n)}
+                        className="card flex w-full items-start gap-3 rounded-[20px] p-3.5 text-start hover:shadow-md"
+                      >
+                        <span
+                          className={`flex size-9 shrink-0 items-center justify-center rounded-[12px] border ${n.read_at ? 'border-line bg-bg text-muted' : 'border-accent/15 bg-accent/10 text-accent'}`}
+                        >
+                          <Icon name={order ? 'receipt' : plus ? 'crown' : 'bell'} className="size-5" />
                         </span>
-                      </span>
-                      {notificationTarget(n) ? <Icon name="chevron" className="mt-1 size-4 text-muted" /> : null}
-                    </button>
-                  </li>
-                ))}
+                        <span className="min-w-0 flex-1">
+                          {n.title ? <span className="block text-[15px] leading-snug font-bold">{n.title}</span> : null}
+                          <span className={`block break-words ${n.read_at ? 'text-sm text-muted' : ''}`}>
+                            {n.message}
+                          </span>
+                          <span className="mt-1 block text-xs text-muted">{formatTime(n.created_at, lang)}</span>
+                        </span>
+                        {!n.read_at ? (
+                          <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-gold" />
+                        ) : null}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}
