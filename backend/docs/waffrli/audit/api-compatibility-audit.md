@@ -23,7 +23,7 @@ Branch `feature/api-notifications-integrity-audit`.
 | Driver (`/api/v1/driver/…`) | 29 | login/logout/profile/password, availability, location, offers, orders, problems, cash, notifications, device tokens, broadcasting auth |
 | Admin API (`/api/v1/admin/…`) | 45 | login (+ challenge), password reset, cities, currencies, delivery areas, fee rules, settings, users |
 | Legacy starter `/api/v1/user/…` | 3 | shipped disabled (`WAFFRLI_LEGACY_USER_AUTH=false`) |
-| Development / docs | 2 | `dev/otp` (local + fake SMS + peek token only), OpenAPI document |
+| Development / docs | 2 | `dev/otp` (removed 2026-12-12: no route exposes OTP codes any more), OpenAPI document |
 
 ## Method
 

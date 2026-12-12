@@ -181,38 +181,6 @@ return [
         'arabic_symbols' => ['SYP' => 'ل.س'],
     ],
 
-    'dev' => [
-        'otp_peek_token' => env('WAFFRLI_DEV_OTP_PEEK_TOKEN'),
-
-        /*
-         * 2026-11-16 — optional FIXED customer OTP for local app testing
-         * (App\Services\Customer\Auth\FixedTestOtp). Applies only when ALL
-         * of these hold: enabled, APP_ENV is local or testing (never
-         * production, whatever the flags say), a valid 4–8 digit code, and
-         * the phone is in the allowlist (E.164, comma-separated). A local
-         * server can be public through a tunnel, so there is no "any phone"
-         * mode. In fixed mode no SMS or WhatsApp is sent; the code is still
-         * stored hashed, expires, is single use, purpose-bound and limited.
-         */
-        'fixed_otp' => [
-            'enabled' => (bool) env('WAFFRLI_TEST_FIXED_OTP_ENABLED', false),
-            'code' => (string) env('WAFFRLI_TEST_FIXED_OTP_CODE', '123456'),
-            'phones' => array_values(array_filter(array_map('trim', explode(',', (string) env('WAFFRLI_TEST_FIXED_OTP_PHONES', ''))))),
-        ],
-    ],
-
-    /*
-     * 2026-12-06 — DEMO data next to real data (App\Support\Demo\DemoData,
-     * php artisan waffrli:demo-data).
-     */
-    'demo' => [
-        // Dashboard and finance figures leave demo orders, payments, customers
-        // and drivers out unless this is true. Default: out in production
-        // (real accounting), in everywhere else (local demo databases).
-        'include_in_reports' => (bool) env('WAFFRLI_DEMO_DATA_IN_REPORTS', env('APP_ENV', 'production') !== 'production'),
-
-    ],
-
     /*
      * 2026-12-07 — ADMIN-ASSISTED customer OTP (Filament page "OTP assistance").
      * OFF unless WAFFRLI_ASSISTED_OTP_ENABLED=true. An operator with the

@@ -9,16 +9,6 @@
             <x-filament::icon icon="heroicon-m-calendar-days" class="wf-hero__date-icon" />
             {{ $date }}
         </p>
-        <div class="flex flex-wrap items-center gap-2 my-3" aria-label="{{ __('dashboard_scope.label') }}">
-            @foreach (['real', 'demo', 'all'] as $scope)
-                <button type="button" wire:click="setDashboardScope('{{ $scope }}')"
-                    aria-pressed="{{ $dataScope === $scope ? 'true' : 'false' }}"
-                    @class(['wf-hero__btn', 'wf-hero__btn--primary' => $dataScope === $scope])>
-                    {{ __('dashboard_scope.'.$scope) }}
-                </button>
-            @endforeach
-        </div>
-        <p class="text-sm">{{ __('dashboard_scope.'.$dataScope.'_hint') }}</p>
         @if ($chips)
             <div class="wf-hero__chips">
                 @foreach ($chips as $chip)

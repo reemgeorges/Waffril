@@ -9,7 +9,6 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
 use App\Models\Order;
 use App\Support\Auth\AdminPermissions;
-use App\Filament\Support\DashboardData;
 use App\Support\Time\AdminTimezone;
 use Filament\Actions\Action;
 use Filament\Support\Enums\FontWeight;
@@ -42,7 +41,7 @@ class PendingOrdersTable extends TableWidget
             ->poll('30s')
             ->heading(__('admin.dashboard.pending_orders'))
             ->description(__('admin.dashboard.pending_table_help'))
-            ->query(DashboardData::reportOrders(Order::query())->with(['branch.store', 'currency', 'user'])->where('status', OrderStatus::Pending->value)
+            ->query(Order::query()->with(['branch.store', 'currency', 'user'])->where('status', OrderStatus::Pending->value)
                 ->orderByRaw('CASE WHEN urgent_at IS NULL THEN 1 ELSE 0 END')->orderBy('created_at'))
             ->columns([
                 TextColumn::make('order_number')->label(__('admin.fields.order_number'))->weight(FontWeight::SemiBold)

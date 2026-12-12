@@ -15,7 +15,6 @@ use Illuminate\Support\Str;
  * Bruno request (enforced by tests/Feature/ApiInventoryTest).
  *
  * Never required (listed when registered):
- *  - the development-only OTP helper (GET /api/v1/dev/otp: local + fake SMS + peek token);
  *  - the legacy starter email/password customer routes (UserAuthController),
  *    registered only with WAFFRLI_LEGACY_USER_AUTH=true (phpunit.xml enables
  *    them for the starter regression tests; disabled in every shipped env).

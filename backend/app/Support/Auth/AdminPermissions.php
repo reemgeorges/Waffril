@@ -41,8 +41,6 @@ final class AdminPermissions
             'system' => ['notifications.view', 'notifications.marketing', 'admins.manage', 'roles.manage', 'audit.view', 'errors.view', 'errors.manage'],
             // 2026-11-12: Terms & Conditions and FAQ.
             'content' => ['content.manage'],
-            // 2026-12-07: testing mode and test customer accounts.
-            'testing' => ['testing.manage'],
         ];
     }
 

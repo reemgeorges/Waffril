@@ -30,10 +30,10 @@ SMS and push go to the local **fake** providers. Nothing is sent to a real SMS, 
 
 - Copy `e2e/.env.example` to `e2e/.env` (git-ignored) and fill it in:
   - a local Super Admin (`docker compose exec app php artisan waffrli:create-super-admin`);
-  - an **idle** demo driver, meaning one with no assigned or picked-up order, whose password you set with `docker compose exec app php artisan waffrli:demo-driver-password`;
+  - an **idle** driver, meaning one with no assigned or picked-up order, whose password you set in the admin panel (Drivers → edit);
   - two demo customers. `customer-01` (`+12025550101`) has PLUS and a USD wallet.
 
-The root `.env` provides `REVERB_APP_KEY` and `WAFFRLI_DEV_OTP_PEEK_TOKEN`. The customer OTP is read through the development-only peek route, which exists only with `APP_ENV=local`, `WAFFRLI_SMS_DRIVER=fake` and a peek token.
+The root `.env` provides `REVERB_APP_KEY`. No HTTP route exposes OTP codes: with `WAFFRLI_SMS_DRIVER=fake` the runner reads the last code from the local `app` container (`docker compose exec app php artisan tinker`), which is impossible in production (the fake transport refuses to run there).
 
 ## Run
 

@@ -70,7 +70,7 @@ class DemoPlusSeeder extends Seeder
             }
             $plan = PlusPlan::create([
                 'code' => $code, 'name' => ['ar' => $ar, 'en' => $en],
-                'description' => ['ar' => "خطة تجريبية: {$ar}", 'en' => "Demo plan: {$en}"],
+                'description' => ['ar' => "خطة: {$ar}", 'en' => "Plan: {$en}"],
                 'default_duration_days' => $days, 'free_deliveries_per_cycle' => $free, 'display_price' => $price,
                 'is_active' => true, 'sort_order' => $sort,
             ]);

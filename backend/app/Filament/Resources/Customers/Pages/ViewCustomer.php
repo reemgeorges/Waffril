@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Customers\Pages;
 use App\Filament\Concerns\CombinesRelationTabs;
 use App\Filament\Concerns\RefreshesOnOperationalEvents;
 use App\Filament\Resources\Customers\CustomerResource;
+use App\Filament\Support\AssistedOtpActions;
 use App\Filament\Support\BusinessAction;
 use App\Models\User;
 use App\Services\Customer\CustomerAccountService;
@@ -29,6 +30,7 @@ class ViewCustomer extends ViewRecord
         $service = fn () => app(CustomerAccountService::class);
 
         return [
+            AssistedOtpActions::issue(),
             Action::make('suspend')->label(__('admin.customers.suspend'))->icon('heroicon-o-no-symbol')->color('danger')
                 ->visible(fn (User $record) => ! $record->isSuspended() && ! $record->anonymized_at && AdminPermissions::currentAllows('customers.suspend'))
                 ->schema([TextInput::make('reason')->label(__('admin.fields.suspension_reason'))->required()->maxLength(255)])
@@ -46,5 +48,11 @@ class ViewCustomer extends ViewRecord
                 ->modalDescription(__('admin.customers.anonymize_warning'))
                 ->action(fn (User $record) => BusinessAction::run(fn ($admin) => $service()->anonymize($record, $admin))),
         ];
+    }
+
+    /** The one-time display of a code issued by "Generate login code". */
+    public function assistedOtpCodeAction(): Action
+    {
+        return AssistedOtpActions::show();
     }
 }

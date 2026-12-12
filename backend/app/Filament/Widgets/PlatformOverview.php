@@ -10,7 +10,6 @@ use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\Auth\AdminPermissions;
-use App\Filament\Support\DashboardData;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -43,8 +42,8 @@ class PlatformOverview extends StatsOverviewWidget
         $stats = [];
 
         if (AdminPermissions::currentAllows('customers.view')) {
-            $stats[] = Stat::make(__('admin.dashboard_stats.customers'), DashboardData::reportUsers(User::query())->count())
-                ->description(__('admin.dashboard_stats.customers_desc', ['suspended' => DashboardData::reportUsers(User::query())->where('account_status', User::ACCOUNT_SUSPENDED)->count()]))
+            $stats[] = Stat::make(__('admin.dashboard_stats.customers'), User::query()->count())
+                ->description(__('admin.dashboard_stats.customers_desc', ['suspended' => User::query()->where('account_status', User::ACCOUNT_SUSPENDED)->count()]))
                 ->icon('heroicon-o-users');
         }
 
@@ -52,14 +51,14 @@ class PlatformOverview extends StatsOverviewWidget
             $stats[] = Stat::make(__('admin.dashboard_stats.stores'), Store::query()->count().' / '.Branch::query()->count())
                 ->description(__('admin.dashboard_stats.stores_desc', ['branches' => Branch::query()->where('is_active', true)->count()]))
                 ->icon('heroicon-o-building-storefront');
-            $stats[] = Stat::make(__('admin.dashboard_stats.products'), DashboardData::reportProducts(Product::query())->count())
-                ->description(__('admin.dashboard_stats.products_desc', ['active' => DashboardData::reportProducts(Product::query())->where('is_active', true)->count()]))
+            $stats[] = Stat::make(__('admin.dashboard_stats.products'), Product::query()->count())
+                ->description(__('admin.dashboard_stats.products_desc', ['active' => Product::query()->where('is_active', true)->count()]))
                 ->icon('heroicon-o-cube');
         }
 
         if (AdminPermissions::currentAllows('plus.view')) {
-            $stats[] = Stat::make(__('admin.dashboard_stats.plus_active'), DashboardData::reportViaUser(PlusMembership::query())->where('status', PlusMembership::STATUS_ACTIVE)->count())
-                ->description(__('admin.dashboard_stats.plus_desc', ['cycles' => DashboardData::reportViaUser(PlusCycle::query())->where('status', PlusCycle::STATUS_ACTIVE)->count()]))
+            $stats[] = Stat::make(__('admin.dashboard_stats.plus_active'), PlusMembership::query()->where('status', PlusMembership::STATUS_ACTIVE)->count())
+                ->description(__('admin.dashboard_stats.plus_desc', ['cycles' => PlusCycle::query()->where('status', PlusCycle::STATUS_ACTIVE)->count()]))
                 ->icon('heroicon-o-star')->color('success');
         }
 

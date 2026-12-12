@@ -58,7 +58,7 @@ class AssistedOtpPage extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('admin.assisted_otp.title');
+        return __('admin.assisted_otp.nav_label');
     }
 
     public function getTitle(): string

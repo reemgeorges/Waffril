@@ -1,9 +1,24 @@
 # Admin-assisted customer OTP (2026-12-07)
 
 For a customer whose WhatsApp/SMS code does not arrive, an authorised operator
-may generate **one** single-use login/registration code in the admin panel
-(**People → OTP assistance**) and give it to the customer **after independently
-verifying who they are**. It is **off by default**.
+may generate **one** single-use login/registration code in the admin panel and give
+it to the customer **after independently verifying who they are**. It is **off by
+default** in code; `.env.production.example` turns it on for production.
+
+## Where it is (2026-12-12)
+* Sidebar, group **Customers & drivers**: **Generate Customer OTP** / «توليد رمز دخول للعميل»
+  (`/admin/otp-assistance`): manual phone entry, also for registration assistance.
+* `/admin/customers`, each row: **Generate Login Code** / «توليد رمز دخول» (phone pre-filled).
+* Customer details page header: the same action.
+
+All three use `AssistedOtpService` and the same checks (`App\Filament\Support\AssistedOtpActions`).
+The code appears once in a second modal with a copy button and the expiry; closing it discards it.
+
+## Why `/admin/otp-assistance` returned 403
+`AssistedOtpPage::canAccess()` requires the feature switch **and** the permission. The switch
+(`WAFFRLI_ASSISTED_OTP_ENABLED`) defaults to `false` and the production example had it `false`, so the
+page was hidden and refused even for a super-admin (who passes the permission check). The fix is the
+switch, not removing the check: an admin without `customers.assist_otp` still gets 403.
 
 ## Switches
 | What | Where | Default |
@@ -38,8 +53,26 @@ company number to the verified person) or ask them to retry later. The form also
 * It is not a provider delivery: it has no `delivered_at`, so it never counts in LightOTP's mirrored cooldown chain.
 * Audit (`customer_otp.assisted_issued` / `_refused` / `_reauth_failed`): admin, time, IP, reason, case reference, verification method, a **masked** phone (+963••••750) and a hash prefix. Never the code or the full phone.
 
-## Rollout
-1. Decide who may use it; document the verification procedure for them.
-2. Set `WAFFRLI_ASSISTED_OTP_ENABLED=true`, restart `app`/`backend-web`/`queue`.
-3. Grant `customers.assist_otp` to those people only.
-4. Review **Audit log** entries regularly.
+## Rollout (production VPS)
+The backend containers read `.env.production` through `env_file` **when the container is created**,
+and the entrypoint runs `config:cache` at start, so a plain restart is not enough: the PHP containers
+must be recreated. `backend-web` (nginx) has no PHP config and needs nothing. No image build and no
+database change are needed.
+
+```bash
+cd /srv/waffrli/app
+grep -c '^WAFFRLI_ASSISTED_OTP_ENABLED=' .env.production
+# 1 → change the value in place (other lines untouched); 0 → append it
+grep -q '^WAFFRLI_ASSISTED_OTP_ENABLED=' .env.production \
+  && sed -i 's/^WAFFRLI_ASSISTED_OTP_ENABLED=.*/WAFFRLI_ASSISTED_OTP_ENABLED=true/' .env.production \
+  || printf '\nWAFFRLI_ASSISTED_OTP_ENABLED=true\n' >> .env.production
+# make sure compose would use the image that is running now (no build, no pull)
+docker compose -f compose.prod.yaml --env-file .env.production config --images | grep backend-app
+docker inspect --format '{{.Config.Image}}' "$(docker compose -f compose.prod.yaml --env-file .env.production ps -q app)"
+# if both lines name the same image:
+docker compose -f compose.prod.yaml --env-file .env.production up -d --no-deps --no-build --pull never --force-recreate app queue
+docker compose -f compose.prod.yaml --env-file .env.production exec -T app php artisan config:show waffrli.assisted_otp
+```
+
+Then: grant `customers.assist_otp` only to the people who should use it (super-admin already passes),
+write down the verification procedure for them, and review the **Audit log** regularly.

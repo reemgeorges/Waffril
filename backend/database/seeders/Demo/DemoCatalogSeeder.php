@@ -161,7 +161,7 @@ class DemoCatalogSeeder extends Seeder
                 $store = Store::create([
                     'name' => ['ar' => $ar, 'en' => $en],
                     'slug' => $slug,
-                    'description' => ['ar' => "متجر تجريبي: {$ar}", 'en' => "Demo store: {$en}"],
+                    'description' => ['ar' => "متجر محلي: {$ar}", 'en' => "Local store: {$en}"],
                     'contact_phone' => DemoContext::phone($phone),
                     'contact_whatsapp' => DemoContext::phone($phone),
                     'is_active' => true,
@@ -237,7 +237,7 @@ class DemoCatalogSeeder extends Seeder
         $product = Product::create([
             'store_id' => $store->id,
             'name' => ['ar' => $ar, 'en' => $en],
-            'description' => ['ar' => "{$ar} — منتج تجريبي.", 'en' => "{$en} — demo product."],
+            'description' => ['ar' => "{$ar}.", 'en' => "{$en}."],
             'image' => $this->image($store->slug, $key, $en, $colour),
             'is_active' => true,
         ]);

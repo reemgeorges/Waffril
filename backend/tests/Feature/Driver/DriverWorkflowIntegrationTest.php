@@ -10,7 +10,7 @@ use App\Services\Driver\DriverDeliveryService;
 use App\Services\Order\OrderAdminService;
 use App\Support\Money\Money;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Feature\Admin\AdminPanelTestCase;
@@ -170,32 +170,8 @@ class DriverWorkflowIntegrationTest extends AdminPanelTestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_demo_driver_password_command_is_dev_only_and_demo_only(): void
+    public function test_demo_driver_password_command_no_longer_exists(): void
     {
-        $city = $this->city();
-        $real = $this->driver($city, ['phone' => '+963944000111']);
-        $demo = $this->driver($city, ['phone' => '+12025550205']);
-        $demo->createToken('old', ['driver', '*']);
-
-        $this->artisan('waffrli:demo-driver-password', ['driver' => $real->id])->assertFailed();
-
-        $this->artisan('waffrli:demo-driver-password', ['driver' => $demo->id])
-            ->expectsQuestion('New password (min 10 characters, hidden)', 'chosen-locally-1')
-            ->expectsQuestion('Repeat the password', 'mismatch-value-1')
-            ->assertFailed();
-
-        $this->artisan('waffrli:demo-driver-password', ['driver' => $demo->phone])
-            ->expectsQuestion('New password (min 10 characters, hidden)', 'chosen-locally-1')
-            ->expectsQuestion('Repeat the password', 'chosen-locally-1')
-            ->doesntExpectOutputToContain('chosen-locally-1')
-            ->assertSuccessful();
-
-        $this->assertTrue(Hash::check('chosen-locally-1', $demo->fresh()->password));
-        $this->assertSame(0, $demo->tokens()->count());
-        $this->postJson('/api/v1/driver/login', ['phone' => $demo->phone, 'password' => 'chosen-locally-1'])->assertOk();
-
-        $this->app['env'] = 'production';
-        $this->artisan('waffrli:demo-driver-password', ['driver' => $demo->id])->assertFailed();
-        $this->assertTrue(Hash::check('chosen-locally-1', $demo->fresh()->password));
+        $this->assertArrayNotHasKey('waffrli:demo-driver-password', Artisan::all());
     }
 }

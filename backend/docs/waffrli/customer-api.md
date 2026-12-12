@@ -17,7 +17,6 @@ Branch: `feature/customer-api-realtime`. Every response uses the standard envelo
 | Sessions | One active device: a login revokes every other token and deactivates other devices' push tokens |
 | Status | `active` / `suspended` (403); deleted accounts can be **recovered by OTP within 30 days**; accounts with a non-zero wallet are never anonymized |
 | Purposes | `customer_login`, `customer_recovery`, `customer_email_verify`: a code for one purpose never works for another |
-| Dev helper | `GET /api/v1/dev/otp`: registered only for local/testing + fake driver + configured peek token (never in production) |
 
 The legacy email/password user routes (`routes/api/v1/user.php`) are **off** unless `WAFFRLI_LEGACY_USER_AUTH=true` (the test suite enables them for the old tests).
 

@@ -28,8 +28,6 @@ use App\Services\Wallet\WalletLedger;
 use App\Support\Money\Money;
 use Brick\Math\BigDecimal;
 use Database\Seeders\Demo\DemoContext;
-use Database\Seeders\Demo\DemoHamaSeeder;
-use Database\Seeders\Demo\DemoHomsSeeder;
 use Database\Seeders\Demo\DemoOrderSeeder;
 use Database\Seeders\Essential\AdminRoleTemplatesSeeder;
 use Database\Seeders\WaffrliDemoSeeder;
@@ -225,9 +223,7 @@ class WaffrliDemoSeederTest extends AdminPanelTestCase
         // Operations time zone (Asia/Damascus by default).
         $this->travelTo(Carbon::parse($localMoment, 'Asia/Damascus')->utc());
         $this->seedDemo();
-        $expected = count(DemoOrderSeeder::scenarios())
-            + count((new \ReflectionMethod(DemoHamaSeeder::class, 'scenarios'))->invoke(new DemoHamaSeeder))
-            + count((new \ReflectionMethod(DemoHomsSeeder::class, 'scenarios'))->invoke(new DemoHomsSeeder));
+        $expected = count(DemoOrderSeeder::scenarios());
         $this->assertSame($expected, Order::query()->where('order_number', 'like', 'DEMO-%')->count(), "All demo orders seeded at {$localMoment}");
         $this->travelBack();
     }

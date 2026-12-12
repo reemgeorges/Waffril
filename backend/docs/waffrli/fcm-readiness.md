@@ -87,7 +87,7 @@ test phone.
 | Marketing delivery status | The panel shows: processed recipients, in-app saved, push queued / accepted by Firebase / pending / failed / invalid / not needed, recipients without a phone, and "push off". | `MarketingDeliveryStatusTest` (sync and database queue, worker stopped then started) |
 | Customer OTP | `PhoneOtpService::issue()` calls `TextMessenger::deliver()` **synchronously inside the request**. No job is involved, so OTP works without a queue worker. A failed send invalidates the code and the API answers 503. | `FirebaseOtpReadinessTest`, `CustomerIdentityTest` |
 | OTP secrecy | Codes are stored hashed. The fake gateway logs "content withheld". No log line contains a code. No admin page reads the `otps` table. | `FirebaseOtpReadinessTest`, `FixedTestOtpTest` |
-| Fixed development OTP | Allowlisted phones only, `local`/`testing` only, never production whatever the flags; nothing is sent. | `FixedTestOtpTest` |
+| Fixed development OTP | Removed on 2026-12-12. Every code is a random single-use code in every environment; staff use the admin "Generate Login Code" action instead. | `LiveEnvironmentTest`, `AssistedOtpAdminActionsTest` |
 | SMS / WhatsApp drivers | `WAFFRLI_SMS_DRIVER=fake` (refused in production) or `twilio`, which uses `TWILIO_*`. They are separate classes and are never mixed. | `FirebaseOtpReadinessTest` |
 
 ### Needs real credentials or a real phone (NOT tested here)

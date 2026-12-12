@@ -12,6 +12,7 @@
 // notifications) like a tester would; never point it at shared/staging/prod.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { Api, ReverbClient, Report, ROOT, assert, readEnv, sleep, uuid } from './lib.mjs';
 
@@ -19,10 +20,9 @@ const app = readEnv(path.join(ROOT, '.env'));
 const cfg = { ...readEnv(path.join(ROOT, 'e2e', '.env')), ...process.env };
 const BASE = cfg.E2E_BASE_URL || `http://localhost:${app.APP_PORT || 8080}`;
 const WS = cfg.E2E_REVERB_URL || `ws://localhost:${app.REVERB_PUBLIC_PORT || 8085}/app/${app.REVERB_APP_KEY}?protocol=7&client=waffrli-e2e&version=1.0`;
-const PEEK = app.WAFFRLI_DEV_OTP_PEEK_TOKEN;
 const need = ['E2E_ADMIN_EMAIL', 'E2E_ADMIN_PASSWORD', 'E2E_DRIVER_PHONE', 'E2E_DRIVER_PASSWORD', 'E2E_CUSTOMER_PHONE', 'E2E_OTHER_CUSTOMER_PHONE'].filter((k) => !cfg[k]);
-if (need.length || !app.REVERB_APP_KEY || !PEEK) {
-  console.error(`Missing configuration: ${need.join(', ')}${app.REVERB_APP_KEY ? '' : ' REVERB_APP_KEY (.env)'}${PEEK ? '' : ' WAFFRLI_DEV_OTP_PEEK_TOKEN (.env)'}. See e2e/README.md.`);
+if (need.length || !app.REVERB_APP_KEY) {
+  console.error(`Missing configuration: ${need.join(', ')}${app.REVERB_APP_KEY ? '' : ' REVERB_APP_KEY (.env)'}. See e2e/README.md.`);
   process.exit(2);
 }
 const LOG = path.join(ROOT, 'storage', 'logs', 'laravel.log');
@@ -33,12 +33,19 @@ const sha16 = async (t) => (await import('node:crypto')).createHash('sha256').up
 const logSize = () => (fs.existsSync(LOG) ? fs.statSync(LOG).size : 0);
 const logSince = (offset) => (fs.existsSync(LOG) ? fs.readFileSync(LOG).subarray(offset).toString('utf8') : '');
 
+function readLocalOtp(phone) {
+  const php = `$m = App\\Services\\Messaging\\FakeTextGateway::last(${JSON.stringify(phone)}); preg_match('/\\b(\\d{6})\\b/', $m['message'] ?? '', $x); echo $x[1] ?? '';`;
+  return execFileSync('docker', ['compose', 'exec', '-T', 'app', 'php', 'artisan', 'tinker', '--execute', php], { cwd: ROOT, encoding: 'utf8' }).trim();
+}
+
 async function customerLogin(phone, device) {
   const otp = await anon.post('/api/v1/customer/auth/otp/request', { phone });
   assert(otp.status === 200, `OTP request for the demo phone → ${otp.status} ${otp.body?.error ?? ''} (OTP limits: 5 sends/hour per phone, 60 s cooldown)`);
-  const peek = await anon.get(`/api/v1/dev/otp?phone=${encodeURIComponent(phone)}`, { 'X-Dev-Token': PEEK });
-  assert(peek.status === 200, `dev OTP peek → ${peek.status} (WAFFRLI_SMS_DRIVER=fake and the peek token are required)`);
-  const data = await anon.ok('POST', '/api/v1/customer/auth/otp/verify', { phone, code: peek.body.data.code, device_id: device, device_name: 'E2E' });
+  // No HTTP route exposes codes any more: the local fake transport keeps the last message encrypted in
+  // the cache, read here through the local container (never available in production).
+  const code = readLocalOtp(phone);
+  assert(/^\d{6}$/.test(code), 'could not read the local OTP (WAFFRLI_SMS_DRIVER=fake and the local "app" container are required)');
+  const data = await anon.ok('POST', '/api/v1/customer/auth/otp/verify', { phone, code, device_id: device, device_name: 'E2E' });
   assert(data.status === 'logged_in' && data.token, 'expected a logged-in customer');
   return { api: new Api(BASE, { token: data.token }), id: data.user.id, token: data.token };
 }
