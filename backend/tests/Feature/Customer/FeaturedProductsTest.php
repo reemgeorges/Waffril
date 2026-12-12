@@ -81,6 +81,14 @@ class FeaturedProductsTest extends CustomerTestCase
 
         Branch::whereKey($rows[2]->branch_id)->update(['is_active' => false]);                    // inactive branch
         $listed = collect($this->api($token)->getJson('/api/v1/customer/products/featured?per_page=50')->json('data.products'));
+        if ($listed->pluck('branch.id')->contains($rows[2]->branch_id)) {
+            $b = Branch::find($rows[2]->branch_id);
+            fwrite(STDERR, "\nDIAG rows=".collect($rows)->map(fn ($r) => "bp{$r->id}/p{$r->product_id}/b{$r->branch_id}")->implode(',')
+                ."\nDIAG listed=".$listed->map(fn ($x) => "bp{$x['branch_product_id']}/p{$x['id']}/b{$x['branch']['id']}")->implode(',')
+                ."\nDIAG branch=".json_encode($b?->only(['id', 'city_id', 'store_id', 'is_active', 'deleted_at']))
+                ."\nDIAG raw_is_active=".json_encode(DB::table('branches')->where('id', $rows[2]->branch_id)->value('is_active'))
+                ."\nDIAG tx=".DB::transactionLevel().' now='.now()->toIso8601String()."\n");
+        }
         $this->assertNotContains($rows[2]->branch_id, $listed->pluck('branch.id')->all(), 'An inactive branch never sells a featured product.');
 
         // A product that is featured but sold only in another city never appears.
