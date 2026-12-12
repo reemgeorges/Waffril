@@ -4,8 +4,6 @@ namespace Tests\Feature\Admin;
 
 use App\Models\PlusPlan;
 use App\Models\PlusRequest;
-use App\Models\User;
-use App\Support\Demo\DemoData;
 use Database\Seeders\Essential\DefaultPlusPlanSeeder;
 use Tests\Support\WaffrliFixtures;
 
@@ -21,8 +19,8 @@ class ArchiveOtherPlusPlansTest extends AdminPanelTestCase
         $demo = PlusPlan::create(['code' => 'demo-old', 'name' => ['en' => 'Old', 'ar' => 'قديمة'], 'is_active' => true]);
         $other = PlusPlan::create(['code' => 'legacy-old', 'name' => ['en' => 'Legacy', 'ar' => 'سابقة'], 'is_active' => false]);
         $history = PlusRequest::create(['user_id' => $this->customer()->id, 'type' => PlusRequest::TYPE_NEW, 'requested_plan_id' => $demo->id, 'status' => PlusRequest::STATUS_APPROVED]);
-        $user = (new User)->forceFill(['email' => 'customer-test@demo.waffrli.test']);
-        $this->assertSame([$demo->id], DemoData::plansFor(PlusPlan::query(), $user)->where('is_active', true)->pluck('id')->all());
+        // One live environment: every customer sees every active plan, whatever its code.
+        $this->assertEqualsCanonicalizing([$keep->id, $demo->id], PlusPlan::query()->where('is_active', true)->pluck('id')->all());
         $this->artisan('waffrli:plus-single-plan')->assertSuccessful();
         $this->assertSame(3, PlusPlan::count());
         $this->artisan('waffrli:plus-single-plan', ['--apply' => true])->assertSuccessful();
@@ -33,8 +31,7 @@ class ArchiveOtherPlusPlansTest extends AdminPanelTestCase
         $this->assertSame($demo->id, $history->fresh()->requestedPlan->id);
         $this->assertSame('123.0000', $keep->fresh()->display_price);
         $this->assertSame(45, $keep->fresh()->default_duration_days);
-        $this->assertSame([$keep->id], DemoData::plansFor(PlusPlan::query(), $user)->where('is_active', true)->pluck('id')->all());
-        $this->assertSame([$keep->id], DemoData::plansFor(PlusPlan::query(), null)->where('is_active', true)->pluck('id')->all());
+        $this->assertSame([$keep->id], PlusPlan::query()->where('is_active', true)->pluck('id')->all());
         $this->artisan('waffrli:plus-single-plan', ['--apply' => true])->assertSuccessful();
         $this->assertSame(1, PlusPlan::count());
     }

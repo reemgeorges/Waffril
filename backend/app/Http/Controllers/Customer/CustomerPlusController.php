@@ -11,7 +11,6 @@ use App\Models\PlusRequest;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Customer\CustomerCatalogService;
 use App\Services\Plus\PlusService;
-use App\Support\Demo\DemoData;
 use App\Support\Localization\Label;
 use App\Support\Settings\PlatformSettings;
 use Illuminate\Database\QueryException;
@@ -29,7 +28,7 @@ class CustomerPlusController extends CustomerController
     public function plans(Request $request)
     {
         // Demo isolation (2026-12-06): demo plans for demo customers only.
-        return $this->respond(fn () => ['program' => self::program(), 'plans' => DemoData::plansFor(PlusPlan::query(), $this->customer($request))->where('is_active', true)->with('storeDiscounts.store')->orderBy('sort_order')->get()->map(fn ($p) => [
+        return $this->respond(fn () => ['program' => self::program(), 'plans' => PlusPlan::query()->where('is_active', true)->with('storeDiscounts.store')->orderBy('sort_order')->get()->map(fn ($p) => [
             'id' => $p->id, 'code' => $p->code, 'name' => $p->name, 'description' => $p->description,
             // What a newly confirmed cycle receives (platform setting since 2026-11-12).
             'duration_days' => $p->default_duration_days, 'free_deliveries_per_cycle' => $p->free_deliveries_override ?? PlusService::freeDeliveriesLimit(),
@@ -146,7 +145,7 @@ class CustomerPlusController extends CustomerController
             $user = $this->customer($request);
             $membership = PlusMembership::query()->where('user_id', $user->id)->first();
             $active = $membership && $membership->status === PlusMembership::STATUS_ACTIVE;
-            $plan = isset($data['plan_id']) ? DemoData::plansFor(PlusPlan::query(), $user)->whereKey($data['plan_id'])->where('is_active', true)->first() : null;
+            $plan = isset($data['plan_id']) ? PlusPlan::query()->whereKey($data['plan_id'])->where('is_active', true)->first() : null;
 
             $valid = match ($data['type']) {
                 'new' => ! $active && $plan !== null,

@@ -10,15 +10,13 @@ use App\Filament\Resources\Customers\RelationManagers\WalletsRelationManager;
 use App\Filament\Resources\PlusMemberships\PlusMembershipResource;
 use App\Filament\Resources\PlusRequests\PlusRequestResource;
 use App\Filament\Support\AdminResource;
-use App\Filament\Support\BusinessAction;
+use App\Filament\Support\AssistedOtpActions;
 use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
 use App\Filament\Support\PlusStatus;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\User;
-use App\Services\Testing\TestingModeService;
-use App\Support\Auth\AdminPermissions;
 use App\Support\Time\AdminTimezone;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -144,8 +142,6 @@ class CustomerResource extends AdminResource
                         User::ACCOUNT_SUSPENDED, 'deletion' => 'danger',
                         default => 'success',
                     }),
-                TextColumn::make('is_test_account')->label(__('admin.testing.column'))->badge()->color('warning')->icon('heroicon-m-beaker')
-                    ->state(fn (User $record) => $record->is_test_account ? __('admin.testing.column') : null)->placeholder('—')->visibleFrom('lg'),
                 TextColumn::make('plus')->label(__('admin.nav.plus'))->badge()
                     ->state(fn (User $record) => PlusStatus::for($record)['label'])
                     ->color(fn (User $record) => PlusStatus::for($record)['color'])
@@ -174,17 +170,13 @@ class CustomerResource extends AdminResource
                 TernaryFilter::make('has_orders')->label(__('admin.table.has_orders'))
                     ->trueLabel(__('admin.table.with_orders'))->falseLabel(__('admin.table.without_orders'))
                     ->queries(true: fn (Builder $query) => $query->has('orders'), false: fn (Builder $query) => $query->doesntHave('orders')),
-                TernaryFilter::make('is_test_account')->label(__('admin.testing.filter'))
-                    ->visible(fn () => AdminPermissions::currentAllows('testing.manage')),
                 TrashedFilter::make()->label(__('admin.customers.deletion_requested')),
             ])
             ->modifyQueryUsing(fn (Builder $query) => PlusStatus::eagerLoad($query))
             ->recordActions([
                 RowActions::primary(ViewAction::make()->label(__('admin.table.view_customer'))),
-                RowActions::more(array_map(fn ($action) => $action->authorize(fn () => AdminPermissions::currentAllows('testing.manage')), RowActions::switch(static::class, 'is_test_account',
-                    on: ['authorize_testing', 'admin.testing.authorize', 'admin.testing.authorize_confirm', 'heroicon-m-beaker'],
-                    off: ['revoke_testing', 'admin.testing.revoke', 'admin.testing.revoke_confirm', 'heroicon-o-no-symbol'],
-                    using: fn (User $record, bool $value) => BusinessAction::run(fn ($admin) => app(TestingModeService::class)->authorizeCustomer($admin, $record, $value), __('admin.testing.changed'))))),
+                // Beside "View": a real single-use login code for a verified customer (2026-12-12).
+                AssistedOtpActions::issue()->button()->size('sm')->outlined(),
             ])
             ->defaultSort('id', 'desc');
     }

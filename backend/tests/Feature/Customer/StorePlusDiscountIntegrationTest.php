@@ -261,7 +261,8 @@ class StorePlusDiscountIntegrationTest extends CustomerTestCase
 
     public function test_repeating_the_same_discount_never_duplicates_and_many_stores_can_participate(): void
     {
-        $member = $this->demoCustomer(10);
+        // Several stores in one city: Damascus (the Homs regional stores were removed 2026-12-12).
+        $member = $this->demoCustomer(1);
         $first = $this->branchFor($member)->store;
         $second = $this->branchFor($member, [$first->id])->store;
 
@@ -315,7 +316,7 @@ class StorePlusDiscountIntegrationTest extends CustomerTestCase
 
     public function test_reconciliation_copies_only_missing_legacy_percentages_and_is_idempotent(): void
     {
-        $member = $this->demoCustomer(10);
+        $member = $this->demoCustomer(1);
         $legacyOnly = $this->branchFor($member)->store;
         $explicit = $this->branchFor($member, [$legacyOnly->id])->store;
         $none = $this->branchFor($member, [$legacyOnly->id, $explicit->id])->store;

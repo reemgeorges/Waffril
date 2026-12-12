@@ -326,7 +326,7 @@ Socket: `wss://{reverb_host}:{port}/app/{REVERB_APP_KEY}` (public app key only).
 | E30 | DELETE products/{id}/favorite | ✔ | | E61 | GET content/faqs | – |
 | E31 | GET search | ✔ | | E62 | POST broadcasting/auth | ✔ |
 
-**Dev-only (never ship):** `GET /api/v1/dev/otp?phone=` with `X-Dev-Token` exists on local servers for QA. Do not use it in the website, never embed its token.
+**No OTP read-back endpoint:** the former local-only `GET /api/v1/dev/otp` was removed on 2026-12-12. No route returns OTP codes in any environment; staff who must help a customer use the admin "Generate Login Code" action.
 
 ## 14. Verification matrix (audit 2026-12-03)
 

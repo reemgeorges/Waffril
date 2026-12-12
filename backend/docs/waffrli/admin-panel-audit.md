@@ -445,7 +445,7 @@ Keep `php artisan queue:work`, `php artisan schedule:work` and
 | Fallback polling and reconnect | Browser: Reverb stopped → update after 40 s. |
 | Dashboard accurate, live, efficient | `DashboardAggregatesTest` (identical to the previous calculation in 3 timezones incl. DST, SQLite + MySQL); measured 236 → 12 ms. |
 | Visible, consistent filters with reset and active indicators | `TableFiltersLayoutTest`; browser desktop and phone, RTL. |
-| Fixed development OTP, never in production | `FixedTestOtpTest` (8). |
+| Fixed development OTP, never in production | Removed 2026-12-12 with `FixedTestOtpTest`: no fixed OTP exists in any environment (`LiveEnvironmentTest`). |
 | Hama comprehensive named areas, coverage, linked branches, checkouts | Section 5 (MySQL fresh install + 11 tests). |
 | SYP demo pricing, multi-currency kept, no re-denomination of history | Section 6 (invariants on MySQL + tests). |
 | Error monitoring with UI, correlation ids, scrubbing, resolve workflow, retention | `ErrorMonitorTest` (7); MySQL schema test. |

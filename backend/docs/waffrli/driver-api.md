@@ -207,10 +207,6 @@ Status codes:
 
 ## Development login
 
-Use `php artisan waffrli:demo-driver-password`:
-
-- local, development, demo and testing environments only
-- **demo** drivers only (`+1 202 555 02xx`)
-- the password is entered at a hidden prompt, never printed, and old tokens are revoked
+Set the driver's password in the admin panel (Drivers → edit → Password). Every driver logs in the same way; there is no separate demo login.
 
 See `api-tests/bruno/WAFFRLI-Driver/README.md` for the full Bruno workflow.

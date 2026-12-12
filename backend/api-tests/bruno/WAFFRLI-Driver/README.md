@@ -43,11 +43,7 @@ php artisan migrate
 php artisan db:seed --class=WaffrliDemoSeeder
 ```
 
-```bash
-php artisan waffrli:demo-driver-password
-```
-
-The last command lists the demo drivers (id, phone, active deliveries) and asks which one to use. It then asks for a password twice at a hidden prompt.
+Then set a password for a driver in the admin panel (Drivers → edit → Password).
 
 - It only accepts **demo** drivers, whose fictional phones are `+1 202 555 02xx`.
 - It never prints the password, and revokes that driver's old tokens.

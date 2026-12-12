@@ -11,7 +11,7 @@ class DefaultPlusPlanTest extends AdminPanelTestCase
 {
     public function test_seeder_is_idempotent_and_preserves_existing_demo_plans_and_edits(): void
     {
-        $demo = PlusPlan::create(['code' => 'demo-existing', 'name' => ['en' => 'Demo', 'ar' => 'تجريبي'], 'is_active' => true]);
+        $demo = PlusPlan::create(['code' => 'demo-existing', 'name' => ['en' => 'Existing', 'ar' => 'قائمة'], 'is_active' => true]);
         $this->seed(DefaultPlusPlanSeeder::class);
         $plan = PlusPlan::where('code', PlusPlan::DEFAULT_CODE)->firstOrFail();
         $this->assertFalse($plan->is_active);

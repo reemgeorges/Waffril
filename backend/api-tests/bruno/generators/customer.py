@@ -34,9 +34,9 @@ auth:bearer {
 docs {
   WAFFRLI Customer API (/api/v1/customer). Every protected request inherits
   the Bearer token captured by "Authentication / Verify OTP (login)".
-  The OTP is read through the DEVELOPMENT-ONLY route GET /api/v1/dev/otp,
-  which exists only when APP_ENV is local/testing, the SMS driver is `fake`
-  and WAFFRLI_DEV_OTP_PEEK_TOKEN is set. Nothing secret is stored in this
+  No route exposes OTP codes: type the code you received (or the one an
+  administrator generated with "Generate Customer OTP") into the otp_code
+  variable before "Verify OTP". Nothing secret is stored in this
   repository: see README.md.
 }
 ''')
@@ -50,7 +50,6 @@ vars {{
   base_url: {url}
   locale: en
   customer_phone: {{{{process.env.WAFFRLI_CUSTOMER_PHONE}}}}
-  dev_otp_token: {{{{process.env.WAFFRLI_DEV_OTP_PEEK_TOKEN}}}}
   latitude: 33.5100
   longitude: 36.2900
   search_term: pizza
@@ -64,10 +63,8 @@ vars:secret [
 ''')
 w('.env.example', '''
 # Copy to .env (git-ignored) in this folder. Bruno reads it as process.env.
-# Never commit real tokens. The peek token must equal the server's
-# WAFFRLI_DEV_OTP_PEEK_TOKEN (development servers only).
+# Never commit real tokens.
 WAFFRLI_CUSTOMER_PHONE=+12025550101
-WAFFRLI_DEV_OTP_PEEK_TOKEN=
 ''')
 w('.gitignore', '.env\n')
 
@@ -140,7 +137,6 @@ test("status flag is {ok}", function () {{
 '''+ENV+extra
 def ok(extra=''): return status(200, extra)
 
-PEEK = '{{base_url}}/api/v1/dev/otp'
 
 # ---------------- 01 Authentication ----------------
 A='Authentication'
@@ -153,9 +149,6 @@ test("the code itself is never returned", function () {
   expect(JSON.stringify(res.getBody())).to.not.match(/\\b\\d{6}\\b/);
 });
 '''))
-req(A,2,'Dev - read last OTP (development only)','get',PEEK+'?phone={{peek_phone}}', raw_url=True, auth='none', headers={'X-Dev-Token':'{{dev_otp_token}}'},
-    pre='bru.setVar("peek_phone", encodeURIComponent(bru.interpolate("{{customer_phone}}")));',
-    post='if (res.getStatus() === 200) { bru.setVar("otp_code", res.getBody().data.code); }',
     tests=ok('test("a code was captured", function () {\n  expect(res.getBody().data.code).to.match(/^\\d{4,8}$/);\n});'),
     docs='DEVELOPMENT ONLY. This route does not exist in production (see routes/api/v1/dev.php).')
 req(A,3,'Verify OTP - wrong code','post','auth/otp/verify', body='{\n  "phone": "{{customer_phone}}",\n  "code": "000000",\n  "device_id": "bruno-device"\n}', auth='none',
@@ -190,9 +183,6 @@ req(A,6,'New account - request OTP','post','auth/otp/request', body='{\n  "phone
 const n = 3000 + Math.floor(Math.random() * 6999);
 bru.setVar("new_phone", "+1202555" + String(n));
 ''', tests=ok(), docs='Uses a random +1 202 555 3000-9999 number, so every run registers a NEW development account.')
-req(A,7,'Dev - read new account OTP (development only)','get',PEEK+'?phone={{peek_phone}}', raw_url=True, auth='none', headers={'X-Dev-Token':'{{dev_otp_token}}'},
-    pre='bru.setVar("peek_phone", encodeURIComponent(bru.getVar("new_phone")));',
-    post='if (res.getStatus() === 200) { bru.setVar("otp_code", res.getBody().data.code); }', tests=ok())
 req(A,8,'Verify OTP - registration required','post','auth/otp/verify', body='{\n  "phone": "{{new_phone}}",\n  "code": "{{otp_code}}",\n  "device_id": "bruno-new-device"\n}', auth='none',
     post='if (res.getStatus() === 200) { bru.setVar("registration_token", res.getBody().data.registration_token); }',
     tests=ok('''
@@ -233,9 +223,6 @@ req(A,16,'New account - request deletion','delete','me', auth='none', headers=NE
     docs='Soft-deletes the account and revokes its tokens; it can be recovered by phone OTP until recovery_until.')
 req(A,17,'Deleted account - token revoked','get','me', auth='none', headers=NEW, tests=status(401))
 req(A,18,'Recovery - request for the deleted account','post','auth/recovery/request', body='{\n  "phone": "{{new_phone}}"\n}', auth='none', tests=ok())
-req(A,19,'Dev - read recovery OTP (development only)','get',PEEK+'?phone={{peek_phone}}', raw_url=True, auth='none', headers={'X-Dev-Token':'{{dev_otp_token}}'},
-    pre='bru.setVar("peek_phone", encodeURIComponent(bru.getVar("new_phone")));',
-    post='if (res.getStatus() === 200) { bru.setVar("otp_code", res.getBody().data.code); }', tests=ok())
 req(A,20,'Recovery - wrong code','post','auth/recovery/verify', body='{\n  "phone": "{{new_phone}}",\n  "code": "000000",\n  "device_id": "bruno-new-device"\n}', auth='none',
     tests='test("refused", function () {\n  expect(res.getStatus()).to.be.oneOf([401, 422]);\n  expect(res.getBody().status).to.equal(false);\n});')
 req(A,21,'Recovery - verify (account restored)','post','auth/recovery/verify', body='{\n  "phone": "{{new_phone}}",\n  "code": "{{otp_code}}",\n  "device_id": "bruno-new-device"\n}', auth='none',

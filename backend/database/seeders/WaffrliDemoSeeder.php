@@ -6,8 +6,6 @@ use App\Models\Currency;
 use Database\Seeders\Demo\DemoCatalogSeeder;
 use Database\Seeders\Demo\DemoContext;
 use Database\Seeders\Demo\DemoEngagementSeeder;
-use Database\Seeders\Demo\DemoHamaSeeder;
-use Database\Seeders\Demo\DemoHomsSeeder;
 use Database\Seeders\Demo\DemoOrderSeeder;
 use Database\Seeders\Demo\DemoPeopleSeeder;
 use Database\Seeders\Demo\DemoPlatformSeeder;
@@ -50,8 +48,6 @@ class WaffrliDemoSeeder extends Seeder
                 DemoOrderSeeder::class,
                 DemoEngagementSeeder::class,
                 // 2026-11-16: the main demonstration cities for the apps.
-                DemoHamaSeeder::class,
-                DemoHomsSeeder::class,
             ]);
         });
     }

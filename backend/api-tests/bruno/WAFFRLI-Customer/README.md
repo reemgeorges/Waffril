@@ -23,16 +23,10 @@ Folders: Authentication, Profile, Addresses, Cities, Stores and Branches, Produc
 Customers have no password. The collection:
 
 1. requests an OTP for `customer_phone` (`POST /api/v1/customer/auth/otp/request`);
-2. reads that code through the **development-only** route `GET /api/v1/dev/otp` (header `X-Dev-Token`);
+2. you type the code you received (SMS / WhatsApp, or a code an administrator generated with **Generate Customer OTP**) into the `otp_code` secret variable in the Bruno app;
 3. verifies it and stores the returned token in `customer_token` (runtime variable, never written to disk).
 
-`GET /api/v1/dev/otp` is **not registered** unless ALL of these hold on the server, so it can never exist in production:
-
-- `APP_ENV` is `local` or `testing`;
-- `WAFFRLI_SMS_DRIVER=fake` (no real SMS/WhatsApp is sent; the fake keeps the last message per phone, encrypted in the cache, for 15 minutes);
-- `WAFFRLI_DEV_OTP_PEEK_TOKEN` is set, and the request sends the same value in `X-Dev-Token`.
-
-Against a server that sends real SMS there is no peek route. Type the received code into the `otp_code` secret variable in the Bruno app instead.
+No server route exposes OTP codes, in any environment.
 
 ## Variables
 
@@ -40,11 +34,11 @@ Against a server that sends real SMS there is no peek route. Type the received c
 |---|---|
 | `base_url`, `locale`, `latitude`, `longitude`, `search_term`, `preferred_store` | environment file |
 | `customer_phone` | your `.env` (`WAFFRLI_CUSTOMER_PHONE`), e.g. a demo customer `+12025550101` |
-| `dev_otp_token` | your `.env` (`WAFFRLI_DEV_OTP_PEEK_TOKEN`), equal to the server's value |
-| `otp_code`, `customer_token`, `registration_token` | captured at runtime; declared as Bruno *secret* variables |
+| `otp_code` | typed by you before "Verify OTP" (Bruno *secret* variable) |
+| `customer_token`, `registration_token` | captured at runtime; declared as Bruno *secret* variables |
 | `customer_id`, `branch_id`, `product_id`, `cart_id`, `order_id`, … | captured by earlier requests in the run |
 
-Nothing secret is committed. The peek token lives only in your `.env` and the server's environment.
+Nothing secret is committed.
 
 ## Prepare a local server (once per database)
 
@@ -63,7 +57,6 @@ Add to the server's local `.env` (never commit it):
 ```
 APP_ENV=local
 WAFFRLI_SMS_DRIVER=fake
-WAFFRLI_DEV_OTP_PEEK_TOKEN=<a long random value of your own>
 ```
 
 Optional, for the realtime requests (otherwise they answer 503 and the tests accept that). Generate your own id, key and secret:
@@ -88,7 +81,7 @@ Create the collection's private `.env`:
 cp api-tests/bruno/WAFFRLI-Customer/.env.example api-tests/bruno/WAFFRLI-Customer/.env
 ```
 
-Fill in `WAFFRLI_DEV_OTP_PEEK_TOKEN`, then start the API:
+Fill in `WAFFRLI_CUSTOMER_PHONE`, then start the API:
 
 ```bash
 php artisan serve

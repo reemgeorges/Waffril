@@ -4,8 +4,6 @@ namespace Database\Seeders;
 
 use Database\Seeders\Demo\DemoCatalogSeeder;
 use Database\Seeders\Demo\DemoContext;
-use Database\Seeders\Demo\DemoHamaSeeder;
-use Database\Seeders\Demo\DemoHomsSeeder;
 use Database\Seeders\Demo\DemoPlatformSeeder;
 use Illuminate\Database\Seeder;
 
@@ -29,8 +27,6 @@ class WaffrliFlutterCatalogSeeder extends Seeder
         WaffrliDemoSeeder::inDemoEnvironment(function (): void {
             $this->call(DemoPlatformSeeder::class);
             $this->call(DemoCatalogSeeder::class);
-            $this->call(DemoHamaSeeder::class);
-            $this->call(DemoHomsSeeder::class);
         });
 
         $this->call(WaffrliDemoPhotosSeeder::class);

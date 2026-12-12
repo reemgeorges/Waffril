@@ -7,7 +7,6 @@ use App\Filament\Concerns\RefreshesOnOrderEvents;
 use App\Models\Order;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Database\DayBuckets;
-use App\Filament\Support\DashboardData;
 use App\Support\Settings\PlatformSettings;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Contracts\Support\Htmlable;
@@ -64,7 +63,7 @@ class OrdersTrendChart extends ChartWidget
     {
         // Aggregated by the database (2026-11-16): no per-order rows are loaded.
         $buckets = new DayBuckets(self::DAYS, PlatformSettings::timezone());
-        $byStatus = $buckets->countsBy(DashboardData::reportOrders(Order::query()), 'created_at', 'status');
+        $byStatus = $buckets->countsBy(Order::query(), 'created_at', 'status');
         $zero = array_fill(0, count($buckets->dates), 0);
         $delivered = $byStatus[OrderStatus::Delivered->value] ?? $zero;
         $cancelled = $byStatus[OrderStatus::Cancelled->value] ?? $zero;

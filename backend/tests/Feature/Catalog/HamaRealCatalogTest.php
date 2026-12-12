@@ -155,9 +155,12 @@ class HamaRealCatalogTest extends CustomerTestCase
 
     public function test_running_after_the_demo_seeder_duplicates_no_area(): void
     {
-        $this->seed(WaffrliDemoSeeder::class); // includes the Hama demo
-        $areas = DeliveryArea::count();
+        // The local QA seeder no longer adds Hama data (2026-12-12); the real
+        // catalogue must still sit next to it and re-run without duplicating areas.
+        $this->seed(WaffrliDemoSeeder::class);
         $demoStores = Store::where('slug', 'like', 'demo-%')->count();
+        $this->seed(HamaRealCatalogSeeder::class);
+        $areas = DeliveryArea::count();
         $this->seed(HamaRealCatalogSeeder::class);
         $this->assertSame($areas, DeliveryArea::count(), 'Same OSM areas: reused, not duplicated.');
         $this->assertSame($demoStores, Store::where('slug', 'like', 'demo-%')->count(), 'Demo stores untouched.');

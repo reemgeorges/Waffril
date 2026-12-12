@@ -8,7 +8,6 @@ use App\Models\Otp;
 use App\Services\Messaging\TextMessenger;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Throwable;
@@ -113,20 +112,18 @@ class PhoneOtpService
             throw new BusinessRuleException(__('messages.customer.otp_cooldown', ['seconds' => $providerWait]), 429, $providerWait, self::SOURCE_PROVIDER_MIRROR);
         }
 
-        // Local testing only: an allowlisted test phone gets the configured
-        // fixed code instead of a random one (FixedTestOtp; never production).
-        $fixed = FixedTestOtp::codeFor($phone);
+        // A cryptographically secure random code (random_int uses the CSPRNG); never a fixed code.
         $length = max(4, (int) config('otp.code_length', 6));
-        $code = $fixed ?? str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
+        $code = str_pad((string) random_int(0, (10 ** $length) - 1), $length, '0', STR_PAD_LEFT);
         $ttl = max(1, (int) config('otp.ttl_minutes', 10));
 
-        $otp = DB::transaction(function () use ($hash, $purpose, $code, $ttl, $ip, $fixed) {
+        $otp = DB::transaction(function () use ($hash, $purpose, $code, $ttl, $ip) {
             Otp::query()->where('verifiable_type', self::TYPE)->where('destination_hash', $hash)->where('purpose', $purpose)
                 ->whereNull('consumed_at')->whereNull('invalidated_at')->update(['invalidated_at' => now()]);
 
             return Otp::create([
                 'verifiable_type' => self::TYPE, 'verifiable_id' => null, 'purpose' => $purpose,
-                'channel' => $fixed !== null ? FixedTestOtp::CHANNEL : config('waffrli.customer.otp_channel', 'sms'), 'destination_hash' => $hash,
+                'channel' => config('waffrli.customer.otp_channel', 'sms'), 'destination_hash' => $hash,
                 'code_hash' => Hash::make($code), 'attempts' => 0, 'max_attempts' => max(1, (int) config('otp.max_attempts', 5)),
                 'expires_at' => now()->addMinutes($ttl), 'ip_hash' => $ip ? hash_hmac('sha256', $ip, (string) config('app.key')) : null,
             ]);
@@ -135,14 +132,6 @@ class PhoneOtpService
         RateLimiter::hit($this->key('send-phone', $hash, $purpose), (int) config('otp.send_window_minutes', 60) * 60);
         if ($ip) {
             RateLimiter::hit($this->key('send-ip', $ip, $purpose), (int) config('otp.send_window_minutes', 60) * 60);
-        }
-
-        if ($fixed !== null) {
-            // Nothing is sent. The answer keeps the normal channel name so the
-            // apps behave exactly as with a real SMS; the row says test_fixed.
-            Log::notice('otp.fixed_test_code_issued', ['purpose' => $purpose, 'phone_hash' => substr($hash, 0, 12)]);
-
-            return ['channel' => $this->configuredChannel(), 'expires_in' => $ttl * 60, 'resend_in' => $cooldown, 'resend_in_source' => self::SOURCE_RESEND];
         }
 
         $idempotencyKey = (string) Str::uuid();

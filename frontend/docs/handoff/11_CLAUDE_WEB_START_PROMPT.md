@@ -23,7 +23,7 @@ NON-NEGOTIABLE RULES
 6. Checkout requires an `Idempotency-Key` UUID per attempt (reused on retry). Always reload the cart and compare totals before submitting.
 7. Arabic (RTL) and English (LTR) everywhere; reuse the existing copy (ARB-derived strings) — do not retranslate. Keep phone numbers, OTP codes, amounts and order numbers LTR.
 8. Brand: WAFFRLI emerald + restrained gold, Cairo font, tokens from 06_DESIGN_SYSTEM.md. Adapt (do not copy) mobile layouts for desktop.
-9. Security: never commit secrets, tokens, OTP codes or .env files; never read or print credentials; the dev-OTP endpoint (`/api/v1/dev/otp`, `X-Dev-Token`) must never appear in this codebase. Browser auth strategy is an OPEN QUESTION (09 Q1–Q4): propose options, ask me to decide, and do not assume CORS/Reverb origin behaviour.
+9. Security: never commit secrets, tokens, OTP codes or .env files; never read or print credentials; no route reads OTP codes back (the former `/api/v1/dev/otp` was removed and must not reappear). Browser auth strategy is an OPEN QUESTION (09 Q1–Q4): propose options, ask me to decide, and do not assume CORS/Reverb origin behaviour.
 10. No real orders, payments or ratings in automated tests. Use fixtures/mocks; use staging only with a dedicated test account and my explicit approval.
 11. No guest browsing, coupons, reorder, tips, online payment, ETA, driver phone/plate, or wallet top-up: the backend does not support them.
 12. Git: local commits only. Do not create remotes or push unless I ask.

@@ -19,8 +19,8 @@ auth:bearer {
 docs {
   WAFFRLI Customer API (/api/v1/customer). Every protected request inherits
   the Bearer token captured by "Authentication / Verify OTP (login)".
-  The OTP is read through the DEVELOPMENT-ONLY route GET /api/v1/dev/otp,
-  which exists only when APP_ENV is local/testing, the SMS driver is `fake`
-  and WAFFRLI_DEV_OTP_PEEK_TOKEN is set. Nothing secret is stored in this
+  No route exposes OTP codes: type the code you received (or the one an
+  administrator generated with "Generate Customer OTP") into the otp_code
+  variable before "Verify OTP". Nothing secret is stored in this
   repository: see README.md.
 }

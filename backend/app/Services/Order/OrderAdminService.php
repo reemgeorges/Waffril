@@ -25,7 +25,6 @@ use App\Services\Wallet\WalletLedger;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Money\Money;
 use App\Support\Settings\PlatformSettings;
-use App\Support\Testing\TestingMode;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -92,8 +91,7 @@ class OrderAdminService
 
             $branch = $order->branch;
             $at = $order->isScheduled() ? $order->scheduled_for : now();
-            $testBypass = $order->user?->is_test_account && TestingMode::isTestOrder($order) && TestingMode::bypassesBranchAvailability();
-            if (! $branch || (! $testBypass && (! $this->hours->isOpenAt($branch, $at) || (! $order->isScheduled() && ! $branch->is_accepting_orders)))) {
+            if (! $branch || ! $this->hours->isOpenAt($branch, $at) || (! $order->isScheduled() && ! $branch->is_accepting_orders)) {
                 throw new BusinessRuleException(__('admin.errors.branch_closed'));
             }
 

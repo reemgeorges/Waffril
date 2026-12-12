@@ -89,12 +89,6 @@
     "secret": true
    },
    {
-    "key": "dev_otp_token",
-    "initialValue": "",
-    "currentValue": "",
-    "secret": true
-   },
-   {
     "key": "driver_password",
     "initialValue": "",
     "currentValue": "",
@@ -211,12 +205,6 @@
    },
    {
     "key": "customer_token",
-    "initialValue": "",
-    "currentValue": "",
-    "secret": true
-   },
-   {
-    "key": "dev_otp_token",
     "initialValue": "",
     "currentValue": "",
     "secret": true

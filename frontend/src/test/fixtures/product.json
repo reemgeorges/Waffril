@@ -22,7 +22,7 @@
     "offer": null,
     "is_available": true,
     "requires_options": true,
-    "description": "Chicken shawarma wrap — demo product.",
+    "description": "Chicken shawarma wrap.",
     "branch": {
       "id": 1,
       "name": "Mazzeh branch",

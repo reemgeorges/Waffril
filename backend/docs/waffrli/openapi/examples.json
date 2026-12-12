@@ -2524,28 +2524,6 @@
   "request": null,
   "query": null
  },
- "GET /api/v1/dev/otp": {
-  "responses": {
-   "200": {
-    "summary": "Dev - read last OTP (development only)",
-    "value": {
-     "data": {
-      "phone": "+12025550101",
-      "channel": "sms",
-      "code": "123456",
-      "sent_at": "2026-10-31T18:52:11+00:00"
-     },
-     "status": true,
-     "error": null,
-     "statusCode": 200
-    }
-   }
-  },
-  "request": null,
-  "query": {
-   "phone": "+12025550102"
-  }
- },
  "GET /api/v1/driver/availability": {
   "responses": {
    "200": {

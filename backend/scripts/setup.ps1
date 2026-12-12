@@ -54,7 +54,7 @@ $lines = Get-Content .env
 $secrets = [ordered]@{
     'DB_PASSWORD' = (NewSecret 16); 'DB_ROOT_PASSWORD' = (NewSecret 16)
     'REVERB_APP_ID' = ('' + (Get-Random -Minimum 100000 -Maximum 999999)); 'REVERB_APP_KEY' = (NewSecret 10)
-    'REVERB_APP_SECRET' = (NewSecret 20); 'WAFFRLI_DEV_OTP_PEEK_TOKEN' = (NewSecret 16)
+    'REVERB_APP_SECRET' = (NewSecret 20)
     'HOPPSCOTCH_DB_PASSWORD' = (NewSecret 16); 'HOPPSCOTCH_JWT_SECRET' = (NewSecret 24)
     'HOPPSCOTCH_SESSION_SECRET' = (NewSecret 24); 'HOPPSCOTCH_DATA_ENCRYPTION_KEY' = (NewSecret 16)
 }

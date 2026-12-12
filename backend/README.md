@@ -36,7 +36,7 @@ Two developers collaborate in the shared workspace with their own accounts: [§9
 5. [Everyday Docker commands](#5-everyday-docker-commands)
 6. [Environment (.env)](#6-environment-env)
 7. [Database: migrations, seeders, demo data](#7-database-migrations-seeders-demo-data)
-8. [Accounts: Super Admin, demo driver, customer OTP](#8-accounts-super-admin-demo-driver-customer-otp)
+8. [Accounts: Super Admin, demo driver, customer OTP](#8-accounts-super-admin-driver-customer-otp)
 9. [API collections (Bruno) and API docs (Scalar)](#9-api-collections-bruno-and-api-docs-scalar)
     - [9b. Shared API workspace (two developers)](#9b-shared-api-workspace-two-developers)
 10. [Realtime (Reverb) and push](#10-realtime-reverb-and-push)
@@ -189,7 +189,6 @@ After changing PHP code that the queue or Reverb run, restart them: `docker comp
 | `BROADCAST_CONNECTION` | `reverb` | `REVERB_HOST=reverb` for the containers, `REVERB_PUBLIC_*` for browsers and devices |
 | `REVERB_ALLOWED_ORIGINS` | `localhost,127.0.0.1` | **Host names**, not URLs. See [§10](#10-realtime-reverb-and-push) |
 | `WAFFRLI_SMS_DRIVER` | `fake` | No SMS or WhatsApp is ever sent locally |
-| `WAFFRLI_DEV_OTP_PEEK_TOKEN` | random | Enables the dev-only OTP peek route ([§8](#8-accounts-super-admin-demo-driver-customer-otp)) |
 | `WAFFRLI_PUSH_ENABLED` / `WAFFRLI_PUSH_DRIVER` | `true` / `fake` | Pushes run through the queue but never reach Firebase |
 | `WAFFRLI_API_DOCS_ENABLED` | `true` | Serves `/docs` (it is off by default, and never on in production) |
 | `MAIL_*` | Mailpit | |
@@ -220,7 +219,7 @@ docker compose exec app php artisan db:seed --class=WaffrliDemoSeeder
 - **Hama** (the main demonstration city) and **Homs** come with complete delivery-area coverage from OpenStreetMap, fictional stores priced in Syrian pounds, demo customers, drivers and orders. See `docs/waffrli/demo-hama.md`.
 - Migrations and rollback tests run only against `waffrli_testing`, through the test suite. Never run `migrate:fresh` or `migrate:reset` on a database you care about.
 
-## 8. Accounts: Super Admin, demo driver, customer OTP
+## 8. Accounts: Super Admin, driver, customer OTP
 
 **Super Admin.** The command prompts for the password, which is never shown or stored:
 
@@ -228,36 +227,15 @@ docker compose exec app php artisan db:seed --class=WaffrliDemoSeeder
 docker compose exec app php artisan waffrli:create-super-admin
 ```
 
-**Demo driver for the driver API.** Choose a password for one demo driver; it is shown nowhere else:
+**Driver login for the driver API.** Set a driver's password in the admin panel (Drivers → edit → Password), then log in with `POST /api/v1/driver/login` and `{ "phone": "…", "password": "…" }`.
 
-```bash
-docker compose exec app php artisan waffrli:demo-driver-password
-```
+**Customer phone OTP (local).** Customers log in with a code, in every environment the same way; no route ever exposes it and there is no fixed or universal code. Locally the SMS driver is `fake`, so nothing is sent:
 
-Then log in with `POST /api/v1/driver/login` and `{ "phone": "+12025550201", "password": "…" }`.
-
-**Customer phone OTP (local).** Customers log in with an SMS code. Locally the SMS driver is `fake`, so nothing is sent, and the code can be read through a **development-only** route. That route exists only when all of these hold: `APP_ENV=local`, `WAFFRLI_SMS_DRIVER=fake`, and `WAFFRLI_DEV_OTP_PEEK_TOKEN` set.
-
-1. `POST /api/v1/customer/auth/otp/request` with `{ "phone": "+12025550101" }`
-2. `GET /api/v1/dev/otp?phone=%2B12025550101` with the header `X-Dev-Token: <WAFFRLI_DEV_OTP_PEEK_TOKEN from .env>`
-3. `POST /api/v1/customer/auth/otp/verify` with `{ "phone": "...", "code": "...", "device_id": "my-laptop" }` → `data.token`
+1. `POST /api/v1/customer/auth/otp/request` with `{ "phone": "…" }`;
+2. get the code from the admin panel: **Customers → Generate Login Code** (or **Generate Customer OTP** in the sidebar). It needs `WAFFRLI_ASSISTED_OTP_ENABLED=true`, the `customers.assist_otp` permission (Super Admin has it), your password and the verification details;
+3. `POST /api/v1/customer/auth/otp/verify` with `{ "phone": "...", "code": "...", "device_id": "my-laptop" }` → `data.token`.
 
 Limits are enforced locally too: 5 codes per phone per hour, a 60-second cooldown, and 5 requests per IP per minute.
-
-**Fixed test OTP (optional, local only).** To avoid reading a new random code for every app test, dedicated test phones can use one fixed code. Add to your local `.env`:
-
-```dotenv
-WAFFRLI_TEST_FIXED_OTP_ENABLED=true
-WAFFRLI_TEST_FIXED_OTP_CODE=123456
-WAFFRLI_TEST_FIXED_OTP_PHONES=+963944000001,+963944000002
-```
-
-Then run `php artisan config:clear`. It applies only when **all** of these hold: the flag is on, `APP_ENV` is `local` or `testing` (it is ignored in production whatever the flags say), the code has 4–8 digits, and the phone is in the allowlist.
-
-- **Allowlist only.** Use dedicated test numbers: a local server may be public through a Cloudflare tunnel, so there is no "any phone" mode.
-- **Nothing is sent.** No SMS or WhatsApp is attempted for those phones, and the API answers exactly as usual (`channel: "sms"`). The stored row is marked `test_fixed`.
-- **Same safeguards.** The code is still stored hashed, expires after 10 minutes, works once, is bound to its purpose (login vs recovery), and keeps the cooldown, rate limits and attempt ceiling. It is never returned or logged.
-- **Everyone else is unchanged.** Other phones, and every phone when the flag is off, get random codes through the configured SMS driver.
 
 ## 9. API collections (Bruno) and API docs (Scalar)
 
@@ -397,8 +375,6 @@ The test bootstrap **refuses** to run against a MySQL database whose name does n
 | Admin panel | `docs/waffrli/admin-panel.md` |
 | Realtime and push | `docs/waffrli/realtime-and-push.md` |
 | Currencies | `docs/waffrli/currency-switch.md` |
-| Demo data | `docs/waffrli/demo-data.md` |
-| Demo cities Hama and Homs (areas, sources, SYP prices) | `docs/waffrli/demo-hama.md` |
 | Admin panel audit 2026-11-16 (changes, measurements, checklist) | `docs/waffrli/admin-panel-audit.md` |
 | Error monitoring / FCM readiness | `docs/waffrli/error-monitoring.md` / `docs/waffrli/fcm-readiness.md` |
 | Database (as built) / design baseline | `docs/waffrli/database/` / `docs/waffrli/erd.md` |
