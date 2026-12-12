@@ -1240,6 +1240,7 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'verification_attested' => 'Customer verification confirmed',
         'receipt_id' => 'Receipt',
         'remaining_amount' => 'Remaining balance',
         'exception' => 'Error type',
