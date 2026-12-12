@@ -471,6 +471,7 @@ export interface PlusPlan {
   free_deliveries_per_cycle: number | null;
   display_price: string | null;
   currency: string | null;
+  delivery_discount_percent?: string | number | null;
   store_benefits: StoreDiscount[];
 }
 
