@@ -5,13 +5,14 @@ meta {
 }
 
 get {
-  url: {{base_url}}/api/v1/customer/branches?per_page=50
+  url: {{base_url}}/api/v1/customer/branches?per_page=50&sort_seed=12345
   body: none
   auth: inherit
 }
 
 params:query {
   per_page: 50
+  sort_seed: 12345
 }
 
 script:post-response {

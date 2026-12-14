@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Services\Customer\CustomerCatalogService;
+use App\Support\Catalog\StoreDisplayOrder;
 use Illuminate\Http\Request;
 
 /** WAFFRLI customer API (2026-11-03) — browsing limited to the delivery city. */
@@ -23,7 +24,8 @@ class CustomerCatalogController extends CustomerController
     public function branches(Request $request)
     {
         return $this->respond(function () use ($request) {
-            $page = $this->catalog->branches($this->customer($request), $request->only(['store_category_id', 'search']), $this->perPage($request));
+            $request->validate(['sort_seed' => StoreDisplayOrder::SEED_RULE]);
+            $page = $this->catalog->branches($this->customer($request), $request->only(['store_category_id', 'search', 'sort_seed']), $this->perPage($request));
 
             return $this->paginated($page, 'branches', fn ($row) => $row);
         });
@@ -54,12 +56,13 @@ class CustomerCatalogController extends CustomerController
     public function search(Request $request)
     {
         return $this->respond(function () use ($request) {
+            $request->validate(['sort_seed' => StoreDisplayOrder::SEED_RULE]);
             $term = trim((string) $request->query('q'));
             if (mb_strlen($term) < 2) {
                 return ['branches' => [], 'products' => []];
             }
 
-            return $this->catalog->search($this->customer($request), mb_substr($term, 0, 60));
+            return $this->catalog->search($this->customer($request), mb_substr($term, 0, 60), 20, $request->query('sort_seed'));
         });
     }
 

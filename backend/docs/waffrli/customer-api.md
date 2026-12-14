@@ -28,6 +28,11 @@ The legacy email/password user routes (`routes/api/v1/user.php`) are **off** unl
   - offers, search (ar/en, case-insensitive on MySQL and SQLite);
   - aggregate ratings only, with hidden ratings excluded and the placeholder kept separate;
   - `requires_options` tells the app whether a product can be added directly.
+- **Store display order** (`GET /branches`: store list, Home suggested stores, category listing; `GET /search` branches):
+  - stores with `sort_order > 0` come first, ascending; stores with `sort_order` 0 (or NULL) follow;
+  - optional query `sort_seed` (1–64 chars, `A-Z a-z 0-9 _ -`): the 0-order stores come in a pseudo-random order fixed by the seed. Send a new seed on app launch and pull-to-refresh, and the **same seed for every page** of that list (stable order: no duplicates, no gaps);
+  - without `sort_seed`: 0-order stores by branch id (the order before seeds; unchanged for older apps);
+  - an invalid seed answers 422 (validation). Offers and featured products are not affected.
 - **Favorites:** products only. **Ratings:** only verified purchasers of a delivered order.
 - **Carts:** one per branch, several in parallel. Identical configurations merge.
 - **Checkout:**

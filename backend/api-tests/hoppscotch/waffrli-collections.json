@@ -2555,7 +2555,7 @@
       "v": "17",
       "name": "Branches in my delivery city",
       "method": "GET",
-      "endpoint": "<<base_url>>/api/v1/customer/branches?per_page=50",
+      "endpoint": "<<base_url>>/api/v1/customer/branches?per_page=50&sort_seed=12345",
       "params": [],
       "headers": [],
       "preRequestScript": "",
@@ -2576,7 +2576,7 @@
          "v": "6",
          "name": "200 — Branches in my delivery city",
          "method": "GET",
-         "endpoint": "<<base_url>>/api/v1/customer/branches?per_page=50",
+         "endpoint": "<<base_url>>/api/v1/customer/branches?per_page=50&sort_seed=12345",
          "headers": [],
          "params": [],
          "body": {
