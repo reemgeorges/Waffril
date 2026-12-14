@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Catalog\BranchHoursService;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Functional\Currency\CurrencyConverter;
+use App\Support\Catalog\StoreDisplayOrder;
 use App\Support\Database\JsonSearch;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
@@ -61,14 +62,10 @@ class CustomerCatalogService
             ->whereHas('store', fn ($query) => $query->where('is_active', true));
     }
 
-    /** Apply store display order before limiting or paginating branch results. */
-    protected function orderBranchesByStore(Builder $query): Builder
+    /** Apply store display order (StoreDisplayOrder) before limiting or paginating branch results. */
+    protected function orderBranchesByStore(Builder $query, ?string $seed = null): Builder
     {
-        return $query->join('stores as display_store', 'display_store.id', '=', 'branches.store_id')
-            ->select('branches.*')
-            ->orderByRaw('CASE WHEN display_store.sort_order IS NULL OR display_store.sort_order = 0 THEN 1 ELSE 0 END')
-            ->orderByRaw('NULLIF(display_store.sort_order, 0)')
-            ->orderBy('branches.id');
+        return StoreDisplayOrder::apply($query, $seed);
     }
 
     public function branchInCity(User $user, int|string $branchId): Branch
@@ -103,7 +100,7 @@ class CustomerCatalogService
 
     public function branches(User $user, array $filters, int $perPage)
     {
-        $page = $this->orderBranchesByStore($this->branchQuery($this->deliveryCity($user)))
+        $page = $this->orderBranchesByStore($this->branchQuery($this->deliveryCity($user)), $filters['sort_seed'] ?? null)
             ->when($filters['store_category_id'] ?? null, fn ($q, $id) => $q->whereHas('store.categories', fn ($c) => $c->whereKey($id)))
             ->when($filters['search'] ?? null, fn ($q, $term) => $q->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
                 ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term))))
@@ -197,10 +194,10 @@ class CustomerCatalogService
         ];
     }
 
-    public function search(User $user, string $term, int $limit = 20): array
+    public function search(User $user, string $term, int $limit = 20, ?string $sortSeed = null): array
     {
         $city = $this->deliveryCity($user);
-        $branches = $this->orderBranchesByStore($this->branchQuery($city))->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
+        $branches = $this->orderBranchesByStore($this->branchQuery($city), $sortSeed)->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
             ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term)))
             ->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())])->limit($limit)->get();
 
