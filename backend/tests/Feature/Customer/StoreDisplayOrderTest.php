@@ -26,6 +26,8 @@ class StoreDisplayOrderTest extends CustomerTestCase
     /** @var array<string, int> branch id by fixture key */
     protected array $branch = [];
 
+    protected int $total = 13;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -60,7 +62,7 @@ class StoreDisplayOrderTest extends CustomerTestCase
         for ($page = 1; $page <= 20; $page++) {
             $query = http_build_query(array_filter(['store_category_id' => $this->category->id, 'per_page' => $perPage, 'page' => $page, 'sort_seed' => $seed], fn ($v) => $v !== null));
             $rows = $this->api($this->token)->getJson('/api/v1/customer/branches?'.$query)->assertOk()
-                ->assertJsonPath('data.pagination.total', 13)->json('data.branches');
+                ->assertJsonPath('data.pagination.total', $this->total)->json('data.branches');
             if ($rows === []) {
                 break;
             }
@@ -146,6 +148,47 @@ class StoreDisplayOrderTest extends CustomerTestCase
         $this->assertNotContains($this->branch['p2'], $ids);
         $this->assertSame([$this->branch['p1'], $this->branch['p3']], array_slice($ids, 0, 2));
         $this->assertSame(array_keys($rows[0]), array_keys($this->api($this->token)->getJson('/api/v1/customer/branches?per_page=1')->json('data.branches.0')), 'Same response shape.');
+    }
+
+    public function test_several_branches_of_one_store_are_ordered_by_branch_id_and_stable_on_every_page(): void
+    {
+        $cityId = Branch::findOrFail($this->branch['p1'])->city_id;
+        $extra = [];
+        foreach (['p1', 'z1', 'z5'] as $key) {
+            $storeId = Branch::findOrFail($this->branch[$key])->store_id;
+            foreach ([1, 2] as $n) {
+                $extra[$key][] = Branch::create([
+                    'store_id' => $storeId, 'city_id' => $cityId,
+                    'name' => ['en' => "Branch {$key}-{$n}", 'ar' => "فرع {$key}-{$n}"], 'address' => ['en' => 'Address', 'ar' => 'عنوان'],
+                    'lat' => 33.5, 'lng' => 36.3, 'is_active' => true, 'is_accepting_orders' => true,
+                ])->id;
+            }
+        }
+        $this->total = 19;
+
+        foreach ([null, '42', 'other-seed'] as $seed) {
+            $full = $this->categoryPages($seed, 50);
+            $this->assertCount(19, $full);
+            $this->assertSame(array_values(array_unique($full)), $full);
+            // p1 (rank 1) has three branches: all first, by branch id; then p2, p3.
+            $this->assertSame([$this->branch['p1'], ...$extra['p1'], $this->branch['p2'], $this->branch['p3']], array_slice($full, 0, 5));
+            if ($seed === null) {
+                // Unchanged legacy order for 0-order stores: plain branch id.
+                $rest = array_slice($full, 5);
+                $sorted = $rest;
+                sort($sorted);
+                $this->assertSame($sorted, $rest);
+            } else {
+                foreach (['z1', 'z5'] as $key) {
+                    $group = [$this->branch[$key], ...$extra[$key]];
+                    $at = array_search($group[0], $full, true);
+                    $this->assertSame($group, array_slice($full, $at, 3), "Branches of {$key} are adjacent, by id (seed {$seed}).");
+                }
+            }
+            foreach ([1, 2, 3, 7] as $perPage) {
+                $this->assertSame($full, $this->categoryPages($seed, $perPage), "per_page={$perPage}");
+            }
+        }
     }
 
     public function test_an_invalid_seed_is_a_validation_error_like_other_customer_query_checks(): void
