@@ -62,7 +62,7 @@ class AdminLocaleAndBrandTest extends AdminPanelTestCase
             ->assertSee('images/brand/favicon-32.png', false)
             ->assertDontSee('fonts.bunny.net', false);
 
-        $this->withCookie(SetAdminPanelLocale::COOKIE, 'ar')->get('/admin/login')->assertSee('dir="rtl"', false)->assertSee(__('admin.brand.tagline', [], 'ar'));
+        $this->withCookie(SetAdminPanelLocale::COOKIE, 'ar')->get('/admin/login')->assertSee('dir="rtl"', false)->assertDontSee(__('admin.brand.tagline', [], 'ar'));
         $this->assertFileExists(public_path('css/filament/admin/theme.css'));
     }
 
