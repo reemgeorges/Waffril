@@ -27,9 +27,19 @@ erDiagram
     delivery_offers }o--|| drivers : "driver_id"
     delivery_offers }o--o| admins : "offered_by_admin_id"
     delivery_offers }o--|| orders : "order_id"
+    driver_cash_settlement_receipts }o--|| admins : "admin_id"
+    driver_cash_settlement_receipts }o--|| driver_cash_settlements : "driver_cash_settlement_id"
     driver_cash_settlements }o--|| currencies : "currency_id"
     driver_cash_settlements }o--|| drivers : "driver_id"
     driver_cash_settlements }o--o| admins : "settled_by_admin_id"
+    driver_daily_distances }o--|| drivers : "driver_id"
+    driver_movement_states }o--|| drivers : "driver_id"
+    driver_order_distances }o--|| drivers : "driver_id"
+    driver_order_distances }o--|| orders : "order_id"
+    driver_ratings }o--|| drivers : "driver_id"
+    driver_ratings }o--o| admins : "hidden_by_admin_id"
+    driver_ratings |o--|| orders : "order_id"
+    driver_ratings }o--|| users : "user_id"
     drivers }o--|| cities : "city_id"
     favorites }o--|| products : "product_id"
     favorites }o--|| users : "user_id"
@@ -54,6 +64,9 @@ erDiagram
     order_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
     order_payments }o--|| orders : "order_id"
     order_payments }o--|| payment_methods : "payment_method_id"
+    order_ratings }o--o| admins : "hidden_by_admin_id"
+    order_ratings |o--|| orders : "order_id"
+    order_ratings }o--|| users : "user_id"
     order_refunds }o--|| admins : "created_by_admin_id"
     order_refunds }o--|| currencies : "currency_id"
     order_refunds }o--o| order_cancellations : "order_cancellation_id"
@@ -87,10 +100,6 @@ erDiagram
     product_option_groups }o--|| products : "product_id"
     product_options }o--|| product_option_groups : "option_group_id"
     product_options }o--|| product_option_groups : "product_id"
-    product_ratings }o--o| admins : "hidden_by_admin_id"
-    product_ratings }o--|| orders : "order_id"
-    product_ratings }o--|| products : "product_id"
-    product_ratings }o--|| users : "user_id"
     products }o--|| stores : "store_id"
     store_store_category }o--|| store_categories : "store_category_id"
     store_store_category }o--|| stores : "store_id"
@@ -233,6 +242,8 @@ erDiagram
         bigint city_id FK
         json name
         json boundary
+        varchar_20 boundary_quality
+        varchar_255 boundary_source
         decimal_10_7 min_lat
         decimal_10_7 max_lat
         decimal_10_7 min_lng
@@ -277,6 +288,16 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    driver_cash_settlement_receipts {
+        bigint id PK
+        bigint driver_cash_settlement_id FK
+        bigint admin_id FK
+        char_36 operation_id
+        varchar_16 kind
+        decimal_18_4 amount
+        varchar_500 note
+        timestamp created_at
+    }
     driver_cash_settlements {
         bigint id PK
         bigint driver_id FK
@@ -288,6 +309,55 @@ erDiagram
         bigint settled_by_admin_id FK
         timestamp settled_at
         varchar_500 note
+        timestamp created_at
+        timestamp updated_at
+        decimal_18_4 written_off_amount
+    }
+    driver_daily_distances {
+        bigint id PK
+        bigint driver_id FK
+        date business_date
+        bigint total_m
+        bigint on_order_m
+        bigint idle_m
+        bigint transition_m
+        bigint observed_seconds
+        int segments
+        int gaps
+    }
+    driver_movement_states {
+        bigint driver_id FK
+        char_36 epoch
+        char_36 sample_id
+        varchar_64 source_token_id
+        datetime_3 observed_at
+        decimal_10_7 lat
+        decimal_10_7 lng
+        decimal_8_2 accuracy_m
+        tinyint_1 usable
+        json orders
+    }
+    driver_order_distances {
+        bigint id PK
+        bigint driver_id FK
+        bigint order_id FK
+        date business_date
+        bigint to_pickup_m
+        bigint to_customer_m
+        bigint shared_m
+        int segments
+    }
+    driver_ratings {
+        bigint id PK
+        bigint order_id FK
+        bigint user_id FK
+        bigint driver_id FK
+        tinyint rating
+        text comment
+        tinyint_1 is_hidden
+        timestamp hidden_at
+        varchar_255 hidden_reason
+        bigint hidden_by_admin_id FK
         timestamp created_at
         timestamp updated_at
     }
@@ -308,6 +378,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
+        char_36 movement_epoch
+        datetime_3 movement_epoch_at
     }
     favorites {
         bigint user_id FK
@@ -405,6 +477,19 @@ erDiagram
         varchar_50 provider
         varchar_191 provider_reference
         json meta
+        timestamp created_at
+        timestamp updated_at
+    }
+    order_ratings {
+        bigint id PK
+        bigint order_id FK
+        bigint user_id FK
+        tinyint rating
+        text comment
+        tinyint_1 is_hidden
+        timestamp hidden_at
+        varchar_255 hidden_reason
+        bigint hidden_by_admin_id FK
         timestamp created_at
         timestamp updated_at
     }
@@ -564,29 +649,15 @@ erDiagram
         timestamp updated_at
         timestamp deleted_at
     }
-    product_ratings {
-        bigint id PK
-        bigint user_id FK
-        bigint product_id FK
-        bigint order_id FK
-        tinyint rating
-        text comment
-        tinyint_1 is_hidden
-        timestamp hidden_at
-        bigint hidden_by_admin_id FK
-        varchar_255 hidden_reason
-        timestamp created_at
-        timestamp updated_at
-    }
     products {
         bigint id PK
         bigint store_id FK
         json name
         json description
         varchar_255 image
-        int rating_count
-        int rating_sum
         tinyint_1 is_active
+        tinyint_1 is_featured
+        int featured_sort_order
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at

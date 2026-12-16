@@ -33,6 +33,11 @@ The legacy email/password user routes (`routes/api/v1/user.php`) are **off** unl
   - optional query `sort_seed` (1–64 chars, `A-Z a-z 0-9 _ -`): the 0-order stores come in a pseudo-random order fixed by the seed. Send a new seed on app launch and pull-to-refresh, and the **same seed for every page** of that list (stable order: no duplicates, no gaps);
   - without `sort_seed`: 0-order stores by branch id (the order before seeds; unchanged for older apps);
   - an invalid seed answers 422 (validation). Offers and featured products are not affected.
+- **Startup advertisement** (`GET /startup-advertisement`, 2026-12-16): `data.advertisement` is one object or `null`.
+  - Object: `id`, `image_url` (absolute), `destination_type` (`store`|`product`), `destination_id`, `store_id`, `branch_id`, `product_id` (`null` for a store).
+  - Only enabled ads inside their window, smallest `priority` first then `id`; an ad whose image is missing or whose destination cannot be opened in the customer's delivery city is skipped and the next one is tried.
+  - Store: the lowest-id active branch of the store in the city. Product: the lowest-id branch of the city where the product is active and available (open `branches/{branch_id}/products/{product_id}`).
+  - `null` without a delivery address. Managed in Filament (App content → Startup Advertisements, permission `content.manage`).
 - **Favorites:** products only. **Ratings:** only verified purchasers of a delivered order.
 - **Carts:** one per branch, several in parallel. Identical configurations merge.
 - **Checkout:**
@@ -101,6 +106,7 @@ Generated from `php artisan route:list --path=api/v1/customer` (63 routes). "tok
 | POST | `/api/v1/customer/auth/recovery/request` | public | customer-otp |
 | POST | `/api/v1/customer/auth/recovery/verify` | public | customer-otp-verify |
 | POST | `/api/v1/customer/auth/register` | public | customer-otp-verify |
+| GET | `/api/v1/customer/startup-advertisement` | token | customer-api |
 | GET | `/api/v1/customer/branches` | token | customer-api |
 | GET | `/api/v1/customer/branches/{branch}` | token | customer-api |
 | GET | `/api/v1/customer/branches/{branch}/products` | token | customer-api |

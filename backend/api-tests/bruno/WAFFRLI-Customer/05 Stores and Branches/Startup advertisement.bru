@@ -1,0 +1,39 @@
+meta {
+  name: Startup advertisement
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{base_url}}/api/v1/customer/startup-advertisement
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("status flag is true", function () {
+    expect(res.getBody().status).to.equal(true);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("one advertisement or null, with routing ids", function () {
+    const ad = res.getBody().data.advertisement;
+    if (ad === null) { return; }
+    expect(ad).to.have.all.keys("id", "image_url", "destination_type", "destination_id", "store_id", "branch_id", "product_id");
+    expect(ad.image_url).to.match(/^https?:\/\//);
+    expect(["store", "product"]).to.include(ad.destination_type);
+    expect(ad.branch_id).to.be.a("number");
+    if (ad.destination_type === "product") { expect(ad.product_id).to.equal(ad.destination_id); }
+    else { expect(ad.store_id).to.equal(ad.destination_id); expect(ad.product_id).to.equal(null); }
+  });
+}
+
+docs {
+  Startup popup advertisement (2026-12-16): at most one, the highest-priority eligible one, resolved to a branch of the customer's delivery city; `null` when none (also before a delivery address exists). Open the store screen with `branch_id`, or the product screen with `branch_id` + `product_id`.
+}

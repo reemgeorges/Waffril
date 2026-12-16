@@ -13,6 +13,7 @@ use App\Http\Controllers\Customer\CustomerOrderController;
 use App\Http\Controllers\Customer\CustomerPlusController;
 use App\Http\Controllers\Customer\CustomerProfileController;
 use App\Http\Controllers\Customer\CustomerRatingController;
+use App\Http\Controllers\Customer\CustomerStartupAdvertisementController;
 use App\Http\Controllers\Customer\CustomerWalletController;
 use App\Http\Controllers\Push\DeviceTokenController;
 use App\Http\Controllers\Realtime\BroadcastAuthController;
@@ -73,6 +74,8 @@ Route::prefix('customer')->group(function () {
 
         // Catalog (delivery city of the selected address only).
         Route::get('sliders', CustomerHomeSliderController::class);
+        // Startup advertisement (2026-12-16): one per app launch, or null.
+        Route::get('startup-advertisement', CustomerStartupAdvertisementController::class);
         Route::get('store-categories', [CustomerCatalogController::class, 'storeCategories']);
         Route::get('product-categories', [CustomerCatalogController::class, 'productCategories']);
         Route::get('branches', [CustomerCatalogController::class, 'branches']);
