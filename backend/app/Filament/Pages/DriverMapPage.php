@@ -3,31 +3,49 @@
 namespace App\Filament\Pages;
 
 use App\Enums\OrderStatus;
+use App\Filament\Resources\Drivers\DriverResource;
+use App\Filament\Resources\Orders\OrderResource;
 use App\Models\City;
+use App\Models\Driver;
 use App\Models\Order;
+use App\Services\Maps\RoutePlanner;
 use App\Support\Auth\AdminPermissions;
 use Filament\Pages\Page;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * WAFFRLI (2026-11-01) — interactive map of drivers WITH AN ACTIVE DELIVERY
- * (order assigned or picked up), drawn with Leaflet (vendored in
- * public/vendor/leaflet) on OpenStreetMap tiles.
+ * WAFFRLI operations map (2026-11-01; live 2026-11-03; 2026-12-16 car
+ * markers, filters, selected driver, delivery routes).
  *
- * - Markers use each driver's last STORED position (drivers.last_lat/lng,
- *   last_location_at); nothing here simulates GPS movement.
- * - A driver disappears as soon as no assigned / picked-up order remains.
- * - 2026-11-03: when the shared Reverb server is configured, the page
- *   listens on `admin.drivers-map` (driver.location) and `admin.orders`
- *   (order.status_changed) and re-reads markers() — so a finished,
- *   cancelled or reassigned delivery disappears immediately. Polling the
- *   database (waffrli.driver_map.refresh_seconds) remains the fallback.
- * - Every render and refresh re-checks `drivers.track`, so a revoked
- *   permission stops the data stream immediately.
+ * - Positions are each driver's last STORED position (drivers.last_lat/lng,
+ *   last_location_at). Nothing is simulated; a position older than
+ *   waffrli.driver_map.stale_after_minutes is flagged `stale` and drawn as a
+ *   faded "last known" marker, never as a live one.
+ * - Default view (active_only) = drivers with an assigned / picked-up order,
+ *   exactly as before. With active_only off, available and offline drivers
+ *   that have a stored position are listed too.
+ * - Delivery state comes from the real order statuses: assigned = heading
+ *   to the store, picked_up = delivering to the customer. Several active
+ *   orders are listed as they are; no delivery sequence is invented.
+ * - Customer delivery coordinates are only sent to admins who may view
+ *   orders (orders.view); every render, refresh and route call re-checks
+ *   drivers.track.
+ * - Routes come from RoutePlanner (server side, cached, provider optional,
+ *   straight-line fallback flagged approximate).
  */
 class DriverMapPage extends Page
 {
     public const STATUSES = [OrderStatus::Assigned, OrderStatus::PickedUp];
+
+    /** Marker states (colours and legend in the view). */
+    public const STATE_AVAILABLE = 'available';
+
+    public const STATE_TO_STORE = 'to_store';
+
+    public const STATE_TO_CUSTOMER = 'to_customer';
+
+    public const STATE_OFFLINE = 'offline';
 
     protected static string|\UnitEnum|null $navigationGroup = 'operations';
 
@@ -42,7 +60,15 @@ class DriverMapPage extends Page
     /** Filters (Livewire state). */
     public ?int $cityId = null;
 
+    /** Delivery status filter: assigned | picked_up | none (no active order) | null = all. */
     public ?string $status = null;
+
+    /** online | offline | null = all. */
+    public ?string $availability = null;
+
+    public ?int $driverId = null;
+
+    public bool $activeOnly = true;
 
     public static function canAccess(): bool
     {
@@ -64,27 +90,67 @@ class DriverMapPage extends Page
         abort_unless(static::canAccess(), 403);
     }
 
-    /** @return list<array<string, mixed>> one entry per driver currently delivering */
+    protected function canSeeCustomerLocation(): bool
+    {
+        return AdminPermissions::currentAllows('orders.view');
+    }
+
+    /** @return list<string> active statuses the status filter keeps */
+    protected function activeStatuses(): array
+    {
+        $values = array_map(fn ($s) => $s->value, self::STATUSES);
+
+        return in_array($this->status, $values, true) ? [$this->status] : $values;
+    }
+
+    protected function driversQuery(): Builder
+    {
+        $statuses = $this->activeStatuses();
+        $onlyActive = ($this->activeOnly && $this->status !== 'none') || in_array($this->status, ['assigned', 'picked_up'], true);
+
+        return Driver::query()
+            ->where('is_active', true)
+            ->when($this->driverId, fn ($q) => $q->whereKey($this->driverId))
+            ->when($onlyActive, fn ($q) => $q->whereHas('activeOrders', fn ($o) => $o->whereIn('status', $statuses)
+                ->when($this->cityId, fn ($c) => $c->where('city_id', $this->cityId))))
+            ->when(! $onlyActive, fn ($q) => $q->where(fn ($w) => $w->whereNotNull('last_lat')->orWhereHas('activeOrders'))
+                ->when($this->status === 'none', fn ($n) => $n->whereDoesntHave('activeOrders'))
+                ->when($this->cityId, fn ($c) => $c->where(fn ($w) => $w->where('city_id', $this->cityId)
+                    ->orWhereHas('activeOrders', fn ($o) => $o->where('city_id', $this->cityId)))))
+            ->when($this->availability === 'online', fn ($q) => $q->where('availability', '!=', Driver::AVAILABILITY_OFFLINE))
+            ->when($this->availability === 'offline', fn ($q) => $q->where('availability', Driver::AVAILABILITY_OFFLINE));
+    }
+
+    /** @return list<array<string, mixed>> one entry per driver on the map */
     public function markers(): array
     {
         $this->ensureCanTrack();
 
-        $statuses = $this->status && in_array($this->status, array_map(fn ($s) => $s->value, self::STATUSES), true)
-            ? [$this->status]
-            : array_map(fn ($s) => $s->value, self::STATUSES);
+        $statuses = $this->activeStatuses();
         $staleAfter = (int) config('waffrli.driver_map.stale_after_minutes', 10);
+        $customer = $this->canSeeCustomerLocation();
+        $orderLinks = OrderResource::canViewAny();
+        $driverLinks = DriverResource::canViewAny();
 
-        return Order::query()
-            ->whereIn('status', $statuses)
-            ->whereNotNull('driver_id')
-            ->when($this->cityId, fn ($query) => $query->where('city_id', $this->cityId))
-            ->with(['driver.city', 'branch'])
-            ->orderBy('assigned_at')
+        return $this->driversQuery()
+            ->with([
+                'city',
+                'activeOrders' => fn ($q) => $q->whereIn('status', $statuses)->orderBy('assigned_at')->orderBy('id'),
+                'activeOrders.branch.store',
+            ])
+            ->orderBy('name')->orderBy('id')
+            ->limit(max(1, (int) config('waffrli.driver_map.max_drivers', 500)))
             ->get()
-            ->groupBy('driver_id')
-            ->map(function ($orders) use ($staleAfter) {
-                $driver = $orders->first()->driver;
+            ->map(function (Driver $driver) use ($staleAfter, $customer, $orderLinks, $driverLinks) {
                 $at = $driver->last_location_at ? Carbon::parse($driver->last_location_at) : null;
+                $orders = $driver->activeOrders;
+                $pickedUp = $orders->contains(fn (Order $o) => $o->status === OrderStatus::PickedUp);
+                $state = match (true) {
+                    $orders->isEmpty() && $driver->availability === Driver::AVAILABILITY_OFFLINE => self::STATE_OFFLINE,
+                    $orders->isEmpty() => self::STATE_AVAILABLE,
+                    $pickedUp => self::STATE_TO_CUSTOMER,
+                    default => self::STATE_TO_STORE,
+                };
 
                 return [
                     'id' => $driver->id,
@@ -96,17 +162,85 @@ class DriverMapPage extends Page
                     'updated_at' => $at?->toIso8601String(),
                     'updated_human' => $at?->diffForHumans(),
                     'stale' => $at === null || $at->lt(now()->subMinutes($staleAfter)),
-                    'status' => $orders->contains(fn (Order $o) => $o->status === OrderStatus::PickedUp) ? OrderStatus::PickedUp->value : OrderStatus::Assigned->value,
+                    'online' => $driver->availability !== Driver::AVAILABILITY_OFFLINE,
+                    'availability_label' => __('admin.driver_map.availability.'.($driver->availability === Driver::AVAILABILITY_OFFLINE ? 'offline' : 'online')),
+                    'state' => $state,
+                    // Kept for existing consumers: the delivery status of the marker (null without an active order).
+                    'status' => $orders->isEmpty() ? null : ($pickedUp ? OrderStatus::PickedUp->value : OrderStatus::Assigned->value),
+                    'url' => $driverLinks ? DriverResource::getUrl('edit', ['record' => $driver]) : null,
                     'orders' => $orders->map(fn (Order $o) => [
+                        'id' => $o->id,
                         'number' => $o->order_number,
                         'status' => $o->status->value,
                         'status_label' => $o->status->label(),
                         'branch' => $o->branch?->name,
+                        'store' => $o->branch?->store?->name,
+                        'pickup' => $this->point($o->branch?->lat, $o->branch?->lng),
+                        'delivery' => $customer ? $this->point($o->delivery_lat, $o->delivery_lng) : null,
+                        'url' => $orderLinks ? OrderResource::getUrl('view', ['record' => $o]) : null,
                     ])->values()->all(),
                 ];
             })
             ->values()
             ->all();
+    }
+
+    /** @return array{lat: float, lng: float}|null */
+    protected function point(mixed $lat, mixed $lng): ?array
+    {
+        if ($lat === null || $lng === null || ! is_numeric($lat) || ! is_numeric($lng)) {
+            return null;
+        }
+        $lat = (float) $lat;
+        $lng = (float) $lng;
+        if (abs($lat) > 90 || abs($lng) > 180 || ($lat === 0.0 && $lng === 0.0)) {
+            return null;
+        }
+
+        return ['lat' => $lat, 'lng' => $lng];
+    }
+
+    /**
+     * Route legs for one active order, following its real status:
+     * - assigned: driver → store branch (primary, blue) + store → customer (dashed preview);
+     * - picked_up: driver → customer (primary, green).
+     * A stale or missing driver position gives no driver leg. Finished,
+     * cancelled or reassigned orders give no route.
+     *
+     * @return array{order_id: int, status: ?string, legs: list<array<string, mixed>>}
+     */
+    public function route(int $orderId): array
+    {
+        $this->ensureCanTrack();
+
+        $order = Order::query()->with(['driver', 'branch'])->whereKey($orderId)
+            ->whereIn('status', array_map(fn ($s) => $s->value, self::STATUSES))->whereNotNull('driver_id')->first();
+        if (! $order) {
+            return ['order_id' => $orderId, 'status' => null, 'legs' => []];
+        }
+
+        $planner = app(RoutePlanner::class);
+        $staleAfter = (int) config('waffrli.driver_map.stale_after_minutes', 10);
+        $driver = $order->driver;
+        $fresh = $driver?->last_location_at && Carbon::parse($driver->last_location_at)->gte(now()->subMinutes($staleAfter));
+        $from = $fresh ? $this->point($driver->last_lat, $driver->last_lng) : null;
+        $pickup = $this->point($order->branch?->lat, $order->branch?->lng);
+        $delivery = $this->canSeeCustomerLocation() ? $this->point($order->delivery_lat, $order->delivery_lng) : null;
+
+        $leg = fn (string $kind, array $a, array $b) => ['kind' => $kind] + $planner->plan([$a['lat'], $a['lng']], [$b['lat'], $b['lng']]);
+        $legs = [];
+        if ($order->status === OrderStatus::Assigned) {
+            if ($from && $pickup) {
+                $legs[] = $leg('to_store', $from, $pickup);
+            }
+            if ($pickup && $delivery) {
+                $legs[] = $leg('preview', $pickup, $delivery);
+            }
+        } elseif ($from && $delivery) {
+            $legs[] = $leg('to_customer', $from, $delivery);
+        }
+
+        return ['order_id' => $order->id, 'status' => $order->status->value, 'legs' => $legs];
     }
 
     /** Polled from the page and called by the Reverb listener. */
@@ -125,10 +259,35 @@ class DriverMapPage extends Page
         $this->refreshMap(fit: true);
     }
 
+    public function updatedAvailability(): void
+    {
+        $this->refreshMap(fit: true);
+    }
+
+    public function updatedActiveOnly(): void
+    {
+        $this->refreshMap(fit: true);
+    }
+
+    public function updatedDriverId(): void
+    {
+        $this->refreshMap(fit: true);
+    }
+
+    /** @return list<array{id: int, name: string, phone: ?string}> for the searchable driver picker */
+    protected function driverOptions(): array
+    {
+        return Driver::query()->where('is_active', true)->orderBy('name')->orderBy('id')->limit(1000)
+            ->get(['id', 'name', 'phone'])->map(fn (Driver $d) => ['id' => $d->id, 'name' => $d->name, 'phone' => $d->phone])->all();
+    }
+
     protected function getViewData(): array
     {
+        $labels = __('admin.driver_map');
+
         return [
             'markers' => $this->markers(),
+            'drivers' => $this->driverOptions(),
             'cities' => City::query()->where('is_active', true)->orderBy('sort_order')->get()->mapWithKeys(fn (City $c) => [$c->id => $c->name])->all(),
             'statuses' => collect(self::STATUSES)->mapWithKeys(fn (OrderStatus $s) => [$s->value => $s->label()])->all(),
             'refreshSeconds' => max(5, (int) config('waffrli.driver_map.refresh_seconds', 30)),
@@ -136,13 +295,9 @@ class DriverMapPage extends Page
             'staleMinutes' => (int) config('waffrli.driver_map.stale_after_minutes', 10),
             'tileUrl' => config('waffrli.driver_map.tile_url'),
             'tileAttribution' => config('waffrli.driver_map.tile_attribution'),
-            'labels' => [
-                'order' => __('admin.driver_map.order'),
-                'status' => __('admin.driver_map.status'),
-                'updated' => __('admin.driver_map.updated'),
-                'stale' => __('admin.driver_map.stale'),
-                'no_position' => __('admin.driver_map.no_position'),
-            ],
+            'deviationMeters' => max(30, (int) config('waffrli.routing.deviation_meters', 150)),
+            'canSeeCustomer' => $this->canSeeCustomerLocation(),
+            'labels' => is_array($labels) ? $labels : [],
         ];
     }
 }

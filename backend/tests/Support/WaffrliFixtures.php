@@ -24,6 +24,7 @@ use App\Models\PlusStoreDiscount;
 use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\ProductOptionGroup;
+use App\Models\StartupAdvertisement;
 use App\Models\Store;
 use App\Models\StoreCategory;
 use App\Models\User;
@@ -249,6 +250,7 @@ trait WaffrliFixtures
 
         // Home slider (2026-11-19 resource): one linked slide.
         HomeSlider::create(['code' => 'full-dataset', 'title' => ['en' => 'Welcome', 'ar' => 'أهلاً'], 'image' => 'home-sliders/full-dataset.jpg', 'store_id' => $store->id, 'is_active' => true]);
+        StartupAdvertisement::create(['image' => 'advertisements/full-dataset.webp', 'destination_type' => StartupAdvertisement::TYPE_STORE, 'destination_id' => $store->id, 'is_active' => true, 'priority' => 0]);
 
         // Catalog taxonomies and a stored (never sent) admin notification.
         $storeCategory = StoreCategory::create(['name' => ['en' => 'Restaurants', 'ar' => 'مطاعم'], 'slug' => 'restaurants']);

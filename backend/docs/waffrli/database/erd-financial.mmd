@@ -3,6 +3,8 @@ erDiagram
     currency_redenominations }o--|| currencies : "from_currency_id"
     currency_redenominations }o--|| admins : "requested_by_admin_id"
     currency_redenominations }o--|| currencies : "to_currency_id"
+    driver_cash_settlement_receipts }o--|| admins : "admin_id"
+    driver_cash_settlement_receipts }o--|| driver_cash_settlements : "driver_cash_settlement_id"
     driver_cash_settlements }o--|| currencies : "currency_id"
     driver_cash_settlements }o--|| drivers : "driver_id"
     driver_cash_settlements }o--o| admins : "settled_by_admin_id"
@@ -78,6 +80,16 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    driver_cash_settlement_receipts {
+        bigint id PK
+        bigint driver_cash_settlement_id FK
+        bigint admin_id FK
+        char_36 operation_id
+        varchar_16 kind
+        decimal_18_4 amount
+        varchar_500 note
+        timestamp created_at
+    }
     driver_cash_settlements {
         bigint id PK
         bigint driver_id FK
@@ -91,6 +103,7 @@ erDiagram
         varchar_500 note
         timestamp created_at
         timestamp updated_at
+        decimal_18_4 written_off_amount
     }
     drivers {
         bigint id PK
@@ -109,6 +122,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
+        char_36 movement_epoch
+        datetime_3 movement_epoch_at
     }
     order_cancellations {
         bigint id PK

@@ -34,6 +34,29 @@ return [
         // configure your own tile server or a commercial provider here.
         'tile_url' => env('WAFFRLI_MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
         'tile_attribution' => env('WAFFRLI_MAP_TILE_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'),
+        // Drivers with any stored position are listed when "active only" is off;
+        // more than this many are not drawn (the filters narrow the list).
+        'max_drivers' => (int) env('WAFFRLI_DRIVER_MAP_MAX_DRIVERS', 500),
+    ],
+
+    /*
+     * Road routes on the admin operations map (2026-12-16), requested by the
+     * SERVER (App\Services\Maps\RoutePlanner), never by the browser.
+     * driver: none (default: approximate straight lines, no ETA) | osrm
+     * (an OSRM-compatible /route/v1 service: self-hosted OSRM, or a hosted
+     * OSRM API; put any key in the URL here, it is never sent to browsers).
+     * The public demo router.project-osrm.org is NOT for production use.
+     */
+    'routing' => [
+        'driver' => env('WAFFRLI_ROUTING_DRIVER', 'none'),
+        'osrm_url' => env('WAFFRLI_ROUTING_OSRM_URL'),
+        'profile' => env('WAFFRLI_ROUTING_PROFILE', 'driving'),
+        'timeout_seconds' => (int) env('WAFFRLI_ROUTING_TIMEOUT', 4),
+        'cache_seconds' => (int) env('WAFFRLI_ROUTING_CACHE_SECONDS', 900),
+        // Driver origin is rounded to this many decimals for the cache (3 ≈ 110 m).
+        'origin_precision' => (int) env('WAFFRLI_ROUTING_ORIGIN_PRECISION', 3),
+        // The map asks for a new route only when the driver is this far off the drawn one.
+        'deviation_meters' => (int) env('WAFFRLI_ROUTING_DEVIATION_METERS', 150),
     ],
 
     /*
