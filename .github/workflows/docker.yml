@@ -84,3 +84,27 @@ jobs:
           user=$(docker image inspect waffrli/${{ matrix.image }}:ci --format '{{.Config.User}}')
           echo "user: $user"
           test -n "$user" && test "$user" != "root" && test "$user" != "0"
+      # Regression (2026-12-17): Filament CSS/JS answered 403 because build output kept mode
+      # 0600 and the web image serves it as the unprivileged nginx user. Run the image exactly
+      # as production does (its own non-root user, read-only filesystem, tmpfs /tmp) and check
+      # that the assets are readable and served.
+      - name: Web image serves public assets as non-root nginx
+        if: matrix.image == 'backend-web'
+        run: |
+          set -eu
+          docker run --rm --entrypoint sh waffrli/backend-web:ci -c '
+            set -eu; id -u; test "$(id -u)" != 0
+            for f in css/filament/admin/theme.css css/filament/filament/app.css js/filament/filament/app.js build/manifest.json; do
+              test -r "/var/www/html/public/$f" || { echo "unreadable: $f"; exit 1; }
+            done
+            ls -l /var/www/html/public/css/filament/admin/theme.css'
+          docker run -d --name web-ci --read-only --tmpfs /tmp --add-host app:127.0.0.1 -p 18080:8080 waffrli/backend-web:ci
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:18080/nginx-health && break; sleep 1; done
+          for path in /css/filament/admin/theme.css /css/filament/filament/app.css /js/filament/filament/app.js; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:18080$path")
+            echo "$path -> $code"
+            test "$code" = 200
+          done
+          test "$(docker exec web-ci id -u)" != 0
+          docker logs web-ci 2>&1 | tail -n 20
+          docker rm -f web-ci

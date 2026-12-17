@@ -52,7 +52,13 @@ WORKDIR /var/www/html
 COPY backend/package.json backend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY --from=vendor /var/www/html ./
-RUN npm run build && npm run build:admin-theme && rm -rf node_modules
+# Build tools (the Tailwind CLI included) can write files that only their owner may read
+# (0600). The web image runs nginx as an unprivileged user, so every public asset is made
+# world-readable here, once, for both images: directories 0755, files 0644. Symlinks are
+# not followed; public/storage is created later, in the app and web stages.
+RUN npm run build && npm run build:admin-theme && rm -rf node_modules \
+    && find public -type d -exec chmod 0755 {} + \
+    && find public -type f -exec chmod 0644 {} +
 
 # --------------------------------------------------------------------- app ---
 FROM php-base AS app
@@ -75,4 +81,15 @@ COPY --from=assets /var/www/html/public /var/www/html/public
 USER root
 RUN ln -sfn ../storage/app/public /var/www/html/public/storage && rm -f /var/www/html/public/hot
 USER nginx
+# Build-time guard, as the nginx user that serves the files: the key Filament and Vite
+# assets must exist and be readable, and no public file or directory may be unreadable.
+# A failure stops the build, so an unreadable asset never reaches production (HTTP 403).
+RUN set -eu; cd /var/www/html/public; \
+    for f in css/filament/admin/theme.css css/filament/filament/app.css js/filament/filament/app.js build/manifest.json; do \
+        test -f "$f" || { echo "missing public asset: $f" >&2; exit 1; }; \
+        test -r "$f" || { echo "nginx cannot read: $f" >&2; exit 1; }; \
+    done; \
+    bad=$(find . -path ./storage -prune -o -type d -print | while read -r d; do { test -r "$d" && test -x "$d"; } || echo "$d"; done; \
+          find . -path ./storage -prune -o -type f -print | while read -r f; do test -r "$f" || echo "$f"; done); \
+    if [ -n "$bad" ]; then echo "nginx cannot read these public paths:" >&2; echo "$bad" | head -n 50 >&2; exit 1; fi
 EXPOSE 8080
