@@ -222,8 +222,9 @@ class DriverOperationsMapTest extends AdminPanelTestCase
     {
         $this->osrmOk();
         $planner = app(RoutePlanner::class);
-        $planner->plan([33.49001, 36.29001], [33.51, 36.31]);
-        $planner->plan([33.49012, 36.29014], [33.51, 36.31]);
+        // Same ~11 m cell (4 decimals).
+        $planner->plan([33.490001, 36.290001], [33.51, 36.31]);
+        $planner->plan([33.490012, 36.290014], [33.51, 36.31]);
         Http::assertSentCount(1);
         $this->assertStringNotContainsString('osrm.test', json_encode($planner->plan([33.49, 36.29], [33.51, 36.31])), 'The provider URL is not in the result.');
 

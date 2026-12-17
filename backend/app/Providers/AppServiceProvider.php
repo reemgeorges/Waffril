@@ -232,6 +232,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(12)->by('driver-location:'.($request->user('driver')?->getKey() ?? $request->ip()));
         });
 
+        // Navigation routes (2026-12-17): cached server side; the app asks only on a new
+        // leg, real deviation or a retry, so this ceiling is never reached in normal use.
+        RateLimiter::for('driver-route', function (Request $request) {
+            return Limit::perMinute(max(1, (int) config('waffrli.routing.driver_requests_per_minute', 20)))
+                ->by('driver-route:'.($request->user('driver')?->getKey() ?? $request->ip()));
+        });
+
         RateLimiter::for('auth-otp-endpoint', function (Request $request) {
             $identifier = (string) ($request->input('email') ?: $request->input('phone_number') ?: $request->input('id'));
 

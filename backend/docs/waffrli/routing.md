@@ -11,7 +11,10 @@ no routing credential reaches it.
 | `WAFFRLI_ROUTING_PROFILE` | `driving` | OSRM profile in the URL. |
 | `WAFFRLI_ROUTING_TIMEOUT` | `4` | Seconds per request. A timeout falls back to the approximate line. |
 | `WAFFRLI_ROUTING_CACHE_SECONDS` | `900` | Cache lifetime of a successful route. |
-| `WAFFRLI_ROUTING_ORIGIN_PRECISION` | `3` | Driver origin rounding for the cache (3 ≈ 110 m). |
+| `WAFFRLI_ROUTING_ORIGIN_PRECISION` | `4` | Origin rounding for the cache (4 ≈ 11 m). |
+| `WAFFRLI_ROUTING_MAX_FIX_AGE` | `30` | Driver navigation: a GPS fix older than this (seconds) is not used. |
+| `WAFFRLI_ROUTING_MAX_ACCURACY` | `50` | Driver navigation: a GPS fix less accurate than this (metres) is not used. |
+| `WAFFRLI_ROUTING_DRIVER_PER_MINUTE` | `20` | Driver navigation: route requests per driver per minute. |
 | `WAFFRLI_ROUTING_DEVIATION_METERS` | `150` | The map re-plans only when the driver is this far from the drawn route. |
 
 Distance and travel time come only from the router. Nothing is invented.

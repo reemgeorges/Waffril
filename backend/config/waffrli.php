@@ -53,10 +53,15 @@ return [
         'profile' => env('WAFFRLI_ROUTING_PROFILE', 'driving'),
         'timeout_seconds' => (int) env('WAFFRLI_ROUTING_TIMEOUT', 4),
         'cache_seconds' => (int) env('WAFFRLI_ROUTING_CACHE_SECONDS', 900),
-        // Driver origin is rounded to this many decimals for the cache (3 ≈ 110 m).
-        'origin_precision' => (int) env('WAFFRLI_ROUTING_ORIGIN_PRECISION', 3),
+        // Origin rounding for the cache (4 ≈ 11 m: precise enough to navigate from).
+        'origin_precision' => (int) env('WAFFRLI_ROUTING_ORIGIN_PRECISION', 4),
         // The map asks for a new route only when the driver is this far off the drawn one.
         'deviation_meters' => (int) env('WAFFRLI_ROUTING_DEVIATION_METERS', 150),
+        // Driver navigation (GET /api/v1/driver/orders/{order}/route): a GPS fix is
+        // used only when at most this old and at least this accurate.
+        'max_fix_age_seconds' => (int) env('WAFFRLI_ROUTING_MAX_FIX_AGE', 30),
+        'max_accuracy_meters' => (int) env('WAFFRLI_ROUTING_MAX_ACCURACY', 50),
+        'driver_requests_per_minute' => (int) env('WAFFRLI_ROUTING_DRIVER_PER_MINUTE', 20),
     ],
 
     /*

@@ -82,10 +82,12 @@ class PlatformSettingsService
             'select' => in_array((string) $value, $definition['options'] ?? [], true) ? (string) $value : $this->invalid($key),
             'bool' => (bool) $value,
             'phone' => preg_match('/^\+[1-9]\d{6,14}$/', (string) $value) ? (string) $value : $this->invalid($key),
+            'email' => filter_var(trim((string) $value), FILTER_VALIDATE_EMAIL) && mb_strlen(trim((string) $value)) <= 254 ? mb_strtolower(trim((string) $value)) : $this->invalid($key),
+            'text' => mb_substr(trim((string) $value), 0, 2000) ?: null,
             'timezone' => in_array($value, timezone_identifiers_list(), true) ? $value : $this->invalid($key),
             'store_category' => StoreCategory::query()->whereKey($value)->exists() ? (int) $value : $this->invalid($key),
             'product_category' => Category::query()->whereKey($value)->exists() ? (int) $value : $this->invalid($key),
-            default => mb_substr((string) $value, 0, 500),
+            default => mb_substr(trim((string) $value), 0, 500) ?: null,
         };
     }
 

@@ -6,6 +6,7 @@ use App\Enums\DeliveryOfferStatus;
 use App\Models\DeliveryOffer;
 use App\Services\Driver\DriverDeliveryService;
 use App\Support\Localization\Label;
+use App\Support\Maps\DistanceInfo;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class DriverOfferResource extends JsonResource
 {
     /** Relations the resource reads (eager-load them). */
-    public const WITH = ['order.branch.store', 'order.city', 'order.deliveryArea', 'order.currency', 'order.items', 'order.payments.method'];
+    public const WITH = ['driver', 'order.branch.store', 'order.city', 'order.deliveryArea', 'order.currency', 'order.items', 'order.payments.method'];
 
     public function toArray(Request $request): array
     {
@@ -63,11 +64,16 @@ class DriverOfferResource extends JsonResource
                 'address' => $order->branch?->address,
                 'lat' => $order->branch ? (float) $order->branch->lat : null,
                 'lng' => $order->branch ? (float) $order->branch->lng : null,
+                // 2026-12-17: driver's last position → branch, straight line (null when not recent).
+                'driver_distance' => DistanceInfo::driverTo($offer->driver, $order->branch?->lat, $order->branch?->lng),
             ],
             'delivery' => [
                 'city' => $order->city?->name,
                 'area' => $order->deliveryArea?->name,
                 'distance_km' => (float) $order->delivery_distance_km,
+                // 2026-12-17: what distance_km measures (unchanged meaning).
+                'distance_kind' => 'store_to_customer',
+                'distance_basis' => DistanceInfo::basis($order->distance_method),
             ],
             'payment' => [
                 'currency' => Denomination::currencyPayload($currency),

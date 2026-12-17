@@ -19,6 +19,10 @@ final class PlatformSettings
             'general.platform_name' => ['group' => 'general', 'type' => 'string', 'default' => 'WAFFRLI'],
             'support.phone' => ['group' => 'support', 'type' => 'phone', 'default' => null],
             'support.whatsapp' => ['group' => 'support', 'type' => 'phone', 'default' => null],
+            // 2026-12-17: public company information (GET /api/v1/customer/auth/support).
+            'support.email' => ['group' => 'support', 'type' => 'email', 'default' => null],
+            'general.head_office_location' => ['group' => 'general', 'type' => 'string', 'default' => null],
+            'general.commercial_registration_details' => ['group' => 'general', 'type' => 'text', 'default' => null],
             'operations.timezone' => ['group' => 'operations', 'type' => 'timezone', 'default' => 'Asia/Damascus'],
             'orders.accepting_new' => ['group' => 'maintenance', 'type' => 'bool', 'default' => true],
             // {ar, en}: shown to customers while new orders are paused.

@@ -11,6 +11,7 @@ use App\Support\Auth\AdminPermissions;
 use App\Support\Settings\PlatformSettings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Pages\Page;
@@ -132,6 +133,9 @@ class PlatformSettingsPage extends Page
             'select' => Select::make($name)->label($label)->required()
                 ->options(collect($definition['options'] ?? [])->mapWithKeys(fn ($option) => [$option => __("admin.settings.options.{$option}")])),
             'phone' => TextInput::make($name)->label($label)->tel()->regex('/^\+[1-9]\d{6,14}$/')->helperText(__('admin.help.e164')),
+            'email' => TextInput::make($name)->label($label)->email()->maxLength(254)->nullable(),
+            'text' => Textarea::make($name)->label($label)->rows(4)->maxLength(2000)->nullable()->columnSpanFull()
+                ->extraInputAttributes(['dir' => 'auto']),
             'store_category' => Select::make($name)->label($label)->searchable()->placeholder(__('admin.settings.no_fallback'))
                 ->options(fn () => StoreCategory::query()->orderBy('sort_order')->get()->mapWithKeys(fn ($c) => [$c->id => $c->name]))
                 ->helperText(__('admin.help.fallback_category')),
@@ -143,7 +147,7 @@ class PlatformSettingsPage extends Page
                 TextInput::make("{$name}.ar")->label($label.' (AR)')->maxLength(500)->extraInputAttributes(['dir' => 'rtl']),
                 TextInput::make("{$name}.en")->label($label.' (EN)')->maxLength(500)->extraInputAttributes(['dir' => 'ltr']),
             ]),
-            default => TextInput::make($name)->label($label)->maxLength(500),
+            default => TextInput::make($name)->label($label)->maxLength(500)->extraInputAttributes(['dir' => 'auto']),
         };
     }
 

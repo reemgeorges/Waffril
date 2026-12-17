@@ -816,10 +816,13 @@ return [
             ],
             'general' => [
                 'platform_name' => 'Platform name',
+                'head_office_location' => 'Head Office Location',
+                'commercial_registration_details' => 'Commercial Registration Details',
             ],
             'support' => [
                 'phone' => 'Support phone',
                 'whatsapp' => 'Support WhatsApp',
+                'email' => 'Support Email',
             ],
             'operations' => [
                 'timezone' => 'Operating timezone',
