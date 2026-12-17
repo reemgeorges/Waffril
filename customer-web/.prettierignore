@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-bff
+coverage
+playwright-report
+test-results
+resources
+docs/handoff
+package-lock.json
+src/shared/i18n/locales/*/app.json
