@@ -210,3 +210,32 @@ Status codes:
 Set the driver's password in the admin panel (Drivers → edit → Password). Every driver logs in the same way; there is no separate demo login.
 
 See `api-tests/bruno/WAFFRLI-Driver/README.md` for the full Bruno workflow.
+
+## Navigation route (2026-12-17)
+
+`GET /api/v1/driver/orders/{order}/route`. The driver must be authenticated, the order must be theirs (otherwise 404), and the endpoint is rate limited per driver (`WAFFRLI_ROUTING_DRIVER_PER_MINUTE`, default 20/min).
+
+- **Leg** follows the real order status:
+  - `assigned` → `to_store` (the store branch);
+  - `picked_up` → `to_customer`;
+  - delivered, cancelled or reassigned → **409** (navigation ended).
+- **Origin.** The optional query fix: `lat`, `lng`, `accuracy_m`, `recorded_at` (ISO-8601) and `is_mocked`. A fix is used only if it is ≤ 30 s old, accurate to ≤ 50 m, not mocked and not 0,0. Without a fix, the driver's last reported position is used if it is ≤ 30 s old.
+- **Router.** The same self-hosted OSRM as the admin operations map, server-side only, cached, with a timeout. The same origin and destination give the same route on both.
+- **Available route** (`available: true`):
+  - `distance_m` and `duration_s` (road);
+  - `eta_at`, with `eta_kind: estimated_without_traffic`: a free-flow estimate, never live traffic;
+  - `geometry`: `[lat, lng]` points;
+  - `annotations.distance` and `annotations.duration`: one value per geometry segment, so the app can compute remaining distance and time from its progress along the route;
+  - `steps`: `type`, `modifier`, `name`, `exit`, `bearing_after`, `location`, `distance_m`, `duration_s`. These are OSRM maneuvers, and the app localises the text.
+- **No route** (`available: false`) comes with a `reason`: `no_recent_fix`, `stale_fix`, `inaccurate_fix`, `mocked_location`, `invalid_coordinates`, `destination_unavailable` or `routing_unavailable`.
+  - Distance, duration and geometry are then `null`. When the router is unavailable, only a separately named `straight_line_distance_m` is given: a straight line is never presented as a road.
+  - The app keeps its external-navigation (Google Maps) fallback.
+
+## Distance labels (2026-12-17, additive)
+
+- `delivery.distance_km` keeps its meaning: store branch → customer, the figure used for the delivery fee.
+- `delivery.distance_kind` is `store_to_customer`.
+- `delivery.distance_basis` is `straight_line` (from `orders.distance_method` = haversine).
+- `branch.driver_distance` (order, while `assigned`) and `pickup.driver_distance` (offers) give `{straight_line_m, basis: "straight_line", as_of}`: from the driver's last position to the branch, or `null` when that position is not recent.
+- Road distances come only from the navigation route.
+- Pricing, earnings and settlements are unchanged.

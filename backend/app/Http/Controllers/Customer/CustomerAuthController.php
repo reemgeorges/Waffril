@@ -29,7 +29,18 @@ class CustomerAuthController extends CustomerController
             'support_phone' => $this->contact(PlatformSettings::get('support.phone')),
             'support_whatsapp' => $this->contact(PlatformSettings::get('support.whatsapp')),
             'otp_assistance_enabled' => AssistedOtpService::enabled(),
+            // 2026-12-17: public company information (null when not set).
+            'support_email' => $this->text(PlatformSettings::get('support.email')),
+            'company' => [
+                'head_office_location' => $this->text(PlatformSettings::get('general.head_office_location')),
+                'commercial_registration_details' => $this->text(PlatformSettings::get('general.commercial_registration_details')),
+            ],
         ]);
+    }
+
+    protected function text(mixed $value): ?string
+    {
+        return is_string($value) && trim($value) !== '' ? $value : null;
     }
 
     protected function contact(mixed $value): ?string

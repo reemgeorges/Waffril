@@ -120,7 +120,8 @@ class DriverOfferApiTest extends AdminPanelTestCase
         $this->assertEqualsWithDelta(90, $data['remaining_seconds'], 1);
         $this->assertNotNull($data['server_now']);
         $this->assertSame(['id', 'status', 'status_label', 'order', 'store', 'pickup', 'delivery', 'payment', 'offered_at', 'expires_at', 'server_now', 'remaining_seconds', 'responded_at', 'reject_reason', 'allowed_actions'], array_keys($data));
-        $this->assertSame(['city', 'area', 'distance_km'], array_keys($data['delivery']), 'No address, coordinates or instructions before acceptance.');
+        $this->assertSame(['city', 'area', 'distance_km', 'distance_kind', 'distance_basis'], array_keys($data['delivery']), 'No address, coordinates or instructions before acceptance.');
+        $this->assertSame(['store_to_customer', 'straight_line'], [$data['delivery']['distance_kind'], $data['delivery']['distance_basis']]);
         $this->assertArrayNotHasKey('customer', $data);
 
         foreach ($this->privateValues($order) as $secret) {

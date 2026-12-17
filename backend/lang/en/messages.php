@@ -112,6 +112,7 @@ return [
         'cash_currency_mismatch' => 'Cash must be collected in :currency, the currency fixed at checkout.',
         'cash_not_due' => 'No cash is due for this order; do not collect cash.',
         'no_active_delivery' => 'Location updates are accepted only while you have an assigned or picked-up delivery.',
+        'navigation_ended' => 'Navigation has ended: this order is no longer assigned to you or picked up.',
         'location_updated' => 'Location updated.',
         'problem_reported' => 'The problem was reported to the operations team.',
         'problem_requires_active_order' => 'Problems can be reported only for your assigned or picked-up orders.',

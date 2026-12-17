@@ -7,6 +7,7 @@ use App\Http\Resources\Basic\BasicResource;
 use App\Models\Order;
 use App\Services\Driver\DriverDeliveryService;
 use App\Support\Localization\Label;
+use App\Support\Maps\DistanceInfo;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use Brick\Math\BigDecimal;
@@ -54,6 +55,8 @@ class DriverOrderResource extends BasicResource
                 'phone' => $active ? $order->branch?->phone : null,
                 'lat' => $order->branch ? (float) $order->branch->lat : null,
                 'lng' => $order->branch ? (float) $order->branch->lng : null,
+                // 2026-12-17: driver's last position → branch, straight line (null when not recent or no longer needed).
+                'driver_distance' => $active && $order->status->value === 'assigned' ? DistanceInfo::driverTo($request->user('driver') ?? $order->driver, $order->branch?->lat, $order->branch?->lng) : null,
             ],
             'delivery' => [
                 'city' => $order->city?->name,
@@ -64,6 +67,9 @@ class DriverOrderResource extends BasicResource
                 'lat' => $active ? (float) $order->delivery_lat : null,
                 'lng' => $active ? (float) $order->delivery_lng : null,
                 'distance_km' => (float) $order->delivery_distance_km,
+                // 2026-12-17: what distance_km measures (unchanged meaning); road distances come from /orders/{order}/route.
+                'distance_kind' => 'store_to_customer',
+                'distance_basis' => DistanceInfo::basis($order->distance_method),
                 'instructions' => $active ? $order->customer_notes : null,
             ],
             'customer' => $active ? [

@@ -8,6 +8,9 @@ use App\Http\Controllers\Driver\DriverLocationController;
 use App\Http\Controllers\Driver\DriverNotificationController;
 use App\Http\Controllers\Driver\DriverOfferController;
 use App\Http\Controllers\Driver\DriverOrderController;
+use App\Http\Controllers\Driver\DriverRouteController;
+use App\Http\Controllers\Push\DeviceTokenController;
+use App\Http\Controllers\Realtime\BroadcastAuthController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -24,7 +27,7 @@ Route::prefix('driver')->group(function () {
 
     Route::middleware(['auth:driver', 'guard.identity:driver', 'driver.active', 'throttle:driver-api'])->group(function () {
         Route::post('logout', [DriverAuthController::class, 'logout']);
-        Route::post('broadcasting/auth', \App\Http\Controllers\Realtime\BroadcastAuthController::class);
+        Route::post('broadcasting/auth', BroadcastAuthController::class);
         Route::get('me', [DriverAuthController::class, 'me']);
         Route::patch('profile', [DriverAuthController::class, 'updateProfile']);
         Route::post('password', [DriverAuthController::class, 'changePassword']);
@@ -35,6 +38,8 @@ Route::prefix('driver')->group(function () {
         Route::get('orders/active', [DriverOrderController::class, 'active']);
         Route::get('orders/history', [DriverOrderController::class, 'history']);
         Route::get('orders/{order}', [DriverOrderController::class, 'show'])->whereNumber('order');
+        // Navigation route for the driver's own active order (2026-12-17); the router itself is never public.
+        Route::get('orders/{order}/route', [DriverRouteController::class, 'show'])->whereNumber('order')->middleware('throttle:driver-route');
         Route::post('orders/{order}/pickup', [DriverOrderController::class, 'pickup'])->whereNumber('order');
         Route::post('orders/{order}/deliver', [DriverOrderController::class, 'deliver'])->whereNumber('order');
         Route::post('orders/{order}/problems', [DriverOrderController::class, 'reportProblem'])->whereNumber('order');
@@ -52,10 +57,10 @@ Route::prefix('driver')->group(function () {
         Route::get('cash/collections', [DriverCashController::class, 'collections']);
         Route::get('cash/settlements', [DriverCashController::class, 'settlements']);
 
-        Route::get('device-tokens', [\App\Http\Controllers\Push\DeviceTokenController::class, 'index']);
-        Route::post('device-tokens', [\App\Http\Controllers\Push\DeviceTokenController::class, 'store']);
-        Route::patch('device-tokens/{deviceToken}', [\App\Http\Controllers\Push\DeviceTokenController::class, 'update'])->whereNumber('deviceToken');
-        Route::delete('device-tokens/{deviceToken}', [\App\Http\Controllers\Push\DeviceTokenController::class, 'destroy'])->whereNumber('deviceToken');
+        Route::get('device-tokens', [DeviceTokenController::class, 'index']);
+        Route::post('device-tokens', [DeviceTokenController::class, 'store']);
+        Route::patch('device-tokens/{deviceToken}', [DeviceTokenController::class, 'update'])->whereNumber('deviceToken');
+        Route::delete('device-tokens/{deviceToken}', [DeviceTokenController::class, 'destroy'])->whereNumber('deviceToken');
 
         Route::get('notifications', [DriverNotificationController::class, 'index']);
         Route::post('notifications/read', [DriverNotificationController::class, 'markManyRead']);

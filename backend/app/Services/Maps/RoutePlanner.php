@@ -7,65 +7,89 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * WAFFRLI (2026-12-16) — road routes for the admin operations map.
+ * WAFFRLI (2026-12-16; driver navigation 2026-12-17) — road routes for the
+ * admin operations map AND the driver app (one engine, one cache, so the
+ * same origin and destination give the same route, distance and duration
+ * on both).
  *
- * Server side only, so no routing credential ever reaches a browser. The
- * provider is an OSRM-compatible HTTP service (config waffrli.routing):
- * `driver=osrm` with `osrm_url` (self-hosted OSRM, or a hosted OSRM-API
- * service). `driver=none` (the default) draws no road route.
+ * Server side only, so no routing credential and no internal router port
+ * ever reaches a browser or a phone. The provider is an OSRM-compatible HTTP
+ * service (config waffrli.routing): `driver=osrm` with `osrm_url` (the
+ * self-hosted Syria OSRM on the internal Docker network,
+ * http://waffrli-osrm:5000). `driver=none` (the default) draws no road route.
  *
- * - Results are cached. The origin is snapped to a grid (~110 m at 3
- *   decimals), so GPS updates of a driver standing or crawling reuse the
- *   cached route; a new request happens only when the driver really moved,
- *   or when the destination changes.
- * - Distance and duration come ONLY from the provider. When the provider is
- *   off or fails, the result is a straight line marked `approximate`, with
- *   the straight-line distance and NO travel time (never invented).
+ * - Successful results are cached. The origin is snapped to a grid
+ *   (origin_precision decimals; 4 ≈ 11 m), so repeated requests from the same
+ *   place reuse the cached route; a failure is never cached.
+ * - Distance and duration come ONLY from the provider and are free-flow
+ *   estimates (no live traffic). When the provider is off or fails, plan()
+ *   returns a straight line marked `approximate` with the straight-line
+ *   distance and NO travel time; road() returns null instead (callers that
+ *   must never show a straight line as a road, such as driver navigation).
+ * - `$detailed` adds turn-by-turn steps and per-segment distance/duration
+ *   annotations (route progress and remaining-time calculations).
  */
 class RoutePlanner
 {
     /**
+     * Road route when available, otherwise a flagged straight line.
+     *
      * @param  array{0: float, 1: float}  $from  [lat, lng]
      * @param  array{0: float, 1: float}  $to  [lat, lng]
-     * @return array{source: string, approximate: bool, points: list<array{0: float, 1: float}>, distance_m: ?int, duration_s: ?int}
+     * @return array<string, mixed>
      */
-    public function plan(array $from, array $to): array
+    public function plan(array $from, array $to, bool $detailed = false): array
     {
-        $driver = (string) config('waffrli.routing.driver', 'none');
-        if ($driver === 'osrm' && filled(config('waffrli.routing.osrm_url'))) {
-            $grid = max(2, min(5, (int) config('waffrli.routing.origin_precision', 3)));
-            $origin = [round($from[0], $grid), round($from[1], $grid)];
-            $dest = [round($to[0], 5), round($to[1], 5)];
-            $key = 'waffrli:route:osrm:'.md5(json_encode([$origin, $dest]));
+        return $this->road($from, $to, $detailed) ?? $this->straight($from, $to);
+    }
 
-            // Only successful routes are cached; a failure is retried on the next real recalculation.
-            $route = Cache::get($key);
-            if ($route === null) {
-                $route = $this->osrm($origin, $dest);
-                if ($route !== null) {
-                    Cache::put($key, $route, max(60, (int) config('waffrli.routing.cache_seconds', 900)));
-                }
-            }
+    /**
+     * Road route from the provider, or null when routing is off or failed.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function road(array $from, array $to, bool $detailed = false): ?array
+    {
+        if (! $this->enabled()) {
+            return null;
+        }
+        $grid = max(2, min(6, (int) config('waffrli.routing.origin_precision', 4)));
+        $origin = [round($from[0], $grid), round($from[1], $grid)];
+        $dest = [round($to[0], 5), round($to[1], 5)];
+        $key = 'waffrli:route:osrm:'.md5(json_encode([$origin, $dest, $detailed, (string) config('waffrli.routing.profile', 'driving')]));
+
+        $route = Cache::get($key);
+        if ($route === null) {
+            $route = $this->osrm($origin, $dest, $detailed);
             if ($route !== null) {
-                return $route;
+                Cache::put($key, $route, max(60, (int) config('waffrli.routing.cache_seconds', 900)));
             }
         }
 
-        return $this->straight($from, $to);
+        return $route;
     }
 
-    /** @return array{source: string, approximate: bool, points: list<array{0: float, 1: float}>, distance_m: ?int, duration_s: ?int}|null */
-    protected function osrm(array $from, array $to): ?array
+    public function enabled(): bool
+    {
+        return config('waffrli.routing.driver') === 'osrm' && filled(config('waffrli.routing.osrm_url'));
+    }
+
+    /** @return array<string, mixed>|null */
+    protected function osrm(array $from, array $to, bool $detailed): ?array
     {
         $base = rtrim((string) config('waffrli.routing.osrm_url'), '/');
         $profile = preg_replace('/[^a-z_-]/', '', (string) config('waffrli.routing.profile', 'driving')) ?: 'driving';
         // OSRM takes lng,lat.
         $coords = sprintf('%.6F,%.6F;%.6F,%.6F', $from[1], $from[0], $to[1], $to[0]);
+        $query = ['overview' => 'full', 'geometries' => 'geojson', 'alternatives' => 'false', 'steps' => $detailed ? 'true' : 'false'];
+        if ($detailed) {
+            $query['annotations'] = 'distance,duration';
+        }
 
         try {
             $response = Http::timeout(max(1, (int) config('waffrli.routing.timeout_seconds', 4)))
                 ->acceptJson()
-                ->get("{$base}/route/v1/{$profile}/{$coords}", ['overview' => 'full', 'geometries' => 'geojson', 'alternatives' => 'false', 'steps' => 'false']);
+                ->get("{$base}/route/v1/{$profile}/{$coords}", $query);
             $route = $response->successful() ? $response->json('routes.0') : null;
             $line = is_array($route) ? ($route['geometry']['coordinates'] ?? null) : null;
             if (! is_array($line) || count($line) < 2 || $response->json('code') !== 'Ok') {
@@ -73,28 +97,95 @@ class RoutePlanner
 
                 return null;
             }
-            $points = [];
-            foreach ($line as $pair) {
-                if (is_array($pair) && isset($pair[0], $pair[1]) && is_numeric($pair[0]) && is_numeric($pair[1])) {
-                    $points[] = [round((float) $pair[1], 6), round((float) $pair[0], 6)];
-                }
-            }
+            $points = $this->points($line);
             if (count($points) < 2) {
                 return null;
             }
 
-            return [
+            $result = [
                 'source' => 'osrm',
                 'approximate' => false,
                 'points' => $points,
                 'distance_m' => isset($route['distance']) && is_numeric($route['distance']) ? (int) round((float) $route['distance']) : null,
                 'duration_s' => isset($route['duration']) && is_numeric($route['duration']) ? (int) round((float) $route['duration']) : null,
             ];
+            if ($detailed) {
+                $result['steps'] = $this->steps($route['legs'] ?? []);
+                $result['annotations'] = $this->annotations($route['legs'] ?? [], count($points));
+            }
+
+            return $result;
         } catch (\Throwable $e) {
             Log::warning('routing.failed', ['error' => class_basename($e)]);
 
             return null;
         }
+    }
+
+    /** @return list<array{0: float, 1: float}> [lat, lng] */
+    protected function points(array $line): array
+    {
+        $points = [];
+        foreach ($line as $pair) {
+            if (is_array($pair) && isset($pair[0], $pair[1]) && is_numeric($pair[0]) && is_numeric($pair[1])
+                && abs((float) $pair[1]) <= 90 && abs((float) $pair[0]) <= 180) {
+                $points[] = [round((float) $pair[1], 6), round((float) $pair[0], 6)];
+            }
+        }
+
+        return $points;
+    }
+
+    /** @return list<array<string, mixed>> turn-by-turn steps (structured; the app localises the text) */
+    protected function steps(array $legs): array
+    {
+        $steps = [];
+        foreach ($legs as $leg) {
+            foreach (($leg['steps'] ?? []) as $step) {
+                $m = is_array($step['maneuver'] ?? null) ? $step['maneuver'] : [];
+                $loc = $m['location'] ?? null;
+                $steps[] = [
+                    'type' => is_string($m['type'] ?? null) ? $m['type'] : 'continue',
+                    'modifier' => is_string($m['modifier'] ?? null) ? $m['modifier'] : null,
+                    'name' => is_string($step['name'] ?? null) && $step['name'] !== '' ? $step['name'] : null,
+                    'exit' => is_numeric($m['exit'] ?? null) ? (int) $m['exit'] : null,
+                    'bearing_after' => is_numeric($m['bearing_after'] ?? null) ? (int) $m['bearing_after'] : null,
+                    'location' => is_array($loc) && isset($loc[0], $loc[1]) && is_numeric($loc[0]) && is_numeric($loc[1]) ? [round((float) $loc[1], 6), round((float) $loc[0], 6)] : null,
+                    'distance_m' => is_numeric($step['distance'] ?? null) ? round((float) $step['distance'], 1) : null,
+                    'duration_s' => is_numeric($step['duration'] ?? null) ? round((float) $step['duration'], 1) : null,
+                ];
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
+     * Per-segment distance (m) and duration (s) between consecutive geometry
+     * points, so the app can compute remaining distance and time from route
+     * progress instead of scaling the total.
+     *
+     * @return array{distance: list<float>, duration: list<float>}|null
+     */
+    protected function annotations(array $legs, int $pointCount): ?array
+    {
+        $distance = [];
+        $duration = [];
+        foreach ($legs as $leg) {
+            $a = $leg['annotation'] ?? [];
+            foreach (($a['distance'] ?? []) as $v) {
+                $distance[] = is_numeric($v) ? round((float) $v, 1) : 0.0;
+            }
+            foreach (($a['duration'] ?? []) as $v) {
+                $duration[] = is_numeric($v) ? round((float) $v, 1) : 0.0;
+            }
+        }
+        // One value per segment; anything else is unusable (malformed answer).
+        if (count($distance) !== $pointCount - 1 || count($duration) !== $pointCount - 1) {
+            return null;
+        }
+
+        return ['distance' => $distance, 'duration' => $duration];
     }
 
     /** Straight line, clearly approximate: straight-line distance only, never a travel time. */

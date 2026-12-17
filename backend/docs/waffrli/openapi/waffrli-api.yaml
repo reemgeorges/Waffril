@@ -10604,6 +10604,115 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - driver-api
+  '/api/v1/driver/orders/{order}/route':
+    get:
+      tags:
+        - Driver
+      operationId: driver.ordersOrderRoute.get
+      summary: 'Driverroutecontroller Show'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`, `driver-route`.
+        Handler: `Driver\DriverRouteController@show`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: accuracy_m
+          in: query
+          required: false
+          schema:
+            oneOf:
+              -
+                nullable: true
+                type: number
+                maximum: 10000
+              -
+                type: string
+                format: decimal
+                pattern: '^-?\d+(\.\d+)?$'
+                nullable: true
+            description: 'required_with: lat; gt: 0; number, or a decimal string (money amounts are sent as strings)'
+        -
+          name: is_mocked
+          in: query
+          required: false
+          schema:
+            type: boolean
+        -
+          name: lat
+          in: query
+          required: false
+          schema:
+            oneOf:
+              -
+                nullable: true
+                type: number
+                minimum: -90
+                maximum: 90
+              -
+                type: string
+                format: decimal
+                pattern: '^-?\d+(\.\d+)?$'
+                nullable: true
+            description: 'required_with: lng,accuracy_m,recorded_at; number, or a decimal string (money amounts are sent as strings)'
+        -
+          name: lng
+          in: query
+          required: false
+          schema:
+            oneOf:
+              -
+                nullable: true
+                type: number
+                minimum: -180
+                maximum: 180
+              -
+                type: string
+                format: decimal
+                pattern: '^-?\d+(\.\d+)?$'
+                nullable: true
+            description: 'required_with: lat; number, or a decimal string (money amounts are sent as strings)'
+        -
+          name: recorded_at
+          in: query
+          required: false
+          schema:
+            nullable: true
+            type: string
+            format: date-time
+            pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$'
+            maxLength: 40
+            description: 'required_with: lat'
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+        - driver-route
   /api/v1/driver/password:
     post:
       tags:

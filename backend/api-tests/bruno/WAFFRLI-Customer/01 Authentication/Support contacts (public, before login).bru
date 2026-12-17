@@ -19,7 +19,8 @@ tests {
   });
 
   test("only the three approved fields", function () {
-    expect(res.getBody().data).to.have.all.keys("support_phone", "support_whatsapp", "otp_assistance_enabled");
+    expect(res.getBody().data).to.have.all.keys("support_phone", "support_whatsapp", "otp_assistance_enabled", "support_email", "company");
+    expect(res.getBody().data.company).to.have.all.keys("head_office_location", "commercial_registration_details");
     expect(res.getBody().data.otp_assistance_enabled).to.be.a("boolean");
   });
 
@@ -31,5 +32,5 @@ tests {
 }
 
 docs {
-  Public, throttled per IP (30/min). Shown on the OTP screen as a "Contact support" button. support_phone and support_whatsapp are E.164 or null (never invented; admins set them in Platform settings → Support). otp_assistance_enabled says whether staff can issue an assisted code: it never reveals a code.
+  Public, throttled per IP (30/min). Shown on the OTP screen as a "Contact support" button. support_phone and support_whatsapp are E.164 or null (never invented; admins set them in Platform settings → Support). otp_assistance_enabled says whether staff can issue an assisted code: it never reveals a code. 2026-12-17: support_email and company.head_office_location / company.commercial_registration_details (plain text, may be Arabic or English) are public company information, null when not set.
 }

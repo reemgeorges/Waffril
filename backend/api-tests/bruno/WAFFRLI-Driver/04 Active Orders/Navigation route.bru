@@ -1,0 +1,39 @@
+meta {
+  name: Navigation route
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/driver/orders/{{order_id}}/route
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("route for the current leg, or a reason", function () {
+    const r = res.getBody().data.route;
+    expect(["to_store", "to_customer"]).to.include(r.leg);
+    expect(r.eta_kind).to.equal("estimated_without_traffic");
+    if (r.available) {
+      expect(r.geometry.length).to.be.greaterThan(1);
+      expect(r.distance_m).to.be.a("number");
+      expect(r.steps).to.be.an("array");
+    } else {
+      expect(r.reason).to.be.a("string");
+      expect(r.distance_m).to.equal(null);
+    }
+  });
+}
+
+docs {
+  Driver navigation (2026-12-17). Road route on the self-hosted OSRM (never public) for the driver's own active order: assigned → to the store branch, picked_up → to the customer; delivered/cancelled → 409. Optional query fix: lat, lng, accuracy_m (≤ 50), recorded_at (≤ 30 s old, ISO-8601), is_mocked. Without it the driver's last reported position is used if ≤ 30 s old. available=false with reason: no_recent_fix, stale_fix, inaccurate_fix, mocked_location, invalid_coordinates, destination_unavailable or routing_unavailable (then straight_line_distance_m only). Times are free-flow estimates (no live traffic). Rate limited per driver.
+}

@@ -38,6 +38,7 @@ The legacy email/password user routes (`routes/api/v1/user.php`) are **off** unl
   - Only enabled ads inside their window, smallest `priority` first then `id`; an ad whose image is missing or whose destination cannot be opened in the customer's delivery city is skipped and the next one is tried.
   - Store: the lowest-id active branch of the store in the city. Product: the lowest-id branch of the city where the product is active and available (open `branches/{branch_id}/products/{product_id}`).
   - `null` without a delivery address. Managed in Filament (App content → Startup Advertisements, permission `content.manage`).
+- **Support information** (`GET /auth/support`, public): `support_phone`, `support_whatsapp`, `otp_assistance_enabled`; and since 2026-12-17 `support_email`, `company.head_office_location` and `company.commercial_registration_details`. These are plain text set in Platform settings → General & Support, and `null` when not set.
 - **Favorites:** products only. **Ratings:** only verified purchasers of a delivered order.
 - **Carts:** one per branch, several in parallel. Identical configurations merge.
 - **Checkout:**

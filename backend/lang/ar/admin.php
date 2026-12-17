@@ -816,10 +816,13 @@ return [
             ],
             'general' => [
                 'platform_name' => 'اسم المنصة',
+                'head_office_location' => 'موقع المركز',
+                'commercial_registration_details' => 'تفاصيل السجل التجاري',
             ],
             'support' => [
                 'phone' => 'هاتف الدعم',
                 'whatsapp' => 'واتساب الدعم',
+                'email' => 'البريد الإلكتروني للدعم',
             ],
             'operations' => [
                 'timezone' => 'المنطقة الزمنية للتشغيل',
