@@ -4,12 +4,15 @@ namespace App\Filament\Pages;
 
 use App\Enums\OrderStatus;
 use App\Filament\Resources\Drivers\DriverResource;
+use App\Filament\Resources\DriverTrips\DriverTripResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Models\City;
 use App\Models\Driver;
+use App\Models\DriverTrip;
 use App\Models\Order;
 use App\Services\Maps\RoutePlanner;
 use App\Support\Auth\AdminPermissions;
+use App\Support\Trips\DriverPayPolicy;
 use Filament\Pages\Page;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -33,6 +36,12 @@ use Illuminate\Support\Carbon;
  *   drivers.track.
  * - Routes come from RoutePlanner (server side, cached, provider optional,
  *   straight-line fallback flagged approximate).
+ * - 2026-12-20 (driver trips): a driver may carry several orders; each is
+ *   listed with its own stop and the marker shows the CURRENT destination
+ *   (first open order of the trip). A driver returning to the office (open
+ *   trip, no order) stays on the map as "Returning to Office" with a route
+ *   to the office; the office itself is drawn. A stale position never gets
+ *   a driver leg (it is not live).
  */
 class DriverMapPage extends Page
 {
@@ -46,6 +55,9 @@ class DriverMapPage extends Page
     public const STATE_TO_CUSTOMER = 'to_customer';
 
     public const STATE_OFFLINE = 'offline';
+
+    /** 2026-12-20: open trip, no order left, heading back to the office. */
+    public const STATE_RETURNING = 'returning';
 
     protected static string|\UnitEnum|null $navigationGroup = 'operations';
 
@@ -111,8 +123,11 @@ class DriverMapPage extends Page
         return Driver::query()
             ->where('is_active', true)
             ->when($this->driverId, fn ($q) => $q->whereKey($this->driverId))
-            ->when($onlyActive, fn ($q) => $q->whereHas('activeOrders', fn ($o) => $o->whereIn('status', $statuses)
-                ->when($this->cityId, fn ($c) => $c->where('city_id', $this->cityId))))
+            ->when($onlyActive, fn ($q) => $q->where(fn ($w) => $w->whereHas('activeOrders', fn ($o) => $o->whereIn('status', $statuses)
+                ->when($this->cityId, fn ($c) => $c->where('city_id', $this->cityId)))
+                // Returning to the office: open trip without an order (unless a delivery status is filtered).
+                ->when($this->status === null, fn ($r) => $r->orWhereHas('trips', fn ($t) => $t->where('status', DriverTrip::STATUS_RETURNING))
+                    ->when($this->cityId, fn ($c) => $c->where('city_id', $this->cityId)))))
             ->when(! $onlyActive, fn ($q) => $q->where(fn ($w) => $w->whereNotNull('last_lat')->orWhereHas('activeOrders'))
                 ->when($this->status === 'none', fn ($n) => $n->whereDoesntHave('activeOrders'))
                 ->when($this->cityId, fn ($c) => $c->where(fn ($w) => $w->where('city_id', $this->cityId)
@@ -137,6 +152,7 @@ class DriverMapPage extends Page
                 'city',
                 'activeOrders' => fn ($q) => $q->whereIn('status', $statuses)->orderBy('assigned_at')->orderBy('id'),
                 'activeOrders.branch.store',
+                'trips' => fn ($q) => $q->whereIn('status', DriverTrip::OPEN_STATUSES)->with('openTripOrders'),
             ])
             ->orderBy('name')->orderBy('id')
             ->limit(max(1, (int) config('waffrli.driver_map.max_drivers', 500)))
@@ -145,7 +161,13 @@ class DriverMapPage extends Page
                 $at = $driver->last_location_at ? Carbon::parse($driver->last_location_at) : null;
                 $orders = $driver->activeOrders;
                 $pickedUp = $orders->contains(fn (Order $o) => $o->status->isAfterPickup());
+                $trip = $driver->trips->first();
+                $returning = $trip !== null && $trip->status === DriverTrip::STATUS_RETURNING && $orders->isEmpty();
+                // Current destination: the first open order of the trip (else the first active order).
+                $sequence = $trip ? $trip->openTripOrders->pluck('sequence', 'order_id') : collect();
+                $current = $orders->sortBy(fn (Order $o) => [$sequence[$o->id] ?? PHP_INT_MAX, $o->assigned_at?->getTimestamp() ?? 0, $o->id])->first();
                 $state = match (true) {
+                    $returning => self::STATE_RETURNING,
                     $orders->isEmpty() && $driver->availability === Driver::AVAILABILITY_OFFLINE => self::STATE_OFFLINE,
                     $orders->isEmpty() => self::STATE_AVAILABLE,
                     $pickedUp => self::STATE_TO_CUSTOMER,
@@ -168,7 +190,14 @@ class DriverMapPage extends Page
                     // Kept for existing consumers: the delivery status of the marker (null without an active order).
                     'status' => $orders->isEmpty() ? null : ($pickedUp ? OrderStatus::PickedUp->value : OrderStatus::Assigned->value),
                     'url' => $driverLinks ? DriverResource::getUrl('edit', ['record' => $driver]) : null,
-                    'orders' => $orders->map(fn (Order $o) => [
+                    'trip' => $trip ? [
+                        'id' => $trip->id, 'status' => $trip->status, 'return_required' => (bool) $trip->return_required,
+                        'url' => DriverTripResource::canViewAny() ? DriverTripResource::getUrl('view', ['record' => $trip]) : null,
+                    ] : null,
+                    'current_destination' => $returning
+                        ? ($this->point($trip->office_lat, $trip->office_lng) ?? []) + ['kind' => 'office', 'order_id' => null]
+                        : ($current ? ['kind' => $current->status === OrderStatus::Assigned ? 'store' : 'customer', 'order_id' => $current->id] : null),
+                    'orders' => $orders->sortBy(fn (Order $o) => [$sequence[$o->id] ?? PHP_INT_MAX, $o->id])->map(fn (Order $o) => [
                         'id' => $o->id,
                         'number' => $o->order_number,
                         'status' => $o->status->value,
@@ -243,6 +272,30 @@ class DriverMapPage extends Page
         return ['order_id' => $order->id, 'status' => $order->status->value, 'legs' => $legs];
     }
 
+    /**
+     * 2026-12-20 — the route of a driver returning to the office: driver →
+     * office, only from a FRESH position (a stale one is not live).
+     *
+     * @return array{driver_id: int, status: ?string, legs: list<array<string, mixed>>}
+     */
+    public function officeRoute(int $driverId): array
+    {
+        $this->ensureCanTrack();
+
+        $trip = DriverTrip::query()->where('driver_id', $driverId)->where('status', DriverTrip::STATUS_RETURNING)->with('driver')->first();
+        if (! $trip) {
+            return ['driver_id' => $driverId, 'status' => null, 'legs' => []];
+        }
+        $staleAfter = (int) config('waffrli.driver_map.stale_after_minutes', 10);
+        $driver = $trip->driver;
+        $fresh = $driver?->last_location_at && Carbon::parse($driver->last_location_at)->gte(now()->subMinutes($staleAfter));
+        $from = $fresh ? $this->point($driver->last_lat, $driver->last_lng) : null;
+        $office = $this->point($trip->office_lat, $trip->office_lng);
+        $legs = $from && $office ? [['kind' => 'to_office'] + app(RoutePlanner::class)->plan([$from['lat'], $from['lng']], [$office['lat'], $office['lng']])] : [];
+
+        return ['driver_id' => $driverId, 'status' => $trip->status, 'legs' => $legs];
+    }
+
     /** Polled from the page and called by the Reverb listener. */
     public function refreshMap(bool $fit = false): void
     {
@@ -297,6 +350,7 @@ class DriverMapPage extends Page
             'tileAttribution' => config('waffrli.driver_map.tile_attribution'),
             'deviationMeters' => max(30, (int) config('waffrli.routing.deviation_meters', 150)),
             'canSeeCustomer' => $this->canSeeCustomerLocation(),
+            'office' => DriverPayPolicy::office(),
             'labels' => is_array($labels) ? $labels : [],
         ];
     }

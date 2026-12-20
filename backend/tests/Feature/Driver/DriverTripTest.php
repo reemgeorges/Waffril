@@ -314,6 +314,28 @@ class DriverTripTest extends AdminPanelTestCase
         $this->get(ListDriverTrips::getUrl())->assertForbidden();
     }
 
+    public function test_the_operations_map_shows_a_returning_driver_and_the_office_route(): void
+    {
+        app(DriverMovementService::class)->record($this->driverModel, $this->sample(33.5));
+        $order = $this->assignedOrder();
+        $this->move(33.501);
+        $this->deliver($order);
+        app(DriverTripService::class)->startReturn($this->driverModel);
+
+        $this->actingAsAdmin($this->employee(['drivers.track', 'trips.view']));
+        $page = Livewire::test(\App\Filament\Pages\DriverMapPage::class)->assertOk()->assertSee(__('admin.driver_map.route_to_office'));
+        $marker = collect($page->instance()->markers())->firstWhere('id', $this->driverModel->id);
+        $this->assertSame('returning', $marker['state']);
+        $this->assertSame('office', $marker['current_destination']['kind']);
+        $route = $page->instance()->officeRoute($this->driverModel->id);
+        $this->assertSame('to_office', $route['legs'][0]['kind']);
+        $this->assertTrue($route['legs'][0]['approximate'], 'Without OSRM the leg is flagged approximate.');
+
+        // A stale position is not live: no driver leg.
+        $this->travel(30)->minutes();
+        $this->assertSame([], $page->instance()->officeRoute($this->driverModel->id)['legs']);
+    }
+
     protected function assertAmount(string $expected, mixed $actual, string $message = ''): void
     {
         $this->assertTrue(\Brick\Math\BigDecimal::of($expected)->isEqualTo((string) $actual), $message.' expected '.$expected.', got '.var_export($actual, true));

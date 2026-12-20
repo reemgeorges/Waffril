@@ -1151,6 +1151,12 @@ return [
         'deactivate' => 'Deactivate',
     ],
     'driver_map' => [
+        'route_to_office' => 'Route to the office',
+        'office' => 'Office',
+        'current_destination' => 'Current destination',
+        'destination' => ['store' => 'Store (pickup)', 'customer' => 'Customer (drop-off)', 'office' => 'Office (return)'],
+        'return_required' => 'Return to the office required',
+        'open_trip' => 'Open trip',
         'notice' => 'Drivers with a delivery in progress (driver assigned or order picked up), at the last position they sent; turn off "Active deliveries only" to also see available and offline drivers. Positions update live, or every :seconds seconds when the live connection is unavailable. No positions are estimated: a position that is too old is shown faded as the last known one.',
         'live' => 'Live updates',
         'polling' => 'Polling every :seconds s',
@@ -1180,6 +1186,7 @@ return [
         'status_none' => 'No active order',
         'availability' => ['online' => 'Online', 'offline' => 'Offline'],
         'state' => [
+            'returning' => 'Returning to Office',
             'available' => 'Available',
             'to_store' => 'Heading to the store',
             'to_customer' => 'Delivering to the customer',

@@ -10,6 +10,7 @@
         'available' => '#16a34a',
         'to_store' => '#2563eb',
         'to_customer' => '#9333ea',
+        'returning' => '#d97706',
         'offline' => '#6b7280',
         'stale' => '#a3a3a3',
     ];
@@ -49,6 +50,13 @@
                         this.layer = L.featureGroup().addTo(this.map);
                         // Manual pan/zoom stops following, so the admin keeps control.
                         this.map.on('dragstart', () => { this.follow = false; });
+                        // 2026-12-20: the office (default departure and return point).
+                        if (config.office) {
+                            const el = document.createElement('div'); el.className = 'wf-pin'; el.textContent = '🏢';
+                            const tip = document.createElement('span'); tip.textContent = (this.labels.office ?? '') + (config.office.name ? ' — ' + config.office.name : '');
+                            L.marker([config.office.lat, config.office.lng], { icon: L.divIcon({ html: el, className: '', iconSize: [26, 26], iconAnchor: [13, 24] }), zIndexOffset: -100 })
+                                .bindTooltip(tip, { direction: 'top', offset: [0, -20] }).addTo(this.map);
+                        }
                         this.update(this.data, true);
                         window.waffrliDriverMap = this;
                     };
@@ -215,6 +223,18 @@
                     const order = this.currentOrder;
                     this.routeLayer?.clearLayers();
                     this.route = null; this.routeLoaded = false;
+                    // 2026-12-20: returning to the office (no order): route to the office.
+                    if (! order && this.selected && this.selected.state === 'returning') {
+                        const driverId = this.selected.id;
+                        this.lastRouteAt = Date.now();
+                        let result;
+                        try { result = await this.$wire.officeRoute(driverId); } catch (e) { result = null; }
+                        if (! result || this.selectedId !== driverId) { return; }
+                        this.route = result; this.routeLoaded = true;
+                        this.drawRoute({ status: 'returning', pickup: null, delivery: null });
+                        if (focus) { this.recenter(); }
+                        return;
+                    }
                     if (! order) { return; }
                     this.orderId = order.id;
                     this.lastRouteAt = Date.now();
@@ -231,6 +251,7 @@
                     const styles = {
                         to_store: { color: '#2563eb', weight: 5, opacity: .9 },
                         to_customer: { color: '#16a34a', weight: 5, opacity: .9 },
+                        to_office: { color: '#d97706', weight: 5, opacity: .9 },
                         preview: { color: '#64748b', weight: 3, opacity: .7, dashArray: '6 8' },
                     };
                     (this.route.legs ?? []).forEach(leg => {
@@ -349,6 +370,8 @@
                 <span style="display:inline-flex;align-items:center;gap:.35rem"><span style="display:inline-block;width:18px;border-top:3px solid #2563eb"></span>{{ __('admin.driver_map.route_to_store') }}</span>
                 <span style="display:inline-flex;align-items:center;gap:.35rem"><span style="display:inline-block;width:18px;border-top:3px solid #16a34a"></span>{{ __('admin.driver_map.route_to_customer') }}</span>
                 <span style="display:inline-flex;align-items:center;gap:.35rem"><span style="display:inline-block;width:18px;border-top:3px dashed #64748b"></span>{{ __('admin.driver_map.route_preview') }}</span>
+                <span style="display:inline-flex;align-items:center;gap:.35rem"><span style="display:inline-block;width:18px;border-top:3px solid #d97706"></span>{{ __('admin.driver_map.route_to_office') }}</span>
+                <span style="display:inline-flex;align-items:center;gap:.35rem">🏢 {{ __('admin.driver_map.office') }}</span>
                 <span style="display:inline-flex;align-items:center;gap:.35rem">🏪 {{ __('admin.driver_map.legend_store') }}</span>
                 @if ($canSeeCustomer)
                     <span style="display:inline-flex;align-items:center;gap:.35rem">🏠 {{ __('admin.driver_map.legend_home') }}</span>
@@ -371,6 +394,7 @@
                 'tileAttribution' => $tileAttribution,
                 'deviationMeters' => $deviationMeters,
                 'locale' => app()->getLocale(),
+                'office' => $office,
             ]))"
             x-on:driver-map-updated.window="update($event.detail.markers, $event.detail.fit)"
             style="display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)"
@@ -419,8 +443,27 @@
                                 </template>
                             </div>
 
-                            <template x-if="selected.orders.length === 0">
+                            <template x-if="selected.orders.length === 0 && selected.state !== 'returning'">
                                 <div style="opacity:.7" x-text="labels.no_active_order"></div>
+                            </template>
+                            {{-- 2026-12-20: trip, current destination, return to office. --}}
+                            <template x-if="selected.trip">
+                                <div style="display:flex;flex-direction:column;gap:.25rem">
+                                    <div x-show="selected.current_destination"><span style="opacity:.7" x-text="labels.current_destination + ': '"></span><strong x-text="(labels.destination ?? {})[selected.current_destination?.kind] ?? ''"></strong></div>
+                                    <div x-show="selected.trip.return_required" style="color:#b45309;font-weight:600" x-text="labels.return_required"></div>
+                                    <template x-if="selected.state === 'returning' && primaryLeg">
+                                        <div style="border-radius:.5rem;padding:.4rem .55rem;background:rgba(127,127,127,.1)" data-testid="driver-map-office-eta">
+                                            <div style="font-weight:600" x-text="labels.route_to_office"></div>
+                                            <div x-show="primaryLeg.approximate" style="color:#b45309" x-text="labels.route_approximate"></div>
+                                            <div x-show="primaryLeg.distance_m !== null"><span style="opacity:.7" x-text="labels.remaining_distance + ': '"></span><span x-text="(primaryLeg.approximate ? '≈ ' : '') + formatKm(primaryLeg.distance_m)"></span></div>
+                                            <div x-show="primaryLeg.duration_s !== null"><span style="opacity:.7" x-text="labels.eta + ': '"></span><span x-text="formatMinutes(primaryLeg.duration_s)"></span></div>
+                                        </div>
+                                    </template>
+                                    <template x-if="selected.state === 'returning' && routeLoaded && ! primaryLeg">
+                                        <div style="opacity:.7" x-text="labels.no_route"></div>
+                                    </template>
+                                    <a x-show="selected.trip.url" :href="selected.trip.url" class="fi-link" style="font-weight:600" x-text="labels.open_trip"></a>
+                                </div>
                             </template>
                             <template x-if="selected.orders.length > 1">
                                 <label style="display:block">
@@ -441,7 +484,7 @@
                                     <div><span style="opacity:.7" x-text="labels.drop_off + ': '"></span><span dir="ltr" x-text="currentOrder.delivery ? currentOrder.delivery.lat.toFixed(5) + ', ' + currentOrder.delivery.lng.toFixed(5) : labels.hidden_location"></span></div>
                                     <template x-if="primaryLeg">
                                         <div style="border-radius:.5rem;padding:.4rem .55rem;background:rgba(127,127,127,.1)" data-testid="driver-map-eta">
-                                            <div style="font-weight:600" x-text="primaryLeg.kind === 'to_store' ? labels.route_to_store : labels.route_to_customer"></div>
+                                            <div style="font-weight:600" x-text="primaryLeg.kind === 'to_store' ? labels.route_to_store : (primaryLeg.kind === 'to_office' ? labels.route_to_office : labels.route_to_customer)"></div>
                                             <div x-show="primaryLeg.approximate" style="color:#b45309" x-text="labels.route_approximate"></div>
                                             <div x-show="primaryLeg.distance_m !== null"><span style="opacity:.7" x-text="labels.remaining_distance + ': '"></span><span x-text="(primaryLeg.approximate ? '≈ ' : '') + formatKm(primaryLeg.distance_m)"></span></div>
                                             <div x-show="primaryLeg.duration_s !== null"><span style="opacity:.7" x-text="labels.eta + ': '"></span><span x-text="formatMinutes(primaryLeg.duration_s)"></span></div>
