@@ -807,6 +807,13 @@ return [
             'catalog' => 'Catalog',
             'plus' => 'PLUS',
         ],
+        'support_phones' => [
+            'add' => 'Add a support number',
+            'phone_help' => 'E.164 or Syrian national format (09… / 011…), stored as +963…',
+            'invalid' => 'Enter a valid phone number.',
+            'whatsapp' => 'WhatsApp',
+            'label' => 'Label (optional)',
+        ],
         'keys' => [
             'dispatch' => [
                 'rotation_strategy' => 'Driver rotation strategy',
@@ -826,6 +833,7 @@ return [
                 'phone' => 'Support phone',
                 'whatsapp' => 'Support WhatsApp',
                 'email' => 'Support Email',
+                'phones' => 'Support phone numbers',
             ],
             'operations' => [
                 'timezone' => 'Operating timezone',

@@ -8,8 +8,10 @@ use App\Models\StoreCategory;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Platform\PlatformSettingsService;
 use App\Support\Auth\AdminPermissions;
+use App\Support\Phone\PhoneNumber;
 use App\Support\Settings\PlatformSettings;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -143,6 +145,28 @@ class PlatformSettingsPage extends Page
                 ->options(fn () => Category::query()->orderBy('sort_order')->get()->mapWithKeys(fn ($c) => [$c->id => $c->name]))
                 ->helperText(__('admin.help.fallback_category')),
             'timezone' => Select::make($name)->label($label)->options(array_combine(timezone_identifiers_list(), timezone_identifiers_list()))->searchable()->required(),
+            // 2026-12-20: several support numbers (drag to reorder = display order).
+            'phone_list' => Repeater::make($name)->label($label)->columnSpanFull()->defaultItems(0)
+                ->maxItems($definition['max_items'] ?? 20)->reorderable()->collapsible()
+                ->addActionLabel(__('admin.settings.support_phones.add'))
+                ->itemLabel(fn (array $state) => trim(($state['phone'] ?? '').' '.($state['label']['ar'] ?? $state['label']['en'] ?? '')) ?: null)
+                ->columns(['default' => 1, 'md' => 2])
+                ->schema([
+                    TextInput::make('phone')->label(__('admin.fields.phone'))->tel()->required()->maxLength(20)
+                        ->helperText(__('admin.settings.support_phones.phone_help'))
+                        ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
+                            if (PhoneNumber::contact((string) $value) === null) {
+                                $fail(__('admin.settings.support_phones.invalid'));
+                            }
+                        })
+                        ->dehydrateStateUsing(fn ($state) => PhoneNumber::contact((string) $state) ?? $state),
+                    Grid::make(2)->schema([
+                        Toggle::make('whatsapp')->label(__('admin.settings.support_phones.whatsapp'))->default(false)->inline(false),
+                        Toggle::make('active')->label(__('admin.fields.is_active'))->default(true)->inline(false),
+                    ]),
+                    TextInput::make('label.ar')->label(__('admin.settings.support_phones.label').' (AR)')->maxLength(60)->extraInputAttributes(['dir' => 'rtl']),
+                    TextInput::make('label.en')->label(__('admin.settings.support_phones.label').' (EN)')->maxLength(60)->extraInputAttributes(['dir' => 'ltr']),
+                ]),
             'translated' => Grid::make(2)->columnSpanFull()->schema([
                 TextInput::make("{$name}.ar")->label($label.' (AR)')->maxLength(500)->extraInputAttributes(['dir' => 'rtl']),
                 TextInput::make("{$name}.en")->label($label.' (EN)')->maxLength(500)->extraInputAttributes(['dir' => 'ltr']),

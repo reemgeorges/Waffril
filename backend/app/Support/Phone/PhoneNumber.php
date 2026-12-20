@@ -92,6 +92,31 @@ final class PhoneNumber
         return '+'.self::SYRIA.$national;
     }
 
+    /**
+     * 2026-12-20 — a contact number (support lines may be landlines): E.164
+     * from "+…", "00…", a Syrian national "0…" (→ +963…) or "963…", without
+     * the mobile-only country rule. Null when not plausible E.164.
+     */
+    public static function contact(?string $input): ?string
+    {
+        if ($input === null) {
+            return null;
+        }
+        $value = preg_replace('/[\s\-().\x{200E}\x{200F}\x{202A}-\x{202E}]/u', '', trim($input));
+        $value = strtr((string) $value, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+        if (! preg_match('/^\+?\d+$/', (string) $value)) {
+            return null;
+        }
+        $e164 = match (true) {
+            str_starts_with($value, '+') => $value,
+            str_starts_with($value, '00') => '+'.substr($value, 2),
+            str_starts_with($value, '0') => '+'.self::SYRIA.substr($value, 1),
+            default => '+'.$value,
+        };
+
+        return preg_match('/^\+[1-9]\d{6,14}$/', $e164) ? $e164 : null;
+    }
+
     public static function isSyrianMobile(?string $e164): bool
     {
         return $e164 !== null && preg_match(self::SYRIAN_MOBILE, $e164) === 1;

@@ -21,6 +21,10 @@ final class PlatformSettings
             'support.whatsapp' => ['group' => 'support', 'type' => 'phone', 'default' => null],
             // 2026-12-17: public company information (GET /api/v1/customer/auth/support).
             'support.email' => ['group' => 'support', 'type' => 'email', 'default' => null],
+            // 2026-12-20: several support numbers, in display order:
+            // [{phone, label: {ar, en}|null, whatsapp: bool, active: bool}].
+            // support.phone / support.whatsapp stay as the legacy single fields.
+            'support.phones' => ['group' => 'support', 'type' => 'phone_list', 'default' => [], 'max_items' => 20],
             'general.head_office_location' => ['group' => 'general', 'type' => 'string', 'default' => null],
             'general.commercial_registration_details' => ['group' => 'general', 'type' => 'text', 'default' => null],
             'operations.timezone' => ['group' => 'operations', 'type' => 'timezone', 'default' => 'Asia/Damascus'],
@@ -112,8 +116,39 @@ final class PlatformSettings
             'int' => (int) json_decode((string) $value, true),
             'bool' => (bool) json_decode((string) $value, true),
             'translated' => self::translations(json_decode((string) $value, true)),
+            'phone_list' => array_values(array_filter((array) json_decode((string) $value, true), 'is_array')),
             default => json_decode((string) $value, true),
         };
+    }
+
+    /**
+     * 2026-12-20 — the ACTIVE support numbers in admin order, localized label.
+     *
+     * @return list<array{phone: string, label: ?string, is_whatsapp: bool, whatsapp_url: ?string}>
+     */
+    public static function supportPhones(?string $locale = null): array
+    {
+        $locale ??= app()->getLocale();
+        $rows = [];
+        foreach ((array) self::get('support.phones') as $entry) {
+            if (! is_array($entry) || ! ($entry['active'] ?? true) || ! is_string($entry['phone'] ?? null) || ! preg_match('/^\+[1-9]\d{6,14}$/', $entry['phone'])) {
+                continue;
+            }
+            $labels = is_array($entry['label'] ?? null) ? $entry['label'] : [];
+            $label = $labels[$locale] ?? null;
+            foreach (['ar', 'en'] as $fallback) {
+                $label = filled($label) ? $label : ($labels[$fallback] ?? null);
+            }
+            $whatsapp = (bool) ($entry['whatsapp'] ?? false);
+            $rows[] = [
+                'phone' => $entry['phone'],
+                'label' => filled($label) ? (string) $label : null,
+                'is_whatsapp' => $whatsapp,
+                'whatsapp_url' => $whatsapp ? 'https://wa.me/'.ltrim($entry['phone'], '+') : null,
+            ];
+        }
+
+        return $rows;
     }
 
     /**
