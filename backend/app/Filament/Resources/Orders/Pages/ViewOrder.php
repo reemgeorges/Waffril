@@ -227,12 +227,12 @@ class ViewOrder extends ViewRecord
 
     protected function cancelAction(): Action
     {
-        $afterPickup = fn (Order $record) => $record->status === OrderStatus::PickedUp;
+        $afterPickup = fn (Order $record) => $record->status->isAfterPickup();
         $walletPayment = fn (Order $record) => $record->payments()->whereHas('method', fn ($query) => $query->where('kind', 'wallet'))->first();
         $cashPayment = fn (Order $record) => $record->payments()->whereHas('method', fn ($query) => $query->where('kind', 'cash'))->first();
 
         return Action::make('cancel')->label(__('admin.orders.cancel'))->icon('heroicon-o-x-circle')->color('danger')
-            ->visible(fn (Order $record) => in_array($record->status, [OrderStatus::Pending, OrderStatus::Accepted, OrderStatus::Assigned, OrderStatus::PickedUp], true)
+            ->visible(fn (Order $record) => in_array($record->status, [OrderStatus::Pending, OrderStatus::Accepted, ...OrderStatus::onTheRoadCases()], true)
                 && AdminPermissions::currentAllows('orders.cancel')
                 && (! $afterPickup($record) || AdminPermissions::currentAllows('orders.cancel_after_pickup')))
             ->schema(fn (Order $record) => array_filter([

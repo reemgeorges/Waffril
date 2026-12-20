@@ -119,7 +119,7 @@ class DriverRecommendationService
             ->where('is_active', true)
             ->where('availability', Driver::AVAILABILITY_AVAILABLE)
             ->whereDoesntHave('orders', fn ($q) => $q
-                ->whereIn('status', [OrderStatus::Assigned->value, OrderStatus::PickedUp->value])
+                ->whereIn('status', OrderStatus::onTheRoad())
                 ->whereKeyNot($order->id));
     }
 }

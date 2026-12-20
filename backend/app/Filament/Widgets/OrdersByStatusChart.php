@@ -44,8 +44,8 @@ class OrdersByStatusChart extends Widget
     protected function getViewData(): array
     {
         $counts = self::counts();
-        $tabs = ['pending' => 'pending', 'accepted' => DeliveryOfferService::enabled() ? 'waiting_for_driver' : 'needs_driver', 'assigned' => 'on_the_road', 'picked_up' => 'on_the_road'];
-        $open = ['pending', 'accepted', 'assigned', 'picked_up'];
+        $tabs = ['pending' => 'pending', 'accepted' => DeliveryOfferService::enabled() ? 'waiting_for_driver' : 'needs_driver', 'assigned' => 'on_the_road', 'picked_up' => 'on_the_road', 'driver_arrived' => 'on_the_road'];
+        $open = ['pending', 'accepted', 'assigned', 'picked_up', 'driver_arrived'];
         $max = max(1, ...array_map(fn ($s) => $counts[$s], $open));
 
         return [

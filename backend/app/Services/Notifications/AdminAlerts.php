@@ -45,6 +45,7 @@ class AdminAlerts
         'order.offer_rejected' => ['orders.assign', 'heroicon-o-hand-thumb-down', 'warning'],
         'order.offer_expired' => ['orders.assign', 'heroicon-o-clock', 'warning'],
         'order.picked_up' => ['orders.view', 'heroicon-o-truck', 'info'],
+        'order.driver_arrived' => ['orders.view', 'heroicon-o-map-pin', 'info'],
         'order.delivered' => ['orders.view', 'heroicon-o-check-circle', 'success'],
         'order.cancelled_by_customer' => ['orders.view', 'heroicon-o-x-circle', 'danger'],
     ];

@@ -39,6 +39,7 @@ final class OrderLifecycleAlerts
         $type = match (true) {
             $to === OrderStatus::Assigned && $actorType === 'driver' => 'order.driver_accepted',
             $to === OrderStatus::PickedUp && $actorType === 'driver' => 'order.picked_up',
+            $to === OrderStatus::DriverArrived && $actorType === 'driver' => 'order.driver_arrived',
             $to === OrderStatus::Delivered && $actorType === 'driver' => 'order.delivered',
             $to === OrderStatus::Cancelled && $actorType === 'customer' => 'order.cancelled_by_customer',
             default => null,

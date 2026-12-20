@@ -9,10 +9,12 @@
 return [
     'customer' => [
         'order_title' => 'الطلب :number',
+        'driver_arrived_title' => 'وصل السائق',
         'order' => [
             'accepted' => 'تم قبول طلبك :number.',
             'assigned' => 'السائق في طريقه لاستلام طلبك :number.',
             'picked_up' => 'طلبك :number في الطريق إليك.',
+            'driver_arrived' => 'وصل السائق إلى موقعك، يرجى الاستعداد لاستلام طلبك.',
             'delivered' => 'تم توصيل طلبك :number. بالهناء والعافية!',
             'cancelled' => 'تم إلغاء طلبك :number.',
             'cancellation_rejected' => 'تعذّرت الموافقة على طلب إلغاء :number.',

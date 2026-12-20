@@ -28,7 +28,10 @@ class OrderStateMachine
         'pending' => ['accepted', 'cancelled'],
         'accepted' => ['assigned', 'cancelled'],
         'assigned' => ['assigned', 'accepted', 'picked_up', 'cancelled'],
-        'picked_up' => ['delivered', 'cancelled'],
+        // 2026-12-20: picked_up → driver_arrived → delivered; picked_up → delivered stays
+        // valid for driver apps that do not send the arrival yet.
+        'picked_up' => ['driver_arrived', 'delivered', 'cancelled'],
+        'driver_arrived' => ['delivered', 'cancelled'],
         'delivered' => [],
         'cancelled' => [],
     ];
@@ -104,7 +107,7 @@ class OrderStateMachine
         Realtime::publish(OrderStatusChanged::fromTransition($order, $from->value, $previousDriverId));
         // The customer hears about progress, not about internal re-dispatching
         // (a driver being unassigned returns the order to "accepted").
-        $silent = $to === OrderStatus::Accepted && in_array($from, [OrderStatus::Assigned, OrderStatus::PickedUp], true);
+        $silent = $to === OrderStatus::Accepted && in_array($from, OrderStatus::onTheRoadCases(), true);
         if (! $silent && in_array($to->value, CustomerOrderUpdate::KINDS, true) && $order->user) {
             Notify::send($order->user, new CustomerOrderUpdate($to->value, $order));
         }

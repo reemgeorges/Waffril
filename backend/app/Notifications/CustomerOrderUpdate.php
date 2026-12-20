@@ -11,7 +11,7 @@ use App\Models\Order;
 class CustomerOrderUpdate extends AppNotification
 {
     /** Order events a customer is told about (texts: lang/{ar,en}/notifications.php). */
-    public const KINDS = ['accepted', 'assigned', 'picked_up', 'delivered', 'cancelled', 'cancellation_rejected', 'refunded'];
+    public const KINDS = ['accepted', 'assigned', 'picked_up', 'driver_arrived', 'delivered', 'cancelled', 'cancellation_rejected', 'refunded'];
 
     public function __construct(public string $kind, public Order $order) {}
 
@@ -25,7 +25,8 @@ class CustomerOrderUpdate extends AppNotification
         $number = ['number' => $this->order->order_number];
 
         return [
-            'title' => $this->both('notifications.customer.order_title', $number),
+            // 2026-12-20: the arrival has its own title ("Driver Arrived" / «وصل السائق»).
+            'title' => $this->both($this->kind === 'driver_arrived' ? 'notifications.customer.driver_arrived_title' : 'notifications.customer.order_title', $number),
             'body' => $this->both('notifications.customer.order.'.$this->kind, $number),
         ];
     }

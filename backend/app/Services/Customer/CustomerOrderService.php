@@ -42,7 +42,7 @@ class CustomerOrderService
 
     public function list(User $user, string $scope, int $perPage)
     {
-        $active = [OrderStatus::Pending->value, OrderStatus::Accepted->value, OrderStatus::Assigned->value, OrderStatus::PickedUp->value];
+        $active = [OrderStatus::Pending->value, OrderStatus::Accepted->value, ...OrderStatus::onTheRoad()];
 
         return Order::query()->where('user_id', $user->id)
             ->when($scope === 'current', fn ($q) => $q->whereIn('status', $active))
@@ -68,7 +68,7 @@ class CustomerOrderService
             if (! $order) {
                 throw new BusinessRuleException(__('messages.customer.not_found'), 404);
             }
-            $allowed = in_array($order->status, [OrderStatus::Accepted, OrderStatus::Assigned, OrderStatus::PickedUp], true);
+            $allowed = in_array($order->status, [OrderStatus::Accepted, ...OrderStatus::onTheRoadCases()], true);
             $pending = OrderCancellationRequest::query()->where('order_id', $order->id)->where('status', OrderCancellationRequest::STATUS_PENDING)->exists();
             if (! $allowed || $pending) {
                 throw new BusinessRuleException(__('messages.customer.cancel_request_not_allowed'), 409);
@@ -87,7 +87,7 @@ class CustomerOrderService
         $c = $order->currency;
         // Stored units (old SYP) → displayed denomination (new SYP), once.
         $fmt = fn ($v) => Denomination::presentString((string) $v, $c);
-        $active = in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp], true);
+        $active = in_array($order->status, OrderStatus::onTheRoadCases(), true);
 
         $data = [
             'id' => $order->id,
@@ -102,7 +102,7 @@ class CustomerOrderService
             'total' => $fmt($order->total),
             'created_at' => $order->created_at?->toIso8601String(),
             'can_cancel' => $order->status === OrderStatus::Pending,
-            'can_request_cancellation' => in_array($order->status, [OrderStatus::Accepted, OrderStatus::Assigned, OrderStatus::PickedUp], true)
+            'can_request_cancellation' => in_array($order->status, [OrderStatus::Accepted, ...OrderStatus::onTheRoadCases()], true)
                 && ! $order->cancellationRequests->contains('status', OrderCancellationRequest::STATUS_PENDING),
         ];
         $data['ratings'] = [

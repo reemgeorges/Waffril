@@ -9,10 +9,12 @@
 return [
     'customer' => [
         'order_title' => 'Order :number',
+        'driver_arrived_title' => 'Driver Arrived',
         'order' => [
             'accepted' => 'Your order :number was accepted.',
             'assigned' => 'A driver is heading to pick up your order :number.',
             'picked_up' => 'Your order :number is on its way.',
+            'driver_arrived' => 'Your driver has arrived at your location. Please get ready to receive your order.',
             'delivered' => 'Your order :number was delivered. Enjoy!',
             'cancelled' => 'Your order :number was cancelled.',
             'cancellation_rejected' => 'Your request to cancel :number was declined.',

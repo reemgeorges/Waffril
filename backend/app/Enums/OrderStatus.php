@@ -14,6 +14,8 @@ enum OrderStatus: string
     case Accepted = 'accepted';
     case Assigned = 'assigned';
     case PickedUp = 'picked_up';
+    // 2026-12-20: the driver is at the customer's address, delivery not yet confirmed.
+    case DriverArrived = 'driver_arrived';
     case Delivered = 'delivered';
     case Cancelled = 'cancelled';
 
@@ -34,7 +36,7 @@ enum OrderStatus: string
         return match ($this) {
             self::Pending => 'warning',
             self::Accepted => 'info',
-            self::Assigned, self::PickedUp => 'transit',
+            self::Assigned, self::PickedUp, self::DriverArrived => 'transit',
             self::Delivered => 'success',
             self::Cancelled => 'danger',
         };
@@ -48,7 +50,25 @@ enum OrderStatus: string
     /** Statuses in which an order is "active" (driver tracking, urgent queue). */
     public static function active(): array
     {
-        return [self::Accepted->value, self::Assigned->value, self::PickedUp->value];
+        return [self::Accepted->value, self::Assigned->value, self::PickedUp->value, self::DriverArrived->value];
+    }
+
+    /** A driver holds the order: assigned, picked up, or arrived at the customer (values). */
+    public static function onTheRoad(): array
+    {
+        return [self::Assigned->value, self::PickedUp->value, self::DriverArrived->value];
+    }
+
+    /** The same, as cases. */
+    public static function onTheRoadCases(): array
+    {
+        return [self::Assigned, self::PickedUp, self::DriverArrived];
+    }
+
+    /** After pickup: the food is with the driver (picked up or arrived). */
+    public function isAfterPickup(): bool
+    {
+        return in_array($this, [self::PickedUp, self::DriverArrived], true);
     }
 
     public static function options(): array

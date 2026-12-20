@@ -37,7 +37,7 @@ class DriverNavigationService
     public function route(Driver $driver, int|string $orderId, array $fix): array
     {
         $order = $this->deliveries->ownOrder($driver, $orderId)->loadMissing('branch');
-        if (! in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp], true)) {
+        if (! in_array($order->status, OrderStatus::onTheRoadCases(), true)) {
             throw new BusinessRuleException(__('messages.driver.navigation_ended'), 409);
         }
 

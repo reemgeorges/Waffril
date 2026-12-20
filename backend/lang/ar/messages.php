@@ -120,6 +120,7 @@ return [
         'notifications_marked_read' => 'تم تعليم :count إشعارات كمقروءة.',
         'delivered' => 'تم إكمال التوصيل.',
         'picked_up' => 'تم استلام الطلب.',
+        'arrived' => 'تم تسجيل الوصول وإبلاغ العميل.',
         'problem_types' => [
             'customer_unreachable' => 'تعذر الوصول إلى العميل',
             'wrong_address' => 'عنوان خاطئ أو ناقص',

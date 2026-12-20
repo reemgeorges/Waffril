@@ -72,7 +72,7 @@ class Driver extends BaseAuthModel implements HasLocalePreference
 
     public function activeOrders(): HasMany
     {
-        return $this->hasMany(Order::class)->whereIn('status', [OrderStatus::Assigned->value, OrderStatus::PickedUp->value]);
+        return $this->hasMany(Order::class)->whereIn('status', OrderStatus::onTheRoad());
     }
 
     public function collectedPayments(): HasMany

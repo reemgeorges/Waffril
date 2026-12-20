@@ -120,6 +120,7 @@ return [
         'notifications_marked_read' => ':count notifications marked as read.',
         'delivered' => 'Delivery completed.',
         'picked_up' => 'Order picked up.',
+        'arrived' => 'Arrival recorded. The customer has been notified.',
         'problem_types' => [
             'customer_unreachable' => 'Customer unreachable',
             'wrong_address' => 'Wrong or incomplete address',

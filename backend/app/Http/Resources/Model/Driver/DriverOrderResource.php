@@ -30,7 +30,7 @@ class DriverOrderResource extends BasicResource
     {
         /** @var Order $order */
         $order = $this->resource;
-        $active = in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp], true);
+        $active = in_array($order->status, OrderStatus::onTheRoadCases(), true);
         $currency = $order->currency;
         // Stored units (old SYP) → displayed denomination (new SYP), once.
         $format = fn ($amount) => Denomination::presentString(Money::roundTo((string) $amount, $currency->decimals), $currency);
@@ -100,12 +100,16 @@ class DriverOrderResource extends BasicResource
                 'accepted_at' => $order->accepted_at?->toIso8601String(),
                 'assigned_at' => $order->assigned_at?->toIso8601String(),
                 'picked_up_at' => $order->picked_up_at?->toIso8601String(),
+                'driver_arrived_at' => $order->driver_arrived_at?->toIso8601String(),
                 'delivered_at' => $order->delivered_at?->toIso8601String(),
             ],
             'has_delivery_photo' => (bool) $order->delivery_photo_path,
             'allowed_actions' => array_values(array_filter([
                 $order->status === OrderStatus::Assigned ? 'pickup' : null,
-                $order->status === OrderStatus::PickedUp ? 'deliver' : null,
+                // 2026-12-20: 'arrived' once picked up; 'deliver' stays offered after pickup
+                // (drivers on older app versions deliver straight from picked_up).
+                $order->status === OrderStatus::PickedUp ? 'arrived' : null,
+                $order->status->isAfterPickup() ? 'deliver' : null,
                 $active ? 'report_problem' : null,
             ])),
         ];

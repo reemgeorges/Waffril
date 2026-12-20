@@ -36,7 +36,7 @@ use Illuminate\Support\Carbon;
  */
 class DriverMapPage extends Page
 {
-    public const STATUSES = [OrderStatus::Assigned, OrderStatus::PickedUp];
+    public const STATUSES = [OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::DriverArrived];
 
     /** Marker states (colours and legend in the view). */
     public const STATE_AVAILABLE = 'available';
@@ -144,7 +144,7 @@ class DriverMapPage extends Page
             ->map(function (Driver $driver) use ($staleAfter, $customer, $orderLinks, $driverLinks) {
                 $at = $driver->last_location_at ? Carbon::parse($driver->last_location_at) : null;
                 $orders = $driver->activeOrders;
-                $pickedUp = $orders->contains(fn (Order $o) => $o->status === OrderStatus::PickedUp);
+                $pickedUp = $orders->contains(fn (Order $o) => $o->status->isAfterPickup());
                 $state = match (true) {
                     $orders->isEmpty() && $driver->availability === Driver::AVAILABILITY_OFFLINE => self::STATE_OFFLINE,
                     $orders->isEmpty() => self::STATE_AVAILABLE,

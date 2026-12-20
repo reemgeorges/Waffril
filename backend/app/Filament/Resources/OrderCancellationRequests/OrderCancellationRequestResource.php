@@ -97,7 +97,7 @@ class OrderCancellationRequestResource extends AdminResource
             ])
             ->recordActions([
                 RowActions::primary(Action::make('approve')->label(__('admin.table.approve'))->icon('heroicon-m-check')->color('success')
-                    ->visible(fn (OrderCancellationRequest $record) => $canResolve($record) && $record->order->status->value !== 'picked_up')
+                    ->visible(fn (OrderCancellationRequest $record) => $canResolve($record) && ! $record->order->status->isAfterPickup())
                     ->schema([
                         Hidden::make('idempotency_key')->default(fn () => (string) Str::uuid()),
                         Textarea::make('note')->label(__('admin.fields.note'))->maxLength(500),

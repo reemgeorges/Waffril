@@ -31,7 +31,7 @@ class DriverOrderController extends Controller
     {
         try {
             $orders = Order::query()->where('driver_id', $request->user('driver')->id)
-                ->whereIn('status', [OrderStatus::Assigned->value, OrderStatus::PickedUp->value])
+                ->whereIn('status', OrderStatus::onTheRoad())
                 ->with(self::WITH)->orderBy('assigned_at')->get();
 
             return $this->apiResponse(['orders' => DriverOrderResource::collection($orders)]);
@@ -76,6 +76,17 @@ class DriverOrderController extends Controller
             $model = $this->deliveries->pickUp($request->user('driver'), $order)->load(self::WITH);
 
             return $this->apiResponse(['message' => __('messages.driver.picked_up'), 'order' => DriverOrderResource::make($model)]);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    public function arrived(Request $request, string $order)
+    {
+        try {
+            $model = $this->deliveries->arrive($request->user('driver'), $order)->load(self::WITH);
+
+            return $this->apiResponse(['message' => __('messages.driver.arrived'), 'order' => DriverOrderResource::make($model)]);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }

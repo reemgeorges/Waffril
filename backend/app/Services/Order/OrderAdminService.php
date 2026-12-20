@@ -227,7 +227,7 @@ class OrderAdminService
     public function cancelByAdmin(Order $order, Admin $admin, array $data, ?OrderCancellationRequest $request = null): OrderCancellation
     {
         $this->authorize($admin, 'orders.cancel');
-        if ($order->fresh()->status === OrderStatus::PickedUp) {
+        if ($order->fresh()->status->isAfterPickup()) {
             $this->authorize($admin, 'orders.cancel_after_pickup');
         }
 
@@ -270,7 +270,7 @@ class OrderAdminService
 
             $from = $order->status;
 
-            if (! in_array($from, [OrderStatus::Pending, OrderStatus::Accepted, OrderStatus::Assigned, OrderStatus::PickedUp], true)) {
+            if (! in_array($from, [OrderStatus::Pending, OrderStatus::Accepted, ...OrderStatus::onTheRoadCases()], true)) {
                 throw new BusinessRuleException(__('admin.errors.order_not_cancellable'));
             }
 
@@ -294,7 +294,7 @@ class OrderAdminService
                 throw new BusinessRuleException(__('admin.errors.invalid_reason'));
             }
 
-            $afterPickup = $from === OrderStatus::PickedUp;
+            $afterPickup = $from->isAfterPickup();
             $handling = $afterPickup ? ($data['driver_handling'] ?? null) : 'not_applicable';
             if ($afterPickup && ! in_array($handling, array_diff(OrderCancellation::DRIVER_HANDLING, ['not_applicable']), true)) {
                 throw new BusinessRuleException(__('admin.errors.driver_handling_required'));
@@ -470,6 +470,26 @@ class OrderAdminService
             }
 
             return $this->machine->transition($order, OrderStatus::PickedUp, 'driver', $driver->id, ['picked_up_at' => now()], null, $driver->id);
+        });
+    }
+
+    /**
+     * 2026-12-20: the driver is at the customer's address. Idempotent: a retry on an
+     * order already marked arrived by this driver returns it unchanged (no second
+     * notification). Nothing financial happens here; delivery stays a separate step.
+     */
+    public function markArrived(Order $order, Driver $driver): Order
+    {
+        return DB::transaction(function () use ($order, $driver) {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            if ($order->driver_id !== $driver->id) {
+                throw new BusinessRuleException(__('admin.errors.not_assigned_driver'), 403);
+            }
+            if ($order->status === OrderStatus::DriverArrived) {
+                return $order;
+            }
+
+            return $this->machine->transition($order, OrderStatus::DriverArrived, 'driver', $driver->id, ['driver_arrived_at' => now()], null, $driver->id);
         });
     }
 

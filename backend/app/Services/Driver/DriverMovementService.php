@@ -55,9 +55,9 @@ final class DriverMovementService
             // Current server order state only. Do not attach a late sample to a phase not yet begun.
             $active = [];
             foreach ($orders as $order) {
-                $start = $order->status === OrderStatus::PickedUp ? $order->picked_up_at : $order->assigned_at;
+                $start = $order->status->isAfterPickup() ? $order->picked_up_at : $order->assigned_at;
                 if ($start && $start->lte($at)) {
-                    $active[(string) $order->id] = ['phase' => $order->status->value, 'assigned_at' => $order->assigned_at?->toIso8601String(), 'phase_at' => $start->toIso8601String()];
+                    $active[(string) $order->id] = ['phase' => $order->status->isAfterPickup() ? OrderStatus::PickedUp->value : $order->status->value, 'assigned_at' => $order->assigned_at?->toIso8601String(), 'phase_at' => $start->toIso8601String()];
                 }
             }
             $before = $state ? json_decode($state->orders, true, 512, JSON_THROW_ON_ERROR) : [];
