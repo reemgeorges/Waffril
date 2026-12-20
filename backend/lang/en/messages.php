@@ -90,6 +90,12 @@ return [
     'city_not_served' => 'This location is outside every service city.',
 
     // WAFFRLI driver API (2026-11-02).
+    // 2026-12-20: app version check (default texts when the admin wrote none).
+    'app_version' => [
+        'optional' => 'A new version of the app is available. Update now for the latest improvements.',
+        'mandatory' => 'This version of the app is no longer supported. Please update to continue.',
+        'invalid_version' => 'The version must look like 1.4.2.',
+    ],
     'driver' => [
         'offer_accepted' => 'Delivery accepted. It is now yours.',
         'offer_rejected' => 'Offer declined.',

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppVersion\AppVersionController;
 use App\Http\Controllers\Driver\DriverAuthController;
 use App\Http\Controllers\Driver\DriverAvailabilityController;
 use App\Http\Controllers\Driver\DriverCashController;
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Route;
  */
 Route::prefix('driver')->group(function () {
     Route::post('login', [DriverAuthController::class, 'login'])->middleware('throttle:driver-login');
+    // App version check (2026-12-20): public (runs before login), advisory, throttled per IP.
+    Route::middleware('throttle:app-version')->get('app-version', [AppVersionController::class, 'check'])->defaults('app', 'driver');
 
     Route::middleware(['auth:driver', 'guard.identity:driver', 'driver.active', 'throttle:driver-api'])->group(function () {
         Route::post('logout', [DriverAuthController::class, 'logout']);

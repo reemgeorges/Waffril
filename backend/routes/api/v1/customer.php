@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppVersion\AppVersionController;
 use App\Http\Controllers\City\CustomerCityController;
 use App\Http\Controllers\Customer\CustomerAddressController;
 use App\Http\Controllers\Customer\CustomerAuthController;
@@ -38,6 +39,9 @@ Route::prefix('customer')->group(function () {
         Route::post('auth/register', [CustomerAuthController::class, 'register']);
         Route::post('auth/recovery/verify', [CustomerAuthController::class, 'recover']);
     });
+
+    // App version check (2026-12-20): public (runs before login), advisory, throttled per IP.
+    Route::middleware('throttle:app-version')->get('app-version', [AppVersionController::class, 'check'])->defaults('app', 'customer');
 
     // OTP-screen support contacts (2026-12-07): public, throttled per IP.
     Route::middleware('throttle:customer-support')->get('auth/support', [CustomerAuthController::class, 'support']);
