@@ -16,7 +16,10 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\PlusStatus;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
+use App\Filament\Resources\CustomerOrderBlocks\CustomerOrderBlockResource;
+use App\Models\CustomerOrderBlock;
 use App\Models\User;
+use App\Services\Customer\CustomerOrderBlockService;
 use App\Support\Time\AdminTimezone;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -81,6 +84,19 @@ class CustomerResource extends AdminResource
                 TextEntry::make('recovery_until')->label(__('admin.fields.recovery_until'))->dateTime()->placeholder('—'),
                 TextEntry::make('anonymized_at')->label(__('admin.fields.anonymized_at'))->dateTime()->placeholder('—'),
             ]),
+            // 2026-12-20: ordering block (by account or phone) and its history.
+            Section::make(__('admin.order_blocks.section'))->icon('heroicon-o-hand-raised')->columnSpanFull()->columns(['default' => 1, 'sm' => 2, 'lg' => 4])->schema([
+                TextEntry::make('ordering_block_state')->label(__('admin.fields.status'))->badge()
+                    ->state(fn (User $record) => app(CustomerOrderBlockService::class)->isBlocked($record) ? __('admin.order_blocks.blocked') : __('admin.order_blocks.allowed'))
+                    ->color(fn (User $record) => app(CustomerOrderBlockService::class)->isBlocked($record) ? 'danger' : 'success'),
+                TextEntry::make('ordering_block_reason')->label(__('admin.order_blocks.reason'))->placeholder('—')
+                    ->state(fn (User $record) => app(CustomerOrderBlockService::class)->activeFor($record)?->reason),
+                TextEntry::make('ordering_block_by')->label(__('admin.order_blocks.blocked_by'))->placeholder('—')
+                    ->state(fn (User $record) => ($b = app(CustomerOrderBlockService::class)->activeFor($record)) ? trim(($b->blockedBy?->name ?? '—').' · '.AdminTimezone::format($b->blocked_at, TableDefaults::dateFormat().' H:i')) : null),
+                TextEntry::make('ordering_block_history')->label(__('admin.order_blocks.history'))
+                    ->state(fn (User $record) => CustomerOrderBlock::query()->where(fn ($q) => $q->where('user_id', $record->id)->orWhere('phone', $record->phone))->count())
+                    ->url(fn () => CustomerOrderBlockResource::canViewAny() ? CustomerOrderBlockResource::getUrl('index') : null),
+            ]),
             // UX overhaul (2026-11-12): the customer's real PLUS situation.
             Section::make(__('admin.nav.plus'))->icon('heroicon-o-star')->columnSpanFull()->columns(['default' => 1, 'sm' => 2, 'lg' => 4])->schema([
                 TextEntry::make('plus_state')->label(__('admin.fields.status'))->badge()
@@ -142,6 +158,10 @@ class CustomerResource extends AdminResource
                         User::ACCOUNT_SUSPENDED, 'deletion' => 'danger',
                         default => 'success',
                     }),
+                // 2026-12-20: shown only while the customer is blocked from ordering.
+                TextColumn::make('ordering_blocked')->label(__('admin.order_blocks.column'))->badge()
+                    ->state(fn (User $record) => $record->ordering_blocked ? __('admin.order_blocks.blocked') : null)
+                    ->color('danger')->icon('heroicon-m-hand-raised')->placeholder('—'),
                 TextColumn::make('plus')->label(__('admin.nav.plus'))->badge()
                     ->state(fn (User $record) => PlusStatus::for($record)['label'])
                     ->color(fn (User $record) => PlusStatus::for($record)['color'])
@@ -170,9 +190,13 @@ class CustomerResource extends AdminResource
                 TernaryFilter::make('has_orders')->label(__('admin.table.has_orders'))
                     ->trueLabel(__('admin.table.with_orders'))->falseLabel(__('admin.table.without_orders'))
                     ->queries(true: fn (Builder $query) => $query->has('orders'), false: fn (Builder $query) => $query->doesntHave('orders')),
+                TernaryFilter::make('ordering_blocked')->label(__('admin.order_blocks.column'))
+                    ->trueLabel(__('admin.order_blocks.blocked'))->falseLabel(__('admin.order_blocks.allowed'))
+                    ->queries(true: fn (Builder $query) => $query->whereExists(CustomerOrderBlockService::blockedSubquery()->toBase()),
+                        false: fn (Builder $query) => $query->whereNotExists(CustomerOrderBlockService::blockedSubquery()->toBase())),
                 TrashedFilter::make()->label(__('admin.customers.deletion_requested')),
             ])
-            ->modifyQueryUsing(fn (Builder $query) => PlusStatus::eagerLoad($query))
+            ->modifyQueryUsing(fn (Builder $query) => PlusStatus::eagerLoad($query)->addSelect(['ordering_blocked' => CustomerOrderBlockService::blockedSubquery()]))
             ->recordActions([
                 RowActions::primary(ViewAction::make()->label(__('admin.table.view_customer'))),
                 // Beside "View": a real single-use login code for a verified customer (2026-12-12).

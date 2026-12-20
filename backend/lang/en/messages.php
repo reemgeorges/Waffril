@@ -178,6 +178,7 @@ return [
         'branch_closed' => 'The branch is closed at that time.',
         'branch_not_accepting' => 'The branch is not accepting orders right now.',
         'ordering_paused' => 'Ordering is temporarily paused.',
+        'ordering_blocked' => 'Your account cannot place new orders at the moment. Please contact customer support.',
         'delivery_not_covered' => 'We do not deliver to this address from this branch.',
         'below_min_order' => 'The minimum order for this branch is :amount.',
         'schedule_invalid' => 'Choose a time between :from and :to.',

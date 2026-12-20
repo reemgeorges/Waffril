@@ -35,6 +35,7 @@ return [
     ],
     'resources' => [
         'home_slider' => ['singular' => 'سلايدر الرئيسية', 'plural' => 'سلايدرات الرئيسية'],
+        'customer_order_block' => ['singular' => 'حظر طلبات', 'plural' => 'الأرقام المحظورة من الطلب'],
         'startup_advertisement' => ['singular' => 'إعلان منبثق', 'plural' => 'الإعلانات المنبثقة'],
         'error_event' => [
             'singular' => 'خطأ',
@@ -913,6 +914,7 @@ return [
             'suspend' => 'إيقاف وإعادة تفعيل العملاء',
             'anonymize' => 'إتمام إخفاء هوية العملاء',
             'assist_otp' => 'إصدار رموز OTP بمساعدة الدعم (لعملاء موثَّقين فقط)',
+            'block_ordering' => 'حظر / إلغاء حظر العملاء من الطلب',
         ],
         'drivers' => [
             'view' => 'عرض السائقين',
@@ -975,6 +977,30 @@ return [
         'content' => [
             'manage' => 'إدارة الشروط والأحكام والأسئلة الشائعة',
         ],
+    ],
+    // 2026-12-20: حظر العملاء من إنشاء الطلبات.
+    'order_blocks' => [
+        'section' => 'الطلبات',
+        'column' => 'الطلب',
+        'blocked' => 'محظور من الطلب',
+        'allowed' => 'مسموح بالطلب',
+        'block' => 'حظر الطلبات',
+        'block_phone' => 'حظر رقم هاتف',
+        'unblock' => 'إلغاء حظر الطلبات',
+        'reason' => 'سبب الحظر',
+        'unblock_note' => 'ملاحظة إلغاء الحظر',
+        'blocked_by' => 'حُظر بواسطة',
+        'blocked_at' => 'تاريخ الحظر',
+        'unblocked_by' => 'أُلغي الحظر بواسطة',
+        'unblocked_at' => 'تاريخ إلغاء الحظر',
+        'history' => 'سجل الحظر (عدد المرات)',
+        'no_account' => 'بلا حساب',
+        'no_phone' => 'لا يملك هذا العميل رقم هاتف لحظره.',
+        'reason_required' => 'سبب الحظر مطلوب.',
+        'block_help' => 'تُرفض الطلبات الجديدة من هذا الرقم (وحسابه) فوراً. لا تُلغى الطلبات الحالية، ويبقى بإمكان العميل تسجيل الدخول ومتابعة طلباته.',
+        'blocked_done' => 'تم حظر الطلبات',
+        'unblocked_done' => 'تم إلغاء حظر الطلبات',
+        'state' => ['active' => 'محظور', 'lifted' => 'أُلغي'],
     ],
     'startup_ads' => [
         'content' => 'الإعلان',
@@ -1427,6 +1453,8 @@ return [
         'customer__anonymized' => 'حذف البيانات الشخصية لعميل',
         'customer__reactivated' => 'إعادة تفعيل عميل',
         'customer__suspended' => 'إيقاف عميل',
+        'customer__ordering_blocked' => 'حظر عميل من الطلب',
+        'customer__ordering_unblocked' => 'إلغاء حظر عميل من الطلب',
         'driver__forced_offline' => 'تحويل سائق إلى غير متاح',
         'driver__problem_reported' => 'سائق أبلغ عن مشكلة',
         'notifications__marketing_queued' => 'إرسال رسالة تسويقية',

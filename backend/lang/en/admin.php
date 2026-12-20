@@ -35,6 +35,7 @@ return [
     ],
     'resources' => [
         'home_slider' => ['singular' => 'Home slider', 'plural' => 'Home sliders'],
+        'customer_order_block' => ['singular' => 'Ordering block', 'plural' => 'Blocked phones'],
         'startup_advertisement' => ['singular' => 'Startup Advertisement', 'plural' => 'Startup Advertisements'],
         'error_event' => [
             'singular' => 'Error',
@@ -913,6 +914,7 @@ return [
             'suspend' => 'Suspend / reactivate customers',
             'anonymize' => 'Finalize customer anonymization',
             'assist_otp' => 'Issue assisted OTP codes (verified customers only)',
+            'block_ordering' => 'Block / unblock customers from ordering',
         ],
         'drivers' => [
             'view' => 'View drivers',
@@ -975,6 +977,30 @@ return [
         'content' => [
             'manage' => 'Manage Terms & Conditions and FAQ',
         ],
+    ],
+    // 2026-12-20: blocking customers from placing orders.
+    'order_blocks' => [
+        'section' => 'Ordering',
+        'column' => 'Ordering',
+        'blocked' => 'Blocked from ordering',
+        'allowed' => 'Can order',
+        'block' => 'Block ordering',
+        'block_phone' => 'Block a phone',
+        'unblock' => 'Unblock ordering',
+        'reason' => 'Block reason',
+        'unblock_note' => 'Unblock note',
+        'blocked_by' => 'Blocked by',
+        'blocked_at' => 'Blocked at',
+        'unblocked_by' => 'Unblocked by',
+        'unblocked_at' => 'Unblocked at',
+        'history' => 'Block history (entries)',
+        'no_account' => 'No account',
+        'no_phone' => 'This customer has no phone number to block.',
+        'reason_required' => 'A block reason is required.',
+        'block_help' => 'New orders from this phone (and its account) are refused immediately. Existing orders are not cancelled; the customer can still log in and follow their orders.',
+        'blocked_done' => 'Ordering blocked',
+        'unblocked_done' => 'Ordering unblocked',
+        'state' => ['active' => 'Blocked', 'lifted' => 'Lifted'],
     ],
     'startup_ads' => [
         'content' => 'Advertisement',
@@ -1427,6 +1453,8 @@ return [
         'customer__anonymized' => 'Customer personal data removed',
         'customer__reactivated' => 'Customer reactivated',
         'customer__suspended' => 'Customer suspended',
+        'customer__ordering_blocked' => 'Customer blocked from ordering',
+        'customer__ordering_unblocked' => 'Customer ordering block lifted',
         'driver__forced_offline' => 'Driver set to unavailable',
         'driver__problem_reported' => 'Driver reported a problem',
         'notifications__marketing_queued' => 'Marketing message sent',

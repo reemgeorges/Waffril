@@ -178,6 +178,7 @@ return [
         'branch_closed' => 'الفرع مغلق في ذلك الوقت.',
         'branch_not_accepting' => 'الفرع لا يستقبل الطلبات حالياً.',
         'ordering_paused' => 'استقبال الطلبات متوقف مؤقتاً.',
+        'ordering_blocked' => 'لا يمكن لحسابك إنشاء طلبات جديدة حالياً. يرجى التواصل مع خدمة العملاء.',
         'delivery_not_covered' => 'لا نوصل إلى هذا العنوان من هذا الفرع.',
         'below_min_order' => 'الحد الأدنى للطلب من هذا الفرع هو :amount.',
         'schedule_invalid' => 'اختر وقتاً بين :from و :to.',

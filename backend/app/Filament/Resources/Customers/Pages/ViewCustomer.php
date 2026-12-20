@@ -9,8 +9,10 @@ use App\Filament\Support\AssistedOtpActions;
 use App\Filament\Support\BusinessAction;
 use App\Models\User;
 use App\Services\Customer\CustomerAccountService;
+use App\Services\Customer\CustomerOrderBlockService;
 use App\Support\Auth\AdminPermissions;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\ViewRecord;
 
@@ -40,6 +42,19 @@ class ViewCustomer extends ViewRecord
                 ->visible(fn (User $record) => $record->isSuspended() && ! $record->anonymized_at && AdminPermissions::currentAllows('customers.suspend'))
                 ->requiresConfirmation()
                 ->action(fn (User $record) => BusinessAction::run(fn ($admin) => $service()->reactivate($record, $admin))),
+            // 2026-12-20: block / unblock new orders (existing orders and login are unaffected).
+            Action::make('blockOrdering')->label(__('admin.order_blocks.block'))->icon('heroicon-o-hand-raised')->color('danger')
+                ->visible(fn (User $record) => ! $record->anonymized_at && AdminPermissions::currentAllows('customers.block_ordering')
+                    && ! app(CustomerOrderBlockService::class)->isBlocked($record))
+                ->schema([Textarea::make('reason')->label(__('admin.order_blocks.reason'))->required()->maxLength(500)->rows(3)])
+                ->requiresConfirmation()->modalDescription(__('admin.order_blocks.block_help'))
+                ->action(fn (User $record, array $data) => BusinessAction::run(fn ($admin) => app(CustomerOrderBlockService::class)->blockUser($record, $data['reason'], $admin), __('admin.order_blocks.blocked_done'))),
+            Action::make('unblockOrdering')->label(__('admin.order_blocks.unblock'))->icon('heroicon-o-lock-open')->color('success')
+                ->visible(fn (User $record) => AdminPermissions::currentAllows('customers.block_ordering')
+                    && app(CustomerOrderBlockService::class)->isBlocked($record))
+                ->schema([Textarea::make('note')->label(__('admin.order_blocks.unblock_note'))->maxLength(500)->rows(2)])
+                ->requiresConfirmation()
+                ->action(fn (User $record, array $data) => BusinessAction::run(fn ($admin) => app(CustomerOrderBlockService::class)->unblockUser($record, $admin, $data['note'] ?? null), __('admin.order_blocks.unblocked_done'))),
             Action::make('anonymize')->label(__('admin.customers.anonymize'))->icon('heroicon-o-user-minus')->color('danger')
                 ->visible(fn (User $record) => $record->trashed() && ! $record->anonymized_at && AdminPermissions::currentAllows('customers.anonymize'))
                 ->disabled(fn (User $record) => $service()->anonymizationBlockers($record) !== [])

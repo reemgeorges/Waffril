@@ -29,7 +29,7 @@ final class AdminPermissions
                 PlatformPermissions::CITIES_MANAGE,
                 PlatformPermissions::DELIVERY_MANAGE,
             ],
-            'customers' => ['customers.view', 'customers.suspend', 'customers.anonymize', 'customers.assist_otp'],
+            'customers' => ['customers.view', 'customers.suspend', 'customers.anonymize', 'customers.assist_otp', 'customers.block_ordering'],
             'drivers' => ['drivers.view', 'drivers.manage', 'drivers.track'],
             'catalog' => ['catalog.view', 'catalog.manage', 'ratings.moderate', 'offers.manage'],
             'orders' => [

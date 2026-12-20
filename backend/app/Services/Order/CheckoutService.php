@@ -105,6 +105,9 @@ class CheckoutService
             throw new BusinessRuleException(PlatformSettings::text('maintenance.message') ?? __('messages.customer.ordering_paused'), 409);
         }
 
+        // 2026-12-20: a customer blocked from ordering (by account or phone) places no new order.
+        app(\App\Services\Customer\CustomerOrderBlockService::class)->assertMayOrder($user);
+
         // Serialize with a default-currency switch (CurrencyRedenominationService
         // locks the currencies FOR UPDATE): an order is priced either fully
         // before or fully after the catalog conversion, never in between.
