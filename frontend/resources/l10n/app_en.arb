@@ -1033,5 +1033,11 @@
     }
   },
   "trackingRatePrompt": "Your order has arrived! How was it?",
-  "trackingRateAction": "Rate now"
+  "trackingRateAction": "Rate now",
+  "statusDriverArrived": "Driver Arrived",
+  "orderStatusDriverArrived": "Driver Arrived",
+  "stepDriverArrivedBody": "Your driver has arrived at your location. Please get ready to receive your order.",
+  "phoneSyrianOnly": "Enter a Syrian mobile number (09XXXXXXXX). Landlines and numbers from other countries are not accepted.",
+  "supportContactsTitle": "Contact support",
+  "supportWhatsapp": "WhatsApp"
 }

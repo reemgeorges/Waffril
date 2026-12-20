@@ -8,6 +8,7 @@ use App\Models\CustomerOrderBlock;
 use App\Models\User;
 use App\Services\Audit\AdminAudit;
 use App\Support\Phone\PhoneNumber;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -43,7 +44,7 @@ class CustomerOrderBlockService
     }
 
     /** Subquery "1 when this users row is blocked" (admin tables / filters). */
-    public static function blockedSubquery(): \Illuminate\Database\Eloquent\Builder
+    public static function blockedSubquery(): Builder
     {
         return CustomerOrderBlock::query()->selectRaw('1')->whereNull('customer_order_blocks.unblocked_at')
             ->where(fn ($w) => $w->whereColumn('customer_order_blocks.user_id', 'users.id')->orWhereColumn('customer_order_blocks.phone', 'users.phone'))

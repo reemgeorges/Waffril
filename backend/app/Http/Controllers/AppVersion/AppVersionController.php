@@ -4,8 +4,8 @@ namespace App\Http\Controllers\AppVersion;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Model\AppVersion\AppVersionCheckRequest;
-use App\Services\AppVersion\AppVersionService;
 use App\Http\Traits\GeneralTrait;
+use App\Services\AppVersion\AppVersionService;
 
 /**
  * WAFFRLI (2026-12-20) — public version check for the customer and driver

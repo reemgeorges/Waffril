@@ -182,6 +182,24 @@ paths:
       security:
         -
           bearerAuth: []
+  /api/v1/customer/app-version:
+    get:
+      tags:
+        - customer
+      operationId: customer.appVersion.get
+      summary: 'Appversioncontroller Check'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - app-version
   /api/v1/customer/auth/logout:
     post:
       tags:
@@ -2042,6 +2060,24 @@ paths:
       security:
         -
           bearerAuth: []
+  /api/v1/driver/app-version:
+    get:
+      tags:
+        - driver
+      operationId: driver.appVersion.get
+      summary: 'Appversioncontroller Check'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - app-version
   /api/v1/driver/availability:
     get:
       tags:
@@ -2762,6 +2798,43 @@ paths:
       security:
         -
           bearerAuth: []
+  '/api/v1/driver/orders/{order}/arrived':
+    post:
+      tags:
+        - driver
+      operationId: driver.ordersOrderArrived.post
+      summary: 'Driverordercontroller Arrived'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
   '/api/v1/driver/orders/{order}/deliver':
     post:
       tags:
@@ -2958,6 +3031,169 @@ paths:
           $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/driver/trip:
+    get:
+      tags:
+        - driver
+      operationId: driver.trip.get
+      summary: 'Drivertripcontroller Current'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/driver/trip/arrived-office:
+    post:
+      tags:
+        - driver
+      operationId: driver.tripArrivedOffice.post
+      summary: 'Drivertripcontroller Arrivedatoffice'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/driver/trip/finish:
+    post:
+      tags:
+        - driver
+      operationId: driver.tripFinish.post
+      summary: 'Drivertripcontroller Finish'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/driver/trip/return:
+    post:
+      tags:
+        - driver
+      operationId: driver.tripReturn.post
+      summary: 'Drivertripcontroller Returntooffice'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/driver/trip/route:
+    get:
+      tags:
+        - driver
+      operationId: driver.tripRoute.get
+      summary: 'Drivertripcontroller Route'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+        - driver-route
+      security:
+        -
+          bearerAuth: []
+  /api/v1/driver/trips:
+    get:
+      tags:
+        - driver
+      operationId: driver.trips.get
+      summary: 'Drivertripcontroller History'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
         429:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:

@@ -1,0 +1,39 @@
+meta {
+  name: Arrived at office
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/trip/arrived-office
+  body: json
+  auth: inherit
+}
+
+body:json {
+{
+  "lat": 33.5138,
+  "lng": 36.2765,
+  "accuracy_m": 10,
+  "recorded_at": "{{$isoTimestamp}}"
+}
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("completed at the office, or refused", function () {
+    if (res.getStatus() === 200) {
+      expect(res.getBody().data.trip.completion).to.equal("returned_to_office");
+    } else {
+      expect([409, 422]).to.include(res.getStatus());
+    }
+  });
+}
+
+docs {
+  Confirms arrival while returning (409 not_returning otherwise). A fresh fix farther than the office radius (+ accuracy) is refused with 422 and the distance; without a fix the arrival is accepted and flagged for review (no distance recorded). Completes the trip; the return distance is paid only if the pay policy says so.
+}

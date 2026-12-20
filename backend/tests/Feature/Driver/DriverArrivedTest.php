@@ -3,11 +3,11 @@
 namespace Tests\Feature\Driver;
 
 use App\Enums\OrderStatus;
+use App\Exceptions\BusinessRuleException;
 use App\Models\Order;
 use App\Models\User;
-use App\Services\Order\OrderStateMachine;
-use App\Exceptions\BusinessRuleException;
 use App\Services\Driver\DriverDeliveryService;
+use App\Services\Order\OrderStateMachine;
 use Database\Seeders\Demo\DemoPeopleSeeder;
 use Database\Seeders\WaffrliDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;

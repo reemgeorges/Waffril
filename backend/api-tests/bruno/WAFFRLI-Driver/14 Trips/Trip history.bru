@@ -1,0 +1,35 @@
+meta {
+  name: Trip history
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{base_url}}/api/v1/driver/trips?per_page=20
+  body: none
+  auth: inherit
+}
+
+params:query {
+  per_page: 20
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("completed trips with pagination", function () {
+    const d = res.getBody().data;
+    expect(d.trips).to.be.an("array");
+    expect(d.pagination).to.include.all.keys("current_page", "per_page", "total", "last_page");
+  });
+}
+
+docs {
+  Completed trips, newest first, with distances, earnings (when enabled) and settlement_status (pending_review | approved | settled).
+}

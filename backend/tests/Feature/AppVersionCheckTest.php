@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\AppVersions\Pages\ManageAppVersions;
 use App\Models\AppVersion;
 use App\Services\AppVersion\AppVersionService;
@@ -93,7 +94,7 @@ class AppVersionCheckTest extends AdminPanelTestCase
             try {
                 $this->configure('customer', 'ios', $bad);
                 $this->fail('Invalid policy saved: '.json_encode($bad));
-            } catch (\App\Exceptions\BusinessRuleException) {
+            } catch (BusinessRuleException) {
                 $this->assertFalse(AppVersion::query()->where('app_type', 'customer')->where('platform', 'ios')->value('is_enabled'));
             }
         }

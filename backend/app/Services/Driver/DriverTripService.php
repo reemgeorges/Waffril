@@ -14,6 +14,7 @@ use App\Services\Audit\AdminAudit;
 use App\Services\Maps\RoutePlanner;
 use App\Services\Realtime\Notify;
 use App\Support\Money\Money;
+use App\Support\Settings\PlatformSettings;
 use App\Support\Trips\DriverPayPolicy;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -95,7 +96,16 @@ class DriverTripService
     protected function attach(Order $order, int $driverId): void
     {
         Driver::query()->whereKey($driverId)->lockForUpdate()->first();
-        $trip = $this->openTrip($driverId, lock: true) ?? $this->start($driverId);
+        $trip = $this->openTrip($driverId, lock: true);
+        // An open trip idle past the auto-close time (no order, no decision) is closed first,
+        // so a new order starts a new trip instead of joining an old one.
+        if ($trip !== null && $this->isIdle($trip)) {
+            $this->complete($trip, DriverTrip::COMPLETION_AUTO, $this->lastStop($trip));
+            $closed = $trip;
+            DB::afterCommit(fn () => $this->finalize($closed));
+            $trip = null;
+        }
+        $trip ??= $this->start($driverId);
 
         if ($trip->status === DriverTrip::STATUS_RETURNING) {
             // A new order during the return resumes delivery in the same trip: the distance
@@ -351,7 +361,7 @@ class DriverTripService
             return $locked;
         });
         if ($trip->driver) {
-            Notify::send($trip->driver, new DriverTripUpdate('trip_closed', $trip));
+            Notify::send($trip->driver, new DriverTripUpdate('closed', $trip));
         }
 
         return $this->finalize($trip);
@@ -554,6 +564,61 @@ class DriverTripService
         $source = $sources === [] ? null : (count(array_unique($sources)) === 1 ? $sources[0] : 'mixed');
 
         return [$segments, $total, $returnM, $source];
+    }
+
+    /* ------------------------------------------------------------------
+     * Idle trips (older driver apps never end a trip).
+     * ------------------------------------------------------------------ */
+
+    public static function autoCloseMinutes(): int
+    {
+        return max(15, (int) (PlatformSettings::get('office.trip_auto_close_minutes') ?? 120));
+    }
+
+    /** No open order and no activity (assignment, delivery, return start, GPS) for the auto-close time. */
+    public function isIdle(DriverTrip $trip): bool
+    {
+        if (! $trip->isOpen() || $trip->openTripOrders()->exists()) {
+            return false;
+        }
+        $last = collect([
+            $trip->started_at, $trip->return_started_at, $trip->updated_at,
+            ...$trip->tripOrders()->get(['attached_at', 'delivered_at', 'detached_at'])->flatMap(fn ($r) => [$r->attached_at, $r->delivered_at, $r->detached_at]),
+        ])->filter()->max();
+
+        return $last === null || Carbon::parse($last)->lt(now()->subMinutes(self::autoCloseMinutes()));
+    }
+
+    /** Closes every idle open trip; returns how many (scheduled every five minutes). */
+    public function closeIdleTrips(): int
+    {
+        $closed = 0;
+        DriverTrip::query()->open()->where('updated_at', '<', now()->subMinutes(self::autoCloseMinutes()))->orderBy('id')
+            ->each(function (DriverTrip $candidate) use (&$closed) {
+                $trip = DB::transaction(function () use ($candidate) {
+                    Driver::query()->whereKey($candidate->driver_id)->lockForUpdate()->first();
+                    $trip = DriverTrip::query()->whereKey($candidate->id)->lockForUpdate()->first();
+                    if ($trip === null || ! $this->isIdle($trip)) {
+                        return null;
+                    }
+
+                    return $this->complete($trip, DriverTrip::COMPLETION_AUTO, $this->lastStop($trip));
+                });
+                if ($trip !== null) {
+                    $this->finalize($trip);
+                    $closed++;
+                }
+            });
+
+        return $closed;
+    }
+
+    /** @return array{lat: float, lng: float}|null */
+    protected function lastStop(DriverTrip $trip): ?array
+    {
+        $stop = collect($trip->stops ?? [])->last(fn ($s) => isset($s['lat'], $s['lng']));
+
+        return $stop ? ['lat' => (float) $stop['lat'], 'lng' => (float) $stop['lng']] : null;
     }
 
     /* ------------------------------------------------------------------

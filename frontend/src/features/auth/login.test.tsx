@@ -124,7 +124,22 @@ describe('login', () => {
     renderApp('/login', 'en');
     await user.type(await screen.findByLabelText('Mobile number'), '12');
     await user.click(screen.getByRole('button', { name: 'Send verification code' }));
-    expect(await screen.findByText(/valid/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Syrian mobile number/i)).toBeInTheDocument();
     expect(calls.otpRequest).toHaveLength(0);
+  });
+
+  it('accepts Syrian mobiles only: foreign numbers and landlines never reach the API', async () => {
+    const user = userEvent.setup();
+    const calls = authBackend(() => ok({}), { authenticated: false, registrationPending: false });
+    renderApp('/login', 'en');
+    const input = await screen.findByLabelText('Mobile number');
+    for (const number of ['+44 20 7946 0958', '011 234 5678']) {
+      await user.clear(input);
+      await user.type(input, number);
+      await user.click(screen.getByRole('button', { name: 'Send verification code' }));
+      expect(await screen.findByText(/Syrian mobile number/i)).toBeInTheDocument();
+    }
+    expect(calls.otpRequest).toHaveLength(0);
+    expect(screen.queryByRole('combobox', { name: /country/i })).not.toBeInTheDocument();
   });
 });

@@ -13,25 +13,16 @@ import { useAuth } from '@/shared/auth/AuthProvider';
 import { safeNext } from '@/shared/auth/safe-next';
 import { durationLabel, ltr } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
-import { normalizePhone } from '@/shared/phone/normalize';
+import { normalizeSyrianMobile } from '@/shared/phone/normalize';
+import { SupportContactsCard } from '@/features/content/SupportContacts';
 import { ConfirmDialog } from '@/shared/ui/Dialog';
 import { TextField } from '@/shared/ui/Field';
 import { useErrorMessage } from '@/shared/ui/kit';
 import { Spinner } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 
-/** Country chip list (handoff 02 F02): a UI convenience; the server normalises too. */
-export const COUNTRIES = [
-  ['SY', '963'],
-  ['LB', '961'],
-  ['JO', '962'],
-  ['IQ', '964'],
-  ['SA', '966'],
-  ['AE', '971'],
-  ['TR', '90'],
-  ['DE', '49'],
-  ['US', '1'],
-] as const;
+/** 2026-12-20: Syrian mobile numbers only (+963); the server enforces the same rule. */
+export const SYRIA_DIAL_CODE = '963';
 
 type Purpose = 'login' | 'recovery';
 type Step =
@@ -172,16 +163,15 @@ interface OtpSent {
 function PhoneStep({ onSent }: { onSent: (phone: string, purpose: Purpose, r: OtpSent) => void }) {
   const { t } = useTranslation();
   const errorMessage = useOtpErrorMessage();
-  const [dial, setDial] = useState<string>('963');
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const phone = normalizePhone(value, dial);
+    const phone = normalizeSyrianMobile(value);
     if (!phone) {
-      setError(t('phoneInvalid'));
+      setError(t('phoneSyrianOnly'));
       return;
     }
     setError(null);
@@ -204,18 +194,12 @@ function PhoneStep({ onSent }: { onSent: (phone: string, purpose: Purpose, r: Ot
           {t('phoneHint')}
         </span>
         <div dir="ltr" className="flex gap-2">
-          <select
-            aria-label={t('countryPickerTitle')}
-            value={dial}
-            onChange={(e) => setDial(e.target.value)}
-            className="input w-auto shrink-0 px-2"
+          <span
+            className="input flex w-auto shrink-0 items-center px-3 font-semibold"
+            aria-label={t('countryName', { code: 'SY' })}
           >
-            {COUNTRIES.map(([code, d]) => (
-              <option key={code} value={d}>
-                {`+${d} ${t('countryName', { code })}`}
-              </option>
-            ))}
-          </select>
+            {`+${SYRIA_DIAL_CODE}`}
+          </span>
           <input
             aria-labelledby="phone-label"
             aria-invalid={error ? true : undefined}
@@ -227,7 +211,7 @@ function PhoneStep({ onSent }: { onSent: (phone: string, purpose: Purpose, r: Ot
             dir="ltr"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="9xx xxx xxx"
+            placeholder="09xx xxx xxx"
           />
         </div>
         {error ? (
@@ -240,6 +224,7 @@ function PhoneStep({ onSent }: { onSent: (phone: string, purpose: Purpose, r: Ot
         {busy ? <Spinner className="size-4" /> : null}
         {t('loginSubmit')}
       </button>
+      <SupportContactsCard compact />
     </form>
   );
 }

@@ -1,0 +1,32 @@
+meta {
+  name: Route to current destination
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{base_url}}/api/v1/driver/trip/route
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("route or a reason", function () {
+    if (res.getStatus() === 200) {
+      const r = res.getBody().data.route;
+      expect(["to_store", "to_customer", "to_office"]).to.include(r.leg);
+      expect(r.eta_kind).to.equal("estimated_without_traffic");
+    } else {
+      expect([404, 409]).to.include(res.getStatus());
+    }
+  });
+}
+
+docs {
+  Same contract as GET orders/{order}/route plus trip_id: while returning, leg to_office with destination.kind office; otherwise the next open order of the trip. Optional fix in the query (lat, lng, accuracy_m, recorded_at, is_mocked). Never a straight line presented as a road (available=false with a reason).
+}

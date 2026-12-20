@@ -1,3 +1,4 @@
+import { SupportContactsCard } from './SupportContacts';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/shared/api/errors';
 import { Img } from '@/shared/ui/kit';
@@ -66,6 +67,7 @@ export function FaqPage() {
           ))}
         </div>
       ) : null}
+      <SupportContactsCard />
     </section>
   );
 }

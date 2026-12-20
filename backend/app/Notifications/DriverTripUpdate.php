@@ -7,11 +7,11 @@ use App\Models\DriverTrip;
 /**
  * WAFFRLI (2026-12-20) — trip events for the driver (stored, live on
  * driver.{id}, FCM): return_requested (an admin asks the driver to return
- * to the office), trip_closed (an admin closed the trip).
+ * to the office), closed (an admin closed the trip).
  */
 class DriverTripUpdate extends AppNotification
 {
-    public const EVENTS = ['return_requested', 'trip_closed'];
+    public const EVENTS = ['return_requested', 'closed'];
 
     public function __construct(public string $kind, public DriverTrip $trip) {}
 

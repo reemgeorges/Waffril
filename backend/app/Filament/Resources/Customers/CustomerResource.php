@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Customers;
 
+use App\Filament\Resources\CustomerOrderBlocks\CustomerOrderBlockResource;
 use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Filament\Resources\Customers\Pages\ViewCustomer;
 use App\Filament\Resources\Customers\RelationManagers\AddressesRelationManager;
@@ -16,7 +17,6 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\PlusStatus;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
-use App\Filament\Resources\CustomerOrderBlocks\CustomerOrderBlockResource;
 use App\Models\CustomerOrderBlock;
 use App\Models\User;
 use App\Services\Customer\CustomerOrderBlockService;

@@ -20,6 +20,7 @@ use App\Models\UserAddress;
 use App\Models\Wallet;
 use App\Services\Catalog\BranchHoursService;
 use App\Services\Currency\CurrencyPolicy;
+use App\Services\Customer\CustomerOrderBlockService;
 use App\Services\Plus\PlusService;
 use App\Services\Wallet\WalletLedger;
 use App\Support\Money\Denomination;
@@ -106,7 +107,7 @@ class CheckoutService
         }
 
         // 2026-12-20: a customer blocked from ordering (by account or phone) places no new order.
-        app(\App\Services\Customer\CustomerOrderBlockService::class)->assertMayOrder($user);
+        app(CustomerOrderBlockService::class)->assertMayOrder($user);
 
         // Serialize with a default-currency switch (CurrencyRedenominationService
         // locks the currencies FOR UPDATE): an order is priced either fully

@@ -288,7 +288,8 @@ export interface CheckoutInput {
 
 // ---- orders --------------------------------------------------------------------
 
-export type OrderStatus = 'pending' | 'accepted' | 'assigned' | 'picked_up' | 'delivered' | 'cancelled';
+export type OrderStatus =
+  'pending' | 'accepted' | 'assigned' | 'picked_up' | 'driver_arrived' | 'delivered' | 'cancelled';
 
 export interface OrderCurrency {
   code: string;

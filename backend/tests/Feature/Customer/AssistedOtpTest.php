@@ -304,8 +304,8 @@ class AssistedOtpTest extends CustomerTestCase
         $this->getJson('/api/v1/customer/auth/support')->assertOk()
             ->assertJsonPath('data.support_phone', '+963112223344')->assertJsonPath('data.support_whatsapp', '+963938000111')
             ->assertJsonPath('data.otp_assistance_enabled', true)
-            // 2026-12-17: + support_email and company (public company information).
-            ->assertJsonCount(5, 'data');
+            // 2026-12-17: + support_email and company (public company information); 2026-12-20: + support_phones.
+            ->assertJsonCount(6, 'data');
 
         Setting::updateOrCreate(['key' => 'support.phone'], ['value' => 'call me maybe']);
         PlatformSettings::forgetMemo();

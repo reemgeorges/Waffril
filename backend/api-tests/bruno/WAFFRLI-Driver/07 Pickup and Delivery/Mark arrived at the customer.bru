@@ -1,0 +1,31 @@
+meta {
+  name: Mark arrived at the customer
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/orders/{{order_id}}/arrived
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("arrival recorded once (or refused before pickup)", function () {
+    if (res.getStatus() === 200) {
+      expect(res.getBody().data.order.status).to.equal("driver_arrived");
+      expect(res.getBody().data.order.allowed_actions).to.include("deliver");
+    } else {
+      expect([404, 422]).to.include(res.getStatus());
+    }
+  });
+}
+
+docs {
+  Driver arrived (2026-12-20): picked_up → driver_arrived («وصل السائق»), only by the assigned driver (another driver: 404; before pickup: 422). Records driver_arrived_at and notifies the customer once (push + realtime + stored: title «وصل السائق», body «وصل السائق إلى موقعك، يرجى الاستعداد لاستلام طلبك.»). Idempotent: a retry answers 200 with the same order and sends nothing again. No money moves. Delivery is allowed from driver_arrived and still directly from picked_up (older apps).
+}

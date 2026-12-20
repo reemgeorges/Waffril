@@ -830,6 +830,7 @@ return [
                 'lng' => 'خط طول المكتب',
                 'arrival_radius_m' => 'نطاق الوصول إلى المكتب (متر)',
                 'return_policy' => 'العودة إلى المكتب بعد آخر توصيل',
+                'trip_auto_close_minutes' => 'إغلاق الرحلة المتروكة بلا طلبات بعد (دقيقة)',
                 'driver_rate_per_km' => 'أجر السائق لكل كيلومتر',
             ],
             'driver_pay' => [
@@ -1073,6 +1074,7 @@ return [
         'settlement' => ['not_applicable' => 'بلا أرباح', 'pending_review' => 'بانتظار المراجعة', 'approved' => 'معتمدة', 'settled' => 'مسدَّدة'],
         'start_source' => ['office' => 'المكتب', 'recorded_location' => 'موقع مسجَّل', 'unknown' => 'غير معروف'],
         'completion' => [
+            'auto_closed' => 'أُغلقت تلقائياً (خمول)',
             'returned_to_office' => 'عاد إلى المكتب', 'ended_without_return' => 'انتهت دون عودة',
             'closed_by_admin' => 'أغلقتها الإدارة (استثناء)', 'no_orders' => 'بلا طلبات',
         ],
@@ -1473,6 +1475,16 @@ return [
     ],
     // مفاتيح تفاصيل سجل التدقيق التي ليست حقولاً في النماذج (2026-11-16).
     'audit_keys' => [
+        'block_id' => 'الحظر',
+        'app_type' => 'التطبيق',
+        'platform' => 'المنصة',
+        'latest' => 'أحدث إصدار',
+        'min' => 'أدنى إصدار مدعوم',
+        'mode' => 'نوع التحديث',
+        'payable_m' => 'المسافة المحتسبة (م)',
+        'adjustment' => 'التعديل',
+        'reference' => 'مرجع الدفع',
+        'return_required' => 'العودة إلزامية',
         'verification_attested' => 'تم تأكيد التحقق من العميل',
         'receipt_id' => 'إيصال',
         'remaining_amount' => 'الرصيد المتبقي',

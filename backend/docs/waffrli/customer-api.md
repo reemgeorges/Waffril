@@ -90,6 +90,54 @@ Returned by `GET orders/{order}`, checkout and cancel (`data.order`). Real examp
 - **`source: "verified"`:** items placed before 2026-11-15 have no snapshot (never backfilled). The current offer is reported only when it reproduces the stored discount exactly with the order's frozen subtotal, decimals and rate. It is not a historical record.
 - **`null`:** no discount, or a legacy item whose offer no longer reproduces the amount. Show `offer_discount` without a percentage. A percentage is never derived from amounts.
 
+## December 2026 additions (2026-12-20)
+
+### Syrian mobile numbers only
+`auth/otp/request`, `auth/otp/verify`, `auth/recovery/request` and
+`auth/recovery/verify` accept `09XXXXXXXX`, `9XXXXXXXX`, `+9639XXXXXXXX`,
+`009639XXXXXXXX` or `9639XXXXXXXX` (spaces, dashes, Arabic-Indic digits) and
+normalize them to `+9639XXXXXXXX` before anything else; one account per
+canonical number. A landline, a foreign number, or `country_code` other than
+963 → 400 `messages.customer.syrian_mobile_only` (ar/en), and no OTP is
+generated or sent. Accounts that already hold another number are kept: list
+them (masked, read-only) with `php artisan waffrli:phone-compliance-report`.
+
+### App version check
+`GET app-version?platform=android|ios&version=1.4.2&build=42` (public,
+throttled, advisory) → `{status: up_to_date|optional|mandatory,
+update_available, mandatory, latest_version, latest_build,
+min_supported_version, min_supported_build, download_url, message}`.
+Versions are compared numerically part by part (1.10.0 > 1.9.9), then by build.
+A disabled policy (the default for all four app/platform rows) answers
+`up_to_date`. No endpoint is ever refused because of the app version.
+
+### Fair store order
+`GET branches` answers `sort_seed` next to `pagination`. Page 1 without a
+seed draws a new seed (a new home session); pages 2+ without a seed reuse the
+customer's current session seed; an explicit `sort_seed` always wins. Store
+`sort_order`, featured flags and creation dates no longer give any store a
+permanent first place; eligibility filters are unchanged. `GET search`
+follows the same session order. Apps should keep the seed from page 1 and
+send it on the following pages; a new launch simply omits it.
+
+### Driver arrived
+New order status `driver_arrived` («وصل السائق» / "Driver Arrived") between
+`picked_up` and `delivered`, with `driver_arrived_at` on the order detail, in
+`status_history`, the active list and the realtime channel. The customer gets
+one notification (title «وصل السائق», body «وصل السائق إلى موقعك، يرجى
+الاستعداد لاستلام طلبك.»).
+
+### Ordering blocks
+A customer blocked by an admin (by account or by phone) gets 403
+`messages.customer.ordering_blocked` from checkout; login, profile, order
+history and tracking keep working, and `GET me` answers
+`user.can_place_orders: false`. Unblocking takes effect on the next request.
+
+### Support numbers
+`GET auth/support` adds `support_phones: [{phone, label, is_whatsapp,
+whatsapp_url}]` (active numbers in the admins' order); `support_phone` and
+`support_whatsapp` stay.
+
 ## Endpoint inventory
 
 Generated from `php artisan route:list --path=api/v1/customer` (63 routes). "token" = `auth:user` + `guard.identity:user` + `customer.active` + `throttle:customer-api`.

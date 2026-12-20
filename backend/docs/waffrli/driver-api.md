@@ -35,7 +35,8 @@ All routes except `login` require `Authorization: Bearer <driver token>`.
 | GET | `/orders/history?status=&per_page=` | own delivered and cancelled orders, no customer personal data |
 | GET | `/orders/{id}` | own order only (others → 404) |
 | POST | `/orders/{id}/pickup` | assigned → picked_up |
-| POST | `/orders/{id}/deliver` | picked_up → delivered; JSON or multipart `{cash_collected?, currency?, photo?}` |
+| POST | `/orders/{id}/arrived` | picked_up → driver_arrived («وصل السائق», 2026-12-20); idempotent; notifies the customer once |
+| POST | `/orders/{id}/deliver` | picked_up or driver_arrived → delivered; JSON or multipart `{cash_collected?, currency?, photo?}` |
 | POST | `/orders/{id}/problems` | `{type, note?}`; notifies operations admins and writes an audit entry |
 | POST | `/location` | `{lat, lng}`; last position, only during an active delivery |
 | GET | `/cash/summary` | per currency: to collect on active deliveries, collected and unsettled, collected inside open or disputed settlements |
@@ -44,6 +45,13 @@ All routes except `login` require `Authorization: Bearer <driver token>`.
 | GET | `/notifications?unread=1` | own stored notifications plus `unread_count` |
 | POST | `/notifications/{uuid}/read` | mark one of your own notifications as read (others → 404) |
 | POST | `/notifications/read` | `{ids?: uuid[]}`: mark several, or all unread, as read |
+| GET | `/app-version?platform=&version=&build=` | public, advisory version check (2026-12-20) |
+| GET | `/trip` | current open trip or `null` (2026-12-20, see below) |
+| GET | `/trips?per_page=` | completed trips with distances and earnings |
+| POST | `/trip/return` | «العودة إلى المكتب»: start the return (no open order) |
+| POST | `/trip/finish` | «إنهاء الرحلة دون العودة» (refused when the return is required) |
+| POST | `/trip/arrived-office` | confirm arrival at the office; completes the trip |
+| GET | `/trip/route` | route to the current destination (office while returning) |
 | GET | `/offers/current` | the pending delivery offer or `null` (B2, 2026-11-10; see below) |
 | GET | `/offers/{id}` | one of your own offers in any state (others → 404) |
 | POST | `/offers/{id}/accept` | accept: the order becomes `assigned` to you; idempotent |
@@ -239,3 +247,32 @@ See `api-tests/bruno/WAFFRLI-Driver/README.md` for the full Bruno workflow.
 - `branch.driver_distance` (order, while `assigned`) and `pickup.driver_distance` (offers) give `{straight_line_m, basis: "straight_line", as_of}`: from the driver's last position to the branch, or `null` when that position is not recent.
 - Road distances come only from the navigation route.
 - Pricing, earnings and settlements are unchanged.
+
+## Driver arrived (2026-12-20)
+
+`POST /orders/{id}/arrived` moves the driver's own order from `picked_up` to
+`driver_arrived` and stamps `driver_arrived_at`. Another driver's order → 404;
+before pickup → 422 (invalid transition). A retry returns 200 with the same
+order and sends nothing again. The customer receives one notification (push,
+realtime `order.{id}` status event and the stored notification): title
+«وصل السائق» / "Driver Arrived", body «وصل السائق إلى موقعك، يرجى الاستعداد
+لاستلام طلبك.». No money moves on arrival. `allowed_actions` lists `arrived`
+and `deliver` while picked up, `deliver` after the arrival, so an older app
+that never calls `/arrived` still delivers from `picked_up`.
+
+## Multiple orders and trips (2026-12-20)
+
+Admins may assign several simultaneous orders to one driver (the former
+"busy driver" exclusion is gone; every other eligibility rule stays: active,
+available, same city). See `docs/waffrli/driver-trips.md` for the trip
+lifecycle, distances and earnings.
+
+## Phone numbers (2026-12-20)
+
+`login` accepts Syrian mobile numbers only, in any of these spellings:
+`09XXXXXXXX`, `9XXXXXXXX`, `+9639XXXXXXXX`, `009639XXXXXXXX`,
+`9639XXXXXXXX` (spaces, dashes and Arabic-Indic digits allowed). They are
+normalized to `+9639XXXXXXXX` before the lookup. A landline or a foreign
+number → 400 with `messages.customer.syrian_mobile_only`. Existing accounts
+with another number are not deleted: list them with
+`php artisan waffrli:phone-compliance-report`.

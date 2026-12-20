@@ -756,5 +756,11 @@
   "ratingNotRated": "لسا ما قيّمت",
   "ratingDriverName": "السائق: {name}",
   "trackingRatePrompt": "وصل طلبك! كيف كانت التجربة؟",
-  "trackingRateAction": "قيّم الآن"
+  "trackingRateAction": "قيّم الآن",
+  "statusDriverArrived": "وصل السائق",
+  "orderStatusDriverArrived": "وصل السائق",
+  "stepDriverArrivedBody": "وصل السائق إلى موقعك، يرجى الاستعداد لاستلام طلبك.",
+  "phoneSyrianOnly": "أدخل رقم موبايل سوري (09XXXXXXXX). لا تُقبل الأرقام الأرضية أو أرقام الدول الأخرى.",
+  "supportContactsTitle": "تواصل مع الدعم",
+  "supportWhatsapp": "واتساب"
 }

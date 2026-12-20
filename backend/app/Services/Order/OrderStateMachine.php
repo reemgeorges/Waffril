@@ -2,7 +2,6 @@
 
 namespace App\Services\Order;
 
-use App\Services\Driver\DriverTripService;
 use App\Enums\OrderStatus;
 use App\Events\Realtime\OrderStatusChanged;
 use App\Exceptions\BusinessRuleException;
@@ -11,6 +10,7 @@ use App\Models\OrderCancellationRequest;
 use App\Models\OrderStatusHistory;
 use App\Notifications\CustomerOrderUpdate;
 use App\Services\Delivery\DeliveryOfferService;
+use App\Services\Driver\DriverTripService;
 use App\Services\Notifications\OrderLifecycleAlerts;
 use App\Services\Realtime\Notify;
 use App\Services\Realtime\Realtime;

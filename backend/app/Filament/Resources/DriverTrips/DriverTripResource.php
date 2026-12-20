@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\DriverTrips;
 
+use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\DriverTrips\Pages\ListDriverTrips;
 use App\Filament\Resources\DriverTrips\Pages\ViewDriverTrip;
-use App\Filament\Resources\Drivers\DriverResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Support\AdminResource;
 use App\Models\Driver;

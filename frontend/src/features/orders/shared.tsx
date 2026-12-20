@@ -11,7 +11,7 @@ import { Icon, type IconName } from '@/shared/ui/Icon';
 import { useToast } from '@/shared/ui/Toast';
 import { isActiveStatus, useOrder } from './api';
 
-export const STEPS = ['pending', 'accepted', 'assigned', 'picked_up', 'delivered'] as const;
+export const STEPS = ['pending', 'accepted', 'assigned', 'picked_up', 'driver_arrived', 'delivered'] as const;
 
 /**
  * One order kept live: Reverb `private-order.{id}` while active (REST re-read after each status
@@ -76,6 +76,7 @@ export function historyText(t: (k: string) => string, status: string, label: str
     accepted: 'statusAccepted',
     assigned: 'statusAssigned',
     picked_up: 'statusPickedUp',
+    driver_arrived: 'statusDriverArrived',
     delivered: 'statusDelivered',
     cancelled: 'orderStatusCancelled',
   };
@@ -220,6 +221,7 @@ export function StatusTimeline({ current }: { current: number }) {
     t('statusAccepted'),
     t('statusAssigned'),
     t('statusPickedUp'),
+    t('statusDriverArrived'),
     t('statusDelivered'),
   ];
   return (

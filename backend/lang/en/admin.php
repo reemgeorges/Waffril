@@ -830,6 +830,7 @@ return [
                 'lng' => 'Office longitude',
                 'arrival_radius_m' => 'Office arrival radius (meters)',
                 'return_policy' => 'Return to the office after the last delivery',
+                'trip_auto_close_minutes' => 'Close a trip left without orders after (minutes)',
                 'driver_rate_per_km' => 'Driver rate per km',
             ],
             'driver_pay' => [
@@ -1073,6 +1074,7 @@ return [
         'settlement' => ['not_applicable' => 'No earnings', 'pending_review' => 'Pending review', 'approved' => 'Approved', 'settled' => 'Settled'],
         'start_source' => ['office' => 'Office', 'recorded_location' => 'Recorded location', 'unknown' => 'Unknown'],
         'completion' => [
+            'auto_closed' => 'Closed automatically (idle)',
             'returned_to_office' => 'Returned to office', 'ended_without_return' => 'Ended without return',
             'closed_by_admin' => 'Closed by admin (override)', 'no_orders' => 'No orders',
         ],
@@ -1473,6 +1475,16 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'block_id' => 'Block',
+        'app_type' => 'App',
+        'platform' => 'Platform',
+        'latest' => 'Latest version',
+        'min' => 'Minimum supported version',
+        'mode' => 'Update mode',
+        'payable_m' => 'Payable distance (m)',
+        'adjustment' => 'Adjustment',
+        'reference' => 'Payment reference',
+        'return_required' => 'Return required',
         'verification_attested' => 'Customer verification confirmed',
         'receipt_id' => 'Receipt',
         'remaining_amount' => 'Remaining balance',

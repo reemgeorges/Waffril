@@ -91,6 +91,7 @@ class ViewOrder extends ViewRecord
                 ->modalContent(function (Order $record) {
                     abort_unless(AdminPermissions::currentAllows('orders.view'), 403);
                     $report = app(DriverMovementReport::class)->order((int) $record->id);
+
                     return view('filament.driver-movement.order', compact('record', 'report'));
                 }),
             $this->acceptAction(),

@@ -61,6 +61,9 @@ final class PlatformSettings
             'office.arrival_radius_m' => ['group' => 'office', 'type' => 'int', 'default' => 300, 'min' => 50, 'max' => 5000],
             // optional: after the last delivery the driver chooses; required: the trip ends only at the office.
             'office.return_policy' => ['group' => 'office', 'type' => 'select', 'default' => 'optional', 'options' => ['optional', 'required']],
+            // A trip left open with no order (e.g. an older driver app that never ends it) is closed
+            // automatically after this many idle minutes; a later order then starts a new trip.
+            'office.trip_auto_close_minutes' => ['group' => 'office', 'type' => 'int', 'default' => 120, 'min' => 15, 'max' => 1440],
             // Driver pay (in the driver pay currency, stored units). Nothing is
             // computed until an admin enables it; no rate is hard-coded.
             'office.driver_rate_per_km' => ['group' => 'office', 'type' => 'money', 'default' => null],

@@ -4,6 +4,7 @@ namespace Tests\Feature\Driver;
 
 use App\Enums\OrderStatus;
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Pages\DriverMapPage;
 use App\Filament\Resources\DriverTrips\Pages\ListDriverTrips;
 use App\Filament\Resources\DriverTrips\Pages\ViewDriverTrip;
 use App\Models\AdminAuditLog;
@@ -17,6 +18,7 @@ use App\Services\Driver\DriverTripService;
 use App\Services\Order\OrderAdminService;
 use App\Services\Platform\PlatformSettingsService;
 use App\Support\Settings\PlatformSettings;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -314,6 +316,29 @@ class DriverTripTest extends AdminPanelTestCase
         $this->get(ListDriverTrips::getUrl())->assertForbidden();
     }
 
+    public function test_trips_left_open_by_older_apps_close_after_the_idle_time_and_never_absorb_later_orders(): void
+    {
+        $first = $this->assignedOrder();
+        $this->deliver($first);
+        $this->travel(30)->minutes();
+        $this->assertSame(0, app(DriverTripService::class)->closeIdleTrips(), 'Not idle long enough.');
+
+        // A later order after the idle time starts a NEW trip; the old one is closed automatically.
+        $this->travel(3)->hours();
+        $second = $this->assignedOrder();
+        $trips = DriverTrip::query()->orderBy('id')->get();
+        $this->assertCount(2, $trips);
+        $this->assertSame(DriverTrip::COMPLETION_AUTO, $trips[0]->completion);
+        $this->assertSame([$second->id], $trips[1]->tripOrders()->pluck('order_id')->all());
+
+        // The scheduled sweep closes an idle trip without any new order.
+        $this->deliver($second);
+        $this->travel(3)->hours();
+        $this->artisan('waffrli:trips-close-idle')->assertSuccessful();
+        $this->assertSame(DriverTrip::COMPLETION_AUTO, $trips[1]->fresh()->completion);
+        $this->assertSame(0, $trips[1]->fresh()->return_actual_distance_m, 'No return is counted for an automatic closure.');
+    }
+
     public function test_the_operations_map_shows_a_returning_driver_and_the_office_route(): void
     {
         app(DriverMovementService::class)->record($this->driverModel, $this->sample(33.5));
@@ -323,7 +348,7 @@ class DriverTripTest extends AdminPanelTestCase
         app(DriverTripService::class)->startReturn($this->driverModel);
 
         $this->actingAsAdmin($this->employee(['drivers.track', 'trips.view']));
-        $page = Livewire::test(\App\Filament\Pages\DriverMapPage::class)->assertOk()->assertSee(__('admin.driver_map.route_to_office'));
+        $page = Livewire::test(DriverMapPage::class)->assertOk()->assertSee(__('admin.driver_map.route_to_office'));
         $marker = collect($page->instance()->markers())->firstWhere('id', $this->driverModel->id);
         $this->assertSame('returning', $marker['state']);
         $this->assertSame('office', $marker['current_destination']['kind']);
@@ -338,7 +363,7 @@ class DriverTripTest extends AdminPanelTestCase
 
     protected function assertAmount(string $expected, mixed $actual, string $message = ''): void
     {
-        $this->assertTrue(\Brick\Math\BigDecimal::of($expected)->isEqualTo((string) $actual), $message.' expected '.$expected.', got '.var_export($actual, true));
+        $this->assertTrue(BigDecimal::of($expected)->isEqualTo((string) $actual), $message.' expected '.$expected.', got '.var_export($actual, true));
     }
 
     protected function expectExceptionOnce(\Closure $callback): void

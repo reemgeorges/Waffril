@@ -108,7 +108,8 @@ class SupportPhonesSettingsTest extends AdminPanelTestCase
         $migration->up(); // idempotent
         PlatformSettings::forgetMemo();
 
-        $this->assertSame([
+        // assertEquals: MySQL stores JSON object keys in its own order.
+        $this->assertEquals([
             ['phone' => '+963911111111', 'label' => null, 'whatsapp' => false, 'active' => true],
             ['phone' => '+963944000000', 'label' => null, 'whatsapp' => true, 'active' => true],
         ], PlatformSettings::get('support.phones'));

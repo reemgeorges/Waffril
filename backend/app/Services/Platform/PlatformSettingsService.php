@@ -11,6 +11,7 @@ use App\Services\Audit\AdminAudit;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Phone\PhoneNumber;
 use App\Support\Settings\PlatformSettings;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -93,7 +94,7 @@ class PlatformSettingsService
             'longitude' => is_numeric($value) && abs((float) $value) <= 180 ? round((float) $value, 7) : $this->invalid($key),
             // Stored units of the driver pay currency, as an exact decimal string.
             'money' => is_numeric($value) && (float) $value >= 0 && (float) $value <= 1000000000 && preg_match('/^\d+(\.\d{1,4})?$/', (string) $value)
-                ? (string) \Brick\Math\BigDecimal::of((string) $value)->stripTrailingZeros() : $this->invalid($key),
+                ? (string) BigDecimal::of((string) $value)->stripTrailingZeros() : $this->invalid($key),
             'store_category' => StoreCategory::query()->whereKey($value)->exists() ? (int) $value : $this->invalid($key),
             'product_category' => Category::query()->whereKey($value)->exists() ? (int) $value : $this->invalid($key),
             default => mb_substr(trim((string) $value), 0, 500) ?: null,

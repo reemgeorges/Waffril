@@ -33,6 +33,9 @@ class DriverTrip extends BasePlatformModel
 
     public const COMPLETION_NO_ORDERS = 'no_orders';
 
+    /** Closed by the idle sweep (no order open and no driver decision in time). */
+    public const COMPLETION_AUTO = 'auto_closed';
+
     public const SETTLEMENT_NA = 'not_applicable';
 
     public const SETTLEMENT_PENDING = 'pending_review';

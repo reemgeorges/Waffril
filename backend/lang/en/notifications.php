@@ -38,7 +38,7 @@ return [
         'trip_title' => 'WAFFRLI trip',
         'trip' => [
             'return_requested' => 'Please return to the office :office after your deliveries.',
-            'trip_closed' => 'Your current trip was closed by the operations team.',
+            'closed' => 'Your current trip was closed by the operations team.',
         ],
     ],
     'admin' => [

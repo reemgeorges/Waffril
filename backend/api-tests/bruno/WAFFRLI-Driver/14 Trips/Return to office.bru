@@ -1,0 +1,31 @@
+meta {
+  name: Return to office
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/trip/return
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("returning, or refused with a reason", function () {
+    if (res.getStatus() === 200) {
+      expect(res.getBody().data.trip.phase).to.equal("returning");
+      expect(res.getBody().data.trip.current_destination.kind).to.equal("office");
+    } else {
+      expect([404, 409]).to.include(res.getStatus());
+    }
+  });
+}
+
+docs {
+  «العودة إلى المكتب». Allowed when no order of the trip is open (409 orders_open otherwise; 404 without a trip; 409 when no office is configured). The trip stays open with the office as destination; GPS distance driven now is the return distance. A new order assigned meanwhile resumes delivery in the same trip.
+}
