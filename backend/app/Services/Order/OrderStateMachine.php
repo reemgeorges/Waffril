@@ -2,6 +2,7 @@
 
 namespace App\Services\Order;
 
+use App\Services\Driver\DriverTripService;
 use App\Enums\OrderStatus;
 use App\Events\Realtime\OrderStatusChanged;
 use App\Exceptions\BusinessRuleException;
@@ -99,6 +100,14 @@ class OrderStateMachine
         }
 
         $order->refresh();
+        // 2026-12-20: driver trips follow the order (attach, pickup, arrival, delivery,
+        // cancellation, reassignment) in this same transaction. A trip problem is
+        // reported but never blocks the order itself.
+        try {
+            app(DriverTripService::class)->onTransition($order, $from, $to, $previousDriverId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
         // 2026-11-17: admin bell alerts for driver/customer lifecycle events
         // (sent after the commit, at most once per history row).
         OrderLifecycleAlerts::transition($order, $from, $to, $actorType, $history);

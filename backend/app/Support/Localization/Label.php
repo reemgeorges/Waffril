@@ -36,6 +36,9 @@ final class Label
         'settlement_status' => 'admin.settlements.status_%s',
         'hours_kind' => 'admin.branches.kind_%s',
         'problem_type' => 'messages.driver.problem_types.%s',
+        // 2026-12-20: driver trips.
+        'trip_phase' => 'admin.trips.phase.%s',
+        'trip_settlement' => 'admin.trips.settlement.%s',
     ];
 
     public static function of(string $family, ?string $value): ?string

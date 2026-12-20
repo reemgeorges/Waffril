@@ -97,6 +97,20 @@ return [
         'invalid_version' => 'The version must look like 1.4.2.',
     ],
     'driver' => [
+        // 2026-12-20: driver trips.
+        'trip' => [
+            'none' => 'You have no open trip.',
+            'orders_open' => 'Finish or hand over your open orders first.',
+            'already_returning' => 'You are already returning to the office.',
+            'not_returning' => 'Start the return to the office first.',
+            'return_required' => 'This trip must end at the office. Choose “Return to office”.',
+            'no_office' => 'No office location is configured. Contact operations.',
+            'not_at_office' => 'You are about :meters m from the office. Confirm when you arrive.',
+            'closed' => 'This trip is already closed.',
+            'return_started' => 'Return to the office started.',
+            'finished' => 'Trip ended.',
+            'arrived_office' => 'Arrival at the office confirmed. Trip completed.',
+        ],
         'offer_accepted' => 'Delivery accepted. It is now yours.',
         'offer_rejected' => 'Offer declined.',
         'offer_expired' => 'This delivery offer has expired.',

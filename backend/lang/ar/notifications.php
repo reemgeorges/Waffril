@@ -35,6 +35,11 @@ return [
             'unassigned' => 'تمت إعادة إسناد التوصيل :number.',
             'cancelled' => 'تم إلغاء التوصيل :number.',
         ],
+        'trip_title' => 'رحلة وفرلي',
+        'trip' => [
+            'return_requested' => 'يرجى العودة إلى المكتب :office بعد إتمام التوصيلات.',
+            'trip_closed' => 'أغلق فريق العمليات رحلتك الحالية.',
+        ],
     ],
     'admin' => [
         'problem_reported' => 'أبلغ السائق :driver عن مشكلة في :number: :problem',

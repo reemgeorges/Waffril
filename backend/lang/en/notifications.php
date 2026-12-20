@@ -35,6 +35,11 @@ return [
             'unassigned' => 'Delivery :number was reassigned.',
             'cancelled' => 'Delivery :number was cancelled.',
         ],
+        'trip_title' => 'WAFFRLI trip',
+        'trip' => [
+            'return_requested' => 'Please return to the office :office after your deliveries.',
+            'trip_closed' => 'Your current trip was closed by the operations team.',
+        ],
     ],
     'admin' => [
         'problem_reported' => 'Driver :driver reported a problem on :number: :problem',

@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Http\Resources\Model\Driver;
+
+use App\Http\Resources\Basic\BasicResource;
+use App\Models\DriverTrip;
+use App\Models\DriverTripOrder;
+use App\Support\Localization\Label;
+use App\Support\Money\Denomination;
+use Illuminate\Http\Request;
+
+/**
+ * WAFFRLI (2026-12-20) — a driver trip for the driver app.
+ *
+ * phase: delivering (open orders) | awaiting_return_decision (no open
+ * order: choose return or end) | returning (destination = office) |
+ * completed | cancelled. Distances are labelled by kind: `actual_m` is
+ * validated GPS distance, `estimated_m` a road estimate (null until the
+ * trip is finalized), `payable_m` what the pay policy approved. Amounts are
+ * in the displayed denomination of the trip currency.
+ */
+class DriverTripResource extends BasicResource
+{
+    public function toArray(Request $request): array
+    {
+        /** @var DriverTrip $trip */
+        $trip = $this->resource;
+        $trip->loadMissing(['tripOrders.order.branch', 'currency']);
+        $open = $trip->tripOrders->whereNull('outcome');
+        $phase = match (true) {
+            $trip->status === DriverTrip::STATUS_RETURNING => 'returning',
+            $trip->status === DriverTrip::STATUS_ACTIVE && $open->isNotEmpty() => 'delivering',
+            $trip->status === DriverTrip::STATUS_ACTIVE => 'awaiting_return_decision',
+            default => $trip->status,
+        };
+        $office = $trip->office_lat !== null ? ['name' => $trip->office_name, 'lat' => $trip->office_lat, 'lng' => $trip->office_lng] : null;
+
+        return [
+            'id' => $trip->id,
+            'status' => $trip->status,
+            'phase' => $phase,
+            'phase_label' => Label::of('trip_phase', $phase),
+            'started_at' => $trip->started_at?->toIso8601String(),
+            'start' => ['source' => $trip->start_source, 'lat' => $trip->start_lat, 'lng' => $trip->start_lng],
+            'office' => $office,
+            'return' => [
+                'required' => (bool) $trip->return_required,
+                'requested_by_admin_at' => $trip->return_requested_at?->toIso8601String(),
+                'started_at' => $trip->return_started_at?->toIso8601String(),
+                'returned_at' => $trip->returned_at?->toIso8601String(),
+            ],
+            'current_destination' => $this->destination($trip, $phase, $open),
+            'orders' => $trip->tripOrders->map(fn (DriverTripOrder $row) => [
+                'order_id' => $row->order_id,
+                'order_number' => $row->order?->order_number,
+                'sequence' => $row->sequence,
+                'status' => $row->order?->status->value,
+                'status_label' => $row->order?->status->publicLabel(),
+                'outcome' => $row->outcome,
+                'attached_at' => $row->attached_at?->toIso8601String(),
+                'picked_up_at' => $row->picked_up_at?->toIso8601String(),
+                'arrived_at' => $row->arrived_at?->toIso8601String(),
+                'delivered_at' => $row->delivered_at?->toIso8601String(),
+            ])->values(),
+            'distances' => [
+                'actual_m' => (int) $trip->actual_distance_m,
+                'actual_kind' => 'gps_validated',
+                'return_actual_m' => (int) $trip->return_actual_distance_m,
+                'estimated_m' => $trip->estimated_distance_m,
+                'estimated_kind' => $trip->estimate_source === 'osrm' ? 'road_estimate' : ($trip->estimate_source ? 'approximate_estimate' : null),
+                'return_estimated_m' => $trip->return_estimated_distance_m,
+                'payable_m' => $trip->payable_distance_m,
+                'payable_basis' => $trip->distance_basis,
+            ],
+            'earnings' => $trip->total_amount !== null ? [
+                'currency' => $trip->currency ? Denomination::currencyPayload($trip->currency) : null,
+                'amount' => Denomination::presentString((string) $trip->earnings_amount, $trip->currency),
+                'adjustment' => Denomination::presentString((string) $trip->adjustment_amount, $trip->currency),
+                'total' => Denomination::presentString((string) $trip->total_amount, $trip->currency),
+                'settlement_status' => $trip->settlement_status,
+                'settlement_status_label' => Label::of('trip_settlement', $trip->settlement_status),
+            ] : null,
+            'completion' => $trip->completion,
+            'completed_at' => $trip->completed_at?->toIso8601String(),
+            'allowed_actions' => match ($phase) {
+                'awaiting_return_decision' => $trip->return_required ? ['return_to_office'] : ['return_to_office', 'finish_without_return'],
+                'returning' => ['arrived_at_office'],
+                default => [],
+            },
+        ];
+    }
+
+    protected function destination(DriverTrip $trip, string $phase, $open): ?array
+    {
+        if ($phase === 'returning') {
+            return $trip->office_lat !== null ? ['kind' => 'office', 'order_id' => null, 'lat' => $trip->office_lat, 'lng' => $trip->office_lng] : null;
+        }
+        $next = $open->sortBy('sequence')->first(fn ($row) => $row->order !== null);
+        if ($next === null) {
+            return null;
+        }
+        $order = $next->order;
+        $toStore = $order->status->value === 'assigned';
+
+        return [
+            'kind' => $toStore ? 'store' : 'customer',
+            'order_id' => $order->id,
+            'lat' => $toStore ? ($order->branch?->lat !== null ? (float) $order->branch->lat : null) : ($order->delivery_lat !== null ? (float) $order->delivery_lat : null),
+            'lng' => $toStore ? ($order->branch?->lng !== null ? (float) $order->branch->lng : null) : ($order->delivery_lng !== null ? (float) $order->delivery_lng : null),
+        ];
+    }
+}

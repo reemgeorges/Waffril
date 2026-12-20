@@ -10,6 +10,7 @@ use App\Http\Controllers\Driver\DriverNotificationController;
 use App\Http\Controllers\Driver\DriverOfferController;
 use App\Http\Controllers\Driver\DriverOrderController;
 use App\Http\Controllers\Driver\DriverRouteController;
+use App\Http\Controllers\Driver\DriverTripController;
 use App\Http\Controllers\Push\DeviceTokenController;
 use App\Http\Controllers\Realtime\BroadcastAuthController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,14 @@ Route::prefix('driver')->group(function () {
 
         Route::get('availability', [DriverAvailabilityController::class, 'show']);
         Route::patch('availability', [DriverAvailabilityController::class, 'update']);
+
+        // Trips (2026-12-20): current trip, return decision, office arrival, route, history.
+        Route::get('trip', [DriverTripController::class, 'current']);
+        Route::get('trips', [DriverTripController::class, 'history']);
+        Route::post('trip/return', [DriverTripController::class, 'returnToOffice']);
+        Route::post('trip/finish', [DriverTripController::class, 'finish']);
+        Route::post('trip/arrived-office', [DriverTripController::class, 'arrivedAtOffice']);
+        Route::get('trip/route', [DriverTripController::class, 'route'])->middleware('throttle:driver-route');
 
         Route::get('orders/active', [DriverOrderController::class, 'active']);
         Route::get('orders/history', [DriverOrderController::class, 'history']);

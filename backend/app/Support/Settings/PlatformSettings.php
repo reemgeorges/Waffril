@@ -51,6 +51,25 @@ final class PlatformSettings
             // category is deleted and its stores/products need another one.
             'catalog.fallback_store_category_id' => ['group' => 'catalog', 'type' => 'store_category', 'default' => null],
             'catalog.fallback_product_category_id' => ['group' => 'catalog', 'type' => 'product_category', 'default' => null],
+            // 2026-12-20 — driver trips. The office is the default departure and
+            // return point (map picker in the settings page).
+            'office.name' => ['group' => 'office', 'type' => 'string', 'default' => null],
+            'office.address' => ['group' => 'office', 'type' => 'text', 'default' => null],
+            'office.lat' => ['group' => 'office', 'type' => 'latitude', 'default' => null],
+            'office.lng' => ['group' => 'office', 'type' => 'longitude', 'default' => null],
+            // Within this distance of the office a GPS fix counts as "at the office".
+            'office.arrival_radius_m' => ['group' => 'office', 'type' => 'int', 'default' => 300, 'min' => 50, 'max' => 5000],
+            // optional: after the last delivery the driver chooses; required: the trip ends only at the office.
+            'office.return_policy' => ['group' => 'office', 'type' => 'select', 'default' => 'optional', 'options' => ['optional', 'required']],
+            // Driver pay (in the driver pay currency, stored units). Nothing is
+            // computed until an admin enables it; no rate is hard-coded.
+            'office.driver_rate_per_km' => ['group' => 'office', 'type' => 'money', 'default' => null],
+            'driver_pay.enabled' => ['group' => 'driver_pay', 'type' => 'bool', 'default' => false],
+            'driver_pay.base_per_trip' => ['group' => 'driver_pay', 'type' => 'money', 'default' => null],
+            'driver_pay.per_delivery' => ['group' => 'driver_pay', 'type' => 'money', 'default' => null],
+            'driver_pay.minimum_per_trip' => ['group' => 'driver_pay', 'type' => 'money', 'default' => null],
+            'driver_pay.pay_return_distance' => ['group' => 'driver_pay', 'type' => 'bool', 'default' => false],
+            'driver_pay.allow_estimated_distance' => ['group' => 'driver_pay', 'type' => 'bool', 'default' => false],
             'plus.renewal_request_lead_days' => ['group' => 'plus', 'type' => 'int', 'default' => 3],
             // PLUS benefits (2026-11-12). Applied to cycles confirmed from now on
             // (each cycle snapshots them); a member's approved free-delivery
@@ -117,6 +136,8 @@ final class PlatformSettings
             'bool' => (bool) json_decode((string) $value, true),
             'translated' => self::translations(json_decode((string) $value, true)),
             'phone_list' => array_values(array_filter((array) json_decode((string) $value, true), 'is_array')),
+            'latitude', 'longitude' => is_numeric($decoded = json_decode((string) $value, true)) ? (float) $decoded : null,
+            'money' => is_numeric($decoded = json_decode((string) $value, true)) ? (string) $decoded : null,
             default => json_decode((string) $value, true),
         };
     }
