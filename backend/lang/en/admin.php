@@ -570,6 +570,7 @@ return [
         'wrong_request_type' => 'Wrong request type for this action.',
     ],
     'help' => [
+        'store_sort_order' => 'Admin lists only. Customers see stores in a fair order that changes every session, so no store is permanently first.',
         'plus_discount_percent' => 'Discount on the merchandise subtotal for ACTIVE WAFFRLI PLUS members only (never on delivery). 0 = none. Shown to customers as a PLUS benefit.',
         'boundary' => 'GeoJSON Polygon with one closed ring of [longitude, latitude] pairs, e.g. {"type":"Polygon","coordinates":[[[36.2,33.5],[36.3,33.5],[36.3,33.6],[36.2,33.5]]]}',
         'default_currency_amount' => 'Amount in the default currency.',

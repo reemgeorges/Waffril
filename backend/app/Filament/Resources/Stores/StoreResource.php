@@ -105,7 +105,7 @@ class StoreResource extends AdminResource
                         Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true)
                             ->helperText(__('admin.help.store_active')),
                         TextInput::make('sort_order')->label(__('admin.fields.sort_order'))->integer()->minValue(0)->default(0)
-                            ->helperText(__('admin.help.sort_order')),
+                            ->helperText(__('admin.help.store_sort_order')),
                     ]),
                     Section::make(__('admin.fields.logo'))->icon('heroicon-o-photo')->schema([
                         FileUpload::make('logo')->hiddenLabel()->image()->imageEditor(false)->disk('public')->directory('stores')->maxSize(2048)
