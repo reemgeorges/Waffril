@@ -159,6 +159,7 @@ class CustomerOrderService
                 'notes' => $order->customer_notes,
             ],
             'driver' => $active && $order->driver ? ['first_name' => strtok((string) $order->driver->name, ' '), 'vehicle_type' => $order->driver->vehicle_type] : null,
+            'driver_arrived_at' => $order->driver_arrived_at?->toIso8601String(),
             'realtime_channel' => $active || $order->status === OrderStatus::Pending || $order->status === OrderStatus::Accepted ? 'order.'.$order->id : null,
             'status_history' => $order->statusHistories->sortBy('id')->map(fn ($h) => ['from' => $h->from_status, 'from_label' => $h->from_status ? OrderStatus::tryFrom($h->from_status)?->publicLabel() : null, 'to' => $h->to_status, 'to_label' => OrderStatus::tryFrom((string) $h->to_status)?->publicLabel(), 'at' => $h->created_at?->toIso8601String()])->values(),
             'cancellation' => $order->cancellation ? ['by' => $order->cancellation->cancelled_by, 'by_label' => Label::of('order_actor', $order->cancellation->cancelled_by), 'reason' => $order->cancellation->reason_code, 'reason_label' => Label::of('cancellation_reason', $order->cancellation->reason_code), 'at' => $order->cancellation->created_at?->toIso8601String()] : null,

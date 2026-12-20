@@ -143,6 +143,7 @@ return [
         'otp_delivery_failed' => 'We could not send the code right now. Please try again shortly.',
         'otp_invalid' => 'The code is invalid or expired.',
         'invalid_phone' => 'Enter a valid phone number.',
+        'syrian_mobile_only' => 'Enter a Syrian mobile number (09XXXXXXXX or +9639XXXXXXXX). Landlines and numbers from other countries are not accepted.',
         'registration_token_invalid' => 'The registration session is invalid or expired. Verify your phone again.',
         'phone_already_registered' => 'This phone number already has an account.',
         'account_suspended' => 'This account is suspended. Contact support.',

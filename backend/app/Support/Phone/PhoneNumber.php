@@ -53,6 +53,50 @@ final class PhoneNumber
         return self::passesCountryRule($e164) ? $e164 : null;
     }
 
+    /**
+     * 2026-12-20 — customer and driver authentication accept Syrian mobile
+     * numbers only. "0938764750", "938764750", "+963938764750",
+     * "00963938764750" and "963938764750" (spaces, dashes, Arabic-Indic
+     * digits allowed) all become "+963938764750". Landlines ("011…"),
+     * numbers with a digit missing or extra, and any other country are
+     * refused (null) — before any OTP is generated or sent.
+     */
+    public const SYRIA = '963';
+
+    public const SYRIAN_MOBILE = '/^\+9639\d{8}$/';
+
+    public static function syrianMobile(?string $input): ?string
+    {
+        if ($input === null) {
+            return null;
+        }
+        $value = preg_replace('/[\s\-().\x{200E}\x{200F}\x{202A}-\x{202E}]/u', '', trim($input));
+        $value = strtr((string) $value, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']);
+        if (! preg_match('/^\+?\d+$/', (string) $value)) {
+            return null;
+        }
+        $digits = ltrim((string) $value, '+');
+        if (str_starts_with((string) $value, '+')) {
+            $national = str_starts_with($digits, self::SYRIA) ? substr($digits, 3) : null;
+        } elseif (str_starts_with($digits, '00')) {
+            $national = str_starts_with(substr($digits, 2), self::SYRIA) ? substr($digits, 5) : null;
+        } elseif (strlen($digits) === 12 && str_starts_with($digits, self::SYRIA.'9')) {
+            $national = substr($digits, 3);
+        } else {
+            $national = str_starts_with($digits, '0') ? substr($digits, 1) : $digits;
+        }
+        if ($national === null || ! preg_match('/^9\d{8}$/', $national)) {
+            return null;
+        }
+
+        return '+'.self::SYRIA.$national;
+    }
+
+    public static function isSyrianMobile(?string $e164): bool
+    {
+        return $e164 !== null && preg_match(self::SYRIAN_MOBILE, $e164) === 1;
+    }
+
     /** "963", "+963" or "00963" -> "963"; null when it is not a country calling code. */
     public static function countryCode(?string $value): ?string
     {

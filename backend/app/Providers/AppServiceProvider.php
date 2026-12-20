@@ -170,7 +170,7 @@ class AppServiceProvider extends ServiceProvider
         }
         $code = is_scalar($country) && (string) $country !== '' ? PhoneNumber::countryCode((string) $country) : null;
 
-        return PhoneNumber::normalize((string) $phone, $code) ?? trim((string) $phone);
+        return PhoneNumber::syrianMobile((string) $phone) ?? PhoneNumber::normalize((string) $phone, $code) ?? trim((string) $phone);
     }
 
     /**

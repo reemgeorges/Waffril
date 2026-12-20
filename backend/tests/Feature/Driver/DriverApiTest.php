@@ -98,7 +98,7 @@ class DriverApiTest extends TestCase
 
         $this->postJson('/api/v1/driver/login', ['phone' => $driver->phone, 'password' => 'wrong-password'])
             ->assertStatus(401)->assertJsonPath('status', false)->assertJsonPath('error', __('messages.driver.invalid_credentials'));
-        $this->postJson('/api/v1/driver/login', ['phone' => '+12025559999', 'password' => self::PASSWORD])
+        $this->postJson('/api/v1/driver/login', ['phone' => '+963900559999', 'password' => self::PASSWORD])
             ->assertStatus(401)->assertJsonPath('error', __('messages.driver.invalid_credentials'));
         $this->postJson('/api/v1/driver/login', ['phone' => 'not-a-phone', 'password' => 'x'])->assertStatus(400);
 

@@ -571,6 +571,7 @@ return [
         'plus_discount_percent' => 'Discount on the merchandise subtotal for ACTIVE WAFFRLI PLUS members only (never on delivery). 0 = none. Shown to customers as a PLUS benefit.',
         'boundary' => 'GeoJSON Polygon with one closed ring of [longitude, latitude] pairs, e.g. {"type":"Polygon","coordinates":[[[36.2,33.5],[36.3,33.5],[36.3,33.6],[36.2,33.5]]]}',
         'default_currency_amount' => 'Amount in the default currency.',
+        'syrian_mobile' => 'Syrian mobile: 09XXXXXXXX or +9639XXXXXXXX (stored as +9639XXXXXXXX)',
         'e164' => 'International format, e.g. +963912345678',
         'exchange_rate' => 'Units of this currency per 1 unit of the default currency (up to 12 decimals).',
         'password_keep' => 'Leave empty to keep the current password.',
