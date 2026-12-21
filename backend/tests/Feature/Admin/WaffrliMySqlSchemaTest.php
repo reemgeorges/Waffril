@@ -103,6 +103,8 @@ class WaffrliMySqlSchemaTest extends AdminPanelTestCase
             'chk_do_source' => ['delivery_offers', ['source' => 'driver']],
             'chk_do_status' => ['delivery_offers', ['status' => 'lost', 'responded_at' => $raw('offered_at')]],
             'chk_do_window' => ['delivery_offers', ['expires_at' => $raw('offered_at')]],
+            'chk_driver_trips_settlement' => ['driver_trips', ['settlement_status' => 'paid_twice']],
+            'chk_driver_trips_status' => ['driver_trips', ['status' => 'paused']],
             'chk_drivers_availability' => ['drivers', ['availability' => 'busy']],
             'chk_drivers_language' => ['drivers', ['language' => 'fr']],
             'chk_drivers_phone_e164' => ['drivers', ['phone' => '0912345678']],

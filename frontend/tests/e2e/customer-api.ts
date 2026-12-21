@@ -45,6 +45,20 @@ const GET: Array<[RegExp, () => unknown]> = [
   [/^notifications$/, () => load('notifications')],
   [/^notifications\/unread-count$/, () => load('unread')],
   [/^content\/faqs$/, () => ({ faqs: [] })],
+  // 2026-12-20: public support contacts (login and FAQ pages).
+  [
+    /^auth\/support$/,
+    () => ({
+      support_phone: '+963944111222',
+      support_whatsapp: '+963944111222',
+      otp_assistance_enabled: false,
+      support_email: null,
+      company: { head_office_location: null, commercial_registration_details: null },
+      support_phones: [
+        { phone: '+963944111222', label: null, is_whatsapp: true, whatsapp_url: 'https://wa.me/963944111222' },
+      ],
+    }),
+  ],
 ];
 
 export interface Recorded {
