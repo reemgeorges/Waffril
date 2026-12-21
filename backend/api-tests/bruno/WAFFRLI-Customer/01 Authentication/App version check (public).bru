@@ -1,0 +1,39 @@
+meta {
+  name: App version check (public)
+  type: http
+  seq: 31
+}
+
+get {
+  url: {{base_url}}/api/v1/customer/app-version?platform=android&version=1.0.0&build=1
+  body: none
+  auth: none
+}
+
+params:query {
+  platform: android
+  version: 1.0.0
+  build: 1
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("advisory status and update details", function () {
+    const d = res.getBody().data;
+    expect(["up_to_date", "optional", "mandatory"]).to.include(d.status);
+    expect(d.update_available).to.equal(d.status !== "up_to_date");
+    expect(d.mandatory).to.equal(d.status === "mandatory");
+    expect(d).to.include.all.keys("latest_version", "latest_build", "min_supported_version", "min_supported_build", "download_url", "message");
+  });
+}
+
+docs {
+  App version check (2026-12-20). Public (runs before login), throttled per IP (60/min), advisory only: no endpoint (login, OTP, this one) is ever refused because of the installed version. Query: platform=android|ios, version (numeric semantic version, e.g. 1.4.2; compared part by part, never as a string), optional build (integer). status: up_to_date | optional | mandatory. Below min_supported (version, build) → mandatory; below latest → the policy mode (optional or mandatory). A disabled or unconfigured policy (the default) always answers up_to_date. message is in the request language (admin text, else a default). download_url is the store link (https).
+}

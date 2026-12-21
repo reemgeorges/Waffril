@@ -74,7 +74,7 @@ class OrderStatusChanged implements ShouldBroadcast
             // `status` stays the stable machine value.
             'status_labels' => ['ar' => Label::text('admin.order_status.'.$this->to, [], 'ar'), 'en' => Label::text('admin.order_status.'.$this->to, [], 'en')],
             'driver_changed' => $this->driverId !== $this->previousDriverId,
-            'tracking' => in_array($this->to, ['assigned', 'picked_up'], true) && $this->driverId !== null,
+            'tracking' => in_array($this->to, ['assigned', 'picked_up', 'driver_arrived'], true) && $this->driverId !== null,
             'at' => $this->at,
         ];
     }

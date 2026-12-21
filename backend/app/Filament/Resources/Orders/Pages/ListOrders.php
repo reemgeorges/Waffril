@@ -35,7 +35,7 @@ class ListOrders extends ListRecords
         $pending = fn (Builder $query) => $query->where('status', OrderStatus::Pending->value);
         $urgent = fn (Builder $query) => $query->where('status', OrderStatus::Pending->value)->whereNotNull('urgent_at');
         $needsDriver = fn (Builder $query) => $query->where('status', OrderStatus::Accepted->value)->whereNull('driver_id');
-        $onTheRoad = fn (Builder $query) => $query->whereIn('status', [OrderStatus::Assigned->value, OrderStatus::PickedUp->value]);
+        $onTheRoad = fn (Builder $query) => $query->whereIn('status', OrderStatus::onTheRoad());
 
         $tabs = [
             'all' => Tab::make(__('admin.dispatch.tab_all')),

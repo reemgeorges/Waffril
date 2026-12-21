@@ -5,6 +5,7 @@ namespace App\Services\Driver;
 use App\Enums\OrderStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Driver;
+use App\Models\DriverTrip;
 use App\Models\Order;
 use App\Services\Maps\RoutePlanner;
 use Illuminate\Support\Carbon;
@@ -31,13 +32,15 @@ class DriverNavigationService
 
     public const LEG_TO_CUSTOMER = 'to_customer';
 
+    public const LEG_TO_OFFICE = 'to_office';
+
     public function __construct(protected DriverDeliveryService $deliveries, protected RoutePlanner $planner) {}
 
     /** @param  array{lat?: mixed, lng?: mixed, accuracy_m?: mixed, recorded_at?: mixed, is_mocked?: mixed}  $fix */
     public function route(Driver $driver, int|string $orderId, array $fix): array
     {
         $order = $this->deliveries->ownOrder($driver, $orderId)->loadMissing('branch');
-        if (! in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp], true)) {
+        if (! in_array($order->status, OrderStatus::onTheRoadCases(), true)) {
             throw new BusinessRuleException(__('messages.driver.navigation_ended'), 409);
         }
 
@@ -45,13 +48,45 @@ class DriverNavigationService
         $destination = $leg === self::LEG_TO_STORE
             ? self::point($order->branch?->lat, $order->branch?->lng)
             : self::point($order->delivery_lat, $order->delivery_lng);
-        [$origin, $originSource, $fixProblem] = $this->origin($driver, $fix);
 
-        $base = [
+        return $this->routeTo($driver, $fix, $destination, $leg === self::LEG_TO_STORE ? 'store_branch' : 'customer', [
             'order_id' => $order->id,
             'order_status' => $order->status->value,
             'leg' => $leg,
-            'destination' => $destination ? $destination + ['kind' => $leg === self::LEG_TO_STORE ? 'store_branch' : 'customer'] : null,
+        ]);
+    }
+
+    /**
+     * 2026-12-20 — route to the CURRENT trip destination: the office while
+     * returning, otherwise the next open order's stop (same contract as
+     * route(), plus trip_id; leg `to_office` for the return).
+     */
+    public function tripRoute(Driver $driver, array $fix): array
+    {
+        $trip = app(DriverTripService::class)->openTrip($driver->id);
+        if ($trip === null) {
+            throw new BusinessRuleException(__('messages.driver.trip.none'), 404);
+        }
+        if ($trip->status === DriverTrip::STATUS_RETURNING) {
+            return ['trip_id' => $trip->id] + $this->routeTo($driver, $fix, self::point($trip->office_lat, $trip->office_lng), 'office', [
+                'order_id' => null, 'order_status' => null, 'leg' => self::LEG_TO_OFFICE,
+            ]);
+        }
+        $next = $trip->openTripOrders()->first();
+        if ($next === null) {
+            throw new BusinessRuleException(__('messages.driver.navigation_ended'), 409);
+        }
+
+        return ['trip_id' => $trip->id] + $this->route($driver, $next->order_id, $fix);
+    }
+
+    /** @param array<string, mixed> $leg order_id, order_status, leg */
+    protected function routeTo(Driver $driver, array $fix, ?array $destination, string $kind, array $leg): array
+    {
+        [$origin, $originSource, $fixProblem] = $this->origin($driver, $fix);
+
+        $base = $leg + [
+            'destination' => $destination ? $destination + ['kind' => $kind] : null,
             'origin' => $origin ? $origin + ['source' => $originSource] : null,
             'eta_kind' => 'estimated_without_traffic',
             'computed_at' => now()->toIso8601String(),

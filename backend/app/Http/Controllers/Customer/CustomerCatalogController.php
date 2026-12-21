@@ -25,9 +25,13 @@ class CustomerCatalogController extends CustomerController
     {
         return $this->respond(function () use ($request) {
             $request->validate(['sort_seed' => StoreDisplayOrder::SEED_RULE]);
-            $page = $this->catalog->branches($this->customer($request), $request->only(['store_category_id', 'search', 'sort_seed']), $this->perPage($request));
+            $customer = $this->customer($request);
+            // 2026-12-20: fair order — a new seed per session (page 1 without a seed), echoed back
+            // so the app pages with it; the same seed is stable across pages.
+            $seed = StoreDisplayOrder::sessionSeed($customer->id, $request->query('sort_seed'), max(1, (int) $request->query('page', 1)));
+            $page = $this->catalog->branches($customer, ['sort_seed' => $seed] + $request->only(['store_category_id', 'search']), $this->perPage($request));
 
-            return $this->paginated($page, 'branches', fn ($row) => $row);
+            return $this->paginated($page, 'branches', fn ($row) => $row) + ['sort_seed' => $seed];
         });
     }
 

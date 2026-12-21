@@ -250,6 +250,19 @@ trait WaffrliFixtures
 
         // Home slider (2026-11-19 resource): one linked slide.
         HomeSlider::create(['code' => 'full-dataset', 'title' => ['en' => 'Welcome', 'ar' => 'أهلاً'], 'image' => 'home-sliders/full-dataset.jpg', 'store_id' => $store->id, 'is_active' => true]);
+        // 2026-12-20: an ordering block and a completed driver trip with one order.
+        DB::table('customer_order_blocks')->insert(['phone' => '+963944000999', 'user_id' => null, 'reason' => 'Full dataset', 'blocked_by_admin_id' => $admin->id, 'blocked_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $tripId = DB::table('driver_trips')->insertGetId([
+            'driver_id' => $this->driver($city)->id, 'status' => 'completed', 'start_source' => 'office', 'start_lat' => 33.5, 'start_lng' => 36.3,
+            'started_at' => now()->subHour(), 'office_name' => 'Office', 'office_lat' => 33.5, 'office_lng' => 36.3, 'completion' => 'returned_to_office',
+            'completed_at' => now(), 'returned_at' => now(), 'actual_distance_m' => 2400, 'return_actual_distance_m' => 1200, 'estimated_distance_m' => 2600,
+            'estimate_source' => 'straight_line', 'payable_distance_m' => 2400, 'distance_basis' => 'actual', 'gps_segments' => 20,
+            'stops' => json_encode([['type' => 'office', 'lat' => 33.5, 'lng' => 36.3], ['type' => 'store', 'order_id' => $offered->id, 'lat' => 33.51, 'lng' => 36.31], ['type' => 'office', 'lat' => 33.5, 'lng' => 36.3]]),
+            'currency_id' => $usd->id, 'earnings_amount' => '5.0000', 'total_amount' => '5.0000', 'settlement_status' => 'pending_review',
+            'earnings_breakdown' => json_encode(['payable_km' => '2.400', 'base' => '1.0000', 'distance' => '2.4000', 'deliveries' => '1.0000', 'delivered_orders' => 1, 'subtotal' => '4.4000', 'minimum_applied' => true]),
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('driver_trip_orders')->insert(['driver_trip_id' => $tripId, 'order_id' => $offered->id, 'sequence' => 1, 'attached_at' => now()->subHour(), 'outcome' => 'reassigned', 'detached_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         StartupAdvertisement::create(['image' => 'advertisements/full-dataset.webp', 'destination_type' => StartupAdvertisement::TYPE_STORE, 'destination_id' => $store->id, 'is_active' => true, 'priority' => 0]);
 
         // Catalog taxonomies and a stored (never sent) admin notification.

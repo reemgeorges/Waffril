@@ -15,8 +15,12 @@ use Illuminate\Support\Collection;
 /**
  * WAFFRLI (2026-10-31) — automatic driver RECOMMENDATION (the admin
  * always confirms the assignment). Candidates: active, `available`
- * drivers in the order's city with no other active delivery, nearest to
- * the branch first (drivers without a known position are listed last).
+ * drivers in the order's city, nearest to the branch first (drivers
+ * without a known position are listed last).
+ *
+ * 2026-12-20: multiple simultaneous orders — a driver who is already
+ * carrying orders stays eligible (all other checks unchanged); drivers
+ * with fewer active orders are ranked first.
  *
  * Dispatch B3 (2026-11-10): dispatchCandidates() ranks drivers for the
  * automatic next offer of a delivery-offer round (fair rotation).
@@ -32,14 +36,16 @@ class DriverRecommendationService
         $branch = $order->branch;
 
         return $this->eligibleQuery($order)
+            ->withCount(['orders as active_orders_count' => fn (Builder $q) => $q->whereIn('status', OrderStatus::onTheRoad())->whereKeyNot($order->id)])
             ->get()
             ->map(fn (Driver $driver) => [
                 'driver' => $driver,
                 'distance_km' => ($driver->last_lat !== null && $branch)
                     ? $this->distance->distanceKm((float) $branch->lat, (float) $branch->lng, (float) $driver->last_lat, (float) $driver->last_lng)
                     : null,
+                'active_orders' => (int) $driver->active_orders_count,
             ])
-            ->sortBy(fn ($row) => $row['distance_km'] ?? PHP_FLOAT_MAX)
+            ->sortBy([fn ($a, $b) => $a['active_orders'] <=> $b['active_orders'], fn ($a, $b) => ($a['distance_km'] ?? PHP_FLOAT_MAX) <=> ($b['distance_km'] ?? PHP_FLOAT_MAX)])
             ->take(max(1, $limit))
             ->values();
     }
@@ -80,6 +86,7 @@ class DriverRecommendationService
             ->addSelect(['last_offered_at' => DeliveryOffer::query()->selectRaw('MAX(offered_at)')->whereColumn('driver_id', 'drivers.id')])
             ->withCount(['orders as deliveries_today' => fn (Builder $q) => $q
                 ->where('status', OrderStatus::Delivered->value)->where('delivered_at', '>=', $todayStart)])
+            ->withCount(['orders as active_orders_count' => fn (Builder $q) => $q->whereIn('status', OrderStatus::onTheRoad())->whereKeyNot($order->id)])
             ->get()
             ->map(function (Driver $driver) use ($branch, $freshSince) {
                 $fresh = $branch && $driver->last_lat !== null && $driver->last_location_at !== null
@@ -97,8 +104,10 @@ class DriverRecommendationService
                         'deliveries_today' => (int) $driver->deliveries_today,
                         'distance_km' => $distance,
                         'location_used' => $fresh,
+                        'active_orders' => (int) $driver->active_orders_count,
                     ],
-                    'sort' => [$lastOffered?->getTimestamp() ?? 0, (int) $driver->deliveries_today, $distance ?? PHP_FLOAT_MAX, (int) $driver->id],
+                    // 2026-12-20: drivers with fewer orders on the road first, then fair rotation.
+                    'sort' => [(int) $driver->active_orders_count, $lastOffered?->getTimestamp() ?? 0, (int) $driver->deliveries_today, $distance ?? PHP_FLOAT_MAX, (int) $driver->id],
                 ];
             })
             ->sort(fn ($a, $b) => $a['sort'] <=> $b['sort'])
@@ -108,8 +117,9 @@ class DriverRecommendationService
     }
 
     /**
-     * Active, available drivers of the order's city without another active
-     * delivery. Every driver and every order follow the same rules.
+     * Active, available drivers of the order's city. Every driver and every
+     * order follow the same rules. 2026-12-20: a driver already carrying
+     * other orders is no longer excluded (multiple simultaneous orders).
      */
     protected function eligibleQuery(Order $order): Builder
     {
@@ -117,9 +127,6 @@ class DriverRecommendationService
             ->select('drivers.*')
             ->where('city_id', $order->city_id)
             ->where('is_active', true)
-            ->where('availability', Driver::AVAILABILITY_AVAILABLE)
-            ->whereDoesntHave('orders', fn ($q) => $q
-                ->whereIn('status', [OrderStatus::Assigned->value, OrderStatus::PickedUp->value])
-                ->whereKeyNot($order->id));
+            ->where('availability', Driver::AVAILABILITY_AVAILABLE);
     }
 }

@@ -90,7 +90,27 @@ return [
     'city_not_served' => 'This location is outside every service city.',
 
     // WAFFRLI driver API (2026-11-02).
+    // 2026-12-20: app version check (default texts when the admin wrote none).
+    'app_version' => [
+        'optional' => 'A new version of the app is available. Update now for the latest improvements.',
+        'mandatory' => 'This version of the app is no longer supported. Please update to continue.',
+        'invalid_version' => 'The version must look like 1.4.2.',
+    ],
     'driver' => [
+        // 2026-12-20: driver trips.
+        'trip' => [
+            'none' => 'You have no open trip.',
+            'orders_open' => 'Finish or hand over your open orders first.',
+            'already_returning' => 'You are already returning to the office.',
+            'not_returning' => 'Start the return to the office first.',
+            'return_required' => 'This trip must end at the office. Choose “Return to office”.',
+            'no_office' => 'No office location is configured. Contact operations.',
+            'not_at_office' => 'You are about :meters m from the office. Confirm when you arrive.',
+            'closed' => 'This trip is already closed.',
+            'return_started' => 'Return to the office started.',
+            'finished' => 'Trip ended.',
+            'arrived_office' => 'Arrival at the office confirmed. Trip completed.',
+        ],
         'offer_accepted' => 'Delivery accepted. It is now yours.',
         'offer_rejected' => 'Offer declined.',
         'offer_expired' => 'This delivery offer has expired.',
@@ -120,6 +140,7 @@ return [
         'notifications_marked_read' => ':count notifications marked as read.',
         'delivered' => 'Delivery completed.',
         'picked_up' => 'Order picked up.',
+        'arrived' => 'Arrival recorded. The customer has been notified.',
         'problem_types' => [
             'customer_unreachable' => 'Customer unreachable',
             'wrong_address' => 'Wrong or incomplete address',
@@ -142,6 +163,7 @@ return [
         'otp_delivery_failed' => 'We could not send the code right now. Please try again shortly.',
         'otp_invalid' => 'The code is invalid or expired.',
         'invalid_phone' => 'Enter a valid phone number.',
+        'syrian_mobile_only' => 'This phone number is not accepted: enter a Syrian mobile number (09XXXXXXXX or +9639XXXXXXXX). Landlines and numbers from other countries are not accepted.',
         'registration_token_invalid' => 'The registration session is invalid or expired. Verify your phone again.',
         'phone_already_registered' => 'This phone number already has an account.',
         'account_suspended' => 'This account is suspended. Contact support.',
@@ -176,6 +198,7 @@ return [
         'branch_closed' => 'The branch is closed at that time.',
         'branch_not_accepting' => 'The branch is not accepting orders right now.',
         'ordering_paused' => 'Ordering is temporarily paused.',
+        'ordering_blocked' => 'Your account cannot place new orders at the moment. Please contact customer support.',
         'delivery_not_covered' => 'We do not deliver to this address from this branch.',
         'below_min_order' => 'The minimum order for this branch is :amount.',
         'schedule_invalid' => 'Choose a time between :from and :to.',

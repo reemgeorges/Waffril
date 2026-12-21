@@ -9,7 +9,9 @@ use App\Models\Setting;
 use App\Models\StoreCategory;
 use App\Services\Audit\AdminAudit;
 use App\Support\Auth\AdminPermissions;
+use App\Support\Phone\PhoneNumber;
 use App\Support\Settings\PlatformSettings;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -76,6 +78,9 @@ class PlatformSettingsService
         }
 
         $definition = PlatformSettings::definitions()[$key] ?? [];
+        if ($type === 'phone_list') {
+            return $this->phoneList($key, $value, (int) ($definition['max_items'] ?? 20));
+        }
 
         return match ($type) {
             'int' => $this->int($key, $value, (int) ($definition['min'] ?? 0), (int) ($definition['max'] ?? 100000)),
@@ -85,10 +90,56 @@ class PlatformSettingsService
             'email' => filter_var(trim((string) $value), FILTER_VALIDATE_EMAIL) && mb_strlen(trim((string) $value)) <= 254 ? mb_strtolower(trim((string) $value)) : $this->invalid($key),
             'text' => mb_substr(trim((string) $value), 0, 2000) ?: null,
             'timezone' => in_array($value, timezone_identifiers_list(), true) ? $value : $this->invalid($key),
+            'latitude' => is_numeric($value) && abs((float) $value) <= 90 ? round((float) $value, 7) : $this->invalid($key),
+            'longitude' => is_numeric($value) && abs((float) $value) <= 180 ? round((float) $value, 7) : $this->invalid($key),
+            // Stored units of the driver pay currency, as an exact decimal string.
+            'money' => is_numeric($value) && (float) $value >= 0 && (float) $value <= 1000000000 && preg_match('/^\d+(\.\d{1,4})?$/', (string) $value)
+                ? (string) BigDecimal::of((string) $value)->stripTrailingZeros() : $this->invalid($key),
             'store_category' => StoreCategory::query()->whereKey($value)->exists() ? (int) $value : $this->invalid($key),
             'product_category' => Category::query()->whereKey($value)->exists() ? (int) $value : $this->invalid($key),
             default => mb_substr(trim((string) $value), 0, 500) ?: null,
         };
+    }
+
+    /**
+     * 2026-12-20 — support numbers: each phone normalized to E.164 ("09…" and
+     * "011…" become "+963…"), labels trimmed per language, duplicates and
+     * empty rows refused. The list order is the display order. Empty → null.
+     */
+    protected function phoneList(string $key, mixed $value, int $max): ?array
+    {
+        if (! is_array($value)) {
+            $this->invalid($key);
+        }
+        $rows = [];
+        $seen = [];
+        foreach (array_values($value) as $entry) {
+            if (! is_array($entry)) {
+                $this->invalid($key);
+            }
+            $raw = trim((string) ($entry['phone'] ?? ''));
+            if ($raw === '') {
+                continue;
+            }
+            $phone = PhoneNumber::contact($raw);
+            if ($phone === null || isset($seen[$phone])) {
+                $this->invalid($key);
+            }
+            $seen[$phone] = true;
+            $labels = is_array($entry['label'] ?? null) ? $entry['label'] : [];
+            $label = collect(['ar', 'en'])->mapWithKeys(fn ($l) => [$l => mb_substr(trim((string) ($labels[$l] ?? '')), 0, 60) ?: null]);
+            $rows[] = [
+                'phone' => $phone,
+                'label' => $label->filter()->isEmpty() ? null : $label->all(),
+                'whatsapp' => (bool) ($entry['whatsapp'] ?? false),
+                'active' => (bool) ($entry['active'] ?? true),
+            ];
+        }
+        if (count($rows) > $max) {
+            $this->invalid($key);
+        }
+
+        return $rows === [] ? null : $rows;
     }
 
     protected function int(string $key, mixed $value, int $min = 0, int $max = 100000): int

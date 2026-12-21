@@ -25,9 +25,13 @@ class CustomerAuthController extends CustomerController
      */
     public function support()
     {
+        $phones = PlatformSettings::supportPhones();
+
         return $this->respond(fn () => [
-            'support_phone' => $this->contact(PlatformSettings::get('support.phone')),
-            'support_whatsapp' => $this->contact(PlatformSettings::get('support.whatsapp')),
+            // Legacy single fields (kept): the dedicated setting, else the first active number of the list.
+            'support_phone' => $this->contact(PlatformSettings::get('support.phone')) ?? ($phones[0]['phone'] ?? null),
+            'support_whatsapp' => $this->contact(PlatformSettings::get('support.whatsapp'))
+                ?? (collect($phones)->firstWhere('is_whatsapp', true)['phone'] ?? null),
             'otp_assistance_enabled' => AssistedOtpService::enabled(),
             // 2026-12-17: public company information (null when not set).
             'support_email' => $this->text(PlatformSettings::get('support.email')),
@@ -35,6 +39,8 @@ class CustomerAuthController extends CustomerController
                 'head_office_location' => $this->text(PlatformSettings::get('general.head_office_location')),
                 'commercial_registration_details' => $this->text(PlatformSettings::get('general.commercial_registration_details')),
             ],
+            // 2026-12-20: every active support number, in the admins' order (additive).
+            'support_phones' => $phones,
         ]);
     }
 

@@ -1,0 +1,40 @@
+meta {
+  name: Finish without return
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/trip/finish
+  body: json
+  auth: inherit
+}
+
+body:json {
+{
+  "lat": 33.5138,
+  "lng": 36.2765,
+  "accuracy_m": 12,
+  "recorded_at": "{{$isoTimestamp}}"
+}
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("completed here, or refused", function () {
+    if (res.getStatus() === 200) {
+      expect(res.getBody().data.trip.completion).to.equal("ended_without_return");
+      expect(res.getBody().data.trip.distances.return_actual_m).to.equal(0);
+    } else {
+      expect([404, 409]).to.include(res.getStatus());
+    }
+  });
+}
+
+docs {
+  «إنهاء الرحلة دون العودة». Ends the trip at the current location (optional fix: lat, lng, accuracy_m, recorded_at). No hypothetical return distance is added. 409 return_required when the policy or an admin requires the return.
+}

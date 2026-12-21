@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppVersion\AppVersionController;
 use App\Http\Controllers\Driver\DriverAuthController;
 use App\Http\Controllers\Driver\DriverAvailabilityController;
 use App\Http\Controllers\Driver\DriverCashController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Driver\DriverNotificationController;
 use App\Http\Controllers\Driver\DriverOfferController;
 use App\Http\Controllers\Driver\DriverOrderController;
 use App\Http\Controllers\Driver\DriverRouteController;
+use App\Http\Controllers\Driver\DriverTripController;
 use App\Http\Controllers\Push\DeviceTokenController;
 use App\Http\Controllers\Realtime\BroadcastAuthController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +26,8 @@ use Illuminate\Support\Facades\Route;
  */
 Route::prefix('driver')->group(function () {
     Route::post('login', [DriverAuthController::class, 'login'])->middleware('throttle:driver-login');
+    // App version check (2026-12-20): public (runs before login), advisory, throttled per IP.
+    Route::middleware('throttle:app-version')->get('app-version', [AppVersionController::class, 'check'])->defaults('app', 'driver');
 
     Route::middleware(['auth:driver', 'guard.identity:driver', 'driver.active', 'throttle:driver-api'])->group(function () {
         Route::post('logout', [DriverAuthController::class, 'logout']);
@@ -35,12 +39,22 @@ Route::prefix('driver')->group(function () {
         Route::get('availability', [DriverAvailabilityController::class, 'show']);
         Route::patch('availability', [DriverAvailabilityController::class, 'update']);
 
+        // Trips (2026-12-20): current trip, return decision, office arrival, route, history.
+        Route::get('trip', [DriverTripController::class, 'current']);
+        Route::get('trips', [DriverTripController::class, 'history']);
+        Route::post('trip/return', [DriverTripController::class, 'returnToOffice']);
+        Route::post('trip/finish', [DriverTripController::class, 'finish']);
+        Route::post('trip/arrived-office', [DriverTripController::class, 'arrivedAtOffice']);
+        Route::get('trip/route', [DriverTripController::class, 'route'])->middleware('throttle:driver-route');
+
         Route::get('orders/active', [DriverOrderController::class, 'active']);
         Route::get('orders/history', [DriverOrderController::class, 'history']);
         Route::get('orders/{order}', [DriverOrderController::class, 'show'])->whereNumber('order');
         // Navigation route for the driver's own active order (2026-12-17); the router itself is never public.
         Route::get('orders/{order}/route', [DriverRouteController::class, 'show'])->whereNumber('order')->middleware('throttle:driver-route');
         Route::post('orders/{order}/pickup', [DriverOrderController::class, 'pickup'])->whereNumber('order');
+        // 2026-12-20: driver arrived at the customer (idempotent).
+        Route::post('orders/{order}/arrived', [DriverOrderController::class, 'arrived'])->whereNumber('order');
         Route::post('orders/{order}/deliver', [DriverOrderController::class, 'deliver'])->whereNumber('order');
         Route::post('orders/{order}/problems', [DriverOrderController::class, 'reportProblem'])->whereNumber('order');
 

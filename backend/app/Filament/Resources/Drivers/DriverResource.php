@@ -18,6 +18,7 @@ use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Driver;
 use App\Services\Driver\DriverAdminService;
+use App\Support\Phone\PhoneNumber;
 use App\Support\Time\AdminTimezone;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -25,6 +26,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
@@ -58,7 +60,11 @@ class DriverResource extends AdminResource
             Grid::make(['default' => 1, 'lg' => 3])->columnSpanFull()->schema([
                 Section::make(__('admin.drivers.section_person'))->icon('heroicon-o-identification')->columnSpan(['default' => 1, 'lg' => 2])->columns(2)->schema([
                     TextInput::make('name')->label(__('admin.fields.name'))->required()->maxLength(150),
-                    Fields::phone('phone')->required()->unique(ignoreRecord: true),
+                    // 2026-12-20: Syrian mobile numbers only; "09…" becomes "+9639…" on blur.
+                    Fields::phone('phone')->required()->unique(ignoreRecord: true)
+                        ->regex(PhoneNumber::SYRIAN_MOBILE)->helperText(__('admin.help.syrian_mobile'))
+                        ->validationMessages(['regex' => __('messages.customer.syrian_mobile_only')])
+                        ->live(onBlur: true)->afterStateUpdated(fn (?string $state, Set $set) => $set('phone', PhoneNumber::syrianMobile($state) ?? $state)),
                     Select::make('language')->label(__('admin.fields.language'))->options(fn () => ['ar' => __('admin.languages.ar'), 'en' => __('admin.languages.en')])->default('ar')->required()
                         ->helperText(__('admin.help.driver_language')),
                     TextInput::make('password')->label(__('admin.fields.password'))->password()->revealable()

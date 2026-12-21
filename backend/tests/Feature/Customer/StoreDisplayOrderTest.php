@@ -10,10 +10,11 @@ use App\Services\Customer\CustomerCatalogService;
 use App\Support\Catalog\StoreDisplayOrder;
 
 /**
- * WAFFRLI (2026-12-14) — mixed fixed and seeded store order on the customer
- * branch listing (Home suggested stores, category listing, store list) and
- * search: positive sort_order first ascending, then 0/NULL stores in an order
- * fixed by `sort_seed`, stable across pages.
+ * WAFFRLI (2026-12-14, fair order 2026-12-20) — seeded store order on the
+ * customer branch listing (Home suggested stores, category listing, store
+ * list) and search. No store is permanently first (sort_order, featured
+ * flags and creation dates give no priority); a new seed per session; the
+ * same seed is stable across pages.
  */
 class StoreDisplayOrderTest extends CustomerTestCase
 {
@@ -77,26 +78,47 @@ class StoreDisplayOrderTest extends CustomerTestCase
         return [$this->branch['p1'], $this->branch['p2'], $this->branch['p3']];
     }
 
-    protected function zeros(): array
+    public function test_no_store_is_permanently_first_whatever_its_sort_order(): void
     {
-        return array_values(array_diff($this->branch, $this->positives()));
-    }
-
-    public function test_positive_orders_come_first_ascending_with_and_without_a_seed(): void
-    {
-        foreach ([null, '1', 'abc', '987654321'] as $seed) {
-            $ids = $this->categoryPages($seed);
-            $this->assertSame($this->positives(), array_slice($ids, 0, 3), 'seed '.var_export($seed, true));
-            $this->assertEqualsCanonicalizing($this->zeros(), array_slice($ids, 3), 'Every 0/NULL store follows.');
+        $firsts = [];
+        foreach (range(1, 30) as $n) {
+            $ids = $this->categoryPages('fair-'.$n, 50);
+            $this->assertEqualsCanonicalizing(array_values($this->branch), $ids, 'Every eligible store appears once.');
+            $firsts[] = $ids[0];
         }
+        $this->assertGreaterThanOrEqual(5, count(array_unique($firsts)), 'Different sessions start with different stores.');
+        $ranked = 0;
+        foreach (range(1, 30) as $n) {
+            $ranked += array_slice($this->categoryPages('fair-'.$n, 50), 0, 3) === $this->positives() ? 1 : 0;
+        }
+        $this->assertLessThan(3, $ranked, 'sort_order gives no priority.');
     }
 
-    public function test_without_a_seed_zero_and_null_stores_keep_the_stable_id_order(): void
+    public function test_without_a_seed_each_session_gets_a_new_order_and_pages_stay_consistent(): void
     {
-        $zeros = $this->zeros();
-        sort($zeros);
-        $this->assertSame(array_merge($this->positives(), $zeros), $this->categoryPages(null));
-        $this->assertSame($this->categoryPages(null), $this->categoryPages(null));
+        $first = $this->api($this->token)->getJson("/api/v1/customer/branches?store_category_id={$this->category->id}&per_page=5&page=1")->assertOk();
+        $seed = $first->json('data.sort_seed');
+        $this->assertIsString($seed);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{12}$/', $seed);
+
+        // An older app paging WITHOUT the seed gets the same session order: no duplicates, no gaps.
+        $ids = array_column($first->json('data.branches'), 'id');
+        foreach ([2, 3] as $page) {
+            $rows = $this->api($this->token)->getJson("/api/v1/customer/branches?store_category_id={$this->category->id}&per_page=5&page={$page}")
+                ->assertOk()->assertJsonPath('data.sort_seed', $seed)->json('data.branches');
+            array_push($ids, ...array_column($rows, 'id'));
+        }
+        $this->assertSame($this->categoryPages($seed, 50), $ids);
+
+        // A new launch (page 1 again, no seed) draws a new seed.
+        $seeds = [$seed];
+        foreach (range(1, 5) as $i) {
+            $seeds[] = $this->api($this->token)->getJson("/api/v1/customer/branches?store_category_id={$this->category->id}&per_page=5")->json('data.sort_seed');
+        }
+        $this->assertCount(6, array_unique($seeds), 'No permanently fixed seed.');
+
+        // An explicit seed is echoed back unchanged.
+        $this->api($this->token)->getJson('/api/v1/customer/branches?sort_seed=abc')->assertJsonPath('data.sort_seed', 'abc');
     }
 
     public function test_the_same_seed_gives_the_same_order_on_every_page_size_with_no_duplicates_or_gaps(): void
@@ -111,14 +133,14 @@ class StoreDisplayOrderTest extends CustomerTestCase
         $this->assertSame($full, $this->categoryPages('42', 3), 'Repeat requests with the same seed are identical.');
     }
 
-    public function test_different_seeds_shuffle_the_zero_order_stores_differently(): void
+    public function test_different_seeds_shuffle_the_stores_differently(): void
     {
         $orders = [];
         foreach (['1', '2', '3', 'refresh-a', 'refresh-b'] as $seed) {
-            $orders[$seed] = array_slice($this->categoryPages($seed, 50), 3);
+            $orders[$seed] = $this->categoryPages($seed, 50);
         }
         $this->assertGreaterThanOrEqual(4, count(array_unique(array_map('json_encode', $orders))), 'Seeds give different shuffles.');
-        $sorted = $this->zeros();
+        $sorted = array_values($this->branch);
         sort($sorted);
         $this->assertNotSame($sorted, $orders['1'], 'A seeded order is not just the id order.');
     }
@@ -127,14 +149,16 @@ class StoreDisplayOrderTest extends CustomerTestCase
     {
         $listing = collect($this->api($this->token)->getJson('/api/v1/customer/branches?per_page=50&sort_seed=7')->assertOk()->json('data.branches'))
             ->pluck('id')->filter(fn ($id) => in_array($id, $this->branch, true))->values()->all();
-        $this->assertSame($this->categoryPages('7', 50), $listing, 'Home/store list order (demo stores interleave as 0-order stores).');
+        $this->assertSame($this->categoryPages('7', 50), $listing, 'Home/store list order (demo stores interleave).');
 
         $search = array_column($this->api($this->token)->getJson('/api/v1/customer/search?q=OrderFixture&sort_seed=7')->assertOk()->json('data.branches'), 'id');
         $this->assertSame($this->categoryPages('7', 50), $search);
         $this->assertSame(array_slice($search, 0, 5), app(CustomerCatalogService::class)->search($this->user, 'OrderFixture', 5, '7')['branches']->pluck('id')->all(), 'Ordered before the search limit.');
 
+        // Search without a seed follows the customer's current session order.
+        $session = $this->api($this->token)->getJson("/api/v1/customer/branches?store_category_id={$this->category->id}&per_page=50")->json('data.sort_seed');
         $plain = array_column($this->api($this->token)->getJson('/api/v1/customer/search?q=OrderFixture')->assertOk()->json('data.branches'), 'id');
-        $this->assertSame($this->categoryPages(null, 50), $plain, 'Search without a seed keeps the stable order.');
+        $this->assertSame($this->categoryPages($session, 50), $plain);
     }
 
     public function test_filters_and_availability_are_unchanged(): void
@@ -146,11 +170,11 @@ class StoreDisplayOrderTest extends CustomerTestCase
         $ids = array_column($rows, 'id');
         $this->assertNotContains($this->branch['z1'], $ids);
         $this->assertNotContains($this->branch['p2'], $ids);
-        $this->assertSame([$this->branch['p1'], $this->branch['p3']], array_slice($ids, 0, 2));
+        $this->assertEqualsCanonicalizing(array_values(array_diff($this->branch, [$this->branch['z1'], $this->branch['p2']])), $ids, 'Eligibility filters unchanged.');
         $this->assertSame(array_keys($rows[0]), array_keys($this->api($this->token)->getJson('/api/v1/customer/branches?per_page=1')->json('data.branches.0')), 'Same response shape.');
     }
 
-    public function test_several_branches_of_one_store_are_ordered_by_branch_id_and_stable_on_every_page(): void
+    public function test_several_branches_of_one_store_stay_adjacent_by_branch_id_on_every_page(): void
     {
         $cityId = Branch::findOrFail($this->branch['p1'])->city_id;
         $extra = [];
@@ -166,24 +190,14 @@ class StoreDisplayOrderTest extends CustomerTestCase
         }
         $this->total = 19;
 
-        foreach ([null, '42', 'other-seed'] as $seed) {
+        foreach (['42', 'other-seed'] as $seed) {
             $full = $this->categoryPages($seed, 50);
             $this->assertCount(19, $full);
             $this->assertSame(array_values(array_unique($full)), $full);
-            // p1 (rank 1) has three branches: all first, by branch id; then p2, p3.
-            $this->assertSame([$this->branch['p1'], ...$extra['p1'], $this->branch['p2'], $this->branch['p3']], array_slice($full, 0, 5));
-            if ($seed === null) {
-                // Unchanged legacy order for 0-order stores: plain branch id.
-                $rest = array_slice($full, 5);
-                $sorted = $rest;
-                sort($sorted);
-                $this->assertSame($sorted, $rest);
-            } else {
-                foreach (['z1', 'z5'] as $key) {
-                    $group = [$this->branch[$key], ...$extra[$key]];
-                    $at = array_search($group[0], $full, true);
-                    $this->assertSame($group, array_slice($full, $at, 3), "Branches of {$key} are adjacent, by id (seed {$seed}).");
-                }
+            foreach (['p1', 'z1', 'z5'] as $key) {
+                $group = [$this->branch[$key], ...$extra[$key]];
+                $at = array_search($group[0], $full, true);
+                $this->assertSame($group, array_slice($full, $at, 3), "Branches of {$key} are adjacent, by id (seed {$seed}).");
             }
             foreach ([1, 2, 3, 7] as $perPage) {
                 $this->assertSame($full, $this->categoryPages($seed, $perPage), "per_page={$perPage}");

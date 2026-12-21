@@ -9,6 +9,7 @@
         'accepted' => $record->accepted_at,
         'assigned' => $record->assigned_at,
         'picked_up' => $record->picked_up_at,
+        'driver_arrived' => $record->driver_arrived_at,
         'delivered' => $record->delivered_at,
     ];
     $order = array_keys($times);

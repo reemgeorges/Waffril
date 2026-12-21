@@ -315,6 +315,7 @@ export function statusText(t: (k: string) => string, order: Pick<Order, 'status'
     accepted: 'orderStatusAccepted',
     assigned: 'orderStatusAssigned',
     picked_up: 'orderStatusPickedUp',
+    driver_arrived: 'orderStatusDriverArrived',
     delivered: 'orderStatusDelivered',
     cancelled: 'orderStatusCancelled',
   };

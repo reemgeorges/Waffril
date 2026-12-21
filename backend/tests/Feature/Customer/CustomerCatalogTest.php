@@ -8,6 +8,7 @@ use App\Models\City;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\StoreCategory;
+use App\Services\Customer\CustomerCatalogService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -68,22 +69,25 @@ class CustomerCatalogTest extends CustomerTestCase
             ])->id;
         }
 
-        $expected = [$branches[2], $branches[1], $branches[3], $branches[0], $branches[4]];
+        // 2026-12-20: fair order — sort_order gives no priority; one session seed keeps every page consistent.
         $listing = '/api/v1/customer/branches';
-        $firstPage = $this->api($token)->getJson($listing.'?per_page=3')->assertOk();
-        $this->assertSame(array_slice($expected, 0, 3), array_column($firstPage->json('data.branches'), 'id'));
+        $seed = $this->api($token)->getJson($listing.'?per_page=3')->assertOk()->json('data.sort_seed');
+        $expected = array_column($this->api($token)->getJson($listing.'?store_category_id='.$category->id.'&per_page=50&sort_seed='.$seed)->json('data.branches'), 'id');
+        $this->assertEqualsCanonicalizing($branches, $expected);
 
         foreach (['store_category_id='.$category->id, 'search=DisplayOrderFixture'] as $filter) {
-            foreach (array_chunk($expected, 2) as $page => $ids) {
-                $response = $this->api($token)->getJson($listing.'?'.$filter.'&per_page=2&page='.($page + 1))
+            $paged = [];
+            foreach ([1, 2, 3] as $page) {
+                $response = $this->api($token)->getJson($listing.'?'.$filter.'&per_page=2&page='.$page.'&sort_seed='.$seed)
                     ->assertOk()->assertJsonPath('data.pagination.total', count($expected));
-                $this->assertSame($ids, array_column($response->json('data.branches'), 'id'));
+                array_push($paged, ...array_column($response->json('data.branches'), 'id'));
             }
+            $this->assertSame($expected, $paged, 'Same session order on every page, before pagination.');
         }
 
-        $search = $this->api($token)->getJson('/api/v1/customer/search?q=DisplayOrderFixture')->assertOk();
+        $search = $this->api($token)->getJson('/api/v1/customer/search?q=DisplayOrderFixture&sort_seed='.$seed)->assertOk();
         $this->assertSame($expected, array_column($search->json('data.branches'), 'id'));
-        $limited = app(\App\Services\Customer\CustomerCatalogService::class)->search($user, 'DisplayOrderFixture', 2);
+        $limited = app(CustomerCatalogService::class)->search($user, 'DisplayOrderFixture', 2, $seed);
         $this->assertSame(array_slice($expected, 0, 2), $limited['branches']->pluck('id')->all());
     }
 

@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { http } from '@/app/api';
 import type { Order, Pagination, SavedRating } from '@/shared/api/types';
 
-export const ACTIVE_STATUSES = ['pending', 'accepted', 'assigned', 'picked_up'] as const;
+export const ACTIVE_STATUSES = ['pending', 'accepted', 'assigned', 'picked_up', 'driver_arrived'] as const;
 export const isActiveStatus = (status: string) => (ACTIVE_STATUSES as readonly string[]).includes(status);
 
 /** E39 `scope=current|previous`. */

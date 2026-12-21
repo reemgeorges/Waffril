@@ -316,12 +316,15 @@ class DeliveryOfferServiceTest extends AdminPanelTestCase
             'offline' => $this->newDriver(['availability' => Driver::AVAILABILITY_OFFLINE]),
             'inactive' => $this->newDriver(['is_active' => false]),
             'other city' => $this->driver($this->city()),
-            'already delivering' => $busy,
         ];
         foreach ($cases as $label => $driver) {
             $this->expectRule(422, fn () => $this->service()->offerByAdmin($order, $driver, $this->admin));
         }
         $this->assertSame(0, DeliveryOffer::where('order_id', $order->id)->count());
+
+        // 2026-12-20: multiple simultaneous orders — a driver already delivering stays eligible.
+        $this->service()->offerByAdmin($order, $busy, $this->admin);
+        $this->assertSame(1, DeliveryOffer::where('order_id', $order->id)->where('driver_id', $busy->id)->count());
     }
 
     public function test_only_accepted_orders_can_be_offered_and_a_round_must_exist_for_auto_offers(): void

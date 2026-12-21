@@ -39,7 +39,7 @@ class DriverCashController extends Controller
             $driver = $request->user('driver');
             $rows = [];
 
-            foreach (Order::query()->where('driver_id', $driver->id)->whereIn('status', [OrderStatus::Assigned->value, OrderStatus::PickedUp->value])->with('currency')->get() as $order) {
+            foreach (Order::query()->where('driver_id', $driver->id)->whereIn('status', OrderStatus::onTheRoad())->with('currency')->get() as $order) {
                 $code = $order->currency->code;
                 $rows[$code] ??= ['currency' => $code, 'to_collect_on_active_deliveries' => BigDecimal::zero(), 'collected_unsettled' => BigDecimal::zero(), 'collected_in_open_or_disputed_settlements' => BigDecimal::zero()];
                 $rows[$code]['to_collect_on_active_deliveries'] = $rows[$code]['to_collect_on_active_deliveries']->plus(DriverDeliveryService::cashDue($order));

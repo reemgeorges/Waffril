@@ -29,8 +29,8 @@ final class AdminPermissions
                 PlatformPermissions::CITIES_MANAGE,
                 PlatformPermissions::DELIVERY_MANAGE,
             ],
-            'customers' => ['customers.view', 'customers.suspend', 'customers.anonymize', 'customers.assist_otp'],
-            'drivers' => ['drivers.view', 'drivers.manage', 'drivers.track'],
+            'customers' => ['customers.view', 'customers.suspend', 'customers.anonymize', 'customers.assist_otp', 'customers.block_ordering'],
+            'drivers' => ['drivers.view', 'drivers.manage', 'drivers.track', 'trips.view', 'trips.manage', 'trips.settle'],
             'catalog' => ['catalog.view', 'catalog.manage', 'ratings.moderate', 'offers.manage'],
             'orders' => [
                 'orders.view', 'orders.accept', 'orders.assign', 'orders.force_assign', 'orders.cancel',

@@ -3871,6 +3871,59 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - customer-api
+  /api/v1/customer/app-version:
+    get:
+      tags:
+        - Customer
+      operationId: customer.appVersion.get
+      summary: 'Appversioncontroller Check'
+      description: |-
+        Public (no token).
+        Throttle: `app-version`.
+        Handler: `AppVersion\AppVersionController@check`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: build
+          in: query
+          required: false
+          schema:
+            nullable: true
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+        -
+          name: platform
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - android
+              - ios
+        -
+          name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 32
+            description: 'custom rule: Closure'
+      security: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - app-version
   /api/v1/customer/auth/logout:
     post:
       tags:
@@ -3953,7 +4006,7 @@ paths:
                   maxLength: 5
                 phone:
                   type: string
-                  pattern: '^\+[1-9]\d{6,14}$'
+                  pattern: '^\+9639\d{8}$'
               required:
                 - phone
             example:
@@ -4022,7 +4075,7 @@ paths:
                   maxLength: 100
                 phone:
                   type: string
-                  pattern: '^\+[1-9]\d{6,14}$'
+                  pattern: '^\+9639\d{8}$'
               required:
                 - code
                 - phone
@@ -4119,7 +4172,7 @@ paths:
                   maxLength: 5
                 phone:
                   type: string
-                  pattern: '^\+[1-9]\d{6,14}$'
+                  pattern: '^\+9639\d{8}$'
               required:
                 - phone
             example:
@@ -4188,7 +4241,7 @@ paths:
                   maxLength: 100
                 phone:
                   type: string
-                  pattern: '^\+[1-9]\d{6,14}$'
+                  pattern: '^\+9639\d{8}$'
               required:
                 - code
                 - phone
@@ -8466,6 +8519,59 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - customer-api
+  /api/v1/driver/app-version:
+    get:
+      tags:
+        - Driver
+      operationId: driver.appVersion.get
+      summary: 'Appversioncontroller Check'
+      description: |-
+        Public (no token).
+        Throttle: `app-version`.
+        Handler: `AppVersion\AppVersionController@check`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: build
+          in: query
+          required: false
+          schema:
+            nullable: true
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+        -
+          name: platform
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - android
+              - ios
+        -
+          name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 32
+            description: 'custom rule: Closure'
+      security: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - app-version
   /api/v1/driver/availability:
     get:
       tags:
@@ -9263,7 +9369,7 @@ paths:
                   maxLength: 255
                 phone:
                   type: string
-                  pattern: '^\+[1-9][0-9]{6,14}$'
+                  pattern: '^\+9639\d{8}$'
               required:
                 - password
                 - phone
@@ -10239,6 +10345,51 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - driver-api
+  '/api/v1/driver/orders/{order}/arrived':
+    post:
+      tags:
+        - Driver
+      operationId: driver.ordersOrderArrived.post
+      summary: 'Driverordercontroller Arrived'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverOrderController@arrived`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
   '/api/v1/driver/orders/{order}/deliver':
     post:
       tags:
@@ -10862,6 +11013,392 @@ paths:
           $ref: '#/components/responses/Conflict'
         422:
           $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+  /api/v1/driver/trip:
+    get:
+      tags:
+        - Driver
+      operationId: driver.trip.get
+      summary: 'Drivertripcontroller Current'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverTripController@current`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+  /api/v1/driver/trip/arrived-office:
+    post:
+      tags:
+        - Driver
+      operationId: driver.tripArrivedOffice.post
+      summary: 'Drivertripcontroller Arrivedatoffice'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverTripController@arrivedAtOffice`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accuracy_m:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: 0
+                      maximum: 10000
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'number, or a decimal string (money amounts are sent as strings)'
+                is_mocked:
+                  nullable: true
+                  type: boolean
+                lat:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'required_with: lng; number, or a decimal string (money amounts are sent as strings)'
+                lng:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'required_with: lat; number, or a decimal string (money amounts are sent as strings)'
+                recorded_at:
+                  nullable: true
+                  type: string
+                  format: date-time
+                  description: 'required_with: lat'
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+  /api/v1/driver/trip/finish:
+    post:
+      tags:
+        - Driver
+      operationId: driver.tripFinish.post
+      summary: 'Drivertripcontroller Finish'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverTripController@finish`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accuracy_m:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: 0
+                      maximum: 10000
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'number, or a decimal string (money amounts are sent as strings)'
+                is_mocked:
+                  nullable: true
+                  type: boolean
+                lat:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'required_with: lng; number, or a decimal string (money amounts are sent as strings)'
+                lng:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'required_with: lat; number, or a decimal string (money amounts are sent as strings)'
+                recorded_at:
+                  nullable: true
+                  type: string
+                  format: date-time
+                  description: 'required_with: lat'
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+  /api/v1/driver/trip/return:
+    post:
+      tags:
+        - Driver
+      operationId: driver.tripReturn.post
+      summary: 'Drivertripcontroller Returntooffice'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverTripController@returnToOffice`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+  /api/v1/driver/trip/route:
+    get:
+      tags:
+        - Driver
+      operationId: driver.tripRoute.get
+      summary: 'Drivertripcontroller Route'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`, `driver-route`.
+        Handler: `Driver\DriverTripController@route`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: accuracy_m
+          in: query
+          required: false
+          schema:
+            oneOf:
+              -
+                nullable: true
+                type: number
+                minimum: 0
+                maximum: 10000
+              -
+                type: string
+                format: decimal
+                pattern: '^-?\d+(\.\d+)?$'
+                nullable: true
+            description: 'number, or a decimal string (money amounts are sent as strings)'
+        -
+          name: is_mocked
+          in: query
+          required: false
+          schema:
+            nullable: true
+            type: boolean
+        -
+          name: lat
+          in: query
+          required: false
+          schema:
+            oneOf:
+              -
+                nullable: true
+                type: number
+                minimum: -90
+                maximum: 90
+              -
+                type: string
+                format: decimal
+                pattern: '^-?\d+(\.\d+)?$'
+                nullable: true
+            description: 'required_with: lng; number, or a decimal string (money amounts are sent as strings)'
+        -
+          name: lng
+          in: query
+          required: false
+          schema:
+            oneOf:
+              -
+                nullable: true
+                type: number
+                minimum: -180
+                maximum: 180
+              -
+                type: string
+                format: decimal
+                pattern: '^-?\d+(\.\d+)?$'
+                nullable: true
+            description: 'required_with: lat; number, or a decimal string (money amounts are sent as strings)'
+        -
+          name: recorded_at
+          in: query
+          required: false
+          schema:
+            nullable: true
+            type: string
+            format: date-time
+            description: 'required_with: lat'
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+        - driver-route
+  /api/v1/driver/trips:
+    get:
+      tags:
+        - Driver
+      operationId: driver.trips.get
+      summary: 'Drivertripcontroller History'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverTripController@history`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
         429:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:

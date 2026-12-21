@@ -49,6 +49,7 @@ return [
         'delivered' => 'Delivered',
         'pending' => 'Pending',
         'picked_up' => 'Picked up',
+        'driver_arrived' => 'Driver Arrived',
     ],
     'orders' => [
         'actor_admin' => 'Admin',

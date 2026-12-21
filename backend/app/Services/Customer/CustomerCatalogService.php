@@ -100,7 +100,7 @@ class CustomerCatalogService
 
     public function branches(User $user, array $filters, int $perPage)
     {
-        $page = $this->orderBranchesByStore($this->branchQuery($this->deliveryCity($user)), $filters['sort_seed'] ?? null)
+        $page = $this->orderBranchesByStore($this->branchQuery($this->deliveryCity($user)), $filters['sort_seed'] ?? StoreDisplayOrder::currentSeed($user->id))
             ->when($filters['store_category_id'] ?? null, fn ($q, $id) => $q->whereHas('store.categories', fn ($c) => $c->whereKey($id)))
             ->when($filters['search'] ?? null, fn ($q, $term) => $q->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
                 ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term))))
@@ -197,7 +197,8 @@ class CustomerCatalogService
     public function search(User $user, string $term, int $limit = 20, ?string $sortSeed = null): array
     {
         $city = $this->deliveryCity($user);
-        $branches = $this->orderBranchesByStore($this->branchQuery($city), $sortSeed)->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
+        // Search keeps the customer's current session order (fair, no fixed priority).
+        $branches = $this->orderBranchesByStore($this->branchQuery($city), $sortSeed ?? StoreDisplayOrder::currentSeed($user->id))->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
             ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term)))
             ->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())])->limit($limit)->get();
 

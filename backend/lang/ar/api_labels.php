@@ -49,6 +49,7 @@ return [
         'delivered' => 'تم التوصيل',
         'pending' => 'معلق',
         'picked_up' => 'تم الاستلام من الفرع',
+        'driver_arrived' => 'وصل السائق',
     ],
     'orders' => [
         'actor_admin' => 'مشرف',

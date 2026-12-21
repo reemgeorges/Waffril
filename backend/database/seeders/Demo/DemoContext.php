@@ -134,10 +134,13 @@ class DemoContext
         return $local.'@'.self::DEMO_EMAIL_DOMAIN;
     }
 
-    /** Fictional North-American 555-01xx / 555-02xx numbers (reserved for fiction). */
+    /**
+     * Fictional Syrian mobile numbers in the unassigned 0900 55xx xxx block
+     * (2026-12-20: customer and driver logins accept Syrian mobiles only).
+     */
     public static function phone(int $n): string
     {
-        return '+1202555'.str_pad((string) (100 + $n), 4, '0', STR_PAD_LEFT);
+        return '+96390055'.str_pad((string) (100 + $n), 4, '0', STR_PAD_LEFT);
     }
 
     /** A password nobody knows: demo accounts are not meant to be logged into. */

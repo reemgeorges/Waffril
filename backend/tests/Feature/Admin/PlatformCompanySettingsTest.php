@@ -75,7 +75,7 @@ class PlatformCompanySettingsTest extends AdminPanelTestCase
         $data = $this->getJson('/api/v1/customer/auth/support')->assertOk()->json('data');
         $this->assertSame('help@waffrli.example', $data['support_email']);
         $this->assertSame(['head_office_location' => 'Damascus', 'commercial_registration_details' => 'CR 12345'], $data['company']);
-        $this->assertSame(['support_phone', 'support_whatsapp', 'otp_assistance_enabled', 'support_email', 'company'], array_keys($data), 'Existing fields first and unchanged; nothing private.');
+        $this->assertSame(['support_phone', 'support_whatsapp', 'otp_assistance_enabled', 'support_email', 'company', 'support_phones'], array_keys($data), 'Existing fields first and unchanged; nothing private.');
     }
 
     public function test_labels_and_placement_in_both_languages(): void

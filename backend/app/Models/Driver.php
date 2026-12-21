@@ -70,9 +70,15 @@ class Driver extends BaseAuthModel implements HasLocalePreference
         return $this->hasMany(DriverRating::class);
     }
 
+    /** 2026-12-20: driver trips (see App\Services\Driver\DriverTripService). */
+    public function trips(): HasMany
+    {
+        return $this->hasMany(DriverTrip::class);
+    }
+
     public function activeOrders(): HasMany
     {
-        return $this->hasMany(Order::class)->whereIn('status', [OrderStatus::Assigned->value, OrderStatus::PickedUp->value]);
+        return $this->hasMany(Order::class)->whereIn('status', OrderStatus::onTheRoad());
     }
 
     public function collectedPayments(): HasMany

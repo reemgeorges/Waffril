@@ -39,6 +39,27 @@ export async function mockBackend(page: Page, opts: { authenticated?: boolean } 
         }),
       });
     }
+    // 2026-12-20: public support contacts shown on the login and FAQ pages.
+    if (url.pathname === '/api/v1/customer/auth/support') {
+      const ar = route.request().headers()['accept-language'] === 'ar';
+      return route.fulfill({
+        json: envelope({
+          support_phone: '+963944111222',
+          support_whatsapp: '+963944111222',
+          otp_assistance_enabled: false,
+          support_email: null,
+          company: { head_office_location: null, commercial_registration_details: null },
+          support_phones: [
+            {
+              phone: '+963944111222',
+              label: ar ? 'خدمة العملاء' : 'Customer care',
+              is_whatsapp: true,
+              whatsapp_url: 'https://wa.me/963944111222',
+            },
+          ],
+        }),
+      });
+    }
     if (url.pathname === '/api/v1/customer/content/terms') {
       return route.fulfill({
         status: 404,

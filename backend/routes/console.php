@@ -18,6 +18,10 @@ Schedule::command('waffrli:sync-plus-cycles')->everyFiveMinutes()->withoutOverla
 // offers are disabled. Sub-minute: `schedule:work` runs it every 15 s.
 Schedule::command('waffrli:dispatch-sweep')->everyFifteenSeconds()->withoutOverlapping();
 
+// WAFFRLI (2026-12-20): driver trips left open with no order (older driver apps never end
+// a trip) are closed after office.trip_auto_close_minutes. driver_trips only.
+Schedule::command('waffrli:trips-close-idle')->everyFiveMinutes()->withoutOverlapping();
+
 // WAFFRLI (2026-11-04): housekeeping that existed but was never scheduled.
 // Deletes only OTP rows expired for more than a day and Sanctum tokens past
 // their own expires_at (off-peak, 03:15 / 03:25 Asia/Damascus).

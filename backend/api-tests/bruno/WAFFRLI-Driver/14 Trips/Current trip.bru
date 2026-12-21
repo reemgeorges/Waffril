@@ -1,0 +1,35 @@
+meta {
+  name: Current trip
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/v1/driver/trip
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("trip shape", function () {
+    const t = res.getBody().data.trip;
+    if (t !== null) {
+      expect(["delivering", "awaiting_return_decision", "returning", "completed", "cancelled"]).to.include(t.phase);
+      expect(t.distances.actual_kind).to.equal("gps_validated");
+      expect(t.orders).to.be.an("array");
+      expect(t.allowed_actions).to.be.an("array");
+    }
+  });
+}
+
+docs {
+  Driver trips (2026-12-20). A trip starts with the first order assigned to the driver (from the office, or the recorded location when the driver is elsewhere) and groups every order carried until the driver returns to the office or ends the trip. phase: delivering | awaiting_return_decision | returning | completed. distances: actual_m (validated GPS, counted once per segment however many orders), return_actual_m, estimated_m (road estimate, null until finalized; never actual), payable_m (pay policy). earnings: null unless driver pay is enabled by the admins. allowed_actions: return_to_office, finish_without_return (not when the return is required), arrived_at_office.
+}

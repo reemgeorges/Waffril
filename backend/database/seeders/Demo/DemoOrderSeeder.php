@@ -15,6 +15,7 @@ use App\Support\Settings\PlatformSettings;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * WAFFRLI demo — ~35 orders across every status, built by DemoOrderBuilder
@@ -103,6 +104,8 @@ class DemoOrderSeeder extends Seeder
             'DEMO-0033' => [-35, 3, $pizza, 'mazzeh-west', [['margherita', 1, ['medium']]], [], [[3, 'accept'], [8, 'assign', 3], [25, 'pickup']]],
             'DEMO-0034' => [-50, 4, $pharmacy, 'mazzeh', [['paracetamol', 1, []], ['hand-sanitizer', 1, []]], [], [[3, 'accept'], [8, 'assign', 4], [20, 'pickup']]],
             'DEMO-0035' => [-15, 9, $grill, 'aleppo', [['shawarma-wrap', 2, ['saj']]], ['currency' => 'SYP'], [[3, 'accept'], [7, 'assign', 7]]],
+            // 2026-12-20: «وصل السائق» — driver 4 carries two orders at once (multiple simultaneous orders).
+            'DEMO-0036' => [-30, 5, $market, 'center', [['labneh', 2, []], ['milk', 2, []]], [], [[3, 'accept'], [9, 'assign', 4], [18, 'pickup'], [27, 'arrive']]],
         ];
     }
 
@@ -158,6 +161,7 @@ class DemoOrderSeeder extends Seeder
             'accept' => $this->orders->accept($order, $admin),
             'assign' => $this->orders->assignDriver($order, DemoPeopleSeeder::driver($argument), $admin),
             'pickup' => $this->orders->markPickedUp($order, Driver::findOrFail($order->driver_id)),
+            'arrive' => $this->orders->markArrived($order, Driver::findOrFail($order->driver_id)),
             'deliver' => $this->orders->markDelivered($order, Driver::findOrFail($order->driver_id)),
             'cancel_customer' => $this->orders->cancelByCustomer($order, $argument, 'demo:'.$order->order_number.':cancel'),
             'cancel_admin' => $this->orders->cancelByAdmin($order, $admin, $argument + ['idempotency_key' => 'demo:'.$order->order_number.':cancel']),
@@ -210,7 +214,7 @@ class DemoOrderSeeder extends Seeder
             $this->context->at(Carbon::parse($deliveredAt)->addHours(1), function () use ($service, $driver, $usd, $date, $admin, $received, $note) {
                 $settlement = $service->prepare($driver, $usd, $date, $admin);
                 if ($received !== null && $settlement->expected_amount > 0) {
-                    $service->recordPayment($settlement, $received === 'exact' ? (string) $settlement->expected_amount : $received, $note, $admin, (string) \Illuminate\Support\Str::uuid());
+                    $service->recordPayment($settlement, $received === 'exact' ? (string) $settlement->expected_amount : $received, $note, $admin, (string) Str::uuid());
                 }
             });
         }

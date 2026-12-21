@@ -4,6 +4,7 @@ namespace App\Http\Resources\Model\Customer;
 
 use App\Http\Resources\Basic\BasicResource;
 use App\Services\Currency\CurrencyPolicy;
+use App\Services\Customer\CustomerOrderBlockService;
 use App\Support\Localization\Label;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,8 @@ class CustomerProfileResource extends BasicResource
             'account_status' => $u->account_status,
             'account_status_label' => Label::of('account_status', $u->account_status),
             'profile_completed' => filled($u->first_name) && filled($u->last_name),
+            // 2026-12-20: additive — false while an admin has blocked this customer from ordering.
+            'can_place_orders' => ! app(CustomerOrderBlockService::class)->isBlocked($u),
             // Only a choice that is still offered (CurrencyPolicy); null = the default.
             'display_currency' => ($d = CurrencyPolicy::displayCurrency($u)) && ! $d->is_default ? ['id' => $d->id, 'code' => $d->code] : null,
             'selected_address' => $default ? CustomerAddressResource::make($default) : null,

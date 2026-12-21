@@ -29,7 +29,7 @@ import {
 } from './shared';
 import { TrackingMap } from './TrackingMap';
 
-const STEP_ICONS = [trackConfirmed, trackPreparation, trackPickedUp, trackOnTheWay, trackDelivered];
+const STEP_ICONS = [trackConfirmed, trackPreparation, trackPickedUp, trackOnTheWay, trackOnTheWay, trackDelivered];
 
 function Svg({ src, className }: { src: string; className: string }) {
   return (
@@ -60,7 +60,7 @@ export function TrackingPage() {
   if (order.isPending) return <ListSkeleton rows={4} className="h-32" />;
   if (order.isError) return <ErrorState message={errorMessage(order.error)} onRetry={() => void order.refetch()} />;
   const o = order.data;
-  const delivering = o.status === 'assigned' || o.status === 'picked_up';
+  const delivering = o.status === 'assigned' || o.status === 'picked_up' || o.status === 'driver_arrived';
   const items = (o.items ?? []).reduce((n, l) => n + l.quantity, 0);
   const methods = (o.payments ?? []).map((p) => localized(p.method_label, lang)).join(t('listSeparator'));
   const historyLast = o.status_history?.at(-1)?.at ?? null;
@@ -197,6 +197,7 @@ function Timeline({ order: o }: { order: Order }) {
     t('stepAcceptedBody'),
     t('stepAssignedBody'),
     t('stepPickedUpBody'),
+    t('stepDriverArrivedBody'),
     t('stepDeliveredBody'),
   ];
   return (

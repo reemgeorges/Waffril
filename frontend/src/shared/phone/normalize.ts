@@ -29,3 +29,27 @@ export function normalizePhone(input: string, dialCode: string = DEFAULT_DIAL_CO
   }
   return E164.test(e164) ? e164 : null;
 }
+
+/** 2026-12-20: customer and driver logins accept Syrian mobile numbers only (+9639XXXXXXXX). */
+export const SYRIAN_MOBILE = /^\+9639\d{8}$/;
+
+/**
+ * "0912 345 678", "912345678", "+963 912…", "00963912…" and "963912…" → "+963912345678".
+ * Landlines ("011…"), numbers with a digit missing or extra and any other country → null,
+ * matching the server (`PhoneNumber::syrianMobile`).
+ */
+export function normalizeSyrianMobile(input: string): string | null {
+  const latin = input
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .trim();
+  if (!/^\+?[\d\s\-().\u200e\u200f]+$/.test(latin)) return null;
+  const digits = latin.replace(/\D/g, '');
+  let national: string | null;
+  if (latin.startsWith('+')) national = digits.startsWith('963') ? digits.slice(3) : null;
+  else if (digits.startsWith('00')) national = digits.slice(2).startsWith('963') ? digits.slice(5) : null;
+  else if (digits.length === 12 && digits.startsWith('9639')) national = digits.slice(3);
+  else national = digits.startsWith('0') ? digits.slice(1) : digits;
+  if (national === null || !/^9\d{8}$/.test(national)) return null;
+  return `+963${national}`;
+}

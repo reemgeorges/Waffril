@@ -22,10 +22,10 @@ use App\Support\Auth\AdminPermissions;
 class ChannelAccess
 {
     /** Order statuses during which the customer's order channel is open. */
-    public const CUSTOMER_ORDER_STATUSES = [OrderStatus::Pending, OrderStatus::Accepted, OrderStatus::Assigned, OrderStatus::PickedUp];
+    public const CUSTOMER_ORDER_STATUSES = [OrderStatus::Pending, OrderStatus::Accepted, OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::DriverArrived];
 
     /** Order statuses during which the assigned driver (and GPS) is live. */
-    public const DELIVERY_STATUSES = [OrderStatus::Assigned, OrderStatus::PickedUp];
+    public const DELIVERY_STATUSES = [OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::DriverArrived];
 
     public static function customerIsActive(mixed $user): bool
     {

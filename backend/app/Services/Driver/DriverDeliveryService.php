@@ -88,6 +88,14 @@ class DriverDeliveryService
         return $this->orders->markPickedUp($order, $driver)->fresh();
     }
 
+    /** 2026-12-20: arrived at the customer (idempotent; see OrderAdminService::markArrived). */
+    public function arrive(Driver $driver, int|string $orderId): Order
+    {
+        $order = $this->ownOrder($driver, $orderId);
+
+        return $this->orders->markArrived($order, $driver)->fresh();
+    }
+
     /**
      * @param  string|null  $cashCollected  amount the driver received (required when cash is due)
      * @param  string|null  $currencyCode  optional echo of the collection currency, checked when given
@@ -146,7 +154,7 @@ class DriverDeliveryService
     public function reportProblem(Driver $driver, int|string $orderId, string $type, ?string $note): array
     {
         $order = $this->ownOrder($driver, $orderId);
-        if (! in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp], true)) {
+        if (! in_array($order->status, OrderStatus::onTheRoadCases(), true)) {
             throw new BusinessRuleException(__('messages.driver.problem_requires_active_order'), 409);
         }
 

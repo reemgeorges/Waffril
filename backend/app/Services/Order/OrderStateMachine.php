@@ -10,6 +10,7 @@ use App\Models\OrderCancellationRequest;
 use App\Models\OrderStatusHistory;
 use App\Notifications\CustomerOrderUpdate;
 use App\Services\Delivery\DeliveryOfferService;
+use App\Services\Driver\DriverTripService;
 use App\Services\Notifications\OrderLifecycleAlerts;
 use App\Services\Realtime\Notify;
 use App\Services\Realtime\Realtime;
@@ -28,7 +29,10 @@ class OrderStateMachine
         'pending' => ['accepted', 'cancelled'],
         'accepted' => ['assigned', 'cancelled'],
         'assigned' => ['assigned', 'accepted', 'picked_up', 'cancelled'],
-        'picked_up' => ['delivered', 'cancelled'],
+        // 2026-12-20: picked_up → driver_arrived → delivered; picked_up → delivered stays
+        // valid for driver apps that do not send the arrival yet.
+        'picked_up' => ['driver_arrived', 'delivered', 'cancelled'],
+        'driver_arrived' => ['delivered', 'cancelled'],
         'delivered' => [],
         'cancelled' => [],
     ];
@@ -96,6 +100,14 @@ class OrderStateMachine
         }
 
         $order->refresh();
+        // 2026-12-20: driver trips follow the order (attach, pickup, arrival, delivery,
+        // cancellation, reassignment) in this same transaction. A trip problem is
+        // reported but never blocks the order itself.
+        try {
+            app(DriverTripService::class)->onTransition($order, $from, $to, $previousDriverId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
         // 2026-11-17: admin bell alerts for driver/customer lifecycle events
         // (sent after the commit, at most once per history row).
         OrderLifecycleAlerts::transition($order, $from, $to, $actorType, $history);
@@ -104,7 +116,7 @@ class OrderStateMachine
         Realtime::publish(OrderStatusChanged::fromTransition($order, $from->value, $previousDriverId));
         // The customer hears about progress, not about internal re-dispatching
         // (a driver being unassigned returns the order to "accepted").
-        $silent = $to === OrderStatus::Accepted && in_array($from, [OrderStatus::Assigned, OrderStatus::PickedUp], true);
+        $silent = $to === OrderStatus::Accepted && in_array($from, OrderStatus::onTheRoadCases(), true);
         if (! $silent && in_array($to->value, CustomerOrderUpdate::KINDS, true) && $order->user) {
             Notify::send($order->user, new CustomerOrderUpdate($to->value, $order));
         }

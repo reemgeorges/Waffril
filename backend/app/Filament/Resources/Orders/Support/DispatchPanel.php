@@ -38,7 +38,7 @@ final class DispatchPanel
             $order->status === OrderStatus::Accepted && $order->dispatch_state === Order::DISPATCH_OFFERING => 'choosing',
             $order->status === OrderStatus::Accepted && $order->dispatch_round > 0 => 'paused',
             $order->status === OrderStatus::Accepted => 'not_started',
-            $order->assigned_via_offer_id !== null && in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::Delivered], true) => 'accepted_by_driver',
+            $order->assigned_via_offer_id !== null && in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::DriverArrived, OrderStatus::Delivered], true) => 'accepted_by_driver',
             default => 'closed',
         };
         $color = match ($state) {

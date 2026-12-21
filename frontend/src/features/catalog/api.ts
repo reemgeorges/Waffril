@@ -16,6 +16,23 @@ import type {
 /** Catalog queries share a prefix so an address/currency change refetches them all. */
 const C = 'catalog';
 
+/**
+ * 2026-12-20 — fair store order: one random seed per page load (a new "home session"), sent with
+ * every store listing and search so pages stay stable (no duplicates or gaps) while no store is
+ * permanently first. Part of the query key, so cached pages never repeat another session's order.
+ */
+function randomSeed(): string {
+  try {
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return Math.random().toString(16).slice(2, 14).padEnd(12, '0');
+  }
+}
+
+export const STORE_ORDER_SEED = randomSeed();
+
 function nextPage(p: Pagination | undefined): number | undefined {
   return p && p.current_page < p.last_page ? p.current_page + 1 : undefined;
 }
@@ -52,7 +69,7 @@ export function useProductCategories() {
 export function useBranches(filters: { categoryId?: number | null; search?: string; perPage?: number }) {
   const search = filters.search?.trim() ?? '';
   return useInfiniteQuery({
-    queryKey: [C, 'branches', filters.categoryId ?? null, search, filters.perPage ?? 20],
+    queryKey: [C, 'branches', filters.categoryId ?? null, search, filters.perPage ?? 20, STORE_ORDER_SEED],
     initialPageParam: 1,
     placeholderData: keepPreviousData,
     queryFn: ({ pageParam, signal }) =>
@@ -63,6 +80,7 @@ export function useBranches(filters: { categoryId?: number | null; search?: stri
           per_page: filters.perPage ?? 20,
           store_category_id: filters.categoryId ?? undefined,
           search: search || undefined,
+          sort_seed: STORE_ORDER_SEED,
         },
       }),
     getNextPageParam: (last) => nextPage(last.pagination),
@@ -119,7 +137,10 @@ export function useSearch(q: string) {
     enabled: term.length >= 2,
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
-      http.get<{ branches: BranchSummary[]; products: ProductSummary[] }>('search', { signal, query: { q: term } }),
+      http.get<{ branches: BranchSummary[]; products: ProductSummary[] }>('search', {
+        signal,
+        query: { q: term, sort_seed: STORE_ORDER_SEED },
+      }),
   });
 }
 

@@ -26,7 +26,9 @@ final class DriverMovementService
                 throw new BusinessRuleException(__('messages.driver.account_inactive'), 403);
             }
             $orders = $driver->activeOrders()->get(['id', 'driver_id', 'status', 'assigned_at', 'picked_up_at']);
-            if ($driver->availability !== Driver::AVAILABILITY_AVAILABLE && $orders->isEmpty()) {
+            // 2026-12-20: a driver returning to the office (open trip, no order) is still tracked.
+            $openTrip = DB::table('driver_trips')->where('driver_id', $driver->id)->whereIn('status', ['active', 'returning'])->exists();
+            if ($driver->availability !== Driver::AVAILABILITY_AVAILABLE && $orders->isEmpty() && ! $openTrip) {
                 throw new BusinessRuleException(__('driver_movement.offline'), 409);
             }
             $now = now()->utc();
@@ -55,9 +57,9 @@ final class DriverMovementService
             // Current server order state only. Do not attach a late sample to a phase not yet begun.
             $active = [];
             foreach ($orders as $order) {
-                $start = $order->status === OrderStatus::PickedUp ? $order->picked_up_at : $order->assigned_at;
+                $start = $order->status->isAfterPickup() ? $order->picked_up_at : $order->assigned_at;
                 if ($start && $start->lte($at)) {
-                    $active[(string) $order->id] = ['phase' => $order->status->value, 'assigned_at' => $order->assigned_at?->toIso8601String(), 'phase_at' => $start->toIso8601String()];
+                    $active[(string) $order->id] = ['phase' => $order->status->isAfterPickup() ? OrderStatus::PickedUp->value : $order->status->value, 'assigned_at' => $order->assigned_at?->toIso8601String(), 'phase_at' => $start->toIso8601String()];
                 }
             }
             $before = $state ? json_decode($state->orders, true, 512, JSON_THROW_ON_ERROR) : [];
@@ -83,6 +85,8 @@ final class DriverMovementService
                 // Attribute a segment to its END business date. Driver total is counted once.
                 $category = $before !== [] && $active !== [] ? 'on_order_m' : ($before === [] && $active === [] && $orders->isEmpty() ? 'idle_m' : 'transition_m');
                 $this->increment('driver_daily_distances', $key, ['total_m' => $distance, $category => $distance, 'observed_seconds' => (int) round($seconds), 'segments' => 1]);
+                // 2026-12-20: the open trip's actual distance, once per segment.
+                app(DriverTripService::class)->recordDistance((int) $driver->id, (int) $distance);
                 $common = MovementMath::commonOrders($before, $active);
                 foreach ($common as $orderId => $phase) {
                     $column = $phase['phase'] === OrderStatus::Assigned->value ? 'to_pickup_m' : 'to_customer_m';

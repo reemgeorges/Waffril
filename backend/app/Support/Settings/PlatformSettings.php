@@ -21,6 +21,10 @@ final class PlatformSettings
             'support.whatsapp' => ['group' => 'support', 'type' => 'phone', 'default' => null],
             // 2026-12-17: public company information (GET /api/v1/customer/auth/support).
             'support.email' => ['group' => 'support', 'type' => 'email', 'default' => null],
+            // 2026-12-20: several support numbers, in display order:
+            // [{phone, label: {ar, en}|null, whatsapp: bool, active: bool}].
+            // support.phone / support.whatsapp stay as the legacy single fields.
+            'support.phones' => ['group' => 'support', 'type' => 'phone_list', 'default' => [], 'max_items' => 20],
             'general.head_office_location' => ['group' => 'general', 'type' => 'string', 'default' => null],
             'general.commercial_registration_details' => ['group' => 'general', 'type' => 'text', 'default' => null],
             'operations.timezone' => ['group' => 'operations', 'type' => 'timezone', 'default' => 'Asia/Damascus'],
@@ -47,6 +51,28 @@ final class PlatformSettings
             // category is deleted and its stores/products need another one.
             'catalog.fallback_store_category_id' => ['group' => 'catalog', 'type' => 'store_category', 'default' => null],
             'catalog.fallback_product_category_id' => ['group' => 'catalog', 'type' => 'product_category', 'default' => null],
+            // 2026-12-20 — driver trips. The office is the default departure and
+            // return point (map picker in the settings page).
+            'office.name' => ['group' => 'office', 'type' => 'string', 'default' => null],
+            'office.address' => ['group' => 'office', 'type' => 'text', 'default' => null],
+            'office.lat' => ['group' => 'office', 'type' => 'latitude', 'default' => null],
+            'office.lng' => ['group' => 'office', 'type' => 'longitude', 'default' => null],
+            // Within this distance of the office a GPS fix counts as "at the office".
+            'office.arrival_radius_m' => ['group' => 'office', 'type' => 'int', 'default' => 300, 'min' => 50, 'max' => 5000],
+            // optional: after the last delivery the driver chooses; required: the trip ends only at the office.
+            'office.return_policy' => ['group' => 'office', 'type' => 'select', 'default' => 'optional', 'options' => ['optional', 'required']],
+            // A trip left open with no order (e.g. an older driver app that never ends it) is closed
+            // automatically after this many idle minutes; a later order then starts a new trip.
+            'office.trip_auto_close_minutes' => ['group' => 'office', 'type' => 'int', 'default' => 120, 'min' => 15, 'max' => 1440],
+            // Driver pay (in the driver pay currency, stored units). Nothing is
+            // computed until an admin enables it; no rate is hard-coded.
+            'office.driver_rate_per_km' => ['group' => 'office', 'type' => 'money', 'default' => null],
+            'driver_pay.enabled' => ['group' => 'driver_pay', 'type' => 'bool', 'default' => false],
+            'driver_pay.base_per_trip' => ['group' => 'driver_pay', 'type' => 'money', 'default' => null],
+            'driver_pay.per_delivery' => ['group' => 'driver_pay', 'type' => 'money', 'default' => null],
+            'driver_pay.minimum_per_trip' => ['group' => 'driver_pay', 'type' => 'money', 'default' => null],
+            'driver_pay.pay_return_distance' => ['group' => 'driver_pay', 'type' => 'bool', 'default' => false],
+            'driver_pay.allow_estimated_distance' => ['group' => 'driver_pay', 'type' => 'bool', 'default' => false],
             'plus.renewal_request_lead_days' => ['group' => 'plus', 'type' => 'int', 'default' => 3],
             // PLUS benefits (2026-11-12). Applied to cycles confirmed from now on
             // (each cycle snapshots them); a member's approved free-delivery
@@ -112,8 +138,41 @@ final class PlatformSettings
             'int' => (int) json_decode((string) $value, true),
             'bool' => (bool) json_decode((string) $value, true),
             'translated' => self::translations(json_decode((string) $value, true)),
+            'phone_list' => array_values(array_filter((array) json_decode((string) $value, true), 'is_array')),
+            'latitude', 'longitude' => is_numeric($decoded = json_decode((string) $value, true)) ? (float) $decoded : null,
+            'money' => is_numeric($decoded = json_decode((string) $value, true)) ? (string) $decoded : null,
             default => json_decode((string) $value, true),
         };
+    }
+
+    /**
+     * 2026-12-20 — the ACTIVE support numbers in admin order, localized label.
+     *
+     * @return list<array{phone: string, label: ?string, is_whatsapp: bool, whatsapp_url: ?string}>
+     */
+    public static function supportPhones(?string $locale = null): array
+    {
+        $locale ??= app()->getLocale();
+        $rows = [];
+        foreach ((array) self::get('support.phones') as $entry) {
+            if (! is_array($entry) || ! ($entry['active'] ?? true) || ! is_string($entry['phone'] ?? null) || ! preg_match('/^\+[1-9]\d{6,14}$/', $entry['phone'])) {
+                continue;
+            }
+            $labels = is_array($entry['label'] ?? null) ? $entry['label'] : [];
+            $label = $labels[$locale] ?? null;
+            foreach (['ar', 'en'] as $fallback) {
+                $label = filled($label) ? $label : ($labels[$fallback] ?? null);
+            }
+            $whatsapp = (bool) ($entry['whatsapp'] ?? false);
+            $rows[] = [
+                'phone' => $entry['phone'],
+                'label' => filled($label) ? (string) $label : null,
+                'is_whatsapp' => $whatsapp,
+                'whatsapp_url' => $whatsapp ? 'https://wa.me/'.ltrim($entry['phone'], '+') : null,
+            ];
+        }
+
+        return $rows;
     }
 
     /**

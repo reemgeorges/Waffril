@@ -9,10 +9,12 @@
 return [
     'customer' => [
         'order_title' => 'الطلب :number',
+        'driver_arrived_title' => 'وصل السائق',
         'order' => [
             'accepted' => 'تم قبول طلبك :number.',
             'assigned' => 'السائق في طريقه لاستلام طلبك :number.',
             'picked_up' => 'طلبك :number في الطريق إليك.',
+            'driver_arrived' => 'وصل السائق إلى موقعك، يرجى الاستعداد لاستلام طلبك.',
             'delivered' => 'تم توصيل طلبك :number. بالهناء والعافية!',
             'cancelled' => 'تم إلغاء طلبك :number.',
             'cancellation_rejected' => 'تعذّرت الموافقة على طلب إلغاء :number.',
@@ -32,6 +34,11 @@ return [
             'assigned' => 'تم إسناد توصيل جديد إليك: :number',
             'unassigned' => 'تمت إعادة إسناد التوصيل :number.',
             'cancelled' => 'تم إلغاء التوصيل :number.',
+        ],
+        'trip_title' => 'رحلة وفرلي',
+        'trip' => [
+            'return_requested' => 'يرجى العودة إلى المكتب :office بعد إتمام التوصيلات.',
+            'closed' => 'أغلق فريق العمليات رحلتك الحالية.',
         ],
     ],
     'admin' => [

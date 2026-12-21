@@ -170,7 +170,7 @@ class AppServiceProvider extends ServiceProvider
         }
         $code = is_scalar($country) && (string) $country !== '' ? PhoneNumber::countryCode((string) $country) : null;
 
-        return PhoneNumber::normalize((string) $phone, $code) ?? trim((string) $phone);
+        return PhoneNumber::syrianMobile((string) $phone) ?? PhoneNumber::normalize((string) $phone, $code) ?? trim((string) $phone);
     }
 
     /**
@@ -208,6 +208,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Public, read-only app content (terms, FAQ).
         RateLimiter::for('customer-support', fn (Request $request) => Limit::perMinute(30)->by('customer-support:'.$request->ip()));
+        // 2026-12-20: public app version check (customer and driver apps, once per launch).
+        RateLimiter::for('app-version', fn (Request $request) => Limit::perMinute(60)->by('app-version:'.$request->ip()));
         RateLimiter::for('customer-content', fn (Request $request) => Limit::perMinute(60)->by('customer-content:'.$request->ip()));
 
         RateLimiter::for('customer-api', function (Request $request) {
