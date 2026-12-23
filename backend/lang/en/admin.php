@@ -1182,7 +1182,16 @@ return [
         'payable' => 'Restaurant payable',
         'customer_plus' => 'Customer PLUS merchandise discount',
         'platform_retained' => 'Platform retained',
-        'platform_subsidy' => 'Negative: a PLUS override exceeds the restaurant discount (platform subsidy).',
+        'platform_subsidy' => 'Platform subsidy',
+        'subsidy_reasons' => [
+            'plus_exceeds_restaurant_discount' => 'The customer\'s PLUS benefit (override or fixed benefit) exceeds the restaurant discount; the platform pays the difference.',
+            'platform_funded_offer_exceeds_restaurant_discount' => 'A platform-funded (or unspecified, legacy) public offer exceeds the restaurant discount; the platform pays the difference.',
+        ],
+        'restaurant_funded_offers' => 'Offers funded by the restaurant',
+        'platform_funded_offers' => 'Offers funded by the platform',
+        'offer_funded_by' => 'Offer funded by',
+        'offer_funded_help' => 'Restaurant: the restaurant sells at the offer price and is paid on it. Platform: the restaurant is paid the regular price and the platform absorbs the offer. Offers created before this setting existed stay "not specified" and keep the platform-absorbs effect.',
+        'funded' => ['platform' => 'Platform', 'restaurant' => 'Restaurant', 'unspecified' => 'Not specified (legacy: platform absorbs it)'],
         'basis' => ['configured' => 'Store terms', 'not_configured' => 'Not configured (0%)'],
         'not_snapshotted' => 'Placed before restaurant terms existed (no snapshot).',
         'payment' => 'Restaurant payment',
@@ -1579,6 +1588,7 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'funded_by' => 'Funded by',
         'price_currency' => 'Price currency',
         'price_amount' => 'Original price',
         'restaurant_paid' => 'Paid to restaurants',

@@ -16,8 +16,10 @@ website are never trusted.
   straight line). New order during the return → lock voided and kept in `return_lock_history`.
 * Arrival optional: finish while returning, or auto-completion after
   `office.return_auto_complete_minutes` (default 90).
-* **Production prerequisite**: OSRM must be configured (`ROUTING_DRIVER=osrm`), otherwise every
-  return stays `pending_routing` and its return distance is not paid.
+* Routing uses the existing OSRM configuration (`WAFFRLI_ROUTING_DRIVER=osrm`,
+  `WAFFRLI_ROUTING_OSRM_URL`, see `routing.md`). When the router does not answer, the return is
+  accepted as `pending_routing` and locked by the next successful retry; nothing is paid on a
+  straight line.
 
 ## 2. Marketing audiences
 
@@ -46,48 +48,71 @@ The open set is snapshotted per customer and seed (page 1 refreshes it), so pagi
 
 `App\Support\Orders\RestaurantTerms` (snapshotted at checkout on the order).
 
+### Funding of public offers (explicit, per offer)
+
+Before this release there was **no** restaurant settlement in WAFFRLI (merchant payouts were
+"not approved" in the final audit) and offers had no funding attribute. Nothing is re-assigned:
+
+| `offers.funded_by` | meaning | effect on the restaurant payable |
+|---|---|---|
+| `restaurant` | the restaurant sells at the offer price | base = price after the offer |
+| `platform` (form default for new offers) | the platform absorbs the offer | base = regular price |
+| `NULL` — every offer created before 2026-12-23 | not specified | treated like `platform` (legacy effect: the restaurant is paid as if the offer did not exist) |
+
+Each order line snapshots its offer's funding in `order_items.offer_funded_by`
+(`restaurant` | `platform` | `unspecified`); later edits of the offer never change history.
+
+### Formula
+
 ```
-base                = merchandise subtotal − public offers   (offers restaurant-funded: default)
-                    = merchandise subtotal                   (WAFFRLI_OFFERS_FUNDED_BY=platform)
-restaurant discount = round(base × stores.restaurant_discount_percent / 100)
-restaurant payable  = base − restaurant discount
-platform retained   = (subtotal − offers − PLUS merchandise discount) − restaurant payable
-customer total      = subtotal − offers − PLUS + delivery          (unchanged)
+base                 = subtotal − restaurant-funded offers
+restaurant discount  = round(base × stores.restaurant_discount_percent / 100)      (D)
+restaurant payable   = base − D                       (PLUS never changes it)
+net                  = D − PLUS merchandise discount − platform-funded offers
+platform retained    = max(0, net)
+platform subsidy     = max(0, −net)    with platform_subsidy_reason
+customer total       = subtotal − offers − PLUS + delivery                         (unchanged)
+
+identity: (subtotal − offers − PLUS) − restaurant payable = retained − subsidy
 ```
 
-Example — subtotal 100,000 SYP, restaurant 20 %, PLUS 10 %, delivery 5,000:
+Example — subtotal 100,000 SYP, restaurant 20 %, delivery 5,000:
 
-| customer | pays | restaurant payable | platform retained |
-|---|---|---|---|
-| regular | 105,000 | 80,000 | 20,000 |
-| PLUS | 95,000 | 80,000 | 10,000 |
+| case | customer pays | restaurant payable | retained | subsidy |
+|---|---|---|---|---|
+| regular | 105,000 | 80,000 | 20,000 | 0 |
+| PLUS 10 % | 95,000 | 80,000 | 10,000 | 0 |
+| PLUS override 30 % | 75,000 | 80,000 | 0 | 10,000 (`plus_exceeds_restaurant_discount`) |
+| restaurant-funded offer 10,000 | 95,000 | 72,000 | 18,000 | 0 |
+| platform-funded / legacy offer 10,000 | 95,000 | 80,000 | 10,000 | 0 |
+| platform-funded / legacy offer 30,000 | 75,000 | 80,000 | 0 | 10,000 (`platform_funded_offer_exceeds_restaurant_discount`) |
 
 * Order snapshot: `restaurant_discount_percent`, `restaurant_discount_base`,
   `restaurant_discount_amount`, `restaurant_payable_amount`, `platform_retained_discount_amount`
-  (signed), `restaurant_terms_basis`; the customer PLUS merchandise discount is the existing
-  `plus_discount_amount`. Orders placed before keep `null` (never back-filled).
+  (≥ 0), `platform_subsidy_amount` (≥ 0) + `platform_subsidy_reason`,
+  `restaurant_funded_offer_amount`, `platform_funded_offer_amount`, `restaurant_terms_basis`;
+  the customer PLUS merchandise discount is the existing `plus_discount_amount`. Orders placed
+  before keep `null` (never back-filled). MySQL CHECK constraints enforce the non-negative values.
 * PLUS benefit stays in `plus_store_discounts`; `stores.plus_discount_percent` is not revived.
-  Validation PLUS % ≤ restaurant % in Store management and PLUS plan store discounts.
+  Validation PLUS % ≤ restaurant % in Store management and PLUS plan store discounts; member
+  exceptions and fixed-amount rules can exceed it — that excess is the recorded subsidy.
+* Packages are merchandise: the package price is in the base; public offers never apply to it.
 * Driver: `payment.restaurant_payable`, `payment.restaurant_payment`, and
   `POST /driver/orders/{order}/restaurant-payment` (idempotent; exact amount; one per order:
   driver, order, store, branch, amount, currency, timestamp).
 * Cash settlement: `restaurant_paid_amount` offsets the day's customer cash;
   `remaining = cash − restaurant paid − received − written off`;
   `reimbursement due = restaurant paid − cash − reimbursed` (admin action "Reimburse the driver",
-  receipt kind `reimbursement`). Trip earnings are separate.
+  receipt kind `reimbursement`). Reimbursements are pass-through of restaurant payments: never
+  platform income, never trip earnings. Platform income per order = retained − subsidy (+ delivery).
 * Never exposed to customers (API, website, cart, orders).
+* Dashboard: Stores → Restaurant terms; Offers → "Offer funded by"; Order → "Restaurant
+  settlement (internal)"; Finance → Driver cash settlements (restaurant paid, reimbursement due,
+  "Reimburse the driver").
 
-**Business decisions applied (please confirm):**
-1. Public offers are restaurant-funded by default (restaurant payable on the offer price).
-   Switch with `WAFFRLI_OFFERS_FUNDED_BY=platform`.
-2. PLUS member exceptions/overrides and fixed-amount PLUS rules may exceed the restaurant
-   discount; the restaurant payable is unchanged and the platform retained amount becomes
-   negative (platform subsidy, highlighted in the order view).
-3. A store without restaurant terms is 0 % (restaurant paid the full merchandise; the platform
-   funds any PLUS discount). Saving a PLUS % for it now requires setting the restaurant % first.
-4. Packages count as merchandise (restaurant discount and PLUS apply to the package price).
-5. The confirmation requires the exact payable; any other amount is refused (no guessed
-   reimbursement) — the driver reports a problem instead.
+**Remaining business confirmations:** a store without restaurant terms is 0 % (the platform funds
+any PLUS discount, recorded as a subsidy) and saving a PLUS % for it requires setting the
+restaurant % first; a driver may only confirm the exact restaurant payable.
 
 ## 6. Per-store USD rate and mixed-currency prices
 

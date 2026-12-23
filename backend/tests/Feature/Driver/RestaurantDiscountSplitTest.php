@@ -12,6 +12,7 @@ use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\Currency;
 use App\Models\DriverCashSettlement;
+use App\Models\Offer;
 use App\Models\Order;
 use App\Models\OrderRestaurantPayment;
 use App\Models\PlusPlan;
@@ -119,34 +120,102 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
         $store = new Store(['restaurant_discount_percent' => 20]);
         $subtotal = BigDecimal::of('100000');
         $delivery = BigDecimal::of('5000');
+        $zero = BigDecimal::zero();
+        $split = fn (array $r) => [(string) $r['payable'], (string) $r['platform_retained'], (string) $r['platform_subsidy'], $r['subsidy_reason']];
 
-        $regular = RestaurantTerms::compute($store, $subtotal, BigDecimal::zero(), BigDecimal::zero(), 0);
+        $regular = RestaurantTerms::compute($store, $subtotal, $zero, $zero, $zero, 0);
         $this->assertSame('105000', (string) $subtotal->plus($delivery), 'The regular customer pays the full price.');
-        $this->assertSame(['80000', '20000', '20000'], [(string) $regular['payable'], (string) $regular['discount'], (string) $regular['platform_retained']]);
+        $this->assertSame('20000', (string) $regular['discount']);
+        $this->assertSame(['80000', '20000', '0', null], $split($regular));
 
         $plusDiscount = BigDecimal::of('10000');   // PLUS 10 %
-        $plus = RestaurantTerms::compute($store, $subtotal, BigDecimal::zero(), $plusDiscount, 0);
+        $plus = RestaurantTerms::compute($store, $subtotal, $zero, $zero, $plusDiscount, 0);
         $this->assertSame('95000', (string) $subtotal->minus($plusDiscount)->plus($delivery));
-        $this->assertSame(['80000', '10000'], [(string) $plus['payable'], (string) $plus['platform_retained']], 'Restaurant payable is the same for both.');
+        $this->assertSame(['80000', '10000', '0', null], $split($plus), 'Restaurant payable is the same for both.');
 
-        // Not configured: 0 %, the platform funds any PLUS discount.
-        $none = RestaurantTerms::compute(new Store, $subtotal, BigDecimal::zero(), $plusDiscount, 0);
-        $this->assertSame(['100000', '-10000', RestaurantTerms::BASIS_NOT_CONFIGURED], [(string) $none['payable'], (string) $none['platform_retained'], $none['basis']]);
+        // A PLUS override / fixed benefit above the restaurant discount: an explicit platform subsidy,
+        // the restaurant payable unchanged, nothing negative, nothing counted twice.
+        $override = RestaurantTerms::compute($store, $subtotal, $zero, $zero, BigDecimal::of('30000'), 0);
+        $this->assertSame(['80000', '0', '10000', RestaurantTerms::SUBSIDY_PLUS], $split($override));
 
-        // A PLUS override above the restaurant discount: negative retained (platform subsidy), payable unchanged.
-        $override = RestaurantTerms::compute($store, $subtotal, BigDecimal::zero(), BigDecimal::of('30000'), 0);
-        $this->assertSame(['80000', '-10000'], [(string) $override['payable'], (string) $override['platform_retained']]);
+        // Not configured: 0 %, the platform funds any PLUS discount — recorded as a subsidy.
+        $none = RestaurantTerms::compute(new Store, $subtotal, $zero, $zero, $plusDiscount, 0);
+        $this->assertSame(['100000', '0', '10000', RestaurantTerms::SUBSIDY_PLUS], $split($none));
+        $this->assertSame(RestaurantTerms::BASIS_NOT_CONFIGURED, $none['basis']);
+
+        // Identity for every case: merchandise paid − payable = retained − subsidy.
+        foreach ([[$regular, $zero], [$plus, $plusDiscount], [$override, BigDecimal::of('30000')]] as [$r, $p]) {
+            $this->assertTrue($subtotal->minus($p)->minus($r['payable'])->isEqualTo($r['platform_retained']->minus($r['platform_subsidy'])));
+        }
     }
 
-    public function test_public_offers_are_restaurant_funded_by_default_and_configurable(): void
+    public function test_offer_funding_is_per_offer_and_legacy_offers_keep_the_platform_absorbing_them(): void
     {
         $store = new Store(['restaurant_discount_percent' => 20]);
-        $restaurantFunded = RestaurantTerms::compute($store, BigDecimal::of('100000'), BigDecimal::of('10000'), BigDecimal::zero(), 0);
-        $this->assertSame(['90000', '72000', '18000'], [(string) $restaurantFunded['base'], (string) $restaurantFunded['payable'], (string) $restaurantFunded['platform_retained']]);
+        $subtotal = BigDecimal::of('100000');
+        $offer = BigDecimal::of('10000');
+        $zero = BigDecimal::zero();
 
-        config(['waffrli.restaurant_terms.offers_funded_by' => 'platform']);
-        $platformFunded = RestaurantTerms::compute($store, BigDecimal::of('100000'), BigDecimal::of('10000'), BigDecimal::zero(), 0);
-        $this->assertSame(['100000', '80000', '10000'], [(string) $platformFunded['base'], (string) $platformFunded['payable'], (string) $platformFunded['platform_retained']]);
+        $restaurantFunded = RestaurantTerms::compute($store, $subtotal, $offer, $zero, $zero, 0);
+        $this->assertSame(['90000', '72000', '18000', '0'], [(string) $restaurantFunded['base'], (string) $restaurantFunded['payable'], (string) $restaurantFunded['platform_retained'], (string) $restaurantFunded['platform_subsidy']]);
+
+        $platformFunded = RestaurantTerms::compute($store, $subtotal, $zero, $offer, $zero, 0);
+        $this->assertSame(['100000', '80000', '10000', '0'], [(string) $platformFunded['base'], (string) $platformFunded['payable'], (string) $platformFunded['platform_retained'], (string) $platformFunded['platform_subsidy']]);
+
+        $bigPlatformOffer = RestaurantTerms::compute($store, $subtotal, $zero, BigDecimal::of('30000'), $zero, 0);
+        $this->assertSame(['80000', '0', '10000', RestaurantTerms::SUBSIDY_OFFER], [(string) $bigPlatformOffer['payable'], (string) $bigPlatformOffer['platform_retained'], (string) $bigPlatformOffer['platform_subsidy'], $bigPlatformOffer['subsidy_reason']]);
+
+        // Offers stored before funding existed are "unspecified" and treated like platform-funded.
+        $this->assertSame(RestaurantTerms::FUNDED_UNSPECIFIED, RestaurantTerms::offerFunding(new Offer));
+        $this->assertSame(RestaurantTerms::FUNDED_RESTAURANT, RestaurantTerms::offerFunding(new Offer(['funded_by' => 'restaurant'])));
+        $this->assertNull(RestaurantTerms::offerFunding(null));
+    }
+
+    protected function offerOnWrap(?string $fundedBy, int $percent): Offer
+    {
+        return Offer::query()->create(['store_id' => $this->branch->store_id, 'product_id' => $this->wrap->id, 'name' => ['en' => 'Deal', 'ar' => 'عرض'],
+            'discount_type' => 'percent', 'discount_value' => $percent, 'funded_by' => $fundedBy,
+            'starts_at' => now()->subDay(), 'ends_at' => now()->addDay(), 'created_by_admin_id' => $this->admin()->id]);
+    }
+
+    protected function assertIdentity(Order $order): void
+    {
+        $paid = Money::of((string) $order->subtotal)->minus((string) $order->offer_discount_total)->minus((string) $order->plus_discount_amount);
+        $this->assertTrue($paid->minus((string) $order->restaurant_payable_amount)
+            ->isEqualTo(Money::of((string) $order->platform_retained_discount_amount)->minus((string) $order->platform_subsidy_amount)),
+            'merchandise paid − restaurant payable = retained − subsidy');
+        $this->assertFalse(Money::of((string) $order->platform_retained_discount_amount)->isNegative());
+        $this->assertFalse(Money::of((string) $order->platform_subsidy_amount)->isNegative());
+    }
+
+    public function test_a_legacy_offer_is_absorbed_by_the_platform_and_recorded_as_a_subsidy_when_it_exceeds_the_restaurant_discount(): void
+    {
+        $this->offerOnWrap(null, 50);   // created like every offer before 2026-12-23
+        $order = $this->placeOrder()->load('items');
+        $item = $order->items->firstWhere('product_id', $this->wrap->id);
+        $this->assertSame(RestaurantTerms::FUNDED_UNSPECIFIED, $item->offer_funded_by);
+        $this->assertTrue(Money::of((string) $order->offer_discount_total)->isPositive());
+        $this->assertSame((string) $order->subtotal, (string) $order->restaurant_discount_base, 'The restaurant is paid as if the offer did not exist.');
+        $this->assertSame((string) $order->offer_discount_total, (string) $order->platform_funded_offer_amount);
+        $this->assertSame('0.0000', (string) $order->restaurant_funded_offer_amount);
+        // 50 % offer > 20 % restaurant discount → explicit subsidy of the difference.
+        $this->assertTrue(Money::of((string) $order->platform_subsidy_amount)->isEqualTo(
+            Money::of((string) $order->offer_discount_total)->minus((string) $order->restaurant_discount_amount)));
+        $this->assertSame(RestaurantTerms::SUBSIDY_OFFER, $order->platform_subsidy_reason);
+        $this->assertSame('0.0000', (string) $order->platform_retained_discount_amount);
+        $this->assertIdentity($order);
+    }
+
+    public function test_a_restaurant_funded_offer_lowers_the_restaurant_payable_base(): void
+    {
+        $this->offerOnWrap('restaurant', 10);
+        $order = $this->placeOrder()->load('items');
+        $this->assertSame(RestaurantTerms::FUNDED_RESTAURANT, $order->items->firstWhere('product_id', $this->wrap->id)->offer_funded_by);
+        $this->assertTrue(Money::of((string) $order->restaurant_discount_base)->isEqualTo(Money::of((string) $order->subtotal)->minus((string) $order->offer_discount_total)));
+        $this->assertSame((string) $order->offer_discount_total, (string) $order->restaurant_funded_offer_amount);
+        $this->assertSame('0.0000', (string) $order->platform_subsidy_amount);
+        $this->assertNull($order->platform_subsidy_reason);
+        $this->assertIdentity($order);
     }
 
     public function test_checkout_snapshots_the_split_and_customer_totals_are_unchanged(): void
@@ -159,7 +228,7 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
         $this->assertTrue(Money::of((string) $order->restaurant_payable_amount)->isEqualTo($base->minus((string) $order->restaurant_discount_amount)));
         $this->assertTrue(Money::of((string) $order->restaurant_discount_amount)->isEqualTo(Money::roundTo($base->multipliedBy('0.2'), 0)));
         $merchandisePaid = $subtotal->minus((string) $order->offer_discount_total)->minus((string) $order->plus_discount_amount);
-        $this->assertTrue(Money::of((string) $order->platform_retained_discount_amount)->isEqualTo($merchandisePaid->minus((string) $order->restaurant_payable_amount)));
+        $this->assertIdentity($order);
         $this->assertTrue(Money::of((string) $order->total)->isEqualTo($merchandisePaid->plus((string) $order->delivery_fee)), 'Customer total ignores the split.');
 
         // A later change of the store's terms never rewrites the order.
@@ -189,7 +258,28 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
         $this->assertTrue($member['restaurant']['payable']->isEqualTo($regular['restaurant']['payable']), 'PLUS never changes what the restaurant is paid.');
         $this->assertTrue($regular['restaurant']['platform_retained']->isEqualTo($regular['restaurant']['discount']));
         $this->assertTrue($member['restaurant']['platform_retained']->isEqualTo($member['restaurant']['discount']->minus($member['plus_discount_amount'])));
+        $this->assertTrue($member['restaurant']['platform_subsidy']->isZero(), '10 % PLUS within a 20 % restaurant discount: no subsidy.');
         $this->assertTrue($member['total']->isEqualTo($regular['total']->minus($member['plus_discount_amount'])));
+    }
+
+    public function test_a_plus_benefit_above_the_restaurant_discount_is_an_explicit_subsidy_at_checkout_pricing(): void
+    {
+        $bakery = Store::query()->where('slug', 'demo-golden-bakery')->firstOrFail();
+        // A benefit above the restaurant's funding (as a member exception or fixed benefit can be): 10 % PLUS, 4 % restaurant.
+        $bakery->forceFill(['restaurant_discount_percent' => 4, 'plus_discount_percent' => 10])->save();
+        $branch = Branch::query()->where('store_id', $bakery->id)->firstOrFail();
+        $line = [['branch_product_id' => BranchProduct::query()->where('branch_id', $branch->id)->where('is_available', true)->firstOrFail()->id, 'quantity' => 3]];
+        $syp = Currency::query()->where('code', 'SYP')->firstOrFail();
+        $pricing = app(OrderPricingService::class);
+
+        $member = $pricing->price($this->demoCustomer(1), $branch, $line, $syp, null, false);
+        $regular = $pricing->price($this->demoCustomer(6), $branch, $line, $syp, null, false);
+        $r = $member['restaurant'];
+        $this->assertTrue($r['payable']->isEqualTo($regular['restaurant']['payable']), 'The subsidy never changes the restaurant payable.');
+        $this->assertTrue($r['platform_retained']->isZero());
+        $this->assertTrue($r['platform_subsidy']->isEqualTo($member['plus_discount_amount']->minus($r['discount'])));
+        $this->assertSame(RestaurantTerms::SUBSIDY_PLUS, $r['subsidy_reason']);
+        $this->assertTrue($member['subtotal']->minus($member['plus_discount_amount'])->minus($r['payable'])->isEqualTo($r['platform_retained']->minus($r['platform_subsidy'])));
     }
 
     public function test_the_driver_sees_the_payable_and_confirms_the_restaurant_payment_once(): void

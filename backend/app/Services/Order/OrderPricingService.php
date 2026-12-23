@@ -181,6 +181,8 @@ class OrderPricingService
                 $item['offer_discount_type'] = $applied ? $offer->discount_type : null;
                 $item['offer_discount_percent'] = $applied && $offer->discount_type === 'percent'
                     ? (string) BigDecimal::of((string) $offer->discount_value)->toScale(4) : null;
+                // 2026-12-23: who funds this line's offer (restaurant | platform | unspecified = legacy, platform absorbs).
+                $item['offer_funded_by'] = $applied ? RestaurantTerms::offerFunding($offer) : null;
                 $item['line_total'] = $item['line_subtotal']->minus($discount);
                 $offerTotal = $offerTotal->plus($discount);
             }
@@ -213,7 +215,13 @@ class OrderPricingService
 
         $total = $subtotal->minus($offerTotal)->minus($plusDiscount)->plus($fee);
         // 2026-12-23: internal restaurant split (never part of the customer total or API).
-        $restaurant = RestaurantTerms::compute($branch->store, $subtotal, $offerTotal, $plusDiscount, $currency->decimals);
+        $restaurantFunded = BigDecimal::zero();
+        foreach ($items as $line) {
+            if (($line['offer_funded_by'] ?? null) === RestaurantTerms::FUNDED_RESTAURANT) {
+                $restaurantFunded = $restaurantFunded->plus($line['offer_discount_amount']);
+            }
+        }
+        $restaurant = RestaurantTerms::compute($branch->store, $subtotal, $restaurantFunded, $offerTotal->minus($restaurantFunded), $plusDiscount, $currency->decimals);
         $minOrder = $branch->min_order_amount !== null ? $convert((string) $branch->min_order_amount) : null;
 
         return [

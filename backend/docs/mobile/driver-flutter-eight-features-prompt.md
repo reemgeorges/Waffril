@@ -4,7 +4,7 @@
 
 - **Backend: implemented and tested** in the WAFFRLI Laravel backend (`reemgeorges/Waffril`, feature branch `claude/eight-features`). The examples below are **real responses** captured from that code on the demo dataset (tokens removed, long objects trimmed with `…`).
 - **Production: confirm before you release.** `POST {API_BASE}/api/v1/driver/orders/{order}/restaurant-payment` must exist (an authenticated request for someone else's order answers 404 with the standard envelope, not a router 404 page/405). Orders placed before this release return `payment.restaurant_payable: null`.
-- **Production routing:** the locked return distance needs the server's OSRM router. While OSRM is not configured on the server, returns answer `return_lock.status: "pending_routing"` (the return is accepted but its distance is not locked or paid yet). The app must show that state; it must never compute or send a distance itself.
+- **Routing:** the locked return distance uses the server's OSRM router (`WAFFRLI_ROUTING_DRIVER=osrm`). If the router does not answer at that moment, the return is still accepted with `return_lock.status: "pending_routing"` and the server locks it on a later retry. The app must show that state; it never computes or sends a distance itself.
 - **Flutter app: nothing changed yet.** Everything in “What you must build” is still to do.
 
 ---

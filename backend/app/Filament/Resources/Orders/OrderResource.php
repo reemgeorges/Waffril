@@ -139,8 +139,12 @@ class OrderResource extends AdminResource
                             $money('restaurant_discount_amount')->label(__('admin.restaurant_terms.discount'))->placeholder('—'),
                             $money('restaurant_payable_amount')->label(__('admin.restaurant_terms.payable'))->weight(FontWeight::SemiBold)->placeholder('—'),
                             $money('restaurant_customer_plus')->label(__('admin.restaurant_terms.customer_plus'))->state(fn (Order $record) => $record->plus_discount_amount),
-                            $money('platform_retained_discount_amount')->label(__('admin.restaurant_terms.platform_retained'))->placeholder('—')
-                                ->helperText(fn (Order $record) => $record->platform_retained_discount_amount !== null && (float) $record->platform_retained_discount_amount < 0 ? __('admin.restaurant_terms.platform_subsidy') : null),
+                            $money('restaurant_funded_offer_amount')->label(__('admin.restaurant_terms.restaurant_funded_offers'))->placeholder('—'),
+                            $money('platform_funded_offer_amount')->label(__('admin.restaurant_terms.platform_funded_offers'))->placeholder('—'),
+                            $money('platform_retained_discount_amount')->label(__('admin.restaurant_terms.platform_retained'))->placeholder('—'),
+                            // Explicit platform cost beyond the restaurant's funding (never hidden in a negative number).
+                            $money('platform_subsidy_amount')->label(__('admin.restaurant_terms.platform_subsidy'))->placeholder('—')
+                                ->helperText(fn (Order $record) => $record->platform_subsidy_reason ? __('admin.restaurant_terms.subsidy_reasons.'.$record->platform_subsidy_reason) : null),
                             TextEntry::make('restaurant_payment_state')->label(__('admin.restaurant_terms.payment'))->inlineLabel()->alignEnd()
                                 ->state(fn (Order $record) => ($p = $record->restaurantPayment) !== null
                                     ? __('admin.restaurant_terms.payment_confirmed', ['driver' => $p->driver?->name, 'time' => $p->confirmed_at?->timezone(config('app.timezone'))->format('Y-m-d H:i')])

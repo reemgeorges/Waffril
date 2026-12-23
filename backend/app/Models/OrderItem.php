@@ -31,6 +31,7 @@ class OrderItem extends BasePlatformModel
         'notes' => 'notes',
         'price_snapshot' => 'price_snapshot',
         'store_package_id' => 'store_package_id',
+        'offer_funded_by' => 'offer_funded_by',
         'package_snapshot' => 'package_snapshot',
         'package_stock_deducted' => 'package_stock_deducted',
     ];

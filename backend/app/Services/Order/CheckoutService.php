@@ -231,6 +231,10 @@ class CheckoutService
             'restaurant_discount_amount' => Money::toStorage($priced['restaurant']['discount']),
             'restaurant_payable_amount' => Money::toStorage($priced['restaurant']['payable']),
             'platform_retained_discount_amount' => Money::toStorage($priced['restaurant']['platform_retained']),
+            'platform_subsidy_amount' => Money::toStorage($priced['restaurant']['platform_subsidy']),
+            'platform_subsidy_reason' => $priced['restaurant']['subsidy_reason'],
+            'restaurant_funded_offer_amount' => Money::toStorage($priced['restaurant']['restaurant_funded_offers']),
+            'platform_funded_offer_amount' => Money::toStorage($priced['restaurant']['platform_funded_offers']),
             'restaurant_terms_basis' => $priced['restaurant']['basis'],
             // The cycle that granted any PLUS benefit on this order.
             'plus_cycle_id' => ($priced['free_delivery_applied'] || $priced['plus_cycle_discount']

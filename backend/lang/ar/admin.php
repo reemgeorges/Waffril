@@ -1182,7 +1182,16 @@ return [
         'payable' => 'المستحق للمطعم',
         'customer_plus' => 'خصم PLUS للعميل على المنتجات',
         'platform_retained' => 'ما تحتفظ به المنصة',
-        'platform_subsidy' => 'سالب: استثناء PLUS يتجاوز خصم المطعم (دعم من المنصة).',
+        'platform_subsidy' => 'دعم المنصة',
+        'subsidy_reasons' => [
+            'plus_exceeds_restaurant_discount' => 'ميزة PLUS للعميل (استثناء أو ميزة ثابتة) تتجاوز خصم المطعم؛ تتحمّل المنصة الفرق.',
+            'platform_funded_offer_exceeds_restaurant_discount' => 'عرض عام تموّله المنصة (أو غير محدد، قديم) يتجاوز خصم المطعم؛ تتحمّل المنصة الفرق.',
+        ],
+        'restaurant_funded_offers' => 'عروض يموّلها المطعم',
+        'platform_funded_offers' => 'عروض تموّلها المنصة',
+        'offer_funded_by' => 'جهة تمويل العرض',
+        'offer_funded_help' => 'المطعم: يبيع المطعم بسعر العرض ويُدفع له على أساسه. المنصة: يُدفع للمطعم السعر العادي وتتحمّل المنصة العرض. العروض الأقدم من هذا الإعداد تبقى «غير محددة» وتحتفظ بأثر تحمّل المنصة.',
+        'funded' => ['platform' => 'المنصة', 'restaurant' => 'المطعم', 'unspecified' => 'غير محدد (قديم: تتحمّله المنصة)'],
         'basis' => ['configured' => 'شروط المتجر', 'not_configured' => 'غير مضبوط (0%)'],
         'not_snapshotted' => 'طلب أقدم من شروط المطعم (لا توجد لقطة).',
         'payment' => 'الدفع للمطعم',
@@ -1579,6 +1588,7 @@ return [
     ],
     // مفاتيح تفاصيل سجل التدقيق التي ليست حقولاً في النماذج (2026-11-16).
     'audit_keys' => [
+        'funded_by' => 'جهة التمويل',
         'price_currency' => 'عملة السعر',
         'price_amount' => 'السعر الأصلي',
         'restaurant_paid' => 'المدفوع للمطاعم',

@@ -17,8 +17,12 @@ use App\Models\Store;
 use App\Models\StorePackage;
 use App\Models\StorePackageBranch;
 use App\Services\Catalog\StorePackageService;
+use App\Services\Driver\DriverCashSettlementService;
+use App\Services\Order\OrderAdminService;
+use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use Database\Seeders\AdminAccessSeeder;
+use Database\Seeders\Demo\DemoPeopleSeeder;
 use Filament\Facades\Filament;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -230,5 +234,52 @@ class StorePackageTest extends CustomerTestCase
             ])
             ->call('create')->assertHasErrors();
         $this->assertFalse(StorePackage::query()->where('name->en', 'Wrong')->exists());
+    }
+
+    public function test_package_and_offer_lines_settle_consistently_with_the_restaurant(): void
+    {
+        $this->branch->store->forceFill(['restaurant_discount_percent' => 20])->save();
+        Offer::query()->create(['store_id' => $this->branch->store_id, 'product_id' => $this->wrap->id, 'name' => ['en' => 'Ten', 'ar' => 'عشرة'],
+            'discount_type' => 'percent', 'discount_value' => 10, 'funded_by' => 'restaurant', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDay(),
+            'created_by_admin_id' => Admin::query()->value('id') ?? Admin::factory()->create()->id]);
+        $token = $this->token();
+        $option = fn (string $en) => ProductOption::where('product_id', $this->wrap->id)->where('name->en', $en)->valueOrFail('id');
+        $this->api($token)->postJson('/api/v1/customer/cart/items', ['branch_id' => $this->branch->id, 'product_id' => $this->wrap->id, 'quantity' => 1,
+            'options' => [['id' => $option('Saj bread')]]])->assertOk();
+        $cart = $this->addToCart($token, 1)->assertOk()->json('data.cart');
+        $order = Order::query()->with('items')->findOrFail($this->checkout($token, $cart['id'])->assertOk()->json('data.order.id'));
+
+        $package = $order->items->firstWhere('store_package_id', $this->package->id);
+        $wrap = $order->items->firstWhere('product_id', $this->wrap->id);
+        $this->assertSame(['0.0000', null], [(string) $package->offer_discount_amount, $package->offer_funded_by], 'No offer on the package.');
+        $this->assertSame('restaurant', $wrap->offer_funded_by);
+        $subtotal = Money::of((string) $package->line_subtotal)->plus((string) $wrap->line_subtotal);
+        $this->assertTrue($subtotal->isEqualTo((string) $order->subtotal));
+        $base = $subtotal->minus((string) $wrap->offer_discount_amount);
+        $this->assertTrue($base->isEqualTo((string) $order->restaurant_discount_base), 'Package at its price + wrap at its offer price.');
+        $payable = $base->minus(Money::roundTo($base->multipliedBy('0.2'), 0));
+        $this->assertTrue($payable->isEqualTo((string) $order->restaurant_payable_amount));
+
+        // Driver pays exactly the payable; the settlement nets it against the customer's cash once.
+        $admin = Admin::query()->where('is_active', true)->first() ?? Admin::factory()->create(['is_active' => true]);
+        (new AdminAccessSeeder)->run();
+        $admin->assignRole(Admin::SUPER_ADMIN_ROLE);
+        $driver = DemoPeopleSeeder::driver(1);
+        $orders = app(OrderAdminService::class);
+        $orders->accept($order->fresh(), $admin);
+        $orders->assignDriver($order->fresh(), $driver, $admin);
+        $driverToken = $driver->createToken('pkg', ['driver', '*'])->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $syp = Currency::query()->where('code', 'SYP')->firstOrFail();
+        $present = fn ($v) => Denomination::presentString((string) $v, $syp);
+        $this->withToken($driverToken)->getJson("/api/v1/driver/orders/{$order->id}")->assertOk()
+            ->assertJsonPath('data.order.payment.restaurant_payable', $present($order->restaurant_payable_amount))
+            ->assertJsonPath('data.order.items.1.package_contents.0.quantity', 2);
+        $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/restaurant-payment", ['amount' => $present($order->restaurant_payable_amount)])->assertOk();
+        $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/pickup")->assertOk();
+        $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/deliver", ['cash_collected' => $present($order->total)])->assertOk();
+        $settlement = app(DriverCashSettlementService::class)->prepare($driver, $syp, now()->toDateString(), $admin);
+        $this->assertTrue(Money::of($settlement->remaining_amount)->isEqualTo(Money::of((string) $order->total)->minus((string) $order->restaurant_payable_amount)));
+        $this->assertSame('0.0000', $settlement->reimbursement_due_amount);
     }
 }
