@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Services\Customer\CustomerCatalogService;
+use App\Services\Customer\CustomerPackageService;
 use App\Support\Catalog\StoreDisplayOrder;
 use Illuminate\Http\Request;
 
@@ -28,8 +29,10 @@ class CustomerCatalogController extends CustomerController
             $customer = $this->customer($request);
             // 2026-12-20: fair order — a new seed per session (page 1 without a seed), echoed back
             // so the app pages with it; the same seed is stable across pages.
-            $seed = StoreDisplayOrder::sessionSeed($customer->id, $request->query('sort_seed'), max(1, (int) $request->query('page', 1)));
-            $page = $this->catalog->branches($customer, ['sort_seed' => $seed] + $request->only(['store_category_id', 'search']), $this->perPage($request));
+            $pageNumber = max(1, (int) $request->query('page', 1));
+            $seed = StoreDisplayOrder::sessionSeed($customer->id, $request->query('sort_seed'), $pageNumber);
+            // 2026-12-23: open stores first, then closed; random within each group (same seed).
+            $page = $this->catalog->branches($customer, ['sort_seed' => $seed, 'page' => $pageNumber] + $request->only(['store_category_id', 'search']), $this->perPage($request));
 
             return $this->paginated($page, 'branches', fn ($row) => $row) + ['sort_seed' => $seed];
         });
@@ -55,6 +58,17 @@ class CustomerCatalogController extends CustomerController
     public function product(Request $request, string $branch, string $product)
     {
         return $this->respond(fn () => ['product' => $this->catalog->productDetail($this->customer($request), $branch, $product)]);
+    }
+
+    /** 2026-12-23: the store packages (bundles) offered at a branch. */
+    public function packages(Request $request, string $branch)
+    {
+        return $this->respond(fn () => ['packages' => app(CustomerPackageService::class)->forBranch($this->customer($request), $branch)]);
+    }
+
+    public function package(Request $request, string $branch, string $package)
+    {
+        return $this->respond(fn () => ['package' => app(CustomerPackageService::class)->show($this->customer($request), $branch, $package)]);
     }
 
     public function search(Request $request)

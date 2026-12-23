@@ -5,6 +5,7 @@ namespace App\Filament\Resources\HomeSliders;
 use App\Filament\Resources\HomeSliders\Pages\ManageHomeSliders;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OptimizedImageUpload;
 use App\Models\HomeSlider;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -44,7 +45,7 @@ class HomeSliderResource extends AdminResource
                 Fields::translatable('title', max: 150),
                 Fields::translatable('subtitle', required: false, max: 255),
                 Grid::make(2)->schema([
-                    FileUpload::make('image')->label(__('admin.fields.image'))->disk('public')
+                    OptimizedImageUpload::apply(FileUpload::make('image'), 'banner')->label(__('admin.fields.image'))->disk('public')
                         ->directory('sliders')->image()->maxSize(4096)->required()
                         ->helperText(__('admin.sliders.image_help')),
                     Select::make('store_id')->label(__('admin.fields.store'))

@@ -229,6 +229,8 @@ class OperationalMoneyTest extends AdminPanelTestCase
         $plan = PlusPlan::create(['name' => ['en' => 'Plus', 'ar' => 'بلس'], 'code' => 'plus-test', 'default_duration_days' => 30, 'is_active' => true]);
         $fixedStore = $this->store();
         $percentStore = $this->store();
+        // 2026-12-23: a PLUS percentage is funded by the store's restaurant discount (PLUS% ≤ restaurant%).
+        $percentStore->forceFill(['restaurant_discount_percent' => 20])->save();
         $this->actingAsAdmin($this->superAdmin());
         $manager = fn () => Livewire::test(StoreDiscountsRelationManager::class, ['ownerRecord' => $plan, 'pageClass' => EditPlusPlan::class]);
 

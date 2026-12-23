@@ -4608,6 +4608,94 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - customer-api
+  '/api/v1/customer/branches/{branch}/packages':
+    get:
+      tags:
+        - Customer
+      operationId: customer.branchesBranchPackages.get
+      summary: 'Customercatalogcontroller Packages'
+      description: |-
+        Requires a `user` token.
+        Throttle: `customer-api`.
+        Handler: `Customer\CustomerCatalogController@packages`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          customerToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+  '/api/v1/customer/branches/{branch}/packages/{package}':
+    get:
+      tags:
+        - Customer
+      operationId: customer.branchesBranchPackagesPackage.get
+      summary: 'Customercatalogcontroller Package'
+      description: |-
+        Requires a `user` token.
+        Throttle: `customer-api`.
+        Handler: `Customer\CustomerCatalogController@package`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: package
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          customerToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
   '/api/v1/customer/branches/{branch}/products':
     get:
       tags:
@@ -5121,6 +5209,132 @@ paths:
                 status: true
                 error: null
                 statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+  /api/v1/customer/cart/packages:
+    post:
+      tags:
+        - Customer
+      operationId: customer.cartPackages.post
+      summary: 'Customercartcontroller Addpackage'
+      description: |-
+        Requires a `user` token.
+        Throttle: `customer-api`.
+        Handler: `Customer\CustomerCartController@addPackage`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          customerToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+  '/api/v1/customer/cart/packages/{line}':
+    delete:
+      tags:
+        - Customer
+      operationId: customer.cartPackagesLine.delete
+      summary: 'Customercartcontroller Removepackage'
+      description: |-
+        Requires a `user` token.
+        Throttle: `customer-api`.
+        Handler: `Customer\CustomerCartController@removePackage`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: line
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          customerToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+    patch:
+      tags:
+        - Customer
+      operationId: customer.cartPackagesLine.patch
+      summary: 'Customercartcontroller Updatepackage'
+      description: |-
+        Requires a `user` token.
+        Throttle: `customer-api`.
+        Handler: `Customer\CustomerCartController@updatePackage`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: line
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          customerToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
         400:
           $ref: '#/components/responses/BadRequest'
         401:
@@ -10755,6 +10969,51 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - driver-api
+  '/api/v1/driver/orders/{order}/restaurant-payment':
+    post:
+      tags:
+        - Driver
+      operationId: driver.ordersOrderRestaurantPayment.post
+      summary: 'Driverordercontroller Restaurantpayment'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverOrderController@restaurantPayment`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
   '/api/v1/driver/orders/{order}/route':
     get:
       tags:
@@ -11248,6 +11507,60 @@ paths:
       security:
         -
           driverToken: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                accuracy_m:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: 0
+                      maximum: 10000
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'number, or a decimal string (money amounts are sent as strings)'
+                is_mocked:
+                  nullable: true
+                  type: boolean
+                lat:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: -90
+                      maximum: 90
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'required_with: lng; number, or a decimal string (money amounts are sent as strings)'
+                lng:
+                  oneOf:
+                    -
+                      nullable: true
+                      type: number
+                      minimum: -180
+                      maximum: 180
+                    -
+                      type: string
+                      format: decimal
+                      pattern: '^-?\d+(\.\d+)?$'
+                      nullable: true
+                  description: 'required_with: lat; number, or a decimal string (money amounts are sent as strings)'
+                recorded_at:
+                  nullable: true
+                  type: string
+                  format: date-time
+                  description: 'required_with: lat'
       responses:
         200:
           description: Success.

@@ -11,6 +11,7 @@ use App\Http\Resources\Model\Driver\DriverOrderResource;
 use App\Http\Traits\GeneralTrait;
 use App\Models\Order;
 use App\Services\Driver\DriverDeliveryService;
+use App\Services\Driver\RestaurantPaymentService;
 use App\Support\Money\Denomination;
 use Illuminate\Http\Request;
 
@@ -23,7 +24,7 @@ class DriverOrderController extends Controller
 {
     use GeneralTrait;
 
-    protected const WITH = ['branch.store', 'city', 'deliveryArea', 'user', 'currency', 'items.options', 'payments.method'];
+    protected const WITH = ['branch.store', 'city', 'deliveryArea', 'user', 'currency', 'items.options', 'payments.method', 'restaurantPayment'];
 
     public function __construct(protected DriverDeliveryService $deliveries) {}
 
@@ -76,6 +77,38 @@ class DriverOrderController extends Controller
             $model = $this->deliveries->pickUp($request->user('driver'), $order)->load(self::WITH);
 
             return $this->apiResponse(['message' => __('messages.driver.picked_up'), 'order' => DriverOrderResource::make($model)]);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    /**
+     * 2026-12-23: confirm the restaurant was paid the order's restaurant
+     * payable (idempotent). amount in the DISPLAYED denomination of the
+     * order currency, converted to stored units exactly once, here.
+     */
+    public function restaurantPayment(Request $request, string $order)
+    {
+        try {
+            $data = $request->validate([
+                'amount' => ['required', 'string', 'regex:/^\d{1,14}(\.\d{1,4})?$/'],
+                'currency' => ['nullable', 'string', 'size:3'],
+                'operation_id' => ['nullable', 'uuid'],
+            ]);
+            $driver = $request->user('driver');
+            $currency = $this->deliveries->ownOrder($driver, $order)->currency;
+            $stored = Denomination::toStored((string) $data['amount'], $currency);
+            if ($stored === null) {
+                throw new BusinessRuleException(__('validation.decimal', ['attribute' => 'amount', 'decimal' => Denomination::decimals($currency)]), 422);
+            }
+            $result = app(RestaurantPaymentService::class)->confirm($driver, $order, (string) $stored, $data['currency'] ?? null, $data['operation_id'] ?? null);
+            $model = $this->deliveries->ownOrder($driver, $order)->load(self::WITH);
+
+            return $this->apiResponse([
+                'message' => __('messages.driver.restaurant_payment.confirmed'),
+                'replayed' => $result['replayed'],
+                'order' => DriverOrderResource::make($model),
+            ]);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }

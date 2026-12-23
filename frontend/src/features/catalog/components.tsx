@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { BranchSummary, Favorite, ProductSummary } from '@/shared/api/types';
-import { percentNumber } from '@/shared/format/format';
+import type { BranchSummary, Favorite, PackageContent, ProductSummary } from '@/shared/api/types';
+import { localized, percentNumber } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { formatMoney, shownPrice, type Price } from '@/shared/money/money';
 import { Icon } from '@/shared/ui/Icon';
@@ -176,4 +176,28 @@ export function ProductCard({
 
 export function ProductGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{children}</div>;
+}
+
+/** 2026-12-23: what a package contains ("2 × Wrap (Saj bread · Garlic) · 1 × Fries — free"). */
+export function PackageContentsList({ contents }: { contents: PackageContent[] }) {
+  const { t } = useTranslation();
+  const lang = currentLanguage();
+  if (!contents.length) return null;
+  return (
+    <ul className="mt-0.5 flex flex-col gap-0.5 text-[13px] text-muted" aria-label={t('packageContents')}>
+      {contents.map((c, i) => {
+        const options = c.options
+          .map((o) => localized(o.name ?? undefined, lang))
+          .filter(Boolean)
+          .join(t('listSeparator'));
+        return (
+          <li key={`${c.product_id ?? 'x'}-${i}`}>
+            <span dir="ltr">{c.quantity} ×</span> {localized(c.name ?? undefined, lang)}
+            {options ? ` (${options})` : ''}
+            {c.is_free ? <span className="ms-1 font-semibold text-accent">{t('packageFreeItem')}</span> : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
 }

@@ -2,7 +2,7 @@ import Big from 'big.js';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { Cart, CartItem, CartPreview } from '@/shared/api/types';
+import type { Cart, CartItem, CartPackageLine, CartPreview } from '@/shared/api/types';
 import { formatPercent, isPositive, ltr, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { ConfirmDialog } from '@/shared/ui/Dialog';
@@ -10,8 +10,9 @@ import { Icon, type IconName } from '@/shared/ui/Icon';
 import { Img, ListSkeleton, PageHeader, PlusTag, SummaryRow, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
+import { PackageContentsList } from '../catalog/components';
 import { Stepper } from '../catalog/pages';
-import { cartBlocker, useCartMutations, useCarts, type CartBlocker } from './api';
+import { cartBlocker, cartUnits, useCartMutations, useCarts, type CartBlocker } from './api';
 
 /**
  * F26/F27, as the app's cart tab: one server cart per branch, grouped by store in expandable cards
@@ -23,7 +24,7 @@ export function CartPage() {
   const carts = useCarts();
   const errorMessage = useErrorMessage();
   const list = carts.data ?? [];
-  const items = list.reduce((n, c) => n + c.items.reduce((m, i) => m + i.quantity, 0), 0);
+  const items = list.reduce((n, c) => n + cartUnits(c), 0);
   const first = list[0];
   const groups = groupByStore(list);
   const sole = list.length === 1 ? first : undefined;
@@ -170,7 +171,7 @@ function StoreGroupCard({
   const lang = currentLanguage();
   const [open, setOpen] = useState(initiallyOpen);
   const single = group.carts.length === 1 ? group.carts[0] : undefined;
-  const count = group.carts.reduce((n, c) => n + c.items.reduce((m, i) => m + i.quantity, 0), 0);
+  const count = group.carts.reduce((n, c) => n + cartUnits(c), 0);
   const currency = group.carts[0]?.preview?.currency;
   const subtotal =
     currency && group.carts.every((c) => c.preview && c.preview.currency === currency)
@@ -272,6 +273,9 @@ function CartBody({ cart, sole }: { cart: Cart; sole: boolean }) {
       <ul className="flex flex-col gap-3">
         {cart.items.map((item) => (
           <CartLine key={item.id} item={item} />
+        ))}
+        {(cart.packages ?? []).map((line) => (
+          <CartPackageRow key={`package-${line.id}`} line={line} />
         ))}
       </ul>
       {message ? (
@@ -470,5 +474,72 @@ export function AmountSummary({
         </div>
       ) : null}
     </section>
+  );
+}
+
+/** 2026-12-23: a package line — one item at the package price, its contents listed, stepper and remove. */
+function CartPackageRow({ line }: { line: CartPackageLine }) {
+  const { t } = useTranslation();
+  const lang = currentLanguage();
+  const { setPackageQuantity, removePackage } = useCartMutations();
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  const busy = setPackageQuantity.isPending || removePackage.isPending;
+  const name = line.name ?? t('packageTitle');
+  return (
+    <li className={`rounded-[22px] border border-line bg-surface p-2.5 ${line.is_available ? '' : 'opacity-80'}`}>
+      <div className="flex gap-3">
+        <Img src={line.image_url} alt="" icon="bag" className="size-[84px] shrink-0 rounded-[17px]" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="text-[12px] font-bold text-accent">{t('packageBadge')}</p>
+          <h3 className="leading-snug font-bold break-words">{name}</h3>
+          <PackageContentsList contents={line.contents} />
+          {line.unit_price && line.currency ? (
+            <p dir="ltr" className="mt-0.5 text-[13px] text-primary rtl:text-right">
+              {t('lineEquation', {
+                quantity: line.quantity,
+                unit: money(line.unit_price, line.currency, lang),
+                total: money(line.line_total ?? null, line.currency, lang),
+              })}
+            </p>
+          ) : null}
+          {!line.is_available ? (
+            <p className="text-[13px] font-semibold text-danger">{t('packageUnavailable')}</p>
+          ) : null}
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <Stepper
+              value={line.quantity}
+              min={1}
+              max={99}
+              disabled={busy}
+              label={`${t('quantity')}: ${name}`}
+              onChange={(quantity) =>
+                setPackageQuantity.mutate(
+                  { lineId: line.id, quantity },
+                  {
+                    onSuccess: () => toast.show(t('cartQuantityUpdated')),
+                    onError: (e) => toast.show(errorMessage(e) || t('cartUpdateFailed'), 'error'),
+                  },
+                )
+              }
+            />
+            <button
+              type="button"
+              className="flex size-9 items-center justify-center rounded-full border border-[#c2413b]/25 bg-[#c2413b]/10 text-[#c2413b] disabled:opacity-50"
+              aria-label={`${t('cartRemove')}: ${name}`}
+              disabled={busy}
+              onClick={() =>
+                removePackage.mutate(line.id, {
+                  onSuccess: () => toast.show(t('cartLineRemoved')),
+                  onError: (e) => toast.show(errorMessage(e), 'error'),
+                })
+              }
+            >
+              <Icon name="trash" className="size-5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </li>
   );
 }

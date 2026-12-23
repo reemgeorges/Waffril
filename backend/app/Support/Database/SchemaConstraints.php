@@ -43,6 +43,18 @@ class SchemaConstraints
         return true;
     }
 
+    /** Drops a named CHECK constraint on MySQL (no-op elsewhere); for migration rollbacks. */
+    public static function dropCheck(string $table, string $name): bool
+    {
+        if (! static::isMySql()) {
+            return false;
+        }
+
+        DB::statement("ALTER TABLE `{$table}` DROP CHECK `{$name}`");
+
+        return true;
+    }
+
     /**
      * Driver-specific string concatenation for generated-column
      * expressions: CONCAT(a, b) on MySQL, a || b on SQLite.

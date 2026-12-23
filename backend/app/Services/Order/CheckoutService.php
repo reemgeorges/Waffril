@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Models\UserAddress;
 use App\Models\Wallet;
 use App\Services\Catalog\BranchHoursService;
+use App\Services\Catalog\StorePackageService;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Customer\CustomerOrderBlockService;
 use App\Services\Plus\PlusService;
@@ -86,9 +87,14 @@ class CheckoutService
                 'options' => $item->options->mapWithKeys(fn ($o) => [$o->id => (int) $o->pivot->quantity])->all(),
                 'notes' => $item->notes,
             ])->all();
+            // 2026-12-23: package lines after the product lines (same order as the cart preview).
+            foreach ($cart->packages()->orderBy('id')->get() as $package) {
+                $lines[] = ['store_package_id' => $package->store_package_id, 'quantity' => $package->quantity, 'notes' => $package->notes];
+            }
 
             $order = $this->placeOrder($user, Branch::query()->findOrFail($cart->branch_id), $lines, $data);
             $cart->items()->delete();
+            $cart->packages()->delete();
             $cart->delete();
 
             return ['order' => $order, 'replayed' => false];
@@ -134,6 +140,17 @@ class CheckoutService
         if (! $priced['meets_min_order']) {
             throw new BusinessRuleException(__('messages.customer.below_min_order', ['amount' => Denomination::presentString($priced['min_order_amount'], $currency).' '.$currency->code]), 422);
         }
+        // 2026-12-23: cart revalidation — prices follow live store exchange rates; when the app
+        // sends the total it showed (expected_total, displayed denomination) and the server's
+        // total differs, nothing is ordered and the customer reviews the cart again.
+        if (isset($data['expected_total']) && $data['expected_total'] !== null && $data['expected_total'] !== '') {
+            $expected = Denomination::toStored((string) $data['expected_total'], $currency);
+            if ($expected === null || ! $expected->isEqualTo($priced['total'])) {
+                throw new BusinessRuleException(__('messages.customer.price_changed', [
+                    'total' => Denomination::presentString($priced['total'], $currency).' '.$currency->code,
+                ]), 409);
+            }
+        }
 
         if ($priced['free_delivery_applied'] && ! $this->plus->consumeFreeDelivery($priced['plus_cycle'])) {
             throw new BusinessRuleException(__('messages.customer.plus_request_invalid'), 409);
@@ -153,6 +170,8 @@ class CheckoutService
                 OrderItemOption::create($option + ['order_item_id' => $orderItem->id]);
             }
         }
+        // 2026-12-23: package stock is reserved with the order (locked rows; restored on cancellation).
+        app(StorePackageService::class)->deductStock($order);
 
         OrderStatusHistory::create([
             'order_id' => $order->id, 'from_status' => null, 'to_status' => OrderStatus::Pending->value,
@@ -206,6 +225,17 @@ class CheckoutService
             'plus_delivery_discount_percent' => $priced['plus_delivery_discount_percent'],
             'plus_delivery_discount_amount' => Money::toStorage($priced['plus_delivery_discount_amount']),
             'total' => Money::toStorage($priced['total']),
+            // 2026-12-23: immutable restaurant split snapshot (internal; never shown to customers).
+            'restaurant_discount_percent' => $priced['restaurant']['percent'],
+            'restaurant_discount_base' => Money::toStorage($priced['restaurant']['base']),
+            'restaurant_discount_amount' => Money::toStorage($priced['restaurant']['discount']),
+            'restaurant_payable_amount' => Money::toStorage($priced['restaurant']['payable']),
+            'platform_retained_discount_amount' => Money::toStorage($priced['restaurant']['platform_retained']),
+            'platform_subsidy_amount' => Money::toStorage($priced['restaurant']['platform_subsidy']),
+            'platform_subsidy_reason' => $priced['restaurant']['subsidy_reason'],
+            'restaurant_funded_offer_amount' => Money::toStorage($priced['restaurant']['restaurant_funded_offers']),
+            'platform_funded_offer_amount' => Money::toStorage($priced['restaurant']['platform_funded_offers']),
+            'restaurant_terms_basis' => $priced['restaurant']['basis'],
             // The cycle that granted any PLUS benefit on this order.
             'plus_cycle_id' => ($priced['free_delivery_applied'] || $priced['plus_cycle_discount']
                 || ! $priced['plus_discount_amount']->isZero() || ! $priced['plus_delivery_discount_amount']->isZero())
@@ -221,8 +251,11 @@ class CheckoutService
             } catch (QueryException $e) {
                 // SQLite names the column, MySQL the unique index (uq_orders_number):
                 // was the column only, so a collision on MySQL failed the checkout.
-                $message = strtolower($e->getMessage());
-                if (isset($data['order_number']) || ! (str_contains($message, 'order_number') || str_contains($message, 'uq_orders_number'))) {
+                // 2026-12-23: only the driver's own message is inspected — the echoed SQL always
+                // contains "order_number", which turned any other database error into a retry
+                // and finally a misleading "checkout conflict".
+                $message = strtolower(strstr($e->getMessage(), '(Connection:', true) ?: $e->getMessage());
+                if (isset($data['order_number']) || ! (str_contains($message, 'orders.order_number') || str_contains($message, 'uq_orders_number'))) {
                     throw $e;
                 }
             }

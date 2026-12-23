@@ -36,9 +36,9 @@ totals and history are never read or written by this feature.
                     ▼                                            ▼ (refused if return required)
                 RETURNING ──(new order assigned)──▶ ACTIVE    COMPLETED (ended_without_return)
                     │
-  POST trip/arrived-office
-                    ▼
-                COMPLETED (returned_to_office)
+  POST trip/arrived-office            POST trip/finish, or the 90-min sweep
+                    ▼                                   ▼
+                COMPLETED (returned_to_office)    COMPLETED (return_locked)
 
   Admin: request return (driver notified; the trip can only end at the office),
          close trip (override with a recorded reason → closed_by_admin).
@@ -64,7 +64,8 @@ assigned → accepted when an admin unassigns the driver; assigned → assigned 
 | Field | Source | Notes |
 |---|---|---|
 | `actual_distance_m` | validated GPS segments (`DriverMovementService`: accuracy, staleness, duplicates, ordering, jumps, gaps) | added **once per segment** to the open trip, however many orders share it |
-| `return_actual_distance_m` | the part driven while `returning` | kept only when the driver actually returned; reset to 0 (still counted as delivery distance) when a new order interrupts the return |
+| `return_actual_distance_m` | the part driven while `returning` | **informational only since 2026-12-23** (never paid); reset to 0 when a new order interrupts the return |
+| `return_locked_distance_m` | **2026-12-23**: OSRM road distance from the driver's position at `POST trip/return` to the office, snapshotted once (`return_lock_status = locked`) | the paid return distance; later movement, detours and not arriving change nothing; `pending_routing` while OSRM is unavailable (retried by repeat calls, the 5-minute sweep, finalization and admin recalculation — never a straight line); voided (kept in `return_lock_history`) when a new order arrives during the return |
 | `estimated_distance_m` | road estimate (OSRM via `RoutePlanner`) of the visited stops in order: start/office → stores / customers in the real sequence → office or end | consecutive identical stops add nothing; computed when the trip is finalized; `estimate_source = straight_line` when OSRM is off (labelled approximate) |
 | `return_estimated_distance_m` | the last leg back to the office | only when the driver returned |
 | `payable_distance_m` | pay policy | see below |
@@ -79,9 +80,13 @@ estimate is never presented as actual.
 basis      = actual    if the trip has validated GPS segments
            = estimated if no GPS distance and allow_estimated_distance
            = none      otherwise (payable distance 0, admin review)
-delivery_m = basis distance − return part
-return_m   = return part if the driver returned, else 0
+delivery_m = basis distance − GPS distance driven while returning   (actual basis)
+           = road estimate up to the return start                 (estimated basis)
+return_m   = return_locked_distance_m when the return was started and locked, else 0
 payable_m  = delivery_m + (pay_return_distance ? return_m : 0)
+
+Example: delivery 222 m (GPS), return locked at 2,346 m (OSRM) →
+payable 2,568 m whatever the driver drives afterwards.
 earnings   = max(minimum_per_trip, base_per_trip + per_km × payable_km + per_delivery × delivered orders)
 total      = earnings + admin adjustment (never negative)
 ```
@@ -115,3 +120,19 @@ Permissions: `trips.view`, `trips.manage` (return request / override),
 `trips.settle` (recalculate / adjust / approve / settle). They are created by
 the migration `2026_12_20_190000_add_december_admin_permissions` (no role is
 changed).
+
+## Locked return distance (2026-12-23)
+
+* `POST /api/v1/driver/trip/return` accepts an optional fix `{lat, lng, accuracy_m, recorded_at, is_mocked}`.
+  Origin = that fix (validated: fresh, accurate, not mocked) or the last reported position when recent;
+  otherwise **422** `return_location_required` with a reason — the driver may retry or finish without returning.
+* The office coordinates come from Platform Settings (`office.lat`, `office.lng`).
+* OSRM unavailable → `return_lock.status = pending_routing` (200). No straight line is ever paid; the
+  straight line is stored as `return_straight_line_m` for reference only.
+* Idempotent: repeating the call while returning does not route again.
+* No physical arrival needed: `POST trip/finish` while returning completes the trip as `return_locked`; the
+  scheduler completes returns older than `office.return_auto_complete_minutes` (default 90).
+* Admin-requested returns follow the same lock. Completed/settled trips are never recalculated by this.
+* Dashboard: Driver trips table column "Locked return", trip view → lock status, locked distance, origin,
+  straight-line reference.
+

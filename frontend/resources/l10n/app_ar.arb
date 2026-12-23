@@ -762,5 +762,12 @@
   "stepDriverArrivedBody": "وصل السائق إلى موقعك، يرجى الاستعداد لاستلام طلبك.",
   "phoneSyrianOnly": "أدخل رقم موبايل سوري (09XXXXXXXX). لا تُقبل الأرقام الأرضية أو أرقام الدول الأخرى.",
   "supportContactsTitle": "تواصل مع الدعم",
-  "supportWhatsapp": "واتساب"
+  "supportWhatsapp": "واتساب",
+  "packagesTitle": "الباقات",
+  "packageBadge": "باقة",
+  "packageContents": "محتويات الباقة",
+  "packageFreeItem": "مجاناً",
+  "packageUnavailable": "هذه الباقة غير متاحة حالياً",
+  "packageAdded": "تمت إضافة الباقة إلى السلة",
+  "packageTitle": "باقة"
 }

@@ -53,8 +53,12 @@ class MarketingBroadcastResource extends AdminResource
                     ->description(fn (MarketingBroadcast $record) => AdminTimezone::format($record->created_at, TableDefaults::dateTimeFormat()))
                     ->tooltip(fn (MarketingBroadcast $record) => $record->title),
                 TextColumn::make('audience')->label(__('admin.marketing.audience'))
-                    ->state(fn (MarketingBroadcast $record) => __('admin.marketing.recipients_'.($record->recipient_type ?: MarketingBroadcast::RECIPIENTS_CUSTOMERS)))
-                    ->description(fn (MarketingBroadcast $record) => $record->city?->name ?? __('admin.marketing.scope_all')),
+                    ->state(fn (MarketingBroadcast $record) => collect($record->audienceGroups())->map(fn ($g) => __('admin.marketing.groups.'.$g))->implode('، '))
+                    ->description(fn (MarketingBroadcast $record) => collect([
+                        $record->city?->name ?? __('admin.marketing.scope_all'),
+                        $record->scheduled_for && $record->status === MarketingBroadcast::STATUS_QUEUED ? __('admin.marketing.scheduled_at', ['time' => AdminTimezone::format($record->scheduled_for, TableDefaults::dateTimeFormat())]) : null,
+                        is_array($record->audience_counts) ? collect($record->audience_counts)->map(fn ($n, $g) => __('admin.marketing.groups.'.$g).': '.number_format((int) $n))->implode(' · ') : null,
+                    ])->filter()->implode(' — ')),
                 TextColumn::make('status')->label(__('admin.marketing.status'))->badge()
                     ->formatStateUsing(fn ($state) => __('admin.marketing.status_'.$state))
                     ->icon(fn ($state) => match ($state) {
@@ -69,8 +73,7 @@ class MarketingBroadcastResource extends AdminResource
                         default => 'warning',
                     }),
                 TextColumn::make('recipients_count')->label(__('admin.marketing.recipients'))
-                    ->formatStateUsing(fn ($state, MarketingBroadcast $record) =>
-                        in_array($record->status, [MarketingBroadcast::STATUS_QUEUED, MarketingBroadcast::STATUS_SENDING], true)
+                    ->formatStateUsing(fn ($state, MarketingBroadcast $record) => in_array($record->status, [MarketingBroadcast::STATUS_QUEUED, MarketingBroadcast::STATUS_SENDING], true)
                             ? ($record->total_count !== null
                                 ? __('admin.marketing.progress', [
                                     'done' => number_format((int) $record->processed_count),

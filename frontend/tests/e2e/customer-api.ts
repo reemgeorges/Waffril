@@ -27,6 +27,8 @@ const GET: Array<[RegExp, () => unknown]> = [
   [/^branches\/\d+$/, () => load('branch')],
   [/^branches\/\d+\/products$/, () => load('branch-products')],
   [/^branches\/\d+\/products\/\d+$/, () => load('product')],
+  // 2026-12-23: store packages (bundles); the captured store has none.
+  [/^branches\/\d+\/packages$/, () => ({ packages: [] })],
   [/^search$/, () => load('search')],
   [/^offers$/, () => load('offers')],
   [/^favorites$/, () => load('favorites')],

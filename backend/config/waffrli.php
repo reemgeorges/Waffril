@@ -47,6 +47,13 @@ return [
      * OSRM API; put any key in the URL here, it is never sent to browsers).
      * The public demo router.project-osrm.org is NOT for production use.
      */
+    // 2026-12-23: dashboard image uploads are converted to WebP (App\Services\Media\ImageOptimizer).
+    'images' => [
+        'quality' => (int) env('WAFFRLI_IMAGE_WEBP_QUALITY', 82),
+        // Refuse images whose header declares more pixels than this (decompression bombs).
+        'max_pixels' => (int) env('WAFFRLI_IMAGE_MAX_PIXELS', 40000000),
+    ],
+
     'routing' => [
         'driver' => env('WAFFRLI_ROUTING_DRIVER', 'none'),
         'osrm_url' => env('WAFFRLI_ROUTING_OSRM_URL'),

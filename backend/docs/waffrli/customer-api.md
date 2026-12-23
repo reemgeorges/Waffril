@@ -138,6 +138,28 @@ history and tracking keep working, and `GET me` answers
 whatsapp_url}]` (active numbers in the admins' order); `support_phone` and
 `support_whatsapp` stay.
 
+## December 2026 additions (2026-12-23)
+
+All additive; older apps keep working. Details: `docs/waffrli/eight-features-2026-12-23.md`.
+
+* **Addresses** — `address_line` («المنطقة والشارع», area and street) is optional on
+  `POST /addresses`, `PUT /addresses/{id}` and checkout; blank → `null`. Responses may carry
+  `address_line: null` and `delivery.address.line: null`.
+* **Store order** — `GET /branches` (and search): stores open now first, then closed ones, each group in
+  the session's seeded random order (`sort_seed`); computed before pagination with a per-session
+  snapshot so pages never repeat or skip a store. `is_accepting_orders` (paused) does not move a store.
+* **Prices** — always SYP for customers. A product/option/package may be priced in USD by the store;
+  the server multiplies by **that store's own rate**. Field shapes are unchanged
+  (`price {amount, currency, display}`). A USD item without a store rate shows `price.amount = null`,
+  `is_available = false`.
+* **Checkout** — optional `expected_total` (displayed denomination). If the server total differs
+  (rate or price changed) → **409** with the new total; reload the cart and confirm again.
+* **Packages (bundles)** — `GET /branches/{branch}/packages`, `GET /branches/{branch}/packages/{package}`,
+  `POST /cart/packages`, `PATCH /cart/packages/{line}`, `DELETE /cart/packages/{line}`. Carts gain
+  `packages[]`; order items gain `kind` (`product` | `package`) and `package {id, contents[]}`
+  (`product_id` is `null` on a package line).
+* **Never exposed to customers**: restaurant discount, restaurant payable, platform retained amount.
+
 ## Endpoint inventory
 
 Generated from `php artisan route:list --path=api/v1/customer` (63 routes). "token" = `auth:user` + `guard.identity:user` + `customer.active` + `throttle:customer-api`.

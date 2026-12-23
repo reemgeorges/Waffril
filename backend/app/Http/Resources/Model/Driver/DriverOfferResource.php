@@ -80,6 +80,8 @@ class DriverOfferResource extends JsonResource
                 'order_total' => $format($order->total),
                 'prepaid_amount' => $format(DriverDeliveryService::prepaid($order)),
                 'cash_to_collect' => $format(DriverDeliveryService::cashDue($order)),
+                // 2026-12-23: what the driver will pay the restaurant at pickup (null for older orders).
+                'restaurant_payable' => $order->restaurant_payable_amount !== null ? $format($order->restaurant_payable_amount) : null,
             ],
             'offered_at' => $offer->offered_at->toIso8601String(),
             'expires_at' => $offer->expires_at->toIso8601String(),

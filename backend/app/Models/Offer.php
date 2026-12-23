@@ -18,6 +18,7 @@ class Offer extends BaseModel
         'name' => 'name',
         'discount_type' => 'discount_type',
         'discount_value' => 'discount_value',
+        'funded_by' => 'funded_by',
         'starts_at' => 'starts_at',
         'ends_at' => 'ends_at',
         'is_active' => 'is_active',

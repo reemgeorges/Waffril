@@ -176,6 +176,16 @@ class WaffrliMySqlSchemaTest extends AdminPanelTestCase
             'chk_wt_direction' => ['wallet_transactions', ['direction' => 'out']],
             'chk_wt_type' => ['wallet_transactions', ['type' => 'gift']],
             'chk_wallets_balance' => ['wallets', ['balance' => -1]],
+            // 2026-12-23: restaurant terms, restaurant payments, packages.
+            'chk_stores_restaurant_discount' => ['stores', ['restaurant_discount_percent' => 101]],
+            'chk_offers_funded_by' => ['offers', ['funded_by' => 'customer']],
+            'chk_orders_restaurant_terms' => ['orders', ['restaurant_payable_amount' => -1, 'restaurant_discount_amount' => 0, 'restaurant_discount_base' => 0]],
+            'chk_orp_amount' => ['order_restaurant_payments', ['amount' => -1]],
+            'chk_dcs_restaurant_amounts' => ['driver_cash_settlements', ['restaurant_paid_amount' => -1]],
+            'chk_sp_price' => ['store_packages', ['price_currency' => 'EUR']],
+            'chk_spi_quantity' => ['store_package_items', ['quantity' => 0]],
+            'chk_cart_packages_quantity' => ['cart_packages', ['quantity' => 100]],
+            'chk_order_items_line_kind' => ['order_items', ['product_id' => null, 'store_package_id' => null, 'package_snapshot' => null]],
         ];
 
         $database = DB::connection()->getDatabaseName();

@@ -62,7 +62,17 @@ class StoreDiscountsRelationManager extends RelationManager
             Select::make('store_id')->label(__('admin.fields.store'))->required()->searchable()
                 ->options(fn () => Store::all()->mapWithKeys(fn ($s) => [$s->id => $s->name]))
                 ->rule(fn (?PlusStoreDiscount $record) => Rule::unique('plus_store_discounts', 'store_id')
-                    ->where('plus_plan_id', $this->getOwnerRecord()->id)->ignore($record?->id)),
+                    ->where('plus_plan_id', $this->getOwnerRecord()->id)->ignore($record?->id))
+                // 2026-12-23: a plan's PLUS percentage cannot exceed the store's restaurant discount.
+                ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                    if ($get('discount_type') !== 'percent' || ! is_numeric($get('discount_value'))) {
+                        return;
+                    }
+                    $restaurant = (float) (Store::query()->whereKey($value)->value('restaurant_discount_percent') ?? 0);
+                    if ((float) $get('discount_value') > $restaurant + 1e-9) {
+                        $fail(__('admin.restaurant_terms.plus_exceeds', ['plus' => $get('discount_value'), 'restaurant' => $restaurant]));
+                    }
+                }),
             ...self::discountFields(),
             Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true),
         ]);

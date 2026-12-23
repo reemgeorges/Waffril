@@ -16,11 +16,15 @@ use App\Models\ProductOption;
 use App\Models\Store;
 use App\Models\User;
 use App\Models\UserAddress;
+use App\Services\Catalog\StorePackageService;
 use App\Services\Functional\Currency\CurrencyConverter;
 use App\Services\Functional\Delivery\DeliveryFeeResolver;
 use App\Services\Plus\PlusService;
 use App\Services\Plus\StorePlusDiscounts;
+use App\Support\Catalog\CatalogPrice;
 use App\Support\Money\Money;
+use App\Support\Orders\RestaurantTerms;
+use App\Support\Plus\PlusEligibility;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
@@ -68,12 +72,21 @@ class OrderPricingService
         $convert = fn ($amount) => Money::roundTo(BigDecimal::of((string) $amount)->multipliedBy($rate), $currency->decimals);
 
         $branchProducts = BranchProduct::query()->where('branch_id', $branch->id)
-            ->whereIn('id', array_column($lines, 'branch_product_id'))
+            ->whereIn('id', array_values(array_filter(array_column($lines, 'branch_product_id'))))
             ->with(['product.optionGroups.options', 'options'])->get()->keyBy('id');
 
         $items = [];
         $subtotal = BigDecimal::zero();
+        $store = $branch->store;
         foreach ($lines as $line) {
+            // 2026-12-23: a package line — one item at the package price (StorePackageService).
+            if (isset($line['store_package_id'])) {
+                $item = app(StorePackageService::class)->priceLine($branch, $line, $currency, $convert);
+                $subtotal = $subtotal->plus($item['line_subtotal']);
+                $items[] = $item;
+
+                continue;
+            }
             $bp = $branchProducts->get($line['branch_product_id']);
             $product = $bp?->product;
             if (! $bp || ! $bp->is_available || ! $product || ! $product->is_active || $product->trashed()) {
@@ -88,7 +101,8 @@ class OrderPricingService
             $optionsUnit = BigDecimal::zero();
             $optionRows = [];
             foreach ($options as [$option, $branchOption, $qty]) {
-                $unitDelta = $convert((string) $branchOption->price_delta);
+                // 2026-12-23: original currency (USD × store rate | SYP) when set, else the base price.
+                $unitDelta = CatalogPrice::optionDelta($branchOption, $store, $currency, $convert);
                 $total = $unitDelta->multipliedBy($qty);
                 $optionsUnit = $optionsUnit->plus($total);
                 $optionRows[] = [
@@ -98,10 +112,11 @@ class OrderPricingService
                     'quantity' => $qty,
                     'unit_price_delta' => Money::toStorage($unitDelta),
                     'total_price_delta' => Money::toStorage($total),
+                    'price_snapshot' => CatalogPrice::snapshot($branchOption->price_delta_currency, $branchOption->price_delta_amount, $store, $unitDelta, $currency),
                 ];
             }
 
-            $base = $convert((string) $bp->price);
+            $base = CatalogPrice::productUnit($bp, $store, $currency, $convert);
             $unit = $base->plus($optionsUnit);
             $lineSubtotal = $unit->multipliedBy($quantity);
             $subtotal = $subtotal->plus($lineSubtotal);
@@ -114,12 +129,13 @@ class OrderPricingService
                 'offer_id' => null, 'offer_discount_amount' => BigDecimal::zero(),
                 'offer_discount_type' => null, 'offer_discount_percent' => null, 'line_total' => $lineSubtotal,
                 'notes' => $line['notes'] ?? null, 'options' => $optionRows,
+                'price_snapshot' => CatalogPrice::snapshot($bp->price_currency, $bp->price_amount, $store, $base, $currency),
             ];
         }
 
         // PLUS: active cycle snapshot discount for this store.
-        $cycle = PlusCycle::query()->where('user_id', $user->id)->where('status', PlusCycle::STATUS_ACTIVE)
-            ->where('starts_at', '<=', now())->where('ends_at', '>', now())->first();
+        // 2026-12-23: the same active-PLUS rule as marketing audiences (PlusEligibility).
+        $cycle = PlusEligibility::activeCycles($user->id)->first();
         // Cycle amounts (op_*) are converted from THEIR recorded currency
         // (op_currency_id), never assumed to be in the base: no double conversion.
         $convertFrom = fn ($amount, ?int $currencyId) => $currencyId !== null && $currencyId !== $default->id
@@ -152,6 +168,9 @@ class OrderPricingService
             $offers = Offer::query()->currentlyActive()->where('store_id', $branch->store_id)->whereNotNull('product_id')
                 ->where(fn ($query) => $query->whereNull('branch_id')->orWhere('branch_id', $branch->id))->get()->groupBy('product_id');
             foreach ($items as &$item) {
+                if (($item['store_package_id'] ?? null) !== null) {
+                    continue;   // packages are sold at their own price: no public offer on top
+                }
                 [$offer, $discount] = $this->bestOffer($offers->get($item['product_id'], collect()), $item['line_subtotal'], $item['quantity'], $convert, $currency->decimals);
                 $item['offer_id'] = $offer?->id;
                 $item['offer_discount_amount'] = $discount;
@@ -162,6 +181,8 @@ class OrderPricingService
                 $item['offer_discount_type'] = $applied ? $offer->discount_type : null;
                 $item['offer_discount_percent'] = $applied && $offer->discount_type === 'percent'
                     ? (string) BigDecimal::of((string) $offer->discount_value)->toScale(4) : null;
+                // 2026-12-23: who funds this line's offer (restaurant | platform | unspecified = legacy, platform absorbs).
+                $item['offer_funded_by'] = $applied ? RestaurantTerms::offerFunding($offer) : null;
                 $item['line_total'] = $item['line_subtotal']->minus($discount);
                 $offerTotal = $offerTotal->plus($discount);
             }
@@ -193,6 +214,14 @@ class OrderPricingService
         }
 
         $total = $subtotal->minus($offerTotal)->minus($plusDiscount)->plus($fee);
+        // 2026-12-23: internal restaurant split (never part of the customer total or API).
+        $restaurantFunded = BigDecimal::zero();
+        foreach ($items as $line) {
+            if (($line['offer_funded_by'] ?? null) === RestaurantTerms::FUNDED_RESTAURANT) {
+                $restaurantFunded = $restaurantFunded->plus($line['offer_discount_amount']);
+            }
+        }
+        $restaurant = RestaurantTerms::compute($branch->store, $subtotal, $restaurantFunded, $offerTotal->minus($restaurantFunded), $plusDiscount, $currency->decimals);
         $minOrder = $branch->min_order_amount !== null ? $convert((string) $branch->min_order_amount) : null;
 
         return [
@@ -205,7 +234,7 @@ class OrderPricingService
             'quote' => $quote, 'delivery_covered' => $quote?->covered ?? false,
             'delivery_fee_original' => $feeOriginal ?? BigDecimal::zero(), 'delivery_fee' => $fee,
             'free_delivery_available' => $freeDeliveryAvailable, 'free_delivery_applied' => $free,
-            'total' => $total, 'min_order_amount' => $minOrder,
+            'total' => $total, 'min_order_amount' => $minOrder, 'restaurant' => $restaurant,
             'meets_min_order' => $minOrder === null || $subtotal->minus($offerTotal)->minus($plusDiscount)->isGreaterThanOrEqualTo($minOrder),
         ];
     }

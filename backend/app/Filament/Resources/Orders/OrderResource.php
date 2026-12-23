@@ -128,6 +128,29 @@ class OrderResource extends AdminResource
                         IconEntry::make('free_delivery_applied')->label(__('admin.fields.free_delivery_applied'))->inlineLabel()->boolean()->falseIcon('heroicon-o-minus')->falseColor('gray'),
                         $money('total')->weight(FontWeight::Bold)->size(TextSize::Large),
                     ]),
+                    // 2026-12-23: the internal restaurant split snapshotted at checkout (admins only).
+                    Section::make(__('admin.restaurant_terms.order_section'))->icon('heroicon-o-building-storefront')->collapsible()
+                        ->description(fn (Order $record) => $record->restaurant_payable_amount === null ? __('admin.restaurant_terms.not_snapshotted') : null)
+                        ->schema([
+                            TextEntry::make('restaurant_discount_percent')->label(__('admin.restaurant_terms.percent'))->inlineLabel()->alignEnd()
+                                ->formatStateUsing(fn ($state, Order $record) => Fields::formatDecimal($state).'% — '.__('admin.restaurant_terms.basis.'.($record->restaurant_terms_basis ?? 'not_configured')))
+                                ->placeholder('—'),
+                            $money('restaurant_discount_base')->label(__('admin.restaurant_terms.base'))->placeholder('—'),
+                            $money('restaurant_discount_amount')->label(__('admin.restaurant_terms.discount'))->placeholder('—'),
+                            $money('restaurant_payable_amount')->label(__('admin.restaurant_terms.payable'))->weight(FontWeight::SemiBold)->placeholder('—'),
+                            $money('restaurant_customer_plus')->label(__('admin.restaurant_terms.customer_plus'))->state(fn (Order $record) => $record->plus_discount_amount),
+                            $money('restaurant_funded_offer_amount')->label(__('admin.restaurant_terms.restaurant_funded_offers'))->placeholder('—'),
+                            $money('platform_funded_offer_amount')->label(__('admin.restaurant_terms.platform_funded_offers'))->placeholder('—'),
+                            $money('platform_retained_discount_amount')->label(__('admin.restaurant_terms.platform_retained'))->placeholder('—'),
+                            // Explicit platform cost beyond the restaurant's funding (never hidden in a negative number).
+                            $money('platform_subsidy_amount')->label(__('admin.restaurant_terms.platform_subsidy'))->placeholder('—')
+                                ->helperText(fn (Order $record) => $record->platform_subsidy_reason ? __('admin.restaurant_terms.subsidy_reasons.'.$record->platform_subsidy_reason) : null),
+                            TextEntry::make('restaurant_payment_state')->label(__('admin.restaurant_terms.payment'))->inlineLabel()->alignEnd()
+                                ->state(fn (Order $record) => ($p = $record->restaurantPayment) !== null
+                                    ? __('admin.restaurant_terms.payment_confirmed', ['driver' => $p->driver?->name, 'time' => $p->confirmed_at?->timezone(config('app.timezone'))->format('Y-m-d H:i')])
+                                    : __('admin.restaurant_terms.payment_pending'))
+                                ->visible(fn (Order $record) => $record->restaurant_payable_amount !== null),
+                        ]),
                 ]),
             ]),
             Section::make(__('order_driver_ratings.order_singular'))->icon('heroicon-o-star')->columnSpanFull()->columns(3)->schema([

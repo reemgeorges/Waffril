@@ -23,6 +23,12 @@ class Cart extends BasePlatformModel
         return $this->belongsTo(Branch::class);
     }
 
+    /** 2026-12-23: package lines. */
+    public function packages(): HasMany
+    {
+        return $this->hasMany(CartPackage::class);
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(CartItem::class);

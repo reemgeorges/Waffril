@@ -64,6 +64,9 @@ final class PlatformSettings
             // A trip left open with no order (e.g. an older driver app that never ends it) is closed
             // automatically after this many idle minutes; a later order then starts a new trip.
             'office.trip_auto_close_minutes' => ['group' => 'office', 'type' => 'int', 'default' => 120, 'min' => 15, 'max' => 1440],
+            // 2026-12-23: after "Return to office" the trip completes by itself after this many
+            // minutes (arrival confirmation is optional; the locked return distance is kept).
+            'office.return_auto_complete_minutes' => ['group' => 'office', 'type' => 'int', 'default' => 90, 'min' => 15, 'max' => 1440],
             // Driver pay (in the driver pay currency, stored units). Nothing is
             // computed until an admin enables it; no rate is hard-coded.
             'office.driver_rate_per_km' => ['group' => 'office', 'type' => 'money', 'default' => null],

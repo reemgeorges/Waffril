@@ -13,6 +13,7 @@ use App\Filament\Resources\Products\RelationManagers\OptionsRelationManager;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Product;
@@ -99,7 +100,7 @@ class ProductResource extends AdminResource
                     Fields::translatable('description', required: false, multiline: true),
                 ]),
                 Section::make(__('admin.products.section_display'))->icon('heroicon-o-photo')->columnSpan(['default' => 1, 'lg' => 1])->schema([
-                    FileUpload::make('image')->label(__('admin.fields.image'))->image()->disk('public')->directory('products')->maxSize(3072)
+                    OptimizedImageUpload::apply(FileUpload::make('image'), 'product')->label(__('admin.fields.image'))->image()->disk('public')->directory('products')->maxSize(3072)
                         ->helperText(__('admin.help.product_image')),
                     Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true)
                         ->helperText(__('admin.help.product_active')),

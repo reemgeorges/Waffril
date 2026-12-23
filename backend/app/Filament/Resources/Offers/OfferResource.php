@@ -68,6 +68,12 @@ class OfferResource extends AdminResource
                 // A percentage, or a fixed amount typed in the operational currency (Fields::money).
                 Fields::money('discount_value', fixedWhen: 'discount_type')->gt(0)
                     ->maxValue(fn (Get $get) => $get('discount_type') === 'percent' ? 100 : null),
+                // 2026-12-23: who funds the offer in the restaurant settlement. New offers default to the platform
+                // (the legacy effect); offers created earlier stay "not specified" and keep that effect.
+                Select::make('funded_by')->label(__('admin.restaurant_terms.offer_funded_by'))->default('platform')->selectablePlaceholder(false)
+                    ->options(['platform' => __('admin.restaurant_terms.funded.platform'), 'restaurant' => __('admin.restaurant_terms.funded.restaurant')])
+                    ->placeholder(__('admin.restaurant_terms.funded.unspecified'))
+                    ->helperText(__('admin.restaurant_terms.offer_funded_help'))->columnSpanFull(),
                 DateTimePicker::make('starts_at')->label(__('admin.fields.starts_at'))->required()->seconds(false)->default(now()),
                 DateTimePicker::make('ends_at')->label(__('admin.fields.ends_at'))->seconds(false)->after('starts_at'),
             ]),

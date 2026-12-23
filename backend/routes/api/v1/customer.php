@@ -86,6 +86,9 @@ Route::prefix('customer')->group(function () {
         Route::get('branches/{branch}', [CustomerCatalogController::class, 'branch'])->whereNumber('branch');
         Route::get('branches/{branch}/products', [CustomerCatalogController::class, 'branchProducts'])->whereNumber('branch');
         Route::get('branches/{branch}/products/{product}', [CustomerCatalogController::class, 'product'])->whereNumber(['branch', 'product']);
+        // 2026-12-23: store packages (bundles) offered at a branch.
+        Route::get('branches/{branch}/packages', [CustomerCatalogController::class, 'packages'])->whereNumber('branch');
+        Route::get('branches/{branch}/packages/{package}', [CustomerCatalogController::class, 'package'])->whereNumber(['branch', 'package']);
         Route::get('search', [CustomerCatalogController::class, 'search'])->middleware('throttle:60,1');
         Route::get('products/featured', [CustomerCatalogController::class, 'featuredProducts']);
         Route::get('offers', [CustomerCatalogController::class, 'offers']);
@@ -102,6 +105,10 @@ Route::prefix('customer')->group(function () {
         Route::post('cart/items', [CustomerCartController::class, 'addItem']);
         Route::patch('cart/items/{item}', [CustomerCartController::class, 'updateItem'])->whereNumber('item');
         Route::delete('cart/items/{item}', [CustomerCartController::class, 'removeItem'])->whereNumber('item');
+        // 2026-12-23: store packages (bundles) in the cart.
+        Route::post('cart/packages', [CustomerCartController::class, 'addPackage']);
+        Route::patch('cart/packages/{line}', [CustomerCartController::class, 'updatePackage'])->whereNumber('line');
+        Route::delete('cart/packages/{line}', [CustomerCartController::class, 'removePackage'])->whereNumber('line');
         Route::post('carts/{cart}/checkout', [CustomerCartController::class, 'checkout'])->whereNumber('cart')->middleware('throttle:customer-checkout');
 
         // Orders.

@@ -129,6 +129,16 @@ class CustomerOrderService
         return $data + [
             'items' => $order->items->map(fn ($i) => [
                 'product_id' => $i->product_id, 'name' => $i->product_name, 'quantity' => $i->quantity,
+                // 2026-12-23 (additive): 'package' for a package line (its snapshotted contents), else 'product'.
+                'kind' => $i->isPackage() ? 'package' : 'product',
+                'package' => $i->isPackage() ? [
+                    'id' => $i->store_package_id,
+                    'contents' => collect($i->package_snapshot['contents'] ?? [])->map(fn ($c) => [
+                        'product_id' => $c['product_id'] ?? null, 'name' => $c['name'] ?? null, 'quantity' => $c['quantity'] ?? 1,
+                        'is_free' => (bool) ($c['is_free'] ?? false),
+                        'options' => collect($c['options'] ?? [])->map(fn ($o) => ['group' => $o['group'] ?? null, 'name' => $o['name'] ?? null, 'quantity' => $o['quantity'] ?? 1])->values(),
+                    ])->values(),
+                ] : null,
                 'unit_price' => $fmt($i->unit_price), 'line_total' => $fmt($i->line_total), 'notes' => $i->notes,
                 // 2026-11-22 (additive): same breakdown as the cart items.
                 'base_unit_price' => $fmt($i->base_unit_price), 'options_unit_price' => $fmt($i->options_unit_price),

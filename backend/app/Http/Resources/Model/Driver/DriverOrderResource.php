@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Http\Resources\Basic\BasicResource;
 use App\Models\Order;
 use App\Services\Driver\DriverDeliveryService;
+use App\Services\Driver\RestaurantPaymentService;
 use App\Support\Localization\Label;
 use App\Support\Maps\DistanceInfo;
 use App\Support\Money\Denomination;
@@ -61,7 +62,8 @@ class DriverOrderResource extends BasicResource
             'delivery' => [
                 'city' => $order->city?->name,
                 'area' => $order->deliveryArea?->name,
-                'address' => $active ? ($address['line'] ?? null) : null,
+                // 2026-12-23: the area/street line is optional (null when the customer gave none).
+                'address' => $active ? (filled($address['line'] ?? null) ? $address['line'] : null) : null,
                 'address_details' => $active ? ($address['details'] ?? null) : null,
                 'address_label' => $active ? ($address['label'] ?? null) : null,
                 'lat' => $active ? (float) $order->delivery_lat : null,
@@ -85,12 +87,22 @@ class DriverOrderResource extends BasicResource
                     'option' => $option->option_name[app()->getLocale()] ?? collect($option->option_name)->first(),
                     'quantity' => $option->quantity,
                 ])->values(),
+                // 2026-12-23 (additive): what a package line contains, to check at pickup (null for products).
+                'package_contents' => $item->isPackage() ? collect($item->package_snapshot['contents'] ?? [])->map(fn ($c) => [
+                    'name' => is_array($c['name'] ?? null) ? ($c['name'][app()->getLocale()] ?? collect($c['name'])->first()) : ($c['name'] ?? null),
+                    'quantity' => (int) ($c['quantity'] ?? 1) * (int) $item->quantity,
+                    'options' => collect($c['options'] ?? [])->map(fn ($o) => is_array($o['name'] ?? null) ? ($o['name'][app()->getLocale()] ?? collect($o['name'])->first()) : ($o['name'] ?? null))->values(),
+                ])->values() : null,
             ])->values(),
             'payment' => [
                 'currency' => Denomination::currencyPayload($currency),
                 'order_total' => $format($order->total),
                 'prepaid_amount' => $format(DriverDeliveryService::prepaid($order)),
                 'cash_to_collect' => $format(DriverDeliveryService::cashDue($order)),
+                // 2026-12-23: what the driver pays the restaurant at pickup (null on orders placed before
+                // the restaurant split existed), and whether that payment was confirmed.
+                'restaurant_payable' => $order->restaurant_payable_amount !== null ? $format($order->restaurant_payable_amount) : null,
+                'restaurant_payment' => RestaurantPaymentService::present($order),
                 'cash_collected' => $format($order->payments
                     ->filter(fn ($p) => $p->method?->kind === 'cash' && $p->collected_by_driver_id === $order->driver_id)
                     ->reduce(fn ($carry, $p) => $carry->plus((string) $p->collected_amount), BigDecimal::zero())),

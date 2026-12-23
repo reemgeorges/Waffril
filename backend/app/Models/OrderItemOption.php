@@ -19,10 +19,12 @@ class OrderItemOption extends BasePlatformModel
         'quantity' => 'quantity',
         'unit_price_delta' => 'unit_price_delta',
         'total_price_delta' => 'total_price_delta',
+        'price_snapshot' => 'price_snapshot',
     ];
 
     protected $casts = [
         'group_name' => 'array',
+        'price_snapshot' => 'array',
         'option_name' => 'array',
         'quantity' => 'integer',
         'unit_price_delta' => 'decimal:4',

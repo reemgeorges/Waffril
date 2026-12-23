@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { PackageContentsList } from '../catalog/components';
 import { Link, useLocation } from 'react-router';
 import { isPositive, localized, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
@@ -70,6 +71,7 @@ export function OrderPlacedPage() {
                     </span>
                   ) : null}
                 </p>
+                {item.package ? <PackageContentsList contents={item.package.contents} /> : null}
                 <LinePrice line={item} order={o} />
               </li>
             ))}
@@ -94,7 +96,7 @@ export function OrderPlacedPage() {
           </dl>
         </section>
 
-        {o.delivery?.address.line ? (
+        {o.delivery?.address.line || o.delivery?.address.label || o.delivery?.address.details ? (
           <section className="card flex items-center gap-3 rounded-[20px] p-3">
             <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-chip text-accent">
               <Icon name={addressIcon(o.delivery.address.label)} className="size-[18px]" />

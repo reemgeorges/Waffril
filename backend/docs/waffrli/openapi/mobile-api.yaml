@@ -415,6 +415,78 @@ paths:
       security:
         -
           bearerAuth: []
+  '/api/v1/customer/branches/{branch}/packages':
+    get:
+      tags:
+        - customer
+      operationId: customer.branchesBranchPackages.get
+      summary: 'Customercatalogcontroller Packages'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/customer/branches/{branch}/packages/{package}':
+    get:
+      tags:
+        - customer
+      operationId: customer.branchesBranchPackagesPackage.get
+      summary: 'Customercatalogcontroller Package'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: package
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+      security:
+        -
+          bearerAuth: []
   '/api/v1/customer/branches/{branch}/products':
     get:
       tags:
@@ -592,6 +664,108 @@ paths:
           $ref: '#/components/parameters/AcceptLanguage'
         -
           name: item
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/customer/cart/packages:
+    post:
+      tags:
+        - customer
+      operationId: customer.cartPackages.post
+      summary: 'Customercartcontroller Addpackage'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/customer/cart/packages/{line}':
+    delete:
+      tags:
+        - customer
+      operationId: customer.cartPackagesLine.delete
+      summary: 'Customercartcontroller Removepackage'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: line
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+      security:
+        -
+          bearerAuth: []
+    patch:
+      tags:
+        - customer
+      operationId: customer.cartPackagesLine.patch
+      summary: 'Customercartcontroller Updatepackage'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: line
           in: path
           required: true
           schema:
@@ -2915,6 +3089,43 @@ paths:
         - driver
       operationId: driver.ordersOrderProblems.post
       summary: 'Driverordercontroller Reportproblem'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/driver/orders/{order}/restaurant-payment':
+    post:
+      tags:
+        - driver
+      operationId: driver.ordersOrderRestaurantPayment.post
+      summary: 'Driverordercontroller Restaurantpayment'
       parameters:
         -
           $ref: '#/components/parameters/AcceptLanguage'

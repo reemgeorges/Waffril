@@ -48,6 +48,16 @@ class Order extends BasePlatformModel
         'offer_discount_total' => 'offer_discount_total',
         'plus_discount_amount' => 'plus_discount_amount',
         'plus_discount_percent' => 'plus_discount_percent',
+        'restaurant_discount_percent' => 'restaurant_discount_percent',
+        'restaurant_discount_base' => 'restaurant_discount_base',
+        'restaurant_discount_amount' => 'restaurant_discount_amount',
+        'restaurant_payable_amount' => 'restaurant_payable_amount',
+        'platform_retained_discount_amount' => 'platform_retained_discount_amount',
+        'platform_subsidy_amount' => 'platform_subsidy_amount',
+        'platform_subsidy_reason' => 'platform_subsidy_reason',
+        'restaurant_funded_offer_amount' => 'restaurant_funded_offer_amount',
+        'platform_funded_offer_amount' => 'platform_funded_offer_amount',
+        'restaurant_terms_basis' => 'restaurant_terms_basis',
         'delivery_fee_original' => 'delivery_fee_original',
         'delivery_fee' => 'delivery_fee',
         'plus_delivery_discount_percent' => 'plus_delivery_discount_percent',
@@ -72,6 +82,14 @@ class Order extends BasePlatformModel
         'offer_discount_total' => 'decimal:4',
         'plus_discount_amount' => 'decimal:4',
         'plus_discount_percent' => 'decimal:2',
+        'restaurant_discount_percent' => 'decimal:4',
+        'restaurant_discount_base' => 'decimal:4',
+        'restaurant_discount_amount' => 'decimal:4',
+        'restaurant_payable_amount' => 'decimal:4',
+        'platform_retained_discount_amount' => 'decimal:4',
+        'platform_subsidy_amount' => 'decimal:4',
+        'restaurant_funded_offer_amount' => 'decimal:4',
+        'platform_funded_offer_amount' => 'decimal:4',
         'plus_delivery_discount_percent' => 'decimal:2',
         'plus_delivery_discount_amount' => 'decimal:4',
         'delivery_fee_original' => 'decimal:4',
@@ -210,6 +228,12 @@ class Order extends BasePlatformModel
     public function cancellation(): HasOne
     {
         return $this->hasOne(OrderCancellation::class);
+    }
+
+    /** 2026-12-23: the driver's confirmation that the restaurant was paid (internal; never shown to customers). */
+    public function restaurantPayment(): HasOne
+    {
+        return $this->hasOne(OrderRestaurantPayment::class);
     }
 
     public function payments(): HasMany

@@ -5,9 +5,10 @@ namespace App\Filament\Resources\Categories;
 use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Support\AdminResource;
-use App\Filament\Support\Columns;
 use App\Filament\Support\AutomaticCategorySlug;
+use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\SafeCategoryDelete;
 use App\Models\Category;
@@ -75,7 +76,7 @@ class CategoryResource extends AdminResource
                 ->helperText(__('admin.help.category_parent'))->columnSpanFull(),
             Fields::translatable('description', required: false, multiline: true)->columnSpanFull(),
             Grid::make(2)->columnSpanFull()->schema([
-                FileUpload::make('image')->label(__('admin.fields.image'))->image()->disk('public')->directory('categories')->maxSize(2048)
+                OptimizedImageUpload::apply(FileUpload::make('image'), 'category')->label(__('admin.fields.image'))->image()->disk('public')->directory('categories')->maxSize(2048)
                     ->helperText(__('admin.help.category_image')),
                 Grid::make(1)->schema([
                     Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true),

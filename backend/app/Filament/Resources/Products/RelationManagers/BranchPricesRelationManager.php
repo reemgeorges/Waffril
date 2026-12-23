@@ -6,6 +6,7 @@ use App\Filament\Concerns\TranslatedRelationLabels;
 use App\Filament\Support\BusinessAction;
 use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OriginalPriceFields;
 use App\Filament\Support\RowActions;
 use App\Models\Branch;
 use App\Models\BranchProduct;
@@ -50,7 +51,11 @@ class BranchPricesRelationManager extends RelationManager
                 ->rule(fn (?BranchProduct $record) => Rule::unique('branch_products', 'branch_id')
                     ->where('product_id', $this->getOwnerRecord()->id)->ignore($record?->id))
                 ->disabled(fn (?BranchProduct $record) => $record !== null),
-            Fields::money('price'),
+            // 2026-12-23: original currency (USD × store rate, or SYP); empty = the existing base price.
+            OriginalPriceFields::currency('price_currency'),
+            OriginalPriceFields::amount('price_amount', 'price_currency'),
+            OriginalPriceFields::preview('price_currency', 'price_amount', fn () => $this->getOwnerRecord()->store),
+            Fields::money('price')->visible(fn ($get) => blank($get('price_currency')))->required(fn ($get) => blank($get('price_currency'))),
             Toggle::make('is_available')->label(__('admin.fields.is_available'))->default(true),
         ]);
     }
@@ -69,7 +74,8 @@ class BranchPricesRelationManager extends RelationManager
                 TextColumn::make('branch.name')->label(__('admin.fields.branch'))->weight(FontWeight::SemiBold)
                     ->description(fn (BranchProduct $record) => $record->branch?->city?->name)
                     ->searchable(query: fn (Builder $query, string $search) => $query->whereHas('branch', fn ($q) => $q->where('name', 'like', "%{$search}%"))),
-                Fields::catalogMoneyColumn(TextColumn::make('price')->label(__('admin.fields.price'))->sortable()->weight(FontWeight::SemiBold)),
+                Fields::catalogMoneyColumn(TextColumn::make('price')->label(__('admin.fields.price'))->sortable()->weight(FontWeight::SemiBold))
+                    ->description(fn (BranchProduct $record) => OriginalPriceFields::describe($record->price_currency, $record->price_amount, $record->store)),
                 Columns::status('is_available', __('admin.table.available'), __('admin.table.unavailable'))->label(__('admin.table.availability')),
             ])
             ->searchPlaceholder(__('admin.table.search_branch'))

@@ -6,8 +6,18 @@ meta {
 
 post {
   url: {{base_url}}/api/v1/driver/trip/return
-  body: none
+  body: json
   auth: inherit
+}
+
+body:json {
+  {
+    "lat": 33.5138,
+    "lng": 36.2765,
+    "accuracy_m": 12,
+    "recorded_at": "{{$isoTimestamp}}",
+    "is_mocked": false
+  }
 }
 
 tests {
@@ -16,16 +26,22 @@ tests {
     expect(b).to.include.all.keys("data", "status", "error", "statusCode");
     expect(b.statusCode).to.equal(res.getStatus());
   });
-  test("returning, or refused with a reason", function () {
+  test("returning with a locked (or pending) return distance, or refused with a reason", function () {
     if (res.getStatus() === 200) {
-      expect(res.getBody().data.trip.phase).to.equal("returning");
-      expect(res.getBody().data.trip.current_destination.kind).to.equal("office");
+      const trip = res.getBody().data.trip;
+      expect(trip.phase).to.equal("returning");
+      expect(trip.current_destination.kind).to.equal("office");
+      expect(["locked", "pending_routing"]).to.include(trip.return_lock.status);
     } else {
-      expect([404, 409]).to.include(res.getStatus());
+      expect([404, 409, 422]).to.include(res.getStatus());
     }
   });
 }
 
 docs {
-  «العودة إلى المكتب». Allowed when no order of the trip is open (409 orders_open otherwise; 404 without a trip; 409 when no office is configured). The trip stays open with the office as destination; GPS distance driven now is the return distance. A new order assigned meanwhile resumes delivery in the same trip.
+  «العودة إلى المكتب». Allowed when no order of the trip is open (409 orders_open otherwise; 404 without a trip; 409 when no office is configured).
+  
+  2026-12-23 — the return distance is LOCKED here: the server takes the driver's current position (this body's fix, else the last reported position when it is recent and accurate enough; mocked fixes are refused) and the office, asks the road router (OSRM) for the road distance and snapshots it in trip.return_lock {status, distance_m, duration_s, source, locked_at, origin, destination, straight_line_reference_m}. Payable distance = actual delivery distance + this locked return (when return pay is enabled). Later movement never changes it and arriving at the office is optional (finish_trip, or auto-completion after office.return_auto_complete_minutes). Repeating the request is idempotent (no second routing). No valid position: 422 with a reason (messages.driver.trip.location_reasons.*). Router unavailable: 200 with return_lock.status = pending_routing, retried automatically (never a straight line). A new order assigned during the return voids the lock (delivery resumes in the same trip, no double counting).
+  
+  Body (all optional; lat/lng/recorded_at go together): lat, lng, accuracy_m, recorded_at (ISO-8601), is_mocked.
 }

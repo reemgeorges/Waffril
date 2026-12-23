@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PackageContentsList } from '../catalog/components';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams, useSearchParams } from 'react-router';
 import type { Order } from '@/shared/api/types';
@@ -144,6 +145,7 @@ export function OrderDetailPage() {
                 <QuantityBadge quantity={item.quantity} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold break-words text-muted">{localized(item.name, lang)}</p>
+                  {item.package ? <PackageContentsList contents={item.package.contents} /> : null}
                   {item.options.length ? (
                     <p className={muted}>
                       {item.options.map((op) => localized(op.option, lang)).join(t('listSeparator'))}
