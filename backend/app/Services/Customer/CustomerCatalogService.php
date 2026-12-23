@@ -63,9 +63,34 @@ class CustomerCatalogService
     }
 
     /** Apply store display order (StoreDisplayOrder) before limiting or paginating branch results. */
-    protected function orderBranchesByStore(Builder $query, ?string $seed = null): Builder
+    protected function orderBranchesByStore(Builder $query, ?string $seed = null, ?array $openBranchIds = null): Builder
     {
-        return StoreDisplayOrder::apply($query, $seed);
+        return StoreDisplayOrder::apply($query, $seed, $openBranchIds);
+    }
+
+    /**
+     * 2026-12-23 — ids of the city's listable branches that are open now,
+     * by the authoritative BranchHoursService rule (same as `is_open_now`).
+     *
+     * @return list<int>
+     */
+    public function openBranchIds(City $city): array
+    {
+        $now = now();
+
+        return $this->branchQuery($city)
+            ->with(['openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', $now)->where('starts_at', '<=', $now)])
+            ->get()
+            ->filter(fn (Branch $branch) => $this->hours->isOpenAt($branch, $now))
+            ->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /** @return list<int> the open-branch snapshot of this customer's listing session */
+    protected function openSnapshot(User $user, City $city, ?string $seed, bool $refresh): array
+    {
+        return $seed === null
+            ? $this->openBranchIds($city)
+            : StoreDisplayOrder::openSnapshot($user->id, $seed, $refresh, fn () => $this->openBranchIds($city));
     }
 
     public function branchInCity(User $user, int|string $branchId): Branch
@@ -100,7 +125,11 @@ class CustomerCatalogService
 
     public function branches(User $user, array $filters, int $perPage)
     {
-        $page = $this->orderBranchesByStore($this->branchQuery($this->deliveryCity($user)), $filters['sort_seed'] ?? StoreDisplayOrder::currentSeed($user->id))
+        $city = $this->deliveryCity($user);
+        $seed = $filters['sort_seed'] ?? StoreDisplayOrder::currentSeed($user->id);
+        // Open stores first (snapshot refreshed on page 1 of a listing, reused on later pages).
+        $open = $this->openSnapshot($user, $city, $seed, (int) ($filters['page'] ?? 1) <= 1);
+        $page = $this->orderBranchesByStore($this->branchQuery($city), $seed, $open)
             ->when($filters['store_category_id'] ?? null, fn ($q, $id) => $q->whereHas('store.categories', fn ($c) => $c->whereKey($id)))
             ->when($filters['search'] ?? null, fn ($q, $term) => $q->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
                 ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term))))
@@ -197,8 +226,9 @@ class CustomerCatalogService
     public function search(User $user, string $term, int $limit = 20, ?string $sortSeed = null): array
     {
         $city = $this->deliveryCity($user);
-        // Search keeps the customer's current session order (fair, no fixed priority).
-        $branches = $this->orderBranchesByStore($this->branchQuery($city), $sortSeed ?? StoreDisplayOrder::currentSeed($user->id))->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
+        // Search keeps the customer's current session order (open first, fair, no fixed priority).
+        $seed = $sortSeed ?? StoreDisplayOrder::currentSeed($user->id);
+        $branches = $this->orderBranchesByStore($this->branchQuery($city), $seed, $this->openSnapshot($user, $city, $seed, false))->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
             ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term)))
             ->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())])->limit($limit)->get();
 

@@ -21,6 +21,16 @@ use Illuminate\Database\Eloquent\Builder;
  * seeds. Plain integer arithmetic (largest product < 2^63) works the same on
  * MySQL and SQLite and costs one expression per row, no temp random column.
  * Several branches of one store stay adjacent, by branch id.
+ *
+ * 2026-12-23 — OPEN STORES FIRST: open branches (BranchHoursService, the
+ * same rule as `is_open_now`: weekly slots in the platform timezone incl.
+ * overnight slots, `open`/`closed` exceptions) come before closed ones; each
+ * group keeps the seeded random order. The open set is computed in PHP and
+ * applied in SQL before pagination. It is snapshotted per customer and seed:
+ * page 1 takes a fresh snapshot, later pages reuse it, so a store opening or
+ * closing mid-listing never duplicates or skips a row (its `is_open_now`
+ * flag stays live). `is_accepting_orders` (a pause for immediate orders)
+ * does not change the grouping.
  */
 final class StoreDisplayOrder
 {
@@ -74,6 +84,28 @@ final class StoreDisplayOrder
         return $fresh;
     }
 
+    /**
+     * Open-branch snapshot for a customer's listing session (seed). Page 1
+     * ($refresh) recomputes it; pages 2+ and search reuse it while it lives.
+     *
+     * @param  \Closure(): list<int>  $compute
+     * @return list<int>
+     */
+    public static function openSnapshot(int|string|null $customerId, string $seed, bool $refresh, \Closure $compute): array
+    {
+        if ($customerId === null) {
+            return $compute();
+        }
+        $key = 'store-order-open:'.$customerId.':'.md5($seed);
+        if (! $refresh && is_array($cached = cache()->get($key))) {
+            return array_map('intval', $cached);
+        }
+        $ids = array_values(array_map('intval', $compute()));
+        cache()->put($key, $ids, now()->addMinutes(self::SESSION_TTL_MINUTES));
+
+        return $ids;
+    }
+
     /** The current session seed of a customer, if any (search reuses it). */
     public static function currentSeed(int|string|null $customerId): ?string
     {
@@ -88,10 +120,16 @@ final class StoreDisplayOrder
      * order is the plain branch id (internal callers only; customer
      * endpoints always pass a session seed).
      */
-    public static function apply(Builder $query, ?string $seed = null): Builder
+    public static function apply(Builder $query, ?string $seed = null, ?array $openBranchIds = null): Builder
     {
         $query->join('stores as display_store', 'display_store.id', '=', 'branches.store_id')
             ->select('branches.*');
+
+        // Open branches first (integer ids from the server, never user text).
+        $open = array_values(array_unique(array_map('intval', $openBranchIds ?? [])));
+        if ($open !== []) {
+            $query->orderByRaw('CASE WHEN branches.id IN ('.implode(',', $open).') THEN 0 ELSE 1 END');
+        }
 
         $keys = self::keys($seed);
         if ($keys !== null) {
