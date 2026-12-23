@@ -76,7 +76,8 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
             'options' => [['id' => $option('Saj bread')], ['id' => $option('Garlic sauce')]],
         ])->assertOk()->json('data.cart');
         $placed = $this->api($token)->withHeaders(['Idempotency-Key' => (string) Str::uuid()])
-            ->postJson("/api/v1/customer/carts/{$cart['id']}/checkout")->assertOk();
+            ->postJson("/api/v1/customer/carts/{$cart['id']}/checkout");
+        $placed->assertOk();
         $this->assertNoInternalTerms($placed->json(), 'checkout response');
         $this->assertNoInternalTerms($cart, 'cart preview');
 

@@ -79,7 +79,9 @@ return new class extends Migration
         });
         Schema::table('order_items', function (Blueprint $table) {
             $table->foreignId('store_package_id')->nullable()->after('branch_product_id')
-                ->constrained('store_packages', 'id', 'fk_order_items_package')->nullOnDelete();
+                // RESTRICT like order_items.product_id: history is protected (packages are only soft-deleted),
+                // and MySQL forbids a CHECK on a column whose foreign key has a referential action.
+                ->constrained('store_packages', 'id', 'fk_order_items_package')->restrictOnDelete();
             $table->json('package_snapshot')->nullable()->after('price_snapshot');
             $table->unsignedInteger('package_stock_deducted')->default(0)->after('package_snapshot');
             $table->timestamp('package_stock_released_at')->nullable()->after('package_stock_deducted');

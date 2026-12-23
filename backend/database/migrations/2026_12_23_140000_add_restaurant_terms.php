@@ -41,7 +41,7 @@ return new class extends Migration
             // Explicit platform cost beyond the restaurant's funding (PLUS override / fixed benefit
             // exceeding the restaurant discount, or a platform-funded offer); never negative.
             $table->decimal('platform_subsidy_amount', 18, 4)->nullable()->after('platform_retained_discount_amount');
-            $table->string('platform_subsidy_reason', 40)->nullable()->after('platform_subsidy_amount');
+            $table->string('platform_subsidy_reason', 64)->nullable()->after('platform_subsidy_amount');
             $table->decimal('restaurant_funded_offer_amount', 18, 4)->nullable()->after('platform_subsidy_reason');
             $table->decimal('platform_funded_offer_amount', 18, 4)->nullable()->after('restaurant_funded_offer_amount');
             $table->string('restaurant_terms_basis', 32)->nullable()->after('platform_funded_offer_amount');

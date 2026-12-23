@@ -251,8 +251,11 @@ class CheckoutService
             } catch (QueryException $e) {
                 // SQLite names the column, MySQL the unique index (uq_orders_number):
                 // was the column only, so a collision on MySQL failed the checkout.
-                $message = strtolower($e->getMessage());
-                if (isset($data['order_number']) || ! (str_contains($message, 'order_number') || str_contains($message, 'uq_orders_number'))) {
+                // 2026-12-23: only the driver's own message is inspected — the echoed SQL always
+                // contains "order_number", which turned any other database error into a retry
+                // and finally a misleading "checkout conflict".
+                $message = strtolower(strstr($e->getMessage(), '(Connection:', true) ?: $e->getMessage());
+                if (isset($data['order_number']) || ! (str_contains($message, 'orders.order_number') || str_contains($message, 'uq_orders_number'))) {
                     throw $e;
                 }
             }

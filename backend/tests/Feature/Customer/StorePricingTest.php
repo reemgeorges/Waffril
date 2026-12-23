@@ -125,7 +125,10 @@ class StorePricingTest extends CustomerTestCase
         $this->assertSame('24000.0000', (string) $item->base_unit_price);
         $this->assertSame('27500.0000', (string) $item->unit_price);
         $this->assertSame('55000.0000', (string) $item->line_subtotal);
-        $this->assertSame(['original_currency' => 'USD', 'original_amount' => '2.0000', 'store_usd_to_syp_rate' => '12000', 'syp_amount' => '24000.0000', 'final_amount' => '24000.0000', 'final_currency' => 'SYP'], $item->price_snapshot);
+        // Compared key by key: MySQL JSON columns store object keys in their own order.
+        $snapshot = $item->price_snapshot;
+        ksort($snapshot);
+        $this->assertSame(['final_amount' => '24000.0000', 'final_currency' => 'SYP', 'original_amount' => '2.0000', 'original_currency' => 'USD', 'store_usd_to_syp_rate' => '12000', 'syp_amount' => '24000.0000'], $snapshot);
         $this->assertSame('USD', $item->options->firstWhere('unit_price_delta', '3000.0000')->price_snapshot['original_currency']);
 
         // The store rate changes later: the order keeps its prices.
