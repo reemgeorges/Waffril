@@ -1,0 +1,33 @@
+meta {
+  name: Store packages
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{base_url}}/api/v1/customer/branches/{{branch_id}}/packages
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  if (res.getStatus() === 200 && res.getBody().data.packages.length) { bru.setVar("package_id", String(res.getBody().data.packages[0].id)); }
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("packages list", function () {
+    expect(res.getBody().data.packages).to.be.an("array");
+  });
+}
+
+docs {
+  2026-12-23 — the store packages (bundles) offered at a branch: active packages listed for this branch. Each: {id, kind: "package", name, image_url, price {amount, currency, display} (SYP for customers: USD price × the store's own rate, or SYP), is_available, unavailable_reason (inactive | not_at_branch | out_of_stock | unpriceable | component_unavailable | null), stock_left (null = not tracked), contents [{product_id, name, quantity, is_free, options [{id, name, quantity}]}]}. Sold as ONE item at the package price; public offers never apply to it. Internal restaurant terms are never included.
+}

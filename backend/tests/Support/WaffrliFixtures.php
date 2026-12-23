@@ -263,6 +263,10 @@ trait WaffrliFixtures
             'created_at' => now(), 'updated_at' => now(),
         ]);
         DB::table('driver_trip_orders')->insert(['driver_trip_id' => $tripId, 'order_id' => $offered->id, 'sequence' => 1, 'attached_at' => now()->subHour(), 'outcome' => 'reassigned', 'detached_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        // 2026-12-23: a store package (bundle) with one product and one branch.
+        $package = \App\Models\StorePackage::create(['store_id' => $store->id, 'name' => ['en' => 'Combo', 'ar' => 'باقة'], 'price_currency' => 'SYP', 'price_amount' => '5000', 'is_active' => true]);
+        $package->items()->create(['product_id' => $product->id, 'quantity' => 2]);
+        $package->branches()->create(['branch_id' => $branch->id, 'is_available' => true, 'stock_quantity' => 10]);
         StartupAdvertisement::create(['image' => 'advertisements/full-dataset.webp', 'destination_type' => StartupAdvertisement::TYPE_STORE, 'destination_id' => $store->id, 'is_active' => true, 'priority' => 0]);
 
         // Catalog taxonomies and a stored (never sent) admin notification.
@@ -280,6 +284,12 @@ trait WaffrliFixtures
         $cartId = DB::table('carts')->insertGetId(['user_id' => $user->id, 'branch_id' => $branch->id, 'created_at' => now(), 'updated_at' => now()]);
         $cartItemId = DB::table('cart_items')->insertGetId(['cart_id' => $cartId, 'branch_product_id' => $branchProduct->id, 'configuration_hash' => 'h1', 'quantity' => 1]);
         DB::table('cart_item_options')->insert(['cart_item_id' => $cartItemId, 'product_option_id' => $option->id, 'quantity' => 1]);
+        // 2026-12-23: a package line in the cart and a driver's restaurant payment confirmation.
+        DB::table('cart_packages')->insert(['cart_id' => $cartId, 'store_package_id' => $package->id, 'quantity' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('order_restaurant_payments')->insert([
+            'order_id' => $offered->id, 'driver_id' => $driver->id, 'store_id' => $store->id, 'branch_id' => $branch->id,
+            'currency_id' => $usd->id, 'amount' => '5.0000', 'confirmed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
         DB::table('branch_hour_exceptions')->insert(['branch_id' => $branch->id, 'kind' => 'closed', 'starts_at' => now(), 'ends_at' => now()->addHour(), 'created_by_admin_id' => $admin->id]);
         DB::table('offers')->insert(['store_id' => $store->id, 'product_id' => $product->id, 'discount_type' => 'percent', 'discount_value' => 10, 'starts_at' => now(), 'ends_at' => now()->addDay(), 'created_by_admin_id' => $admin->id]);
         UserAddress::create(['user_id' => $user->id, 'city_id' => $city->id, 'address_line' => 'Street 1', 'lat' => 33.5, 'lng' => 36.3, 'is_default' => true]);

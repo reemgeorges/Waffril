@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Driver;
 
-use App\Enums\OrderStatus;
+use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\PlusPlans\Pages\EditPlusPlan;
 use App\Filament\Resources\PlusPlans\RelationManagers\StoreDiscountsRelationManager;
 use App\Filament\Resources\Stores\Pages\EditStore;
@@ -20,6 +21,7 @@ use App\Models\Store;
 use App\Services\Driver\DriverCashSettlementService;
 use App\Services\Order\OrderAdminService;
 use App\Services\Order\OrderPricingService;
+use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use App\Support\Orders\RestaurantTerms;
 use Brick\Math\BigDecimal;
@@ -109,7 +111,7 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
 
     protected function present(string $stored): string
     {
-        return \App\Support\Money\Denomination::presentString($stored, Currency::query()->where('code', 'SYP')->firstOrFail());
+        return Denomination::presentString($stored, Currency::query()->where('code', 'SYP')->firstOrFail());
     }
 
     public function test_the_specification_example_for_regular_and_plus_customers(): void
@@ -268,7 +270,7 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
         try {
             $service->recordReimbursement($settlement, $tooMuch, null, $admin, (string) Str::uuid());
             $this->fail('A reimbursement above the amount owed is refused.');
-        } catch (\App\Exceptions\BusinessRuleException) {
+        } catch (BusinessRuleException) {
             $this->addToAssertionCount(1);
         }
         $operation = (string) Str::uuid();
@@ -312,7 +314,7 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
         $order = $this->placeOrder();
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         $this->actingAs($this->admin(), 'admin_web');
-        Livewire::test(\App\Filament\Resources\Orders\Pages\ViewOrder::class, ['record' => $order->getRouteKey()])
+        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])
             ->assertOk()->assertSee(__('admin.restaurant_terms.order_section'))->assertSee(__('admin.restaurant_terms.payable'));
     }
 }

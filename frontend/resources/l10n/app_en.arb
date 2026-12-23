@@ -1039,5 +1039,12 @@
   "stepDriverArrivedBody": "Your driver has arrived at your location. Please get ready to receive your order.",
   "phoneSyrianOnly": "Enter a Syrian mobile number (09XXXXXXXX). Landlines and numbers from other countries are not accepted.",
   "supportContactsTitle": "Contact support",
-  "supportWhatsapp": "WhatsApp"
+  "supportWhatsapp": "WhatsApp",
+  "packagesTitle": "Packages",
+  "packageBadge": "Package",
+  "packageContents": "Package contents",
+  "packageFreeItem": "free",
+  "packageUnavailable": "This package is not available right now",
+  "packageAdded": "Package added to your cart",
+  "packageTitle": "Package"
 }

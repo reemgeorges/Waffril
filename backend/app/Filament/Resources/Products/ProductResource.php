@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Products;
 
-use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
@@ -14,6 +13,7 @@ use App\Filament\Resources\Products\RelationManagers\OptionsRelationManager;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Product;

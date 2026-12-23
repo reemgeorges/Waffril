@@ -13,10 +13,12 @@ use App\Models\OrderCancellation;
 use App\Models\OrderCancellationRequest;
 use App\Models\OrderPayment;
 use App\Models\PlusCycle;
+use App\Models\StorePackage;
 use App\Notifications\CustomerOrderUpdate;
 use App\Notifications\DriverOrderUpdate;
 use App\Services\Audit\AdminAudit;
 use App\Services\Catalog\BranchHoursService;
+use App\Services\Catalog\StorePackageService;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\DriverRecommendationService;
 use App\Services\Plus\PlusService;
@@ -98,8 +100,8 @@ class OrderAdminService
             foreach ($order->items()->with('options')->get() as $item) {
                 // 2026-12-23: a package line — still orderable at the branch (stock was reserved at checkout).
                 if ($item->store_package_id !== null) {
-                    $package = \App\Models\StorePackage::withTrashed()->find($item->store_package_id);
-                    if (! $package || app(\App\Services\Catalog\StorePackageService::class)->unavailableReason($package, $branch, $item->quantity, checkStock: false) !== null) {
+                    $package = StorePackage::withTrashed()->find($item->store_package_id);
+                    if (! $package || app(StorePackageService::class)->unavailableReason($package, $branch, $item->quantity, checkStock: false) !== null) {
                         throw new BusinessRuleException(__('admin.errors.item_unavailable_cancel_instead'));
                     }
 

@@ -73,8 +73,7 @@ class MarketingBroadcastResource extends AdminResource
                         default => 'warning',
                     }),
                 TextColumn::make('recipients_count')->label(__('admin.marketing.recipients'))
-                    ->formatStateUsing(fn ($state, MarketingBroadcast $record) =>
-                        in_array($record->status, [MarketingBroadcast::STATUS_QUEUED, MarketingBroadcast::STATUS_SENDING], true)
+                    ->formatStateUsing(fn ($state, MarketingBroadcast $record) => in_array($record->status, [MarketingBroadcast::STATUS_QUEUED, MarketingBroadcast::STATUS_SENDING], true)
                             ? ($record->total_count !== null
                                 ? __('admin.marketing.progress', [
                                     'done' => number_format((int) $record->processed_count),

@@ -2,9 +2,6 @@
 
 namespace App\Filament\Resources\Stores;
 
-use Filament\Schemas\Components\Utilities\Get;
-use App\Filament\Support\OriginalPriceFields;
-use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\Branches\BranchResource;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Products\ProductResource;
@@ -17,6 +14,8 @@ use App\Filament\Resources\Stores\RelationManagers\ProductsRelationManager;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\Avatar;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OptimizedImageUpload;
+use App\Filament\Support\OriginalPriceFields;
 use App\Filament\Support\RowActions;
 use App\Models\Store;
 use Filament\Actions\Action;
@@ -30,6 +29,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Support\Enums\TextSize;

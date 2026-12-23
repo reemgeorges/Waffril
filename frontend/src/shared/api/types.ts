@@ -235,6 +235,45 @@ export interface CartItem {
   line_total?: string | null;
 }
 
+/** 2026-12-23: a product inside a store package (bundle). Names are localized strings in the catalog/cart. */
+export interface PackageContent {
+  product_id: number | null;
+  name: LocalizedText | null;
+  quantity: number;
+  is_free: boolean;
+  options: { id?: number; group?: LocalizedText | null; name: LocalizedText | null; quantity: number }[];
+}
+
+/** `GET branches/{id}/packages`: a package offered at a branch, sold as one item at its own price. */
+export interface StorePackage {
+  id: number;
+  kind: 'package';
+  name: string;
+  description?: string | null;
+  image_url: string | null;
+  price: Price;
+  is_available: boolean;
+  unavailable_reason: string | null;
+  stock_left: number | null;
+  contents: PackageContent[];
+}
+
+/** A package line in a cart (server-priced like product lines). */
+export interface CartPackageLine {
+  id: number;
+  package_id: number;
+  name: string | null;
+  image_url: string | null;
+  quantity: number;
+  notes: string | null;
+  is_available: boolean;
+  unavailable_reason: string | null;
+  contents: PackageContent[];
+  currency?: string | null;
+  unit_price?: string | null;
+  line_total?: string | null;
+}
+
 export interface DeliveryQuote {
   delivery_fee: string | null;
   delivery_fee_original?: string | null;
@@ -267,6 +306,8 @@ export interface Cart {
   id: number;
   branch: { id: number; name: string; store: StoreSummary };
   items: CartItem[];
+  /** 2026-12-23 (additive; older servers omit it). */
+  packages?: CartPackageLine[];
   preview: CartPreview | null;
   issue: string | null;
   updated_at?: string;
@@ -315,7 +356,10 @@ export interface OrderRatings {
 }
 
 export interface OrderItem {
-  product_id: number;
+  /** null for a package line (2026-12-23). */
+  product_id: number | null;
+  kind?: 'product' | 'package';
+  package?: { id: number | null; contents: PackageContent[] } | null;
   name: LocalizedText;
   quantity: number;
   unit_price: string | null;

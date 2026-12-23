@@ -3,6 +3,7 @@
 namespace App\Services\Customer;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\ProductOption;
 use App\Models\StorePackage;
 use App\Models\User;
 use App\Services\Catalog\StorePackageService;
@@ -62,7 +63,7 @@ class CustomerPackageService
     public function contents(StorePackage $package): array
     {
         $package->loadMissing('items.product');
-        $optionNames = \App\Models\ProductOption::query()->whereIn('id', $package->items->flatMap(fn ($i) => array_keys($i->optionMap()))->all())->get()->keyBy('id');
+        $optionNames = ProductOption::query()->whereIn('id', $package->items->flatMap(fn ($i) => array_keys($i->optionMap()))->all())->get()->keyBy('id');
 
         return $package->items->map(fn ($item) => [
             'product_id' => $item->product_id,

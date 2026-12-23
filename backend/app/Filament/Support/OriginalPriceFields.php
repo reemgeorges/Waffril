@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Models\BranchProduct;
+use App\Models\BranchProductOption;
 use App\Models\Currency;
 use App\Models\Store;
 use App\Support\Catalog\CatalogPrice;
@@ -120,7 +121,7 @@ final class OriginalPriceFields
     public static function storeUsesUsd(Store $store): bool
     {
         return BranchProduct::query()->where('store_id', $store->id)->where('price_currency', CatalogPrice::USD)->exists()
-            || \App\Models\BranchProductOption::query()->where('price_delta_currency', CatalogPrice::USD)
+            || BranchProductOption::query()->where('price_delta_currency', CatalogPrice::USD)
                 ->whereIn('branch_product_id', BranchProduct::query()->where('store_id', $store->id)->select('id'))->exists();
     }
 }

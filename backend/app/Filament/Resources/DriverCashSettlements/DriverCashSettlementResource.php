@@ -24,9 +24,13 @@ use Illuminate\Support\Str;
 class DriverCashSettlementResource extends AdminResource
 {
     protected static ?string $model = DriverCashSettlement::class;
+
     protected static string $labelKey = 'driver_cash_settlement';
+
     protected static string|\UnitEnum|null $navigationGroup = 'finance';
+
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-scale';
+
     protected static ?int $navigationSort = 10;
 
     public static function table(Table $table): Table
@@ -54,7 +58,9 @@ class DriverCashSettlementResource extends AdminResource
                 TextColumn::make('remaining_amount')->label(__('settlement_receipts.remaining'))->state(fn ($record) => $record->remaining_amount)->formatStateUsing($money)->weight(FontWeight::SemiBold)
                     ->color(fn ($state) => Money::of((string) $state)->isPositive() ? 'warning' : 'success'),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
-                    ->color(fn ($state) => match ($state) {'settled' => 'success', 'disputed' => 'danger', default => 'warning'})
+                    ->color(fn ($state) => match ($state) {
+                        'settled' => 'success', 'disputed' => 'danger', default => 'warning'
+                    })
                     ->formatStateUsing(fn ($state) => __("admin.settlements.status_{$state}"))
                     ->description(fn ($record) => $record->settledBy ? __('admin.table.by', ['name' => $record->settledBy->name]) : null),
                 TextColumn::make('note')->label(__('admin.fields.note'))->limit(60)->wrap()->placeholder('—')->visibleFrom('lg'),

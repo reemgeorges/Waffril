@@ -16,6 +16,7 @@ use App\Support\Auth\AdminPermissions;
 use App\Support\Plus\PlusEligibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -55,7 +56,7 @@ class MarketingBroadcastService
         if (! in_array($recipients, MarketingBroadcast::RECIPIENT_TYPES, true)) {
             throw new BusinessRuleException(__('validation.in', ['attribute' => 'recipient_type']), 422);
         }
-        $scheduledFor = ! empty($data['scheduled_for']) ? \Illuminate\Support\Carbon::parse($data['scheduled_for']) : null;
+        $scheduledFor = ! empty($data['scheduled_for']) ? Carbon::parse($data['scheduled_for']) : null;
         if ($scheduledFor !== null && $scheduledFor->lte(now())) {
             $scheduledFor = null; // a time in the past means "now"
         }

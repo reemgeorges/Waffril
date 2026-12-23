@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Customer;
 
+use App\Models\Admin;
 use App\Models\Branch;
 use App\Models\BranchHourException;
 use App\Models\BranchOpeningHour;
@@ -70,7 +71,7 @@ class OpenStoresFirstTest extends CustomerTestCase
 
     protected function adminId(): int
     {
-        return (int) (\App\Models\Admin::query()->value('id') ?? \App\Models\Admin::query()->create(['name' => 'Hours', 'email' => 'hours@example.test', 'password' => 'secret-password-1', 'is_active' => true])->id);
+        return (int) (Admin::query()->value('id') ?? Admin::query()->create(['name' => 'Hours', 'email' => 'hours@example.test', 'password' => 'secret-password-1', 'is_active' => true])->id);
     }
 
     /** @return list<array<string, mixed>> */

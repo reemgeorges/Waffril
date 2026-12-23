@@ -2,15 +2,15 @@
 
 namespace App\Services\Customer;
 
-use App\Models\CartPackage;
-use App\Models\StorePackage;
-use App\Services\Catalog\StorePackageService;
 use App\Exceptions\BusinessRuleException;
 use App\Models\BranchProduct;
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\CartPackage;
 use App\Models\Currency;
+use App\Models\StorePackage;
 use App\Models\User;
+use App\Services\Catalog\StorePackageService;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Order\OrderPricingService;
 use App\Support\Money\Denomination;
@@ -232,7 +232,7 @@ class CartService
                 ];
             })->values(),
             // 2026-12-23 (additive): package lines, each one item at the package price with its contents.
-            'packages' => $packageLines->map(function (CartPackage $p, $index) use ($pricedItems, $fmt, $preview, $cart, $user) {
+            'packages' => $packageLines->map(function (CartPackage $p, $index) use ($pricedItems, $fmt, $preview, $cart) {
                 $line = $pricedItems[$cart->items->count() + $index] ?? null;
                 $money = fn ($v) => $line && $fmt ? $fmt($v) : null;
                 $package = $p->package;

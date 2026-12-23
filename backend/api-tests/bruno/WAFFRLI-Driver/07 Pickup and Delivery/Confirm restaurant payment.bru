@@ -1,0 +1,43 @@
+meta {
+  name: Confirm restaurant payment
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/orders/{{order_id}}/restaurant-payment
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "amount": "{{restaurant_payable}}",
+    "currency": "SYP",
+    "operation_id": "{{$guid}}"
+  }
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("confirmed once (or refused with a reason)", function () {
+    if (res.getStatus() === 200) {
+      const p = res.getBody().data.order.payment;
+      expect(p.restaurant_payment.status).to.equal("confirmed");
+      expect(p.restaurant_payment.can_confirm).to.equal(false);
+      expect(res.getBody().data).to.have.property("replayed");
+    } else {
+      expect([404, 409, 422]).to.include(res.getStatus());
+    }
+  });
+}
+
+docs {
+  2026-12-23 — the driver confirms, at pickup, that the restaurant was paid the order's restaurant payable (payment.restaurant_payable, displayed denomination of the order currency). Only the assigned driver (404 otherwise), while the order is assigned / picked_up / driver_arrived (409 after delivery or cancellation). amount must equal restaurant_payable exactly (422 with the expected amount otherwise — the driver reports a problem instead); currency, when sent, must be the order currency (422). Idempotent: one confirmation per order; repeating the same amount answers 200 with replayed=true and records nothing new; a different amount after confirmation answers 409. Orders placed before the restaurant split have restaurant_payable = null and answer 409. The confirmed amount is offset against the driver's customer cash in the daily cash settlement (never a trip earning). The existing cash_to_collect and prepaid_amount are unchanged.
+  
+  Body: amount (string, displayed denomination, required), currency (ISO code, optional), operation_id (uuid, optional).
+}

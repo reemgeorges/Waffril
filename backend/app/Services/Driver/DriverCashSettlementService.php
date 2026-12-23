@@ -138,6 +138,7 @@ class DriverCashSettlementService
         if ($settlement->status !== DriverCashSettlement::STATUS_DISPUTED) {
             throw new BusinessRuleException(__('admin.errors.settlement_not_disputed'));
         }
+
         return $this->writeOff($settlement, $settlement->remaining_amount, $note, $admin, (string) Str::uuid());
     }
 

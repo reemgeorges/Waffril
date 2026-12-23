@@ -17,6 +17,7 @@ use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\Store;
 use App\Models\StorePackage;
+use App\Support\Money\Denomination;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -25,7 +26,6 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
@@ -81,7 +81,7 @@ class StorePackageResource extends AdminResource
                     OriginalPriceFields::amount('price_amount', 'price_currency'),
                     OriginalPriceFields::preview('price_currency', 'price_amount', fn () => null)
                         ->state(fn (Get $get) => OriginalPriceFields::describe($get('price_currency'), $get('price_currency') === 'SYP'
-                            ? (string) (\App\Support\Money\Denomination::toStored((string) $get('price_amount'), OriginalPriceFields::syp()) ?? $get('price_amount'))
+                            ? (string) (Denomination::toStored((string) $get('price_amount'), OriginalPriceFields::syp()) ?? $get('price_amount'))
                             : $get('price_amount'), $storeOf($get)) ?? '—'),
                 ]),
             Section::make(__('admin.packages.section_contents'))->icon('heroicon-o-squares-plus')->columnSpanFull()

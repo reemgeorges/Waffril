@@ -276,3 +276,27 @@ normalized to `+9639XXXXXXXX` before the lookup. A landline or a foreign
 number → 400 with `messages.customer.syrian_mobile_only`. Existing accounts
 with another number are not deleted: list them with
 `php artisan waffrli:phone-compliance-report`.
+
+## December 2026 additions (2026-12-23)
+
+* **Locked return distance** — `POST /api/v1/driver/trip/return` takes an optional current fix
+  `{lat, lng, accuracy_m, recorded_at, is_mocked}`; the trip gains `return_lock {status: locked |
+  pending_routing, distance_m, duration_s, source, locked_at, origin {lat, lng, source, recorded_at},
+  destination {lat, lng}, straight_line_reference_m}` and `distances.return_locked_m`. 422
+  `return_location_required` when no valid position exists. While returning, `allowed_actions` =
+  `["arrived_at_office", "finish_trip"]` (arrival is optional). See `driver-trips.md`.
+* **Restaurant payable** — `payment.restaurant_payable` (string, displayed denomination, order
+  currency; `null` for orders placed before 2026-12-23) on order and offer payloads, and
+  `payment.restaurant_payment {required, status: pending | confirmed | not_applicable, amount,
+  confirmed_at, can_confirm}` on orders. `cash_to_collect` and `prepaid_amount` are unchanged and
+  `allowed_actions` is unchanged.
+* **`POST /api/v1/driver/orders/{order}/restaurant-payment`** `{amount, currency?, operation_id?}` —
+  idempotent confirmation at pickup; amount must equal `restaurant_payable` (422 otherwise); 409 when not
+  applicable, after delivery/cancellation, or when already confirmed with another amount; replay → 200
+  `replayed: true`.
+* **Package lines** — order `items[].package_contents` lists what a package contains (name, total
+  quantity, options) so the driver can check it at pickup; `null` for product lines.
+* **Cash settlement** — restaurant payments confirmed by the driver are offset against the customer
+  cash of the same day (`restaurant_paid_amount`); when they exceed it the platform owes the driver a
+  reimbursement (recorded by an admin, never a trip earning).
+

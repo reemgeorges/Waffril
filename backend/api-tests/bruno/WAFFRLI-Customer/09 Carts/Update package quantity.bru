@@ -1,0 +1,32 @@
+meta {
+  name: Update package quantity
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{base_url}}/api/v1/customer/cart/packages/{{cart_package_id}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "quantity": 2
+  }
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("updated or not found", function () {
+    expect([200, 404]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  2026-12-23 — set a package line's quantity (0 removes it) and optionally its notes. 404 for another customer's line.
+}

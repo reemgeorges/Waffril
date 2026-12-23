@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { PackageContentsList } from '../catalog/components';
 import { Link, useLocation } from 'react-router';
 import { isPositive, localized, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
@@ -70,6 +71,7 @@ export function OrderPlacedPage() {
                     </span>
                   ) : null}
                 </p>
+                {item.package ? <PackageContentsList contents={item.package.contents} /> : null}
                 <LinePrice line={item} order={o} />
               </li>
             ))}

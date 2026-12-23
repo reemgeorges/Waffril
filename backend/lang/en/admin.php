@@ -1579,6 +1579,9 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'price_currency' => 'Price currency',
+        'price_amount' => 'Original price',
+        'restaurant_paid' => 'Paid to restaurants',
         'audiences' => 'Recipient groups',
         'selection' => 'Selected groups',
         'scheduled_for' => 'Scheduled for',

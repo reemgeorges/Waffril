@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Exceptions\BusinessRuleException;
+use App\Support\Catalog\CatalogPrice;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
@@ -38,10 +40,10 @@ class BranchProductOption extends BasePlatformModel
             if ($row->price_delta_currency !== null) {
                 $row->price_delta_currency = strtoupper((string) $row->price_delta_currency);
                 $store = Store::query()->find(BranchProduct::query()->whereKey($row->branch_product_id)->value('store_id'));
-                if (! \App\Support\Catalog\CatalogPrice::priceable($row->price_delta_currency, $store)) {
-                    throw new \App\Exceptions\BusinessRuleException(__('admin.pricing.store_rate_required'), 422);
+                if (! CatalogPrice::priceable($row->price_delta_currency, $store)) {
+                    throw new BusinessRuleException(__('admin.pricing.store_rate_required'), 422);
                 }
-                $row->price_delta = \App\Support\Catalog\CatalogPrice::baseEquivalent($row->price_delta_currency, $row->price_delta_amount ?? '0', $store);
+                $row->price_delta = CatalogPrice::baseEquivalent($row->price_delta_currency, $row->price_delta_amount ?? '0', $store);
             }
         });
     }

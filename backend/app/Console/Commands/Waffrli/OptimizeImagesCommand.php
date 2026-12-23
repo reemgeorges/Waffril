@@ -6,6 +6,7 @@ use App\Services\Media\ImageOptimizer;
 use App\Services\Media\InvalidImageException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -43,7 +44,7 @@ class OptimizeImagesCommand extends Command
         [$seen, $converted, $kept, $failed] = [0, 0, 0, 0];
 
         foreach (self::TARGETS as $table => [$column, $purpose]) {
-            if (! \Illuminate\Support\Facades\Schema::hasTable($table)) {
+            if (! Schema::hasTable($table)) {
                 continue;
             }
             foreach (DB::table($table)->whereNotNull($column)->where($column, 'not like', '%.webp')->orderBy('id')->get(['id', $column]) as $row) {

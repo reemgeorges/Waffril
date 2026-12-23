@@ -1,4 +1,5 @@
 <?php
+
 return [
     'remaining' => 'Remaining balance', 'written_off' => 'Written off',
     'record' => 'Record payment', 'history' => 'Payment history', 'close' => 'Close',

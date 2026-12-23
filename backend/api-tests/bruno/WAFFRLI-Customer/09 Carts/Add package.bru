@@ -1,0 +1,42 @@
+meta {
+  name: Add package
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{base_url}}/api/v1/customer/cart/packages
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "branch_id": {{branch_id}},
+    "package_id": {{package_id}},
+    "quantity": 1
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 200 && res.getBody().data.cart.packages.length) { bru.setVar("cart_package_id", String(res.getBody().data.cart.packages[0].id)); }
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("added, or refused when unavailable", function () {
+    if (res.getStatus() === 200) {
+      expect(res.getBody().data.cart.packages).to.be.an("array");
+    } else {
+      expect([400, 404, 422]).to.include(res.getStatus());
+    }
+  });
+}
+
+docs {
+  2026-12-23 — add a store package to the branch's cart (one line per package; adding again sums the quantity, max 99). 422 when the package cannot be ordered (inactive, not at this branch, not enough stock, a component unavailable, or a USD price without a store rate). The cart response adds `packages` [{id, package_id, name, image_url, quantity, notes, is_available, unavailable_reason, contents, currency, unit_price, line_total}] next to `items`; preview totals include them. Body: branch_id, package_id, quantity (1..99), notes (optional, max 255).
+}

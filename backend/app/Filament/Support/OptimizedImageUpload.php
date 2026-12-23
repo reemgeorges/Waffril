@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Services\Media\ImageOptimizer;
 use App\Services\Media\InvalidImageException;
 use Filament\Forms\Components\FileUpload;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 
@@ -35,7 +36,7 @@ final class OptimizedImageUpload
                 try {
                     return app(ImageOptimizer::class)->optimize($disk, $stored, $purpose);
                 } catch (InvalidImageException $e) {
-                    \Illuminate\Support\Facades\Storage::disk($disk)->delete($stored);
+                    Storage::disk($disk)->delete($stored);
                     throw ValidationException::withMessages([$component->getStatePath() => $e->getMessage()]);
                 }
             });

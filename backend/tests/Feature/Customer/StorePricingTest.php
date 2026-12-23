@@ -3,15 +3,26 @@
 namespace Tests\Feature\Customer;
 
 use App\Exceptions\BusinessRuleException;
+use App\Filament\Resources\Products\Pages\EditProduct;
+use App\Filament\Resources\Products\RelationManagers\BranchPricesRelationManager;
+use App\Filament\Resources\Stores\Pages\EditStore;
+use App\Models\Admin;
 use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\BranchProductOption;
+use App\Models\Currency;
 use App\Models\Offer;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\Store;
+use App\Support\Catalog\CatalogPrice;
+use App\Support\Money\Money;
+use Database\Seeders\AdminAccessSeeder;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
 use Illuminate\Support\Str;
+use Livewire\Livewire;
 
 /**
  * 2026-12-23 — per-store USD→SYP rates and mixed-currency prices. Rates and
@@ -34,7 +45,7 @@ class StorePricingTest extends CustomerTestCase
         $this->bp = BranchProduct::query()->where('branch_id', $this->branch->id)->where('product_id', $this->wrap->id)->firstOrFail();
         $this->branch->store->forceFill(['usd_to_syp_rate' => '12000'])->save();
         // Production setting: customers browse and pay in SYP (the test env also offers USD/EUR).
-        $this->demoCustomer(6)->forceFill(['display_currency_id' => \App\Models\Currency::query()->where('code', 'SYP')->value('id')])->save();
+        $this->demoCustomer(6)->forceFill(['display_currency_id' => Currency::query()->where('code', 'SYP')->value('id')])->save();
     }
 
     protected function option(string $en): int
@@ -87,12 +98,12 @@ class StorePricingTest extends CustomerTestCase
         $bpB->forceFill(['price_currency' => 'USD', 'price_amount' => '2'])->save();
         $this->bp->forceFill(['price_currency' => 'USD', 'price_amount' => '2'])->save();
 
-        $usd = \App\Models\Currency::query()->where('code', 'USD')->firstOrFail();
-        $syp = \App\Models\Currency::query()->where('code', 'SYP')->firstOrFail();
+        $usd = Currency::query()->where('code', 'USD')->firstOrFail();
+        $syp = Currency::query()->where('code', 'SYP')->firstOrFail();
         $legacy = fn () => throw new \LogicException('not used');
-        $this->assertSame('24000', (string) \App\Support\Catalog\CatalogPrice::productUnit($this->bp->fresh(), $this->branch->store->fresh(), $syp, $legacy));
-        $this->assertSame('26000', (string) \App\Support\Catalog\CatalogPrice::productUnit($bpB->fresh(), $storeB->fresh(), $syp, $legacy));
-        $this->assertSame('2.00', (string) \App\Support\Catalog\CatalogPrice::productUnit($bpB->fresh(), $storeB->fresh(), $usd, $legacy), 'A USD order pays the USD price, not a conversion.');
+        $this->assertSame('24000', (string) CatalogPrice::productUnit($this->bp->fresh(), $this->branch->store->fresh(), $syp, $legacy));
+        $this->assertSame('26000', (string) CatalogPrice::productUnit($bpB->fresh(), $storeB->fresh(), $syp, $legacy));
+        $this->assertSame('2.00', (string) CatalogPrice::productUnit($bpB->fresh(), $storeB->fresh(), $usd, $legacy), 'A USD order pays the USD price, not a conversion.');
     }
 
     public function test_checkout_snapshots_the_original_price_and_rate_and_history_never_changes(): void
@@ -164,29 +175,29 @@ class StorePricingTest extends CustomerTestCase
         $this->assertSame('154.32', $this->card($token)['price']['amount']);
 
         Offer::query()->create(['store_id' => $this->branch->store_id, 'product_id' => $this->wrap->id, 'name' => ['en' => 'Ten', 'ar' => 'عشرة'],
-            'discount_type' => 'percent', 'discount_value' => 10, 'starts_at' => now()->subDay(), 'ends_at' => now()->addDay(), 'created_by_admin_id' => \App\Models\Admin::query()->value('id') ?? \App\Models\Admin::factory()->create()->id]);
+            'discount_type' => 'percent', 'discount_value' => 10, 'starts_at' => now()->subDay(), 'ends_at' => now()->addDay(), 'created_by_admin_id' => Admin::query()->value('id') ?? Admin::factory()->create()->id]);
         $card = $this->card($token);
         $this->assertSame('138.89', $card['offer']['price_after_offer']['amount'], '15432 − 10% (1543.2) = 13888.8 → 138.89 displayed.');
     }
 
     public function test_the_dashboard_sets_the_store_rate_and_usd_prices_with_a_preview(): void
     {
-        (new \Database\Seeders\AdminAccessSeeder)->run();
-        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
-        $admin = \App\Models\Admin::factory()->create(['is_active' => true]);
-        $admin->assignRole(\App\Models\Admin::SUPER_ADMIN_ROLE);
+        (new AdminAccessSeeder)->run();
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $admin = Admin::factory()->create(['is_active' => true]);
+        $admin->assignRole(Admin::SUPER_ADMIN_ROLE);
         $this->actingAs($admin, 'admin_web');
         $store = $this->branch->store;
 
         // The rate is typed per 1 USD in NEW pounds (120.00) and stored in old pounds (12000).
-        \Livewire\Livewire::test(\App\Filament\Resources\Stores\Pages\EditStore::class, ['record' => $store->getRouteKey()])
+        Livewire::test(EditStore::class, ['record' => $store->getRouteKey()])
             ->assertSchemaStateSet(['usd_to_syp_rate' => '120'])
             ->fillForm(['usd_to_syp_rate' => '125.5'])->call('save')->assertHasNoFormErrors();
-        $this->assertSame('12550', (string) \App\Support\Money\Money::of((string) $store->fresh()->usd_to_syp_rate)->stripTrailingZeros());
+        $this->assertSame('12550', (string) Money::of((string) $store->fresh()->usd_to_syp_rate)->stripTrailingZeros());
 
-        $prices = fn () => \Livewire\Livewire::test(\App\Filament\Resources\Products\RelationManagers\BranchPricesRelationManager::class,
-            ['ownerRecord' => $this->wrap, 'pageClass' => \App\Filament\Resources\Products\Pages\EditProduct::class]);
-        $prices()->callAction(\Filament\Actions\Testing\TestAction::make('edit')->table($this->bp), ['price_currency' => 'USD', 'price_amount' => '2'])->assertHasNoFormErrors();
+        $prices = fn () => Livewire::test(BranchPricesRelationManager::class,
+            ['ownerRecord' => $this->wrap, 'pageClass' => EditProduct::class]);
+        $prices()->callAction(TestAction::make('edit')->table($this->bp), ['price_currency' => 'USD', 'price_amount' => '2'])->assertHasNoFormErrors();
         $bp = $this->bp->fresh();
         $this->assertSame(['USD', '2.0000'], [$bp->price_currency, (string) $bp->price_amount]);
         $this->assertSame('251.00', $this->card($this->loginCustomer($this->demoCustomer(6)))['price']['amount'], '2 × 125.50');
@@ -194,12 +205,12 @@ class StorePricingTest extends CustomerTestCase
         $prices()->assertSee('2 USD × 125.5 = 251.00');
 
         // A SYP price is typed in new pounds too.
-        $prices()->callAction(\Filament\Actions\Testing\TestAction::make('edit')->table($bp), ['price_currency' => 'SYP', 'price_amount' => '300.50'])->assertHasNoFormErrors();
+        $prices()->callAction(TestAction::make('edit')->table($bp), ['price_currency' => 'SYP', 'price_amount' => '300.50'])->assertHasNoFormErrors();
         $this->assertSame(['SYP', '30050.0000'], [$bp->fresh()->price_currency, (string) $bp->fresh()->price_amount]);
 
         // Back to USD, then the rate cannot be cleared while USD prices exist.
-        $prices()->callAction(\Filament\Actions\Testing\TestAction::make('edit')->table($bp), ['price_currency' => 'USD', 'price_amount' => '2'])->assertHasNoFormErrors();
-        \Livewire\Livewire::test(\App\Filament\Resources\Stores\Pages\EditStore::class, ['record' => $store->getRouteKey()])
+        $prices()->callAction(TestAction::make('edit')->table($bp), ['price_currency' => 'USD', 'price_amount' => '2'])->assertHasNoFormErrors();
+        Livewire::test(EditStore::class, ['record' => $store->getRouteKey()])
             ->fillForm(['usd_to_syp_rate' => null])->call('save')->assertHasFormErrors(['usd_to_syp_rate']);
     }
 }

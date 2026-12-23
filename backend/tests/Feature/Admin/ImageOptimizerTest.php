@@ -3,11 +3,13 @@
 namespace Tests\Feature\Admin;
 
 use App\Filament\Resources\Products\Pages\EditProduct;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\Store;
 use App\Services\Media\ImageOptimizer;
 use App\Services\Media\InvalidImageException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
@@ -146,7 +148,7 @@ class ImageOptimizerTest extends AdminPanelTestCase
     {
         $this->actingAsAdmin($this->superAdmin());
         $product = Product::query()->create(['store_id' => Store::query()->create(['name' => ['en' => 'S', 'ar' => 'م'], 'slug' => 'img-store'])->id, 'name' => ['en' => 'P', 'ar' => 'م']]);
-        $product->categories()->attach(\App\Models\Category::query()->create(['name' => ['en' => 'C', 'ar' => 'ص'], 'slug' => 'img-cat'])->id);
+        $product->categories()->attach(Category::query()->create(['name' => ['en' => 'C', 'ar' => 'ص'], 'slug' => 'img-cat'])->id);
 
         Livewire::test(EditProduct::class, ['record' => $product->getRouteKey()])
             ->fillForm(['image' => UploadedFile::fake()->image('first.jpg', 2400, 1200)])
@@ -171,7 +173,7 @@ class ImageOptimizerTest extends AdminPanelTestCase
     public function test_the_historical_command_is_a_dry_run_unless_applied(): void
     {
         $store = Store::query()->create(['name' => ['en' => 'S', 'ar' => 'م'], 'slug' => 'old-logo-store']);
-        \Illuminate\Support\Facades\DB::table('stores')->where('id', $store->id)->update(['logo' => $this->store('stores/old.jpg', $this->jpeg(900, 900))]);
+        DB::table('stores')->where('id', $store->id)->update(['logo' => $this->store('stores/old.jpg', $this->jpeg(900, 900))]);
 
         $this->artisan('waffrli:images-optimize')->assertSuccessful();
         $this->assertSame('stores/old.jpg', $store->fresh()->logo, 'Dry run changes nothing.');

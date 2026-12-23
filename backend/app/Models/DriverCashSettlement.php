@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class DriverCashSettlement extends BasePlatformModel
 {
     public const STATUS_OPEN = 'open';
+
     public const STATUS_SETTLED = 'settled';
+
     public const STATUS_DISPUTED = 'disputed'; // Historical records only.
 
     protected $fillable = [

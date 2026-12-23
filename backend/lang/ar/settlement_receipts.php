@@ -1,4 +1,5 @@
 <?php
+
 return [
     'remaining' => 'الرصيد المتبقي', 'written_off' => 'المبلغ المشطوب',
     'record' => 'تسجيل دفعة', 'history' => 'سجل الدفعات', 'close' => 'إغلاق',

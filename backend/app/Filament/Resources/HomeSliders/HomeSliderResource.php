@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\HomeSliders;
 
-use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\HomeSliders\Pages\ManageHomeSliders;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OptimizedImageUpload;
 use App\Models\HomeSlider;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;

@@ -5,12 +5,16 @@ namespace App\Services\Catalog;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Branch;
 use App\Models\BranchProduct;
+use App\Models\BranchProductOption;
 use App\Models\Currency;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\ProductOption;
+use App\Models\Store;
 use App\Models\StorePackage;
 use App\Models\StorePackageBranch;
+use App\Models\StorePackageItem;
 use App\Services\Order\OrderPricingService;
 use App\Support\Catalog\CatalogPrice;
 use App\Support\Money\Money;
@@ -47,12 +51,12 @@ class StorePackageService
         if ($items === []) {
             throw new BusinessRuleException(__('admin.packages.errors.empty'), 422);
         }
-        $store = \App\Models\Store::query()->find($storeId);
+        $store = Store::query()->find($storeId);
         if (! CatalogPrice::priceable(strtoupper((string) $priceCurrency), $store)) {
             throw new BusinessRuleException(__('admin.pricing.store_rate_required'), 422);
         }
         foreach ($items as $item) {
-            $product = \App\Models\Product::query()->with('optionGroups.options')->find((int) ($item['product_id'] ?? 0));
+            $product = Product::query()->with('optionGroups.options')->find((int) ($item['product_id'] ?? 0));
             if (! $product || (int) $product->store_id !== $storeId) {
                 throw new BusinessRuleException(__('admin.packages.errors.other_store'), 422);
             }
@@ -60,7 +64,7 @@ class StorePackageService
             if ($quantity < 1 || $quantity > 99) {
                 throw new BusinessRuleException(__('admin.packages.errors.quantity'), 422);
             }
-            $options = (new \App\Models\StorePackageItem(['options' => $item['options'] ?? []]))->optionMap();
+            $options = (new StorePackageItem(['options' => $item['options'] ?? []]))->optionMap();
             foreach (array_keys($options) as $optionId) {
                 if (! ProductOption::query()->whereKey($optionId)->where('product_id', $product->id)->exists()) {
                     throw new BusinessRuleException(__('admin.packages.errors.option'), 422);
@@ -114,7 +118,7 @@ class StorePackageService
     /**
      * Every component resolved at the branch (throws when one is unavailable).
      *
-     * @return list<array{item: \App\Models\StorePackageItem, branch_product: BranchProduct, options: list<array{0: ProductOption, 1: \App\Models\BranchProductOption, 2: int}>}>
+     * @return list<array{item: StorePackageItem, branch_product: BranchProduct, options: list<array{0: ProductOption, 1: BranchProductOption, 2: int}>}>
      */
     public function components(StorePackage $package, Branch $branch): array
     {

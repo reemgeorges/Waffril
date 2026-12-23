@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\StoreCategories;
 
-use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\StoreCategories\Pages\ManageStoreCategories;
 use App\Filament\Resources\Stores\StoreResource;
 use App\Filament\Support\AdminResource;
-use App\Filament\Support\Columns;
 use App\Filament\Support\AutomaticCategorySlug;
+use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\SafeCategoryDelete;
 use App\Models\StoreCategory;

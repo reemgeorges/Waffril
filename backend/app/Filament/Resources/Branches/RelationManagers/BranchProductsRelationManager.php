@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Branches\RelationManagers;
 
-use App\Filament\Support\OriginalPriceFields;
 use App\Filament\Concerns\TranslatedRelationLabels;
 use App\Filament\Support\BusinessAction;
 use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
+use App\Filament\Support\OriginalPriceFields;
 use App\Filament\Support\RowActions;
 use App\Models\BranchProduct;
 use App\Models\Product;

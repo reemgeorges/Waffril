@@ -11,7 +11,9 @@ class DriverCashSettlementReceipt extends BasePlatformModel
     use AppendOnly;
 
     public const UPDATED_AT = null;
+
     public const KIND_PAYMENT = 'payment';
+
     public const KIND_WRITE_OFF = 'write_off';
 
     /** 2026-12-23: the platform paid the driver back for restaurant payments. */

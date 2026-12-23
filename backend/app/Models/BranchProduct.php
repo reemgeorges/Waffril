@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Exceptions\BusinessRuleException;
+use App\Support\Catalog\CatalogPrice;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -41,10 +43,10 @@ class BranchProduct extends BasePlatformModel
             if ($row->price_currency !== null) {
                 $row->price_currency = strtoupper((string) $row->price_currency);
                 $store = Store::query()->find($row->store_id ?: Branch::withTrashed()->whereKey($row->branch_id)->value('store_id'));
-                if (! \App\Support\Catalog\CatalogPrice::priceable($row->price_currency, $store)) {
-                    throw new \App\Exceptions\BusinessRuleException(__('admin.pricing.store_rate_required'), 422);
+                if (! CatalogPrice::priceable($row->price_currency, $store)) {
+                    throw new BusinessRuleException(__('admin.pricing.store_rate_required'), 422);
                 }
-                $row->price = \App\Support\Catalog\CatalogPrice::baseEquivalent($row->price_currency, $row->price_amount ?? '0', $store);
+                $row->price = CatalogPrice::baseEquivalent($row->price_currency, $row->price_amount ?? '0', $store);
             }
         });
     }

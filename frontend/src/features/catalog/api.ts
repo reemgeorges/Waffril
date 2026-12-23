@@ -11,6 +11,7 @@ import type {
   ProductSummary,
   Slider,
   StoreCategory,
+  StorePackage,
 } from '@/shared/api/types';
 
 /** Catalog queries share a prefix so an address/currency change refetches them all. */
@@ -121,6 +122,16 @@ export function useBranchProducts(
 }
 
 /** E26. */
+/** 2026-12-23: the store packages (bundles) offered at a branch (empty on older servers' 404). */
+export function useBranchPackages(branchId: number) {
+  return useQuery({
+    queryKey: [C, 'branch-packages', branchId],
+    enabled: branchId > 0,
+    queryFn: async ({ signal }) =>
+      (await http.get<{ packages: StorePackage[] }>(`branches/${branchId}/packages`, { signal })).packages,
+  });
+}
+
 export function useProduct(branchId: number, productId: number) {
   return useQuery({
     queryKey: [C, 'product', branchId, productId],

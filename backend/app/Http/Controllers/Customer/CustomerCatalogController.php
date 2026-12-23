@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Services\Customer\CustomerCatalogService;
+use App\Services\Customer\CustomerPackageService;
 use App\Support\Catalog\StoreDisplayOrder;
 use Illuminate\Http\Request;
 
@@ -62,12 +63,12 @@ class CustomerCatalogController extends CustomerController
     /** 2026-12-23: the store packages (bundles) offered at a branch. */
     public function packages(Request $request, string $branch)
     {
-        return $this->respond(fn () => ['packages' => app(\App\Services\Customer\CustomerPackageService::class)->forBranch($this->customer($request), $branch)]);
+        return $this->respond(fn () => ['packages' => app(CustomerPackageService::class)->forBranch($this->customer($request), $branch)]);
     }
 
     public function package(Request $request, string $branch, string $package)
     {
-        return $this->respond(fn () => ['package' => app(\App\Services\Customer\CustomerPackageService::class)->show($this->customer($request), $branch, $package)]);
+        return $this->respond(fn () => ['package' => app(CustomerPackageService::class)->show($this->customer($request), $branch, $package)]);
     }
 
     public function search(Request $request)

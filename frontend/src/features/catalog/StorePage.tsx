@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import type { Favorite, ProductSummary } from '@/shared/api/types';
+import type { Favorite, ProductSummary, StorePackage } from '@/shared/api/types';
 import { ltr, money, percentNumber } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { Icon } from '@/shared/ui/Icon';
@@ -9,10 +9,10 @@ import { EmptyState, Img, ListSkeleton, useErrorMessage } from '@/shared/ui/kit'
 import { ErrorState, Spinner } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { useCartMutations, useCarts } from '../cart/api';
-import { useBranch, useBranchProducts, useProductCategories } from './api';
+import { cartUnits, useCartMutations, useCarts } from '../cart/api';
+import { useBranch, useBranchPackages, useBranchProducts, useProductCategories } from './api';
 import { nestSections, rootOf, type SectionNode } from './categories';
-import { FavoriteButton, PriceTag, priceText } from './components';
+import { FavoriteButton, PackageContentsList, PriceTag, priceText } from './components';
 
 /**
  * F20, as the app's store screen: the store photo with an emerald scrim and a glass back key, an
@@ -149,6 +149,8 @@ export function StorePage() {
           ) : null}
         </div>
       ) : null}
+
+      <StorePackages branchId={b.id} />
 
       <div className="mt-3">
         {products.isPending ? (
@@ -353,7 +355,7 @@ function StoreCartBar({ branchId }: { branchId: number }) {
   const lang = currentLanguage();
   const carts = useCarts();
   const cart = carts.data?.find((c) => c.branch.id === branchId);
-  const count = cart?.items.reduce((n, i) => n + i.quantity, 0) ?? 0;
+  const count = cart ? cartUnits(cart) : 0;
   if (!cart || !count) return null;
   return (
     <Link
@@ -369,5 +371,70 @@ function StoreCartBar({ branchId }: { branchId: number }) {
       ) : null}
       <Icon name="chevron" className="size-5" />
     </Link>
+  );
+}
+
+/** 2026-12-23: the branch's packages (bundles) above the menu; hidden when there are none. */
+function StorePackages({ branchId }: { branchId: number }) {
+  const { t } = useTranslation();
+  const packages = useBranchPackages(branchId);
+  const list = packages.data ?? [];
+  if (!list.length) return null;
+  return (
+    <section className="mt-4" aria-labelledby="store-packages-title">
+      <h2 id="store-packages-title" className="mb-3 inline-block border-b-2 border-gold pb-0.5 text-[17px] font-bold">
+        {t('packagesTitle')}
+      </h2>
+      <ul className="grid gap-3 md:grid-cols-2">
+        {list.map((p) => (
+          <li key={p.id}>
+            <PackageRow pkg={p} branchId={branchId} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PackageRow({ pkg, branchId }: { pkg: StorePackage; branchId: number }) {
+  const { t } = useTranslation();
+  const { addPackage } = useCartMutations();
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  return (
+    <article className={`card flex gap-3 rounded-card p-2.5 ${pkg.is_available ? '' : 'opacity-60'}`}>
+      <Img src={pkg.image_url} alt="" icon="bag" className="size-[92px] shrink-0 rounded-[12px]" />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <p className="text-[12px] font-bold text-accent">{t('packageBadge')}</p>
+        <h3 className="text-[15px] leading-snug font-bold break-words">{pkg.name}</h3>
+        <PackageContentsList contents={pkg.contents} />
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+          {pkg.is_available ? (
+            <span className="font-bold text-primary">{priceText(pkg.price)}</span>
+          ) : (
+            <span className="text-[13px] text-muted">{t('packageUnavailable')}</span>
+          )}
+          {pkg.is_available ? (
+            <button
+              type="button"
+              disabled={addPackage.isPending}
+              aria-label={`${t('addToCart')}: ${pkg.name}`}
+              className="flex size-9 items-center justify-center rounded-full text-accent hover:bg-chip disabled:opacity-50"
+              onClick={() =>
+                addPackage.mutate(
+                  { branch_id: branchId, package_id: pkg.id, quantity: 1 },
+                  {
+                    onSuccess: () => toast.show(t('packageAdded')),
+                    onError: (e) => toast.show(errorMessage(e), 'error'),
+                  },
+                )
+              }
+            >
+              {addPackage.isPending ? <Spinner className="size-4" /> : <Icon name="plus" className="size-6" />}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </article>
   );
 }

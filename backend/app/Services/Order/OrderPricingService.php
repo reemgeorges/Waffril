@@ -2,9 +2,6 @@
 
 namespace App\Services\Order;
 
-use App\Support\Catalog\CatalogPrice;
-use App\Support\Orders\RestaurantTerms;
-use App\Support\Plus\PlusEligibility;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Branch;
 use App\Models\BranchProduct;
@@ -19,11 +16,15 @@ use App\Models\ProductOption;
 use App\Models\Store;
 use App\Models\User;
 use App\Models\UserAddress;
+use App\Services\Catalog\StorePackageService;
 use App\Services\Functional\Currency\CurrencyConverter;
 use App\Services\Functional\Delivery\DeliveryFeeResolver;
 use App\Services\Plus\PlusService;
 use App\Services\Plus\StorePlusDiscounts;
+use App\Support\Catalog\CatalogPrice;
 use App\Support\Money\Money;
+use App\Support\Orders\RestaurantTerms;
+use App\Support\Plus\PlusEligibility;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
@@ -80,7 +81,7 @@ class OrderPricingService
         foreach ($lines as $line) {
             // 2026-12-23: a package line — one item at the package price (StorePackageService).
             if (isset($line['store_package_id'])) {
-                $item = app(\App\Services\Catalog\StorePackageService::class)->priceLine($branch, $line, $currency, $convert);
+                $item = app(StorePackageService::class)->priceLine($branch, $line, $currency, $convert);
                 $subtotal = $subtotal->plus($item['line_subtotal']);
                 $items[] = $item;
 

@@ -10,6 +10,7 @@ use App\Models\City;
 use App\Models\Currency;
 use App\Models\Offer;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\StoreCategory;
 use App\Models\User;
 use App\Services\Catalog\BranchHoursService;
@@ -309,7 +310,7 @@ class CustomerCatalogService
     }
 
     /** The branch row's store (its USD rate): eager-loaded by the listings, never cached across requests. */
-    protected function storeOf(BranchProduct $bp): ?\App\Models\Store
+    protected function storeOf(BranchProduct $bp): ?Store
     {
         if ($bp->relationLoaded('branch') && $bp->branch?->relationLoaded('store')) {
             return $bp->branch->store;
@@ -324,7 +325,7 @@ class CustomerCatalogService
      * currency × the store's own USD rate, or the legacy base price.
      * Null when the item cannot be priced (USD price, store rate missing).
      */
-    public function displayAmount(?string $currency, mixed $amount, mixed $legacyBase, ?\App\Models\Store $store, ?User $user): ?BigDecimal
+    public function displayAmount(?string $currency, mixed $amount, mixed $legacyBase, ?Store $store, ?User $user): ?BigDecimal
     {
         $this->default ??= Currency::query()->default()->first();
         $display = $this->displayCurrencies[$user?->id ?? 0] ??= CurrencyPolicy::displayCurrency($user);
