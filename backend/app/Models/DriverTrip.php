@@ -36,6 +36,17 @@ class DriverTrip extends BasePlatformModel
     /** Closed by the idle sweep (no order open and no driver decision in time). */
     public const COMPLETION_AUTO = 'auto_closed';
 
+    /**
+     * 2026-12-23: completed after the driver chose "Return to office" without
+     * confirming arrival (driver ended it, or the return window elapsed). The
+     * locked return distance is recognized: physical arrival is not required.
+     */
+    public const COMPLETION_RETURN_LOCKED = 'return_locked';
+
+    public const LOCK_LOCKED = 'locked';
+
+    public const LOCK_PENDING = 'pending_routing';
+
     public const SETTLEMENT_NA = 'not_applicable';
 
     public const SETTLEMENT_PENDING = 'pending_review';
@@ -67,6 +78,15 @@ class DriverTrip extends BasePlatformModel
         'return_estimated_distance_m' => 'integer',
         'payable_distance_m' => 'integer',
         'return_arrival_distance_m' => 'integer',
+        'return_origin_lat' => 'float', 'return_origin_lng' => 'float',
+        'return_destination_lat' => 'float', 'return_destination_lng' => 'float',
+        'return_origin_recorded_at' => 'datetime',
+        'return_locked_distance_m' => 'integer',
+        'return_locked_duration_s' => 'integer',
+        'return_locked_at' => 'datetime',
+        'return_lock_attempts' => 'integer',
+        'return_straight_line_m' => 'integer',
+        'return_lock_history' => 'array',
         'gps_segments' => 'integer',
         'stops' => 'array',
         'segments' => 'array',
@@ -77,6 +97,13 @@ class DriverTrip extends BasePlatformModel
     public function scopeOpen(Builder $query): Builder
     {
         return $query->whereIn('status', self::OPEN_STATUSES);
+    }
+
+    /** The locked return distance that counts (null when no return was chosen or routing is still pending). */
+    public function payableReturnMeters(): ?int
+    {
+        return $this->return_started_at !== null && $this->return_lock_status === self::LOCK_LOCKED
+            ? (int) $this->return_locked_distance_m : null;
     }
 
     public function isOpen(): bool

@@ -62,10 +62,26 @@ class DriverTripResource extends BasicResource
                 'arrived_at' => $row->arrived_at?->toIso8601String(),
                 'delivered_at' => $row->delivered_at?->toIso8601String(),
             ])->values(),
+            // 2026-12-23: the return distance is LOCKED (OSRM, driver position → office) when
+            // the driver chooses to return; what happens afterwards never changes it.
+            'return_lock' => $trip->return_started_at !== null ? [
+                'status' => $trip->return_lock_status,
+                'distance_m' => $trip->return_locked_distance_m,
+                'duration_s' => $trip->return_locked_duration_s,
+                'source' => $trip->return_lock_source,
+                'locked_at' => $trip->return_locked_at?->toIso8601String(),
+                'origin' => ['lat' => $trip->return_origin_lat, 'lng' => $trip->return_origin_lng, 'source' => $trip->return_origin_source, 'recorded_at' => $trip->return_origin_recorded_at?->toIso8601String()],
+                'destination' => ['lat' => $trip->return_destination_lat, 'lng' => $trip->return_destination_lng],
+                'straight_line_reference_m' => $trip->return_straight_line_m,
+            ] : null,
             'distances' => [
                 'actual_m' => (int) $trip->actual_distance_m,
                 'actual_kind' => 'gps_validated',
+                'delivery_actual_m' => max(0, (int) $trip->actual_distance_m - (int) $trip->return_actual_distance_m),
+                // GPS movement after choosing the return: informational, never payable.
                 'return_actual_m' => (int) $trip->return_actual_distance_m,
+                'post_return_actual_m' => (int) $trip->return_actual_distance_m,
+                'return_locked_m' => $trip->return_started_at !== null ? $trip->return_locked_distance_m : null,
                 'estimated_m' => $trip->estimated_distance_m,
                 'estimated_kind' => $trip->estimate_source === 'osrm' ? 'road_estimate' : ($trip->estimate_source ? 'approximate_estimate' : null),
                 'return_estimated_m' => $trip->return_estimated_distance_m,
@@ -84,7 +100,8 @@ class DriverTripResource extends BasicResource
             'completed_at' => $trip->completed_at?->toIso8601String(),
             'allowed_actions' => match ($phase) {
                 'awaiting_return_decision' => $trip->return_required ? ['return_to_office'] : ['return_to_office', 'finish_without_return'],
-                'returning' => ['arrived_at_office'],
+                // Arrival confirmation is optional: the driver may also end the trip (locked return kept).
+                'returning' => ['arrived_at_office', 'finish_trip'],
                 default => [],
             },
         ];

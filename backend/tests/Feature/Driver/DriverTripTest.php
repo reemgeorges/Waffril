@@ -20,6 +20,7 @@ use App\Services\Platform\PlatformSettingsService;
 use App\Support\Settings\PlatformSettings;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\Feature\Admin\AdminPanelTestCase;
@@ -128,9 +129,36 @@ class DriverTripTest extends AdminPanelTestCase
             ->assertJsonPath('data.trip.allowed_actions', ['return_to_office', 'finish_without_return']);
     }
 
-    public function test_return_to_office_tracks_return_distance_and_pays_it(): void
+    protected float $osrmMeters = 2345.6;
+
+    protected int $osrmCalls = 0;
+
+    protected bool $osrmFaked = false;
+
+    /** OSRM answering $meters / 412.4 s for every route (2026-12-23 locked return); the answer can change. */
+    protected function osrm(float $meters = 2345.6): void
     {
-        $this->enablePay();
+        config(['waffrli.routing.driver' => 'osrm', 'waffrli.routing.osrm_url' => 'http://waffrli-osrm:5000']);
+        $this->osrmMeters = $meters;
+        cache()->flush(); // RoutePlanner caches routes; each scenario starts clean
+        if ($this->osrmFaked) {
+            return;
+        }
+        $this->osrmFaked = true;
+        Http::fake(['waffrli-osrm:5000/*' => function () {
+            $this->osrmCalls++;
+
+            return Http::response([
+                'code' => 'Ok',
+                'routes' => [['distance' => $this->osrmMeters, 'duration' => 412.4,
+                    'geometry' => ['type' => 'LineString', 'coordinates' => [[36.3, 33.502], [36.3, 33.501], [36.3, 33.5]]]]],
+            ]);
+        }]);
+    }
+
+    /** Delivers two orders with 222 m of validated GPS, leaving the trip awaiting the return decision. */
+    protected function deliveredTrip(): DriverTrip
+    {
         app(DriverMovementService::class)->record($this->driverModel, $this->sample(33.5));
         $a = $this->assignedOrder();
         $b = $this->assignedOrder();
@@ -139,37 +167,159 @@ class DriverTripTest extends AdminPanelTestCase
         $this->deliver($a);
         $this->deliver($b);
 
+        return DriverTrip::query()->sole();
+    }
+
+    protected function fix(float $lat = 33.502, float $lng = 36.3): array
+    {
+        return ['lat' => $lat, 'lng' => $lng, 'accuracy_m' => 8, 'recorded_at' => now()->toIso8601String()];
+    }
+
+    public function test_return_locks_the_osrm_distance_immediately_and_pays_it_on_direct_return(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $this->deliveredTrip();
+
         $token = $this->token();
-        $this->withToken($token)->postJson('/api/v1/driver/trip/return')->assertOk()
+        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk()
             ->assertJsonPath('data.trip.phase', 'returning')
-            ->assertJsonPath('data.trip.current_destination.kind', 'office');
+            ->assertJsonPath('data.trip.current_destination.kind', 'office')
+            ->assertJsonPath('data.trip.return_lock.status', 'locked')
+            ->assertJsonPath('data.trip.return_lock.distance_m', 2346)
+            ->assertJsonPath('data.trip.return_lock.source', 'osrm')
+            ->assertJsonPath('data.trip.return_lock.origin.lat', 33.502)
+            ->assertJsonPath('data.trip.return_lock.origin.source', 'device')
+            ->assertJsonPath('data.trip.distances.return_locked_m', 2346)
+            ->assertJsonPath('data.trip.allowed_actions', ['arrived_at_office', 'finish_trip']);
         $this->withToken($token)->getJson('/api/v1/driver/trip/route')->assertOk()
             ->assertJsonPath('data.route.leg', 'to_office')->assertJsonPath('data.route.destination.kind', 'office');
 
-        $this->move(33.501);  // back: 111 m while returning
-        $this->move(33.5);    // 111 m
+        $this->move(33.501);  // back: 111 m while returning (informational)
+        $this->move(33.5);
         $trip = DriverTrip::query()->sole();
         $this->assertSame(222, $trip->return_actual_distance_m);
+        $this->assertSame(2346, $trip->return_locked_distance_m, 'GPS movement never changes the lock.');
 
-        // Far from the office: refused; at the office: completed.
         $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', ['lat' => 33.6, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()])->assertStatus(422);
         $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', ['lat' => 33.5001, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()])
-            ->assertOk()->assertJsonPath('data.trip.status', 'completed')->assertJsonPath('data.trip.completion', 'returned_to_office');
+            ->assertOk()->assertJsonPath('data.trip.completion', 'returned_to_office')
+            ->assertJsonPath('data.trip.distances.delivery_actual_m', 222)
+            ->assertJsonPath('data.trip.distances.post_return_actual_m', 222)
+            ->assertJsonPath('data.trip.distances.payable_m', 2568);
 
         $trip->refresh();
         $this->assertSame(444, $trip->actual_distance_m);
-        $this->assertSame(444, $trip->payable_distance_m, 'Return paid by policy.');
+        $this->assertSame(2568, $trip->payable_distance_m, 'Delivery 222 m (GPS) + locked return 2346 m.');
         $this->assertSame('actual', $trip->distance_basis);
-        $this->assertSame(DriverTrip::SETTLEMENT_PENDING, $trip->settlement_status);
-        // 500 base + 1000 × 0.444 km + 100 × 2 deliveries = 1144
-        $this->assertAmount('1144', $trip->total_amount);
-        $this->assertNotNull($trip->estimated_distance_m, 'A labelled estimate is stored next to the actual distance.');
-        $this->assertSame('straight_line', $trip->estimate_source, 'Without OSRM the estimate is marked approximate.');
-        $this->assertTrue($trip->pay_policy['pay_return_distance']);
+        // 500 base + 1000 × 2.568 km + 100 × 2 deliveries = 3268
+        $this->assertAmount('3268', $trip->total_amount);
+        $this->assertSame(2346, $trip->earnings_breakdown['return_locked_m']);
+        $this->assertSame(222, $trip->earnings_breakdown['delivery_m']);
 
         // Policy snapshot: later changes do not alter the finalized trip.
         $this->settings(['office.driver_rate_per_km' => '5000']);
-        $this->assertAmount('1144', $trip->fresh()->total_amount);
+        $this->assertAmount('3268', $trip->fresh()->total_amount);
+    }
+
+    public function test_a_personal_detour_after_choosing_the_return_never_changes_the_payable_distance(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $this->deliveredTrip();
+        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix());
+        foreach ([33.503, 33.504, 33.505, 33.506, 33.507, 33.508] as $lat) {
+            $this->move($lat); // 666 m in the wrong direction
+        }
+        $trip = app(DriverTripService::class)->finishWithoutReturn($this->driverModel, $this->fix(33.508));
+        $this->assertSame(DriverTrip::COMPLETION_RETURN_LOCKED, $trip->completion, 'Physical arrival is not required.');
+        $this->assertSame(666, $trip->return_actual_distance_m);
+        $this->assertSame(2568, $trip->payable_distance_m, 'Still delivery 222 m + locked 2346 m.');
+        $this->assertAmount('3268', $trip->total_amount);
+    }
+
+    public function test_the_return_completes_by_itself_without_physical_arrival(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $this->deliveredTrip();
+        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix());
+        $this->travel(30)->minutes();
+        $this->move(33.503); // GPS activity does not keep the return open forever
+        $this->travel(65)->minutes();
+        $this->artisan('waffrli:trips-close-idle')->assertSuccessful();
+
+        $trip = DriverTrip::query()->sole();
+        $this->assertSame(DriverTrip::COMPLETION_RETURN_LOCKED, $trip->completion);
+        $this->assertSame(2568, $trip->payable_distance_m);
+        // The driver is free: a new order starts a new trip.
+        $this->assignedOrder();
+        $this->assertSame(2, DriverTrip::query()->count());
+    }
+
+    public function test_duplicate_return_requests_lock_and_route_only_once(): void
+    {
+        $this->osrm();
+        $this->deliveredTrip();
+        $token = $this->token();
+        $first = $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk()->json('data.trip.return_lock');
+        $this->move(33.501);
+        $this->osrm(9999.0); // a recalculation would now give another distance
+        $calls = $this->osrmCalls;
+        $second = $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix(33.501))->assertOk()->json('data.trip.return_lock');
+        $this->assertSame($calls, $this->osrmCalls, 'No second routing call.');
+        $this->assertSame($first, $second, 'Same origin, same distance, same time.');
+        $this->assertSame(2346, DriverTrip::query()->sole()->return_locked_distance_m);
+    }
+
+    public function test_without_a_valid_position_the_return_is_refused_and_without_routing_it_waits_never_using_a_straight_line(): void
+    {
+        $this->enablePay();
+        $this->deliveredTrip();
+        $this->travel(5)->minutes(); // last reported position is now stale
+        $this->withToken($this->token())->postJson('/api/v1/driver/trip/return')->assertStatus(422);
+        $this->withToken($this->token())->postJson('/api/v1/driver/trip/return', ['lat' => 33.502, 'lng' => 36.3, 'accuracy_m' => 400, 'recorded_at' => now()->toIso8601String()])->assertStatus(422);
+        $this->assertSame(DriverTrip::STATUS_ACTIVE, DriverTrip::query()->sole()->status);
+
+        // Routing off (driver none): the return starts, the lock waits; nothing paid for the return yet.
+        config(['waffrli.routing.driver' => 'none']);
+        $this->withToken($this->token())->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk()
+            ->assertJsonPath('data.trip.return_lock.status', 'pending_routing')
+            ->assertJsonPath('data.trip.return_lock.distance_m', null);
+        $trip = DriverTrip::query()->sole();
+        $this->assertGreaterThan(0, $trip->return_straight_line_m, 'Straight line kept as a labelled reference only.');
+
+        // Routing comes back: the scheduled sweep locks it from the SAME stored origin.
+        $this->osrm();
+        $this->artisan('waffrli:trips-close-idle')->assertSuccessful();
+        $trip->refresh();
+        $this->assertSame(DriverTrip::LOCK_LOCKED, $trip->return_lock_status);
+        $this->assertSame(2346, $trip->return_locked_distance_m);
+        $this->assertSame(33.502, $trip->return_origin_lat);
+    }
+
+    public function test_disabled_return_compensation_records_the_lock_but_pays_delivery_only(): void
+    {
+        $this->enablePay(['driver_pay.pay_return_distance' => false]);
+        $this->osrm();
+        $this->deliveredTrip();
+        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix());
+        $trip = app(DriverTripService::class)->arriveAtOffice($this->driverModel, ['lat' => 33.5001, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()]);
+        $this->assertSame(2346, $trip->return_locked_distance_m);
+        $this->assertSame(222, $trip->payable_distance_m);
+        // 500 + 1000 × 0.222 + 100 × 2 = 922
+        $this->assertAmount('922', $trip->total_amount);
+    }
+
+    public function test_finishing_without_returning_pays_delivery_only(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $this->deliveredTrip();
+        $trip = app(DriverTripService::class)->finishWithoutReturn($this->driverModel, $this->fix());
+        $this->assertSame(DriverTrip::COMPLETION_NO_RETURN, $trip->completion);
+        $this->assertNull($trip->return_locked_distance_m);
+        $this->assertSame(222, $trip->payable_distance_m);
     }
 
     public function test_ending_without_return_has_no_return_distance_and_return_not_paid_when_disabled(): void
@@ -210,17 +360,33 @@ class DriverTripTest extends AdminPanelTestCase
         $this->assertSame(1, AdminAuditLog::query()->where('action', 'trip.closed_by_admin')->count());
     }
 
-    public function test_a_new_order_during_the_return_resumes_the_same_trip_without_losing_distance(): void
+    public function test_an_admin_requested_return_is_locked_and_recognized_without_arrival(): void
     {
+        $this->enablePay();
+        $this->osrm();
+        $trip = $this->deliveredTrip();
+        app(DriverTripService::class)->requestReturn($trip, $this->superAdmin());
+        $token = $this->token();
+        $this->withToken($token)->postJson('/api/v1/driver/trip/finish', $this->fix())->assertStatus(409);
+        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk()->assertJsonPath('data.trip.return_lock.distance_m', 2346);
+        // Once the return is chosen (and locked), ending the trip anywhere is allowed and the return is paid.
+        $this->withToken($token)->postJson('/api/v1/driver/trip/finish', $this->fix(33.52))->assertOk()
+            ->assertJsonPath('data.trip.completion', 'return_locked')->assertJsonPath('data.trip.distances.payable_m', 2568);
+    }
+
+    public function test_a_new_order_during_the_return_resumes_the_same_trip_and_never_pays_the_return_twice(): void
+    {
+        $this->enablePay();
+        $this->osrm();
         app(DriverMovementService::class)->record($this->driverModel, $this->sample(33.5));
         $first = $this->assignedOrder();
         $this->move(33.501);
         $this->deliver($first);
-        app(DriverTripService::class)->startReturn($this->driverModel);
+        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix(33.501));
         $this->move(33.5005);
         $trip = DriverTrip::query()->sole();
         $this->assertSame(DriverTrip::STATUS_RETURNING, $trip->status);
-        $this->assertGreaterThan(0, $trip->return_actual_distance_m);
+        $this->assertSame(2346, $trip->return_locked_distance_m);
         $before = $trip->actual_distance_m;
 
         $second = $this->assignedOrder();
@@ -229,7 +395,18 @@ class DriverTripTest extends AdminPanelTestCase
         $this->assertSame(DriverTrip::STATUS_ACTIVE, $trip->status);
         $this->assertSame($before, $trip->actual_distance_m, 'Nothing lost.');
         $this->assertSame(0, $trip->return_actual_distance_m, 'The interrupted return is delivery distance now, counted once.');
+        $this->assertNull($trip->return_locked_distance_m, 'The first lock is voided.');
+        $this->assertSame(2346, $trip->return_lock_history[0]['distance_m']);
+        $this->assertSame('new_order', $trip->return_lock_history[0]['reason']);
         $this->assertSame([$first->id, $second->id], $trip->tripOrders()->pluck('order_id')->all());
+
+        // The final return is locked once from where the trip finally ends.
+        $this->deliver($second);
+        $this->osrm(1000.0);
+        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix(33.5005));
+        $done = app(DriverTripService::class)->finishWithoutReturn($this->driverModel, $this->fix(33.5005));
+        $this->assertSame(1000, $done->return_locked_distance_m);
+        $this->assertSame($done->actual_distance_m + 1000, $done->payable_distance_m, 'Only the final lock is paid, once.');
     }
 
     public function test_settlement_is_reviewed_approved_settled_once_and_adjustments_are_audited(): void

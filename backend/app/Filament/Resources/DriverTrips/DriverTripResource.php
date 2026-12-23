@@ -90,6 +90,9 @@ class DriverTripResource extends AdminResource
             TextColumn::make('trip_orders_count')->counts('tripOrders')->label(__('admin.trips.orders')),
             TextColumn::make('actual_distance_m')->label(__('admin.trips.actual'))->formatStateUsing(fn ($state) => self::km((int) $state)),
             TextColumn::make('estimated_distance_m')->label(__('admin.trips.estimated'))->formatStateUsing(fn ($state) => self::km($state))->placeholder('—')->toggleable(),
+            TextColumn::make('return_locked_distance_m')->label(__('admin.trips.return_locked'))->placeholder('—')
+                ->formatStateUsing(fn ($state) => self::km($state))
+                ->description(fn (DriverTrip $record) => $record->return_lock_status === DriverTrip::LOCK_PENDING ? __('admin.trips.lock_status.pending_routing') : null)->toggleable(),
             TextColumn::make('payable_distance_m')->label(__('admin.trips.payable'))->formatStateUsing(fn ($state) => self::km($state))->placeholder('—'),
             TextColumn::make('total_amount')->label(__('admin.trips.earnings'))->placeholder('—')
                 ->formatStateUsing(fn ($state, DriverTrip $record) => self::money($record, $state)),
@@ -144,6 +147,15 @@ class DriverTripResource extends AdminResource
                 $entry('return_started_at', 'admin.trips.return_started')->dateTime(),
                 $entry('returned_at', 'admin.trips.returned')->dateTime(),
                 TextEntry::make('return_arrival_distance_m')->label(__('admin.trips.arrival_distance'))->placeholder('—')->formatStateUsing(fn ($state) => $state.' m'),
+                TextEntry::make('return_lock_status')->label(__('admin.trips.return_lock'))->badge()->placeholder('—')
+                    ->formatStateUsing(fn ($state) => __('admin.trips.lock_status.'.$state))
+                    ->color(fn ($state) => $state === DriverTrip::LOCK_LOCKED ? 'success' : 'warning'),
+                TextEntry::make('return_locked_distance_m')->label(__('admin.trips.return_locked'))->placeholder('—')
+                    ->formatStateUsing(fn ($state, DriverTrip $record) => self::km($state).($record->return_lock_source ? ' · '.strtoupper($record->return_lock_source) : ''))
+                    ->helperText(fn (DriverTrip $record) => $record->return_locked_at ? __('admin.trips.locked_at', ['time' => $record->return_locked_at->format('Y-m-d H:i')]) : null),
+                TextEntry::make('return_origin')->label(__('admin.trips.return_origin'))->placeholder('—')
+                    ->state(fn (DriverTrip $record) => $record->return_origin_lat !== null ? "{$record->return_origin_lat}, {$record->return_origin_lng} ({$record->return_origin_source})" : null)
+                    ->helperText(fn (DriverTrip $record) => $record->return_straight_line_m !== null ? __('admin.trips.straight_line_reference', ['km' => self::km($record->return_straight_line_m)]) : null),
                 TextEntry::make('override_reason')->label(__('admin.trips.override'))->placeholder('—')
                     ->helperText(fn (DriverTrip $record) => $record->overrideBy?->name),
             ]),
@@ -153,11 +165,12 @@ class DriverTripResource extends AdminResource
             ]),
             Section::make(__('admin.trips.distances'))->icon('heroicon-o-arrows-right-left')->columns(['default' => 1, 'md' => 4])->schema([
                 TextEntry::make('actual_distance_m')->label(__('admin.trips.actual'))->formatStateUsing(fn ($state) => self::km((int) $state)),
-                TextEntry::make('return_actual_distance_m')->label(__('admin.trips.return_actual'))->formatStateUsing(fn ($state) => self::km((int) $state)),
+                TextEntry::make('return_actual_distance_m')->label(__('admin.trips.return_actual'))->formatStateUsing(fn ($state) => self::km((int) $state))
+                    ->helperText(__('admin.trips.return_actual_help')),
                 TextEntry::make('estimated_distance_m')->placeholder('—')
                     ->label(fn (DriverTrip $record) => $record->estimate_source === 'osrm' || $record->estimate_source === null ? __('admin.trips.estimated') : __('admin.trips.estimated_approx'))
                     ->formatStateUsing(fn ($state) => self::km($state)),
-                TextEntry::make('return_estimated_distance_m')->label(__('admin.trips.return_estimated'))->placeholder('—')->formatStateUsing(fn ($state) => self::km($state)),
+                TextEntry::make('return_estimated_distance_m')->label(__('admin.trips.return_locked'))->placeholder('—')->formatStateUsing(fn ($state) => self::km($state)),
                 TextEntry::make('payable_distance_m')->label(__('admin.trips.payable'))->placeholder('—')->formatStateUsing(fn ($state) => self::km($state))->weight('bold'),
                 TextEntry::make('distance_basis')->label(__('admin.trips.basis'))->placeholder('—')->formatStateUsing(fn ($state) => __('admin.trips.basis_values.'.$state)),
                 $entry('gps_segments', 'admin.trips.gps_segments'),

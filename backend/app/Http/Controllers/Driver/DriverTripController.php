@@ -54,11 +54,12 @@ class DriverTripController extends Controller
         });
     }
 
-    public function returnToOffice(Request $request)
+    /** 2026-12-23: locks the OSRM return distance from the driver's current valid position (optional fix body). */
+    public function returnToOffice(DriverTripFixRequest $request)
     {
         return $this->run(fn () => [
             'message' => __('messages.driver.trip.return_started'),
-            'trip' => DriverTripResource::make($this->trips->startReturn($request->user('driver'))),
+            'trip' => DriverTripResource::make($this->trips->startReturn($request->user('driver'), $request->validated())),
         ]);
     }
 

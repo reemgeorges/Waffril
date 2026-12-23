@@ -125,7 +125,7 @@ class DriverNavigationService
     }
 
     /** @return array{0: ?array{lat: float, lng: float}, 1: ?string, 2: ?string} [origin, source, problem] */
-    protected function origin(Driver $driver, array $fix): array
+    public function origin(Driver $driver, array $fix): array
     {
         $maxAge = max(5, (int) config('waffrli.routing.max_fix_age_seconds', 30));
         $maxAccuracy = max(5, (int) config('waffrli.routing.max_accuracy_meters', 50));
