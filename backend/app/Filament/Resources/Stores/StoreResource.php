@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Stores;
 
+use Filament\Schemas\Components\Utilities\Get;
 use App\Filament\Support\OriginalPriceFields;
 use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\Branches\BranchResource;
@@ -120,9 +121,24 @@ class StoreResource extends AdminResource
                     // WAFFRLI PLUS (2026-11-12): discount on the merchandise subtotal for
                     // ACTIVE members only (never delivery). A plan rule or an approved
                     // member exception for this store takes precedence.
+                    // 2026-12-23: internal restaurant terms (never shown to customers).
+                    Section::make(__('admin.restaurant_terms.section'))->icon('heroicon-o-building-storefront')
+                        ->description(__('admin.restaurant_terms.section_help'))->schema([
+                            TextInput::make('restaurant_discount_percent')->label(__('admin.fields.restaurant_discount_percent'))
+                                ->numeric()->minValue(0)->maxValue(100)->step(0.01)->rule('decimal:0,2')->suffix('%')->live(onBlur: true)
+                                ->helperText(__('admin.restaurant_terms.percent_help')),
+                        ]),
                     Section::make(__('admin.stores.section_plus'))->icon('heroicon-o-star')->schema([
                         TextInput::make('plus_discount_percent')->label(__('admin.fields.plus_discount_percent'))
                             ->numeric()->minValue(0)->maxValue(100)->step(0.01)->rule('decimal:0,2')->default(0)->suffix('%')->required()
+                            // 2026-12-23: the PLUS benefit is funded by the restaurant discount: PLUS% ≤ restaurant%.
+                            ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                                $plus = is_numeric($value) ? (float) $value : 0.0;
+                                $restaurant = is_numeric($get('restaurant_discount_percent')) ? (float) $get('restaurant_discount_percent') : 0.0;
+                                if ($plus > 0 && $plus > $restaurant + 1e-9) {
+                                    $fail(__('admin.restaurant_terms.plus_exceeds', ['plus' => $value, 'restaurant' => $restaurant]));
+                                }
+                            })
                             // The value lives in the plan's store-discount row (shared with PLUS Management), not on the store.
                             ->afterStateHydrated(fn ($component, ?Store $record) => $component->state($record?->plus_discount_percent ?? 0))
                             ->helperText(__('admin.help.plus_discount_percent')),

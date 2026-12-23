@@ -96,6 +96,15 @@ class OrderAdminService
             }
 
             foreach ($order->items()->with('options')->get() as $item) {
+                // 2026-12-23: a package line — still orderable at the branch (stock was reserved at checkout).
+                if ($item->store_package_id !== null) {
+                    $package = \App\Models\StorePackage::withTrashed()->find($item->store_package_id);
+                    if (! $package || app(\App\Services\Catalog\StorePackageService::class)->unavailableReason($package, $branch, $item->quantity, checkStock: false) !== null) {
+                        throw new BusinessRuleException(__('admin.errors.item_unavailable_cancel_instead'));
+                    }
+
+                    continue;
+                }
                 $branchProduct = $item->branch_product_id ? BranchProduct::find($item->branch_product_id) : null;
                 if (! $branchProduct || ! $branchProduct->is_available || ! $item->product || ! $item->product->is_active || $item->product->trashed()) {
                     throw new BusinessRuleException(__('admin.errors.item_unavailable_cancel_instead'));

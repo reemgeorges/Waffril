@@ -9,6 +9,7 @@ use App\Models\Driver;
 use App\Models\DriverCashSettlement;
 use App\Models\DriverCashSettlementReceipt;
 use App\Models\OrderPayment;
+use App\Models\OrderRestaurantPayment;
 use App\Services\Audit\AdminAudit;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Money\Money;
@@ -59,6 +60,12 @@ class DriverCashSettlementService
                 ->whereHas('method', fn ($q) => $q->where('kind', 'cash'))
                 ->where('paid_at', '>=', $start)->where('paid_at', '<', $end)
                 ->update(['driver_cash_settlement_id' => $settlement->id, 'updated_at' => now()]);
+            // 2026-12-23: restaurant payments the driver made that day, kept apart from customer cash.
+            $added += OrderRestaurantPayment::query()
+                ->where('driver_id', $driver->id)->where('currency_id', $currency->id)
+                ->whereNull('driver_cash_settlement_id')
+                ->where('confirmed_at', '>=', $start)->where('confirmed_at', '<', $end)
+                ->update(['driver_cash_settlement_id' => $settlement->id, 'updated_at' => now()]);
 
             // Refresh a closed day only when genuinely new collections arrived.
             if ($settlement->status === DriverCashSettlement::STATUS_SETTLED && $added === 0) {
@@ -70,13 +77,18 @@ class DriverCashSettlementService
             }
             $expected = Money::toStorage($total);
             $settlement->expected_amount = $expected;
-            if (Money::of($settlement->remaining_amount)->isPositive()) {
+            $restaurantPaid = Money::of('0');
+            foreach ($settlement->restaurantPayments()->lockForUpdate()->get(['amount']) as $payment) {
+                $restaurantPaid = $restaurantPaid->plus((string) $payment->amount);
+            }
+            $settlement->restaurant_paid_amount = Money::toStorage($restaurantPaid);
+            if (Money::of($settlement->remaining_amount)->isPositive() || Money::of($settlement->reimbursement_due_amount)->isPositive()) {
                 $settlement->status = DriverCashSettlement::STATUS_OPEN;
                 $settlement->settled_by_admin_id = null;
                 $settlement->settled_at = null;
             }
             $settlement->save();
-            AdminAudit::log('settlement.prepared', $settlement, ['expected' => $expected], $admin);
+            AdminAudit::log('settlement.prepared', $settlement, ['expected' => $expected, 'restaurant_paid' => $settlement->restaurant_paid_amount], $admin);
 
             return $settlement->refresh();
         }, 3);
@@ -95,6 +107,17 @@ class DriverCashSettlementService
         $value = $this->positiveAmount($received);
 
         return $this->record($settlement, DriverCashSettlementReceipt::KIND_PAYMENT, $value, $note, $admin, $operationId);
+    }
+
+    /**
+     * 2026-12-23: the platform paid the driver back for restaurant payments
+     * beyond the customer cash of the day (never a trip earning).
+     */
+    public function recordReimbursement(DriverCashSettlement $settlement, string $amount, ?string $note, Admin $admin, string $operationId): DriverCashSettlement
+    {
+        $this->authorize($admin);
+
+        return $this->record($settlement, DriverCashSettlementReceipt::KIND_REIMBURSEMENT, $this->positiveAmount($amount), $note, $admin, $operationId);
     }
 
     /** Explicitly waive the shown remaining balance; no cash is invented. */
@@ -140,7 +163,8 @@ class DriverCashSettlementService
             if (! in_array($settlement->status, [DriverCashSettlement::STATUS_OPEN, DriverCashSettlement::STATUS_DISPUTED], true)) {
                 throw new BusinessRuleException(__('admin.errors.settlement_closed'), 409);
             }
-            $remaining = Money::of($settlement->remaining_amount);
+            $remaining = Money::of($kind === DriverCashSettlementReceipt::KIND_REIMBURSEMENT
+                ? $settlement->reimbursement_due_amount : $settlement->remaining_amount);
             if (Money::of($amount)->isGreaterThan($remaining)) {
                 throw new BusinessRuleException(__('settlement_receipts.overpayment'), 422);
             }
@@ -152,16 +176,24 @@ class DriverCashSettlementService
                 'admin_id' => $admin->id, 'operation_id' => $operationId,
                 'kind' => $kind, 'amount' => $amount, 'note' => $note,
             ]);
-            $field = $kind === DriverCashSettlementReceipt::KIND_PAYMENT ? 'received_amount' : 'written_off_amount';
+            $field = match ($kind) {
+                DriverCashSettlementReceipt::KIND_PAYMENT => 'received_amount',
+                DriverCashSettlementReceipt::KIND_REIMBURSEMENT => 'reimbursed_amount',
+                default => 'written_off_amount',
+            };
             $settlement->{$field} = Money::toStorage(Money::of((string) ($settlement->{$field} ?? '0'))->plus($amount));
-            $closed = Money::of($settlement->remaining_amount)->isZero();
+            $closed = Money::of($settlement->remaining_amount)->isZero() && Money::of($settlement->reimbursement_due_amount)->isZero();
             $settlement->status = $closed ? DriverCashSettlement::STATUS_SETTLED : DriverCashSettlement::STATUS_OPEN;
             $settlement->settled_by_admin_id = $closed ? $admin->id : null;
             $settlement->settled_at = $closed ? now() : null;
             $settlement->note = $note ?? $settlement->note;
             $settlement->save();
 
-            $action = $kind === DriverCashSettlementReceipt::KIND_PAYMENT ? 'settlement.recorded' : 'settlement.written_off';
+            $action = match ($kind) {
+                DriverCashSettlementReceipt::KIND_PAYMENT => 'settlement.recorded',
+                DriverCashSettlementReceipt::KIND_REIMBURSEMENT => 'settlement.reimbursed',
+                default => 'settlement.written_off',
+            };
             AdminAudit::log($action, $settlement, [
                 'receipt_id' => $receipt->id, 'amount' => $amount,
                 'remaining_amount' => $settlement->remaining_amount, 'status' => $settlement->status, 'note' => $note,

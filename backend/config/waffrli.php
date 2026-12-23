@@ -48,6 +48,14 @@ return [
      * The public demo router.project-osrm.org is NOT for production use.
      */
     // 2026-12-23: dashboard image uploads are converted to WebP (App\Services\Media\ImageOptimizer).
+    // 2026-12-23: restaurant discount split (App\Support\Orders\RestaurantTerms).
+    // Who funds PUBLIC OFFERS: 'restaurant' (default — the restaurant sells at
+    // the offer price, its discount applies to that) or 'platform' (the
+    // restaurant is paid on the gross subtotal; the platform absorbs offers).
+    'restaurant_terms' => [
+        'offers_funded_by' => env('WAFFRLI_OFFERS_FUNDED_BY', 'restaurant'),
+    ],
+
     'images' => [
         'quality' => (int) env('WAFFRLI_IMAGE_WEBP_QUALITY', 82),
         // Refuse images whose header declares more pixels than this (decompression bombs).

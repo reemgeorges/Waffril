@@ -11,6 +11,7 @@ use App\Models\Currency;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemOption;
+use App\Services\Catalog\StorePackageService;
 use App\Models\OrderPayment;
 use App\Models\OrderStatusHistory;
 use App\Models\PaymentMethod;
@@ -86,9 +87,14 @@ class CheckoutService
                 'options' => $item->options->mapWithKeys(fn ($o) => [$o->id => (int) $o->pivot->quantity])->all(),
                 'notes' => $item->notes,
             ])->all();
+            // 2026-12-23: package lines after the product lines (same order as the cart preview).
+            foreach ($cart->packages()->orderBy('id')->get() as $package) {
+                $lines[] = ['store_package_id' => $package->store_package_id, 'quantity' => $package->quantity, 'notes' => $package->notes];
+            }
 
             $order = $this->placeOrder($user, Branch::query()->findOrFail($cart->branch_id), $lines, $data);
             $cart->items()->delete();
+            $cart->packages()->delete();
             $cart->delete();
 
             return ['order' => $order, 'replayed' => false];
@@ -164,6 +170,8 @@ class CheckoutService
                 OrderItemOption::create($option + ['order_item_id' => $orderItem->id]);
             }
         }
+        // 2026-12-23: package stock is reserved with the order (locked rows; restored on cancellation).
+        app(StorePackageService::class)->deductStock($order);
 
         OrderStatusHistory::create([
             'order_id' => $order->id, 'from_status' => null, 'to_status' => OrderStatus::Pending->value,
@@ -217,6 +225,13 @@ class CheckoutService
             'plus_delivery_discount_percent' => $priced['plus_delivery_discount_percent'],
             'plus_delivery_discount_amount' => Money::toStorage($priced['plus_delivery_discount_amount']),
             'total' => Money::toStorage($priced['total']),
+            // 2026-12-23: immutable restaurant split snapshot (internal; never shown to customers).
+            'restaurant_discount_percent' => $priced['restaurant']['percent'],
+            'restaurant_discount_base' => Money::toStorage($priced['restaurant']['base']),
+            'restaurant_discount_amount' => Money::toStorage($priced['restaurant']['discount']),
+            'restaurant_payable_amount' => Money::toStorage($priced['restaurant']['payable']),
+            'platform_retained_discount_amount' => Money::toStorage($priced['restaurant']['platform_retained']),
+            'restaurant_terms_basis' => $priced['restaurant']['basis'],
             // The cycle that granted any PLUS benefit on this order.
             'plus_cycle_id' => ($priced['free_delivery_applied'] || $priced['plus_cycle_discount']
                 || ! $priced['plus_discount_amount']->isZero() || ! $priced['plus_delivery_discount_amount']->isZero())

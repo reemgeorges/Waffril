@@ -30,11 +30,16 @@ class OrderItem extends BasePlatformModel
         'line_total' => 'line_total',
         'notes' => 'notes',
         'price_snapshot' => 'price_snapshot',
+        'store_package_id' => 'store_package_id',
+        'package_snapshot' => 'package_snapshot',
+        'package_stock_deducted' => 'package_stock_deducted',
     ];
 
     protected $casts = [
         'product_name' => 'array',
         'price_snapshot' => 'array',
+        'package_snapshot' => 'array',
+        'package_stock_released_at' => 'datetime',
         'base_unit_price' => 'decimal:4',
         'options_unit_price' => 'decimal:4',
         'unit_price' => 'decimal:4',
@@ -53,6 +58,17 @@ class OrderItem extends BasePlatformModel
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class)->withTrashed();
+    }
+
+    /** 2026-12-23: the package this line sold (null for product lines). */
+    public function package(): BelongsTo
+    {
+        return $this->belongsTo(StorePackage::class, 'store_package_id')->withTrashed();
+    }
+
+    public function isPackage(): bool
+    {
+        return $this->store_package_id !== null || $this->package_snapshot !== null;
     }
 
     public function offer(): BelongsTo

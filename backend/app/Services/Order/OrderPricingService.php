@@ -3,6 +3,7 @@
 namespace App\Services\Order;
 
 use App\Support\Catalog\CatalogPrice;
+use App\Support\Orders\RestaurantTerms;
 use App\Support\Plus\PlusEligibility;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Branch;
@@ -70,13 +71,21 @@ class OrderPricingService
         $convert = fn ($amount) => Money::roundTo(BigDecimal::of((string) $amount)->multipliedBy($rate), $currency->decimals);
 
         $branchProducts = BranchProduct::query()->where('branch_id', $branch->id)
-            ->whereIn('id', array_column($lines, 'branch_product_id'))
+            ->whereIn('id', array_values(array_filter(array_column($lines, 'branch_product_id'))))
             ->with(['product.optionGroups.options', 'options'])->get()->keyBy('id');
 
         $items = [];
         $subtotal = BigDecimal::zero();
         $store = $branch->store;
         foreach ($lines as $line) {
+            // 2026-12-23: a package line — one item at the package price (StorePackageService).
+            if (isset($line['store_package_id'])) {
+                $item = app(\App\Services\Catalog\StorePackageService::class)->priceLine($branch, $line, $currency, $convert);
+                $subtotal = $subtotal->plus($item['line_subtotal']);
+                $items[] = $item;
+
+                continue;
+            }
             $bp = $branchProducts->get($line['branch_product_id']);
             $product = $bp?->product;
             if (! $bp || ! $bp->is_available || ! $product || ! $product->is_active || $product->trashed()) {
@@ -158,6 +167,9 @@ class OrderPricingService
             $offers = Offer::query()->currentlyActive()->where('store_id', $branch->store_id)->whereNotNull('product_id')
                 ->where(fn ($query) => $query->whereNull('branch_id')->orWhere('branch_id', $branch->id))->get()->groupBy('product_id');
             foreach ($items as &$item) {
+                if (($item['store_package_id'] ?? null) !== null) {
+                    continue;   // packages are sold at their own price: no public offer on top
+                }
                 [$offer, $discount] = $this->bestOffer($offers->get($item['product_id'], collect()), $item['line_subtotal'], $item['quantity'], $convert, $currency->decimals);
                 $item['offer_id'] = $offer?->id;
                 $item['offer_discount_amount'] = $discount;
@@ -199,6 +211,8 @@ class OrderPricingService
         }
 
         $total = $subtotal->minus($offerTotal)->minus($plusDiscount)->plus($fee);
+        // 2026-12-23: internal restaurant split (never part of the customer total or API).
+        $restaurant = RestaurantTerms::compute($branch->store, $subtotal, $offerTotal, $plusDiscount, $currency->decimals);
         $minOrder = $branch->min_order_amount !== null ? $convert((string) $branch->min_order_amount) : null;
 
         return [
@@ -211,7 +225,7 @@ class OrderPricingService
             'quote' => $quote, 'delivery_covered' => $quote?->covered ?? false,
             'delivery_fee_original' => $feeOriginal ?? BigDecimal::zero(), 'delivery_fee' => $fee,
             'free_delivery_available' => $freeDeliveryAvailable, 'free_delivery_applied' => $free,
-            'total' => $total, 'min_order_amount' => $minOrder,
+            'total' => $total, 'min_order_amount' => $minOrder, 'restaurant' => $restaurant,
             'meets_min_order' => $minOrder === null || $subtotal->minus($offerTotal)->minus($plusDiscount)->isGreaterThanOrEqualTo($minOrder),
         ];
     }

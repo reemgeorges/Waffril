@@ -97,6 +97,15 @@ return [
         'invalid_version' => 'The version must look like 1.4.2.',
     ],
     'driver' => [
+        // 2026-12-23: restaurant payment confirmation at pickup.
+        'restaurant_payment' => [
+            'confirmed' => 'Restaurant payment confirmed.',
+            'not_applicable' => 'This order has no restaurant payment to confirm.',
+            'not_allowed' => 'The restaurant payment can only be confirmed while the order is with you, before delivery.',
+            'amount_mismatch' => 'The amount must equal the restaurant payable: :amount. If the restaurant asked for a different amount, report a problem.',
+            'currency_mismatch' => 'The payment currency must be :currency.',
+            'already_confirmed' => 'The restaurant payment was already confirmed with a different amount.',
+        ],
         // 2026-12-20: driver trips.
         'trip' => [
             'none' => 'You have no open trip.',
@@ -206,6 +215,7 @@ return [
         'branch_closed' => 'The branch is closed at that time.',
         'branch_not_accepting' => 'The branch is not accepting orders right now.',
         'ordering_paused' => 'Ordering is temporarily paused.',
+        'package_unavailable' => 'This package is not available right now.',
         'price_changed' => 'Prices changed since you opened your cart. The new total is :total. Please review your cart and confirm again.',
         'ordering_blocked' => 'Your account cannot place new orders at the moment. Please contact customer support.',
         'delivery_not_covered' => 'We do not deliver to this address from this branch.',

@@ -59,6 +59,17 @@ class CustomerCatalogController extends CustomerController
         return $this->respond(fn () => ['product' => $this->catalog->productDetail($this->customer($request), $branch, $product)]);
     }
 
+    /** 2026-12-23: the store packages (bundles) offered at a branch. */
+    public function packages(Request $request, string $branch)
+    {
+        return $this->respond(fn () => ['packages' => app(\App\Services\Customer\CustomerPackageService::class)->forBranch($this->customer($request), $branch)]);
+    }
+
+    public function package(Request $request, string $branch, string $package)
+    {
+        return $this->respond(fn () => ['package' => app(\App\Services\Customer\CustomerPackageService::class)->show($this->customer($request), $branch, $package)]);
+    }
+
     public function search(Request $request)
     {
         return $this->respond(function () use ($request) {

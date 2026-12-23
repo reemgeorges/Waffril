@@ -2,6 +2,9 @@
 
 namespace App\Services\Customer;
 
+use App\Models\CartPackage;
+use App\Models\StorePackage;
+use App\Services\Catalog\StorePackageService;
 use App\Exceptions\BusinessRuleException;
 use App\Models\BranchProduct;
 use App\Models\Cart;
@@ -27,7 +30,7 @@ class CartService
 
     public function carts(User $user)
     {
-        return Cart::query()->where('user_id', $user->id)->with(['branch.store', 'items.branchProduct.product', 'items.options.group'])->orderByDesc('updated_at')->get()
+        return Cart::query()->where('user_id', $user->id)->with(['branch.store', 'items.branchProduct.product', 'items.options.group', 'packages.package.items.product'])->orderByDesc('updated_at')->get()
             ->map(fn (Cart $cart) => $this->present($user, $cart))->values();
     }
 
@@ -70,6 +73,50 @@ class CartService
         return $this->present($user, $cart->fresh());
     }
 
+    /** 2026-12-23: add a package to the branch's cart (one line per package; quantities add up to 99). */
+    public function addPackage(User $user, int $branchId, int $packageId, int $quantity, ?string $notes): array
+    {
+        $branch = $this->catalog->branchInCity($user, $branchId);
+        $package = StorePackage::query()->with(['items.product', 'branches'])->find($packageId);
+        $packages = app(StorePackageService::class);
+        if (! $package || $packages->unavailableReason($package, $branch, $quantity) !== null) {
+            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
+        }
+
+        $cart = DB::transaction(function () use ($user, $branch, $package, $quantity, $notes) {
+            $cart = Cart::query()->firstOrCreate(['user_id' => $user->id, 'branch_id' => $branch->id]);
+            $line = CartPackage::query()->where('cart_id', $cart->id)->where('store_package_id', $package->id)->lockForUpdate()->first();
+            if ($line) {
+                $line->update(['quantity' => min(99, $line->quantity + $quantity), 'notes' => $notes ?? $line->notes]);
+            } else {
+                CartPackage::query()->create(['cart_id' => $cart->id, 'store_package_id' => $package->id, 'quantity' => $quantity, 'notes' => $notes]);
+            }
+            $cart->touch();
+
+            return $cart;
+        });
+
+        return $this->present($user, $cart->fresh());
+    }
+
+    /** 2026-12-23: change a package line's quantity (0 removes it) or notes. */
+    public function updatePackage(User $user, int|string $lineId, int $quantity, ?string $notes): array
+    {
+        $line = CartPackage::query()->whereKey($lineId)->whereHas('cart', fn ($q) => $q->where('user_id', $user->id))->first();
+        if (! $line) {
+            throw new BusinessRuleException(__('messages.customer.not_found'), 404);
+        }
+        $cart = $line->cart;
+        if ($quantity === 0) {
+            $line->delete();
+        } else {
+            $line->update(['quantity' => $quantity] + ($notes !== null ? ['notes' => $notes] : []));
+        }
+        $cart->touch();
+
+        return $this->present($user, $cart->fresh());
+    }
+
     public function updateItem(User $user, int|string $itemId, int $quantity, ?string $notes): array
     {
         $item = CartItem::query()->whereKey($itemId)->whereHas('cart', fn ($q) => $q->where('user_id', $user->id))->first();
@@ -95,11 +142,16 @@ class CartService
     /** Cart with lines and a live server-side price preview (never trusted at checkout: re-priced there). */
     public function present(User $user, Cart $cart): array
     {
-        $cart->loadMissing(['branch.store', 'items.branchProduct.product', 'items.options.group']);
+        $cart->loadMissing(['branch.store', 'items.branchProduct.product', 'items.options.group', 'packages.package.items.product']);
         $lines = $cart->items->map(fn ($i) => [
             'branch_product_id' => $i->branch_product_id, 'quantity' => $i->quantity,
             'options' => $i->options->mapWithKeys(fn ($o) => [$o->id => (int) $o->pivot->quantity])->all(), 'notes' => $i->notes,
         ])->all();
+        // 2026-12-23: package lines are priced after the product lines (same order as checkout).
+        $packageLines = $cart->packages->sortBy('id')->values();
+        foreach ($packageLines as $p) {
+            $lines[] = ['store_package_id' => $p->store_package_id, 'quantity' => $p->quantity, 'notes' => $p->notes];
+        }
 
         $preview = null;
         $issue = null;
@@ -176,6 +228,23 @@ class CartService
                     'unit_price' => $money($line['unit_price'] ?? null),
                     'line_subtotal' => $money($line['line_subtotal'] ?? null),
                     'offer_discount' => $money($line['offer_discount_amount'] ?? null),
+                    'line_total' => $money($line['line_total'] ?? null),
+                ];
+            })->values(),
+            // 2026-12-23 (additive): package lines, each one item at the package price with its contents.
+            'packages' => $packageLines->map(function (CartPackage $p, $index) use ($pricedItems, $fmt, $preview, $cart, $user) {
+                $line = $pricedItems[$cart->items->count() + $index] ?? null;
+                $money = fn ($v) => $line && $fmt ? $fmt($v) : null;
+                $package = $p->package;
+                $reason = $package ? app(StorePackageService::class)->unavailableReason($package, $cart->branch, $p->quantity) : 'inactive';
+
+                return [
+                    'id' => $p->id, 'package_id' => $p->store_package_id, 'name' => $package?->name,
+                    'image_url' => $this->catalog->url($package?->image), 'quantity' => $p->quantity, 'notes' => $p->notes,
+                    'is_available' => $reason === null, 'unavailable_reason' => $reason,
+                    'contents' => $package ? app(CustomerPackageService::class)->contents($package) : [],
+                    'currency' => $line ? ($preview['currency'] ?? null) : null,
+                    'unit_price' => $money($line['unit_price'] ?? null),
                     'line_total' => $money($line['line_total'] ?? null),
                 ];
             })->values(),

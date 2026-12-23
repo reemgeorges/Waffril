@@ -56,6 +56,35 @@ class CustomerCartController extends CustomerController
         });
     }
 
+    /** 2026-12-23: add a store package (bundle) to the branch's cart. */
+    public function addPackage(Request $request)
+    {
+        return $this->respond(function () use ($request) {
+            $data = $request->validate([
+                'branch_id' => ['required', 'integer'],
+                'package_id' => ['required', 'integer'],
+                'quantity' => ['required', 'integer', 'between:1,99'],
+                'notes' => ['nullable', 'string', 'max:255'],
+            ]);
+
+            return ['message' => __('messages.customer.cart_updated'), 'cart' => $this->carts->addPackage($this->customer($request), (int) $data['branch_id'], (int) $data['package_id'], (int) $data['quantity'], $data['notes'] ?? null)];
+        });
+    }
+
+    public function updatePackage(Request $request, string $line)
+    {
+        return $this->respond(function () use ($request, $line) {
+            $data = $request->validate(['quantity' => ['required', 'integer', 'between:0,99'], 'notes' => ['nullable', 'string', 'max:255']]);
+
+            return ['message' => __('messages.customer.cart_updated'), 'cart' => $this->carts->updatePackage($this->customer($request), $line, (int) $data['quantity'], $data['notes'] ?? null)];
+        });
+    }
+
+    public function removePackage(Request $request, string $line)
+    {
+        return $this->respond(fn () => ['message' => __('messages.customer.cart_updated'), 'cart' => $this->carts->updatePackage($this->customer($request), $line, 0, null)]);
+    }
+
     public function removeItem(Request $request, string $item)
     {
         return $this->respond(fn () => ['message' => __('messages.customer.cart_updated'), 'cart' => $this->carts->updateItem($this->customer($request), $item, 0, null)]);

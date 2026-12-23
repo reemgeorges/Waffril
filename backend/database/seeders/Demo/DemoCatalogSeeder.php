@@ -165,6 +165,8 @@ class DemoCatalogSeeder extends Seeder
                     'contact_phone' => DemoContext::phone($phone),
                     'contact_whatsapp' => DemoContext::phone($phone),
                     'is_active' => true,
+                    // 2026-12-23: demo restaurant terms (internal), funding up to 20% PLUS.
+                    'restaurant_discount_percent' => 20,
                 ]);
                 $store->categories()->sync(array_map(fn ($key) => $storeCategories[$key], $storeCats));
 

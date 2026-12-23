@@ -99,6 +99,11 @@ class OrderStateMachine
                 ->update(['status' => OrderCancellationRequest::STATUS_REJECTED, 'resolved_at' => now(), 'updated_at' => now()]);
         }
 
+        // 2026-12-23: a cancelled order gives its reserved package stock back (once).
+        if ($to === OrderStatus::Cancelled) {
+            app(\App\Services\Catalog\StorePackageService::class)->releaseStock($order);
+        }
+
         $order->refresh();
         // 2026-12-20: driver trips follow the order (attach, pickup, arrival, delivery,
         // cancellation, reassignment) in this same transaction. A trip problem is

@@ -24,13 +24,14 @@ class Store extends BaseModel
         'sort_order' => 'sort_order',
         'plus_discount_percent' => 'plus_discount_percent',
         'usd_to_syp_rate' => 'usd_to_syp_rate',
+        'restaurant_discount_percent' => 'restaurant_discount_percent',
     ];
 
     protected $translatable = ['name', 'description'];
 
     protected array $fileAttributes = ['logo' => 'single'];
 
-    protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer', 'usd_to_syp_rate' => 'decimal:12'];
+    protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer', 'usd_to_syp_rate' => 'decimal:12', 'restaurant_discount_percent' => 'decimal:2'];
 
     /** A percentage assigned through `plus_discount_percent`, written to the PLUS plan row once the store is saved. */
     protected string|int|float|null $pendingPlusPercent = null;
