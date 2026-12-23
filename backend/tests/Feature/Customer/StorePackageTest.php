@@ -278,7 +278,7 @@ class StorePackageTest extends CustomerTestCase
         $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/restaurant-payment", ['amount' => $present($order->restaurant_payable_amount)])->assertOk();
         $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/pickup")->assertOk();
         $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/deliver", ['cash_collected' => $present($order->total)])->assertOk();
-        $settlement = app(DriverCashSettlementService::class)->prepare($driver, $syp, now()->toDateString(), $admin);
+        $settlement = app(DriverCashSettlementService::class)->prepare($driver, $syp, now(\App\Support\Settings\PlatformSettings::timezone())->toDateString(), $admin);
         $this->assertTrue(Money::of($settlement->remaining_amount)->isEqualTo(Money::of((string) $order->total)->minus((string) $order->restaurant_payable_amount)));
         $this->assertSame('0.0000', $settlement->reimbursement_due_amount);
     }
