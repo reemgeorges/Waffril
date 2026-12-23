@@ -61,7 +61,8 @@ class DriverOrderResource extends BasicResource
             'delivery' => [
                 'city' => $order->city?->name,
                 'area' => $order->deliveryArea?->name,
-                'address' => $active ? ($address['line'] ?? null) : null,
+                // 2026-12-23: the area/street line is optional (null when the customer gave none).
+                'address' => $active ? (filled($address['line'] ?? null) ? $address['line'] : null) : null,
                 'address_details' => $active ? ($address['details'] ?? null) : null,
                 'address_label' => $active ? ($address['label'] ?? null) : null,
                 'lat' => $active ? (float) $order->delivery_lat : null,

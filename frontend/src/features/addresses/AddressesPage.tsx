@@ -172,13 +172,13 @@ export function AddressFormDialog({
     event.preventDefault();
     const next: Record<string, string> = {};
     if (type === 'custom' && !customLabel.trim()) next.label = t('fieldRequiredError');
-    if (!line.trim()) next.line = t('fieldRequiredError');
     if (!location) next.location = t('addressLocationRequired');
     setErrors(next);
     if (Object.keys(next).length || !location) return;
     const input: AddressInput = {
       label: type === 'home' ? t('addressTypeHome') : customLabel.trim(),
-      address_line: line.trim(),
+      // 2026-12-23: area and street are optional (the map pin is the delivery location).
+      address_line: line.trim() || null,
       details: details.trim() || null,
       lat: location.lat,
       lng: location.lng,
@@ -276,6 +276,7 @@ export function AddressFormDialog({
           <TextField
             label={t('addressLineLabel')}
             placeholder={t('addressLineHint')}
+            optionalLabel={t('fieldOptional')}
             value={line}
             onChange={(e) => setLine(e.target.value)}
             maxLength={255}

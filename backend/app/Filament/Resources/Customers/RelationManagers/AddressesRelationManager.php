@@ -38,7 +38,7 @@ class AddressesRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('label')->label(__('admin.fields.label'))->weight(FontWeight::SemiBold)->placeholder('—')
                     ->description(fn ($record) => $record->city?->name),
-                TextColumn::make('address_line')->label(__('admin.fields.address'))->wrap()
+                TextColumn::make('address_line')->label(__('admin.fields.address'))->wrap()->placeholder('—')
                     ->description(fn ($record) => $record->details),
                 TextColumn::make('default_badge')->label(__('admin.fields.is_default'))->badge()
                     ->state(fn ($record) => $record->is_default ? __('admin.table.default_address') : null)

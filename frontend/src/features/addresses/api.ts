@@ -8,7 +8,7 @@ export const ADDRESSES_KEY = ['addresses'] as const;
 
 export interface AddressInput {
   label: string | null;
-  address_line: string;
+  address_line: string | null;
   details: string | null;
   lat: number;
   lng: number;

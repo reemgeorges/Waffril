@@ -34,7 +34,8 @@ export interface City {
 export interface Address {
   id: number;
   label: string | null;
-  address_line: string;
+  /** 2026-12-23: optional («المنطقة والشارع»); null when the customer gave none. */
+  address_line: string | null;
   details: string | null;
   lat: number | string;
   lng: number | string;
@@ -389,7 +390,7 @@ export interface Order {
   payments?: OrderPayment[];
   refunds?: { amount: string; reason?: string; reason_label?: string; created_at: string }[];
   delivery?: {
-    address: { label: string | null; line: string; details: string | null };
+    address: { label: string | null; line: string | null; details: string | null };
     lat: number | null;
     lng: number | null;
     distance_km?: number | string | null;

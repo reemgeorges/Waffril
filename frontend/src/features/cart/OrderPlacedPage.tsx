@@ -94,7 +94,7 @@ export function OrderPlacedPage() {
           </dl>
         </section>
 
-        {o.delivery?.address.line ? (
+        {o.delivery?.address.line || o.delivery?.address.label || o.delivery?.address.details ? (
           <section className="card flex items-center gap-3 rounded-[20px] p-3">
             <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-chip text-accent">
               <Icon name={addressIcon(o.delivery.address.label)} className="size-[18px]" />
