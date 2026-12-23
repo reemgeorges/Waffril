@@ -22,6 +22,9 @@ Schedule::command('waffrli:dispatch-sweep')->everyFifteenSeconds()->withoutOverl
 // a trip) are closed after office.trip_auto_close_minutes. driver_trips only.
 Schedule::command('waffrli:trips-close-idle')->everyFiveMinutes()->withoutOverlapping();
 
+// WAFFRLI (2026-12-23): scheduled marketing messages whose delayed job was lost.
+Schedule::command('waffrli:marketing-dispatch-due')->everyMinute()->withoutOverlapping();
+
 // WAFFRLI (2026-11-04): housekeeping that existed but was never scheduled.
 // Deletes only OTP rows expired for more than a day and Sanctum tokens past
 // their own expires_at (off-peak, 03:15 / 03:25 Asia/Damascus).

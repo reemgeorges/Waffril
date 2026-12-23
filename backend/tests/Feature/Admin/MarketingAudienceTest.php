@@ -127,10 +127,11 @@ class MarketingAudienceTest extends CustomerTestCase
         Livewire::test(ListMarketingBroadcasts::class)
             ->callAction(TestAction::make('send'), [
                 'title' => ['ar' => 'مرحبا', 'en' => 'Hello'], 'body' => ['ar' => 'نص', 'en' => 'Text'],
-                'recipient_type' => 'drivers', 'audience' => 'city', 'city_id' => $city->id,
+                // 2026-12-23: the panel selects recipient groups (multi-select) instead of recipient_type.
+                'audiences' => ['drivers'], 'audience' => 'city', 'city_id' => $city->id,
             ])
             ->assertHasNoFormErrors()
-            ->assertSee(__('admin.marketing.recipients_drivers'));
+            ->assertSee(__('admin.marketing.groups.drivers'));
 
         $broadcast = MarketingBroadcast::sole();
         $this->assertSame('drivers', $broadcast->recipient_type);

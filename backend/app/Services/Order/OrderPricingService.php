@@ -2,6 +2,7 @@
 
 namespace App\Services\Order;
 
+use App\Support\Plus\PlusEligibility;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Branch;
 use App\Models\BranchProduct;
@@ -118,8 +119,8 @@ class OrderPricingService
         }
 
         // PLUS: active cycle snapshot discount for this store.
-        $cycle = PlusCycle::query()->where('user_id', $user->id)->where('status', PlusCycle::STATUS_ACTIVE)
-            ->where('starts_at', '<=', now())->where('ends_at', '>', now())->first();
+        // 2026-12-23: the same active-PLUS rule as marketing audiences (PlusEligibility).
+        $cycle = PlusEligibility::activeCycles($user->id)->first();
         // Cycle amounts (op_*) are converted from THEIR recorded currency
         // (op_currency_id), never assumed to be in the base: no double conversion.
         $convertFrom = fn ($amount, ?int $currencyId) => $currencyId !== null && $currencyId !== $default->id

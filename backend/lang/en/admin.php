@@ -1279,6 +1279,27 @@ return [
         'order_cancelled_by_customer' => ['title' => 'Order cancelled by the customer', 'body' => 'The customer cancelled order :reference before it was accepted.'],
     ],
     'marketing' => [
+        // 2026-12-23: audience groups.
+        'audiences' => 'Recipients (choose one or more)',
+        'groups' => [
+            'regular_customers' => 'Regular customers',
+            'plus_customers' => 'PLUS customers',
+            'drivers' => 'Drivers',
+            'all_customers' => 'All customers',
+            'everyone' => 'Everyone',
+        ],
+        'group_help' => [
+            'regular_customers' => 'Active customers without an active PLUS subscription right now.',
+            'plus_customers' => 'Customers whose PLUS subscription is active right now (expired ones are regular).',
+            'drivers' => 'Active drivers.',
+            'all_customers' => 'Regular and PLUS customers.',
+            'everyone' => 'All customers and drivers.',
+        ],
+        'estimate' => 'Estimated recipients',
+        'estimate_text' => ':total unique recipients (:devices with an active phone) — :groups',
+        'scheduled_for' => 'Send at (optional)',
+        'scheduled_help' => 'Leave empty to send now. A scheduled message reaches whoever is eligible at sending time.',
+        'scheduled_at' => 'Scheduled for :time',
         'nav' => 'Marketing messages',
         'singular' => 'Marketing message',
         'plural' => 'Marketing messages',
@@ -1484,6 +1505,9 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'audiences' => 'Recipient groups',
+        'selection' => 'Selected groups',
+        'scheduled_for' => 'Scheduled for',
         'block_id' => 'Block',
         'app_type' => 'App',
         'platform' => 'Platform',
