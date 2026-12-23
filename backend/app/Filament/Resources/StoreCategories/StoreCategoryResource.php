@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StoreCategories;
 
+use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\StoreCategories\Pages\ManageStoreCategories;
 use App\Filament\Resources\Stores\StoreResource;
 use App\Filament\Support\AdminResource;
@@ -70,7 +71,7 @@ class StoreCategoryResource extends AdminResource
         return [
             Fields::translatable('name')->columnSpanFull(),
             Grid::make(2)->columnSpanFull()->schema([
-                FileUpload::make('image')->label(__('admin.fields.image'))->image()->disk('public')->directory('store-categories')->maxSize(2048)
+                OptimizedImageUpload::apply(FileUpload::make('image'), 'category')->label(__('admin.fields.image'))->image()->disk('public')->directory('store-categories')->maxSize(2048)
                     ->helperText(__('admin.help.category_image')),
                 Grid::make(1)->schema([
                     Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true)

@@ -28,6 +28,10 @@ RUN apt-get update \
     && ln -s /usr/sbin/php-fpm8.3 /usr/local/bin/php-fpm \
     && mkdir -p /var/www/html /run/php && chown -R www-data:www-data /var/www /run/php \
     && sed -i -e 's|^error_log = .*|error_log = /proc/self/fd/2|' -e 's|^pid = .*|pid = /run/php/php-fpm.pid|' /etc/php/8.3/fpm/php-fpm.conf
+# 2026-12-23: dashboard image uploads are converted to WebP (GD) with EXIF orientation:
+# fail the build early if the PHP image lacks either encoder/reader.
+RUN php -r 'exit(function_exists("imagewebp") && function_exists("imagecreatefromstring") && function_exists("exif_read_data") ? 0 : 1);' \
+    || (echo "php8.3-gd with WebP and the exif extension are required" >&2; exit 1)
 COPY docker/backend/php.ini /etc/php/8.3/fpm/conf.d/99-waffrli.ini
 COPY docker/backend/php.ini /etc/php/8.3/cli/conf.d/99-waffrli.ini
 COPY docker/backend/www.conf /etc/php/8.3/fpm/pool.d/www.conf

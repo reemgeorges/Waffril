@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Stores;
 
+use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\Branches\BranchResource;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Products\ProductResource;
@@ -108,7 +109,7 @@ class StoreResource extends AdminResource
                             ->helperText(__('admin.help.store_sort_order')),
                     ]),
                     Section::make(__('admin.fields.logo'))->icon('heroicon-o-photo')->schema([
-                        FileUpload::make('logo')->hiddenLabel()->image()->imageEditor(false)->disk('public')->directory('stores')->maxSize(2048)
+                        OptimizedImageUpload::apply(FileUpload::make('logo'), 'logo')->hiddenLabel()->image()->imageEditor(false)->disk('public')->directory('stores')->maxSize(2048)
                             ->helperText(__('admin.help.logo')),
                     ]),
                     // WAFFRLI PLUS (2026-11-12): discount on the merchandise subtotal for

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products;
 
+use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\Categories\CategoryResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
@@ -99,7 +100,7 @@ class ProductResource extends AdminResource
                     Fields::translatable('description', required: false, multiline: true),
                 ]),
                 Section::make(__('admin.products.section_display'))->icon('heroicon-o-photo')->columnSpan(['default' => 1, 'lg' => 1])->schema([
-                    FileUpload::make('image')->label(__('admin.fields.image'))->image()->disk('public')->directory('products')->maxSize(3072)
+                    OptimizedImageUpload::apply(FileUpload::make('image'), 'product')->label(__('admin.fields.image'))->image()->disk('public')->directory('products')->maxSize(3072)
                         ->helperText(__('admin.help.product_image')),
                     Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true)
                         ->helperText(__('admin.help.product_active')),

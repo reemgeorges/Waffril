@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\StartupAdvertisements;
 
+use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\StartupAdvertisements\Pages\ManageStartupAdvertisements;
 use App\Filament\Support\AdminResource;
 use App\Models\Product;
@@ -118,7 +119,7 @@ class StartupAdvertisementResource extends AdminResource
     {
         return $schema->components([
             Section::make(__('admin.startup_ads.content'))->columnSpanFull()->schema([
-                FileUpload::make('image')->label(__('admin.fields.image'))->disk('public')
+                OptimizedImageUpload::apply(FileUpload::make('image'), 'advertisement')->label(__('admin.fields.image'))->disk('public')
                     ->directory('advertisements')->image()->imagePreviewHeight('220')
                     ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                     ->maxSize(4096)->required()

@@ -1146,6 +1146,11 @@ return [
         'until' => 'Until',
         'open_trips' => 'Open trips',
     ],
+    // 2026-12-23: image uploads (WebP pipeline).
+    'images' => [
+        'unreadable' => 'This file is not a readable image. Upload a JPEG, PNG or WebP image.',
+        'too_large' => 'This image is too large to process (too many pixels). Upload a smaller image.',
+    ],
     'startup_ads' => [
         'content' => 'Advertisement',
         'image_help' => 'JPEG, PNG or WebP, up to 4 MB. Shown whole (never cropped) in the app popup, without any text on top: put the message in the artwork.',
