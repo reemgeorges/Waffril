@@ -82,6 +82,8 @@ class CustomerCartController extends CustomerController
                 'use_free_delivery' => ['nullable', 'boolean'],
                 'scheduled_for' => ['nullable', 'date'],
                 'notes' => ['nullable', 'string', 'max:500'],
+                // 2026-12-23: optional — the total the app showed (displayed denomination); 409 if prices changed.
+                'expected_total' => ['nullable', 'string', 'regex:/^\d{1,14}(\.\d{1,4})?$/'],
             ]);
             $key = $request->header('Idempotency-Key') ?: ($data['checkout_key'] ?? null);
             if (! $key || ! preg_match('/^[0-9a-fA-F-]{36}$/', $key)) {

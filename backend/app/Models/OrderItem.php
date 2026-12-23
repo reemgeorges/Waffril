@@ -29,10 +29,12 @@ class OrderItem extends BasePlatformModel
         'offer_discount_percent' => 'offer_discount_percent',
         'line_total' => 'line_total',
         'notes' => 'notes',
+        'price_snapshot' => 'price_snapshot',
     ];
 
     protected $casts = [
         'product_name' => 'array',
+        'price_snapshot' => 'array',
         'base_unit_price' => 'decimal:4',
         'options_unit_price' => 'decimal:4',
         'unit_price' => 'decimal:4',

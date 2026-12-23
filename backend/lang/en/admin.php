@@ -1151,6 +1151,21 @@ return [
         'unreadable' => 'This file is not a readable image. Upload a JPEG, PNG or WebP image.',
         'too_large' => 'This image is too large to process (too many pixels). Upload a smaller image.',
     ],
+    // 2026-12-23: per-store USD rate and original price currency.
+    'pricing' => [
+        'section' => 'Prices in USD',
+        'store_rate' => 'Store exchange rate (1 USD =)',
+        'store_rate_help' => 'This store\'s own rate for products priced in USD: customer price = USD price × this rate. Changing it updates current catalog prices at once; placed orders never change.',
+        'store_rate_required' => 'Set a positive USD rate on the store before pricing in USD.',
+        'store_rate_in_use' => 'This store still has prices in USD: keep a positive rate.',
+        'original_currency' => 'Price currency',
+        'legacy_base' => 'Base price (as before)',
+        'currency_help' => 'USD prices use the store\'s own rate; SYP prices are charged as entered.',
+        'currencies' => ['SYP' => 'Syrian pound (SYP)', 'USD' => 'US dollar (USD)'],
+        'original_amount' => 'Original price',
+        'customer_price' => 'Customer price',
+        'preview' => ':price for customers (store rate: 1 USD = :rate)',
+    ],
     'startup_ads' => [
         'content' => 'Advertisement',
         'image_help' => 'JPEG, PNG or WebP, up to 4 MB. Shown whole (never cropped) in the app popup, without any text on top: put the message in the artwork.',

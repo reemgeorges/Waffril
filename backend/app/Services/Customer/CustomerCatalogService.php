@@ -15,10 +15,12 @@ use App\Models\User;
 use App\Services\Catalog\BranchHoursService;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Functional\Currency\CurrencyConverter;
+use App\Support\Catalog\CatalogPrice;
 use App\Support\Catalog\StoreDisplayOrder;
 use App\Support\Database\JsonSearch;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
+use App\Support\Money\Money;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Eloquent\Builder;
@@ -189,6 +191,7 @@ class CustomerCatalogService
             ->when($filters['category_id'] ?? null, fn ($q, $id) => $q->whereHas('product.categories', fn ($c) => $c->whereKey($id)))
             ->when($filters['search'] ?? null, fn ($q, $term) => $q->whereHas('product', fn ($p) => JsonSearch::apply($p, 'name', $term)))
             ->when(! ($filters['include_unavailable'] ?? false), fn ($q) => $q->where('is_available', true))
+            ->with('store')
             ->with(['product.categories', 'product.optionGroups'])->orderBy('id')->paginate($perPage);
 
         $offers = $this->offersFor($branch);
@@ -202,7 +205,7 @@ class CustomerCatalogService
         $branch = $this->branchInCity($user, $branchId);
         $bp = BranchProduct::query()->where('branch_id', $branch->id)->where('product_id', $productId)
             ->whereHas('product', fn ($q) => $q->where('is_active', true))
-            ->with(['product.categories', 'product.optionGroups' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'), 'product.optionGroups.options' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'), 'options'])
+            ->with(['store', 'product.categories', 'product.optionGroups' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'), 'product.optionGroups.options' => fn ($q) => $q->where('is_active', true)->orderBy('sort_order'), 'options'])
             ->first();
         if (! $bp) {
             throw new BusinessRuleException(__('messages.customer.not_found'), 404);
@@ -216,8 +219,8 @@ class CustomerCatalogService
                 'id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'min_select' => $g->min_select, 'max_select' => $g->max_select,
                 'options' => $g->options->filter(fn ($o) => $branchOptions->has($o->id))->map(fn ($o) => [
                     'id' => $o->id, 'name' => $o->name, 'max_quantity' => $o->max_quantity,
-                    'price_delta' => $this->price($branchOptions[$o->id]->price_delta, $user),
-                    'is_available' => (bool) $branchOptions[$o->id]->is_available,
+                    'price_delta' => $this->present($this->displayAmount($branchOptions[$o->id]->price_delta_currency, $branchOptions[$o->id]->price_delta_amount, $branchOptions[$o->id]->price_delta, $branch->store, $user), $user),
+                    'is_available' => (bool) $branchOptions[$o->id]->is_available && CatalogPrice::priceable($branchOptions[$o->id]->price_delta_currency, $branch->store),
                 ])->values(),
             ])->values(),
         ];
@@ -305,17 +308,63 @@ class CustomerCatalogService
             ])->values();
     }
 
+    /** The branch row's store (its USD rate): eager-loaded by the listings, never cached across requests. */
+    protected function storeOf(BranchProduct $bp): ?\App\Models\Store
+    {
+        if ($bp->relationLoaded('branch') && $bp->branch?->relationLoaded('store')) {
+            return $bp->branch->store;
+        }
+
+        return $bp->loadMissing('store')->store;
+    }
+
+    /**
+     * 2026-12-23: a branch price in the customer's display currency (stored
+     * units) — the same resolver as checkout (CatalogPrice): original
+     * currency × the store's own USD rate, or the legacy base price.
+     * Null when the item cannot be priced (USD price, store rate missing).
+     */
+    public function displayAmount(?string $currency, mixed $amount, mixed $legacyBase, ?\App\Models\Store $store, ?User $user): ?BigDecimal
+    {
+        $this->default ??= Currency::query()->default()->first();
+        $display = $this->displayCurrencies[$user?->id ?? 0] ??= CurrencyPolicy::displayCurrency($user);
+        if (! $this->default || ! $display) {
+            throw new BusinessRuleException(__('messages.customer.currency_not_payable'), 422);
+        }
+        if (! CatalogPrice::priceable($currency, $store)) {
+            return null;
+        }
+
+        return CatalogPrice::inTarget($currency, $amount, $store, $display, $legacyBase,
+            fn (string $base) => app(CurrencyConverter::class)->convert(BigDecimal::of($base), $this->default, $display));
+    }
+
+    /** A display-currency amount (stored units) as the API price object. */
+    public function present(?BigDecimal $amount, ?User $user): array
+    {
+        $display = $this->displayCurrencies[$user?->id ?? 0] ??= CurrencyPolicy::displayCurrency($user);
+
+        return ['amount' => $amount === null ? null : Denomination::presentString($amount, $display), 'currency' => $display?->code, 'display' => null];
+    }
+
     /** Product card at a branch: branch price and current public offer. */
     public function productSummary(BranchProduct $bp, Collection $offers, ?User $user): array
     {
         $product = $bp->product;
-        $price = BigDecimal::of((string) $bp->price);
+        $store = $this->storeOf($bp);
+        $price = $this->displayAmount($bp->price_currency, $bp->price_amount, $bp->price, $store, $user);
+        $priceable = $price !== null;
+        $price ??= BigDecimal::zero();
+        $this->default ??= Currency::query()->default()->first();
+        $display = $this->displayCurrencies[$user?->id ?? 0] ??= CurrencyPolicy::displayCurrency($user);
         $best = null;
         $bestDiscount = BigDecimal::zero();
-        foreach ($offers as $offer) {
+        foreach ($priceable ? $offers : [] as $offer) {
             $discount = $offer->discount_type === 'percent'
-                ? $price->multipliedBy((string) $offer->discount_value)->dividedBy(100, 4, RoundingMode::HALF_UP)
-                : BigDecimal::of((string) $offer->discount_value);
+                // Rounded like checkout (OrderPricingService::bestOffer): to the currency's stored decimals.
+                ? Money::roundTo($price->multipliedBy((string) $offer->discount_value)->dividedBy(100, 8, RoundingMode::HALF_UP), (int) $display->decimals)
+                // Fixed offers are stored in the accounting base: shown in the display currency.
+                : app(CurrencyConverter::class)->convert(BigDecimal::of((string) $offer->discount_value), $this->default, $display);
             if ($discount->isGreaterThan($bestDiscount)) {
                 [$best, $bestDiscount] = [$offer, $discount->isGreaterThan($price) ? $price : $discount];
             }
@@ -327,9 +376,10 @@ class CustomerCatalogService
             'name' => $product->name,
             'image_url' => $this->url($product->image),
             'categories' => $product->categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
-            'price' => $this->price($bp->price, $user),
-            'offer' => $best ? ['id' => $best->id, 'name' => $best->name, 'price_after_offer' => $this->price((string) $price->minus($bestDiscount), $user)] : null,
-            'is_available' => (bool) $bp->is_available,
+            'price' => $this->present($priceable ? $price : null, $user),
+            'offer' => $best ? ['id' => $best->id, 'name' => $best->name, 'price_after_offer' => $this->present($price->minus($bestDiscount), $user)] : null,
+            // An item whose USD price has no store rate cannot be ordered (never an invented rate).
+            'is_available' => (bool) $bp->is_available && $priceable,
             // true: open the product to pick the required options before adding it to a cart.
             'requires_options' => $product->relationLoaded('optionGroups')
                 ? $product->optionGroups->contains(fn ($g) => $g->is_active && ! $g->trashed() && $g->min_select > 0)

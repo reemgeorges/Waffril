@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Products\RelationManagers;
 
+use App\Filament\Support\OriginalPriceFields;
 use App\Filament\Concerns\TranslatedRelationLabels;
 use App\Filament\Support\BusinessAction;
 use App\Filament\Support\Columns;
@@ -57,7 +58,10 @@ class BranchOptionPricesRelationManager extends RelationManager
                 ->rule(fn (?BranchProductOption $record, $get) => Rule::unique('branch_product_options', 'product_option_id')
                     ->where('branch_product_id', $get('branch_product_id') ?? $record?->branch_product_id)->ignore($record?->id))
                 ->disabled(fn (?BranchProductOption $record) => $record !== null),
-            Fields::money('price_delta')->default(0)->helperText(__('admin.help.price_delta')),
+            OriginalPriceFields::currency('price_delta_currency'),
+            OriginalPriceFields::amount('price_delta_amount', 'price_delta_currency'),
+            OriginalPriceFields::preview('price_delta_currency', 'price_delta_amount', fn () => $this->getOwnerRecord()->store),
+            Fields::money('price_delta')->default(0)->helperText(__('admin.help.price_delta'))->visible(fn ($get) => blank($get('price_delta_currency'))),
             Toggle::make('is_available')->label(__('admin.fields.is_available'))->default(true),
         ]);
     }

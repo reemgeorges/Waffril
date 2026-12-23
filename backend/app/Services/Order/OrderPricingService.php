@@ -2,6 +2,7 @@
 
 namespace App\Services\Order;
 
+use App\Support\Catalog\CatalogPrice;
 use App\Support\Plus\PlusEligibility;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Branch;
@@ -74,6 +75,7 @@ class OrderPricingService
 
         $items = [];
         $subtotal = BigDecimal::zero();
+        $store = $branch->store;
         foreach ($lines as $line) {
             $bp = $branchProducts->get($line['branch_product_id']);
             $product = $bp?->product;
@@ -89,7 +91,8 @@ class OrderPricingService
             $optionsUnit = BigDecimal::zero();
             $optionRows = [];
             foreach ($options as [$option, $branchOption, $qty]) {
-                $unitDelta = $convert((string) $branchOption->price_delta);
+                // 2026-12-23: original currency (USD × store rate | SYP) when set, else the base price.
+                $unitDelta = CatalogPrice::optionDelta($branchOption, $store, $currency, $convert);
                 $total = $unitDelta->multipliedBy($qty);
                 $optionsUnit = $optionsUnit->plus($total);
                 $optionRows[] = [
@@ -99,10 +102,11 @@ class OrderPricingService
                     'quantity' => $qty,
                     'unit_price_delta' => Money::toStorage($unitDelta),
                     'total_price_delta' => Money::toStorage($total),
+                    'price_snapshot' => CatalogPrice::snapshot($branchOption->price_delta_currency, $branchOption->price_delta_amount, $store, $unitDelta, $currency),
                 ];
             }
 
-            $base = $convert((string) $bp->price);
+            $base = CatalogPrice::productUnit($bp, $store, $currency, $convert);
             $unit = $base->plus($optionsUnit);
             $lineSubtotal = $unit->multipliedBy($quantity);
             $subtotal = $subtotal->plus($lineSubtotal);
@@ -115,6 +119,7 @@ class OrderPricingService
                 'offer_id' => null, 'offer_discount_amount' => BigDecimal::zero(),
                 'offer_discount_type' => null, 'offer_discount_percent' => null, 'line_total' => $lineSubtotal,
                 'notes' => $line['notes'] ?? null, 'options' => $optionRows,
+                'price_snapshot' => CatalogPrice::snapshot($bp->price_currency, $bp->price_amount, $store, $base, $currency),
             ];
         }
 

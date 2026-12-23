@@ -134,6 +134,17 @@ class CheckoutService
         if (! $priced['meets_min_order']) {
             throw new BusinessRuleException(__('messages.customer.below_min_order', ['amount' => Denomination::presentString($priced['min_order_amount'], $currency).' '.$currency->code]), 422);
         }
+        // 2026-12-23: cart revalidation — prices follow live store exchange rates; when the app
+        // sends the total it showed (expected_total, displayed denomination) and the server's
+        // total differs, nothing is ordered and the customer reviews the cart again.
+        if (isset($data['expected_total']) && $data['expected_total'] !== null && $data['expected_total'] !== '') {
+            $expected = Denomination::toStored((string) $data['expected_total'], $currency);
+            if ($expected === null || ! $expected->isEqualTo($priced['total'])) {
+                throw new BusinessRuleException(__('messages.customer.price_changed', [
+                    'total' => Denomination::presentString($priced['total'], $currency).' '.$currency->code,
+                ]), 409);
+            }
+        }
 
         if ($priced['free_delivery_applied'] && ! $this->plus->consumeFreeDelivery($priced['plus_cycle'])) {
             throw new BusinessRuleException(__('messages.customer.plus_request_invalid'), 409);

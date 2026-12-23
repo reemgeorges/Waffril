@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Stores;
 
+use App\Filament\Support\OriginalPriceFields;
 use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Resources\Branches\BranchResource;
 use App\Filament\Resources\Categories\CategoryResource;
@@ -107,6 +108,10 @@ class StoreResource extends AdminResource
                             ->helperText(__('admin.help.store_active')),
                         TextInput::make('sort_order')->label(__('admin.fields.sort_order'))->integer()->minValue(0)->default(0)
                             ->helperText(__('admin.help.store_sort_order')),
+                    ]),
+                    // 2026-12-23: this store's own USD→SYP rate (USD-priced products and packages).
+                    Section::make(__('admin.pricing.section'))->icon('heroicon-o-currency-dollar')->schema([
+                        OriginalPriceFields::storeRate(),
                     ]),
                     Section::make(__('admin.fields.logo'))->icon('heroicon-o-photo')->schema([
                         OptimizedImageUpload::apply(FileUpload::make('logo'), 'logo')->hiddenLabel()->image()->imageEditor(false)->disk('public')->directory('stores')->maxSize(2048)
