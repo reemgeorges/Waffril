@@ -102,6 +102,19 @@ describe('login', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
+  it('shows the server message instead of recovery when the account is closed for good', async () => {
+    const user = userEvent.setup();
+    const calls = authBackend(() => fail(409, 'This account is closed. Contact support.', 'account_closed'), {
+      authenticated: false,
+      registrationPending: false,
+    });
+    renderApp('/login', 'en');
+    await user.type(await requestCode(user), '111111');
+    expect(await screen.findByText('This account is closed. Contact support.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Recover account' })).not.toBeInTheDocument();
+    expect(calls.recovery).toEqual([]);
+  });
+
   it('asks for names when registration is required and registers through the BFF', async () => {
     const user = userEvent.setup();
     const session = { authenticated: false, registrationPending: false };

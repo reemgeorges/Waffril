@@ -37,7 +37,9 @@ export function TermsPage() {
       {query.isSuccess && query.data === null ? (
         <EmptyState title={t('contentTermsEmptyTitle')} body={t('contentEmptyBody')} />
       ) : null}
-      {query.data ? <div className="card mt-6 whitespace-pre-line p-6 leading-relaxed">{query.data.body}</div> : null}
+      {query.data ? (
+        <div className="card mt-6 p-6 leading-relaxed break-words whitespace-pre-line">{query.data.body}</div>
+      ) : null}
     </article>
   );
 }
@@ -58,7 +60,9 @@ export function PrivacyPolicyPage() {
       {query.isSuccess && query.data === null ? (
         <EmptyState title={t('privacyEmptyTitle')} body={t('contentEmptyBody')} />
       ) : null}
-      {query.data ? <div className="card mt-6 whitespace-pre-line p-6 leading-relaxed">{query.data.body}</div> : null}
+      {query.data ? (
+        <div className="card mt-6 p-6 leading-relaxed break-words whitespace-pre-line">{query.data.body}</div>
+      ) : null}
     </article>
   );
 }

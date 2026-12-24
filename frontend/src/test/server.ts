@@ -2,8 +2,11 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 
 export const ok = (data: unknown) => HttpResponse.json({ data, status: true, error: null, statusCode: 200 });
-export const fail = (status: number, error: string) =>
-  HttpResponse.json({ data: null, status: false, error, statusCode: status }, { status });
+export const fail = (status: number, error: string, errorCode?: string) =>
+  HttpResponse.json(
+    { data: null, status: false, error, statusCode: status, ...(errorCode ? { error_code: errorCode } : {}) },
+    { status },
+  );
 
 export const anonymousSession = http.get('*/bff/session', () =>
   ok({ authenticated: false, registrationPending: false, csrfToken: 'test-csrf' }),

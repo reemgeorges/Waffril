@@ -286,7 +286,8 @@ function OtpStep({
       await refresh();
       void navigate(next, { replace: true });
     } catch (e) {
-      if (isApiError(e) && e.status === 409 && step.purpose === 'login') {
+      // 409 = closed account: recoverable within 30 days, unless it is closed for good (its message says so).
+      if (isApiError(e) && e.status === 409 && e.code !== 'account_closed' && step.purpose === 'login') {
         setRecoveryOffer(true);
       } else {
         setError(errorMessage(e));
