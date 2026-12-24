@@ -1,0 +1,22 @@
+meta {
+  name: Support contacts
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{base_url}}/api/v1/store/support
+  body: none
+  auth: none
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

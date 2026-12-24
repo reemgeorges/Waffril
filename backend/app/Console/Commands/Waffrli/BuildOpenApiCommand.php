@@ -15,7 +15,7 @@ use Throwable;
 
 /**
  * WAFFRLI (2026-11-05) — the complete OpenAPI 3 document of every implemented
- * /api/v1 route (customer, driver, platform admin), served by Scalar at /docs
+ * /api/v1 route (customer, driver, store, platform admin), served by Scalar at /docs
  * when WAFFRLI_API_DOCS_ENABLED=true outside production.
  *
  * Built from three sources, so it cannot describe an endpoint that does not exist:
@@ -38,7 +38,7 @@ class BuildOpenApiCommand extends Command
 
     protected $signature = 'waffrli:openapi {--check : Fail if the committed document is out of date}';
 
-    protected $description = 'Generate (or check) the full OpenAPI document of the WAFFRLI API (customer, driver, admin)';
+    protected $description = 'Generate (or check) the full OpenAPI document of the WAFFRLI API (customer, driver, store, admin)';
 
     public function handle(): int
     {
@@ -96,6 +96,7 @@ class BuildOpenApiCommand extends Command
             'tags' => [
                 ['name' => 'Customer', 'description' => 'Customer app — `/api/v1/customer` (Sanctum `user` token from phone OTP). Bruno: WAFFRLI-Customer.'],
                 ['name' => 'Driver', 'description' => 'Driver app — `/api/v1/driver` (Sanctum `driver` token from phone + password). Bruno: WAFFRLI-Driver.'],
+                ['name' => 'Store', 'description' => 'Store Application — `/api/v1/store` (Sanctum `store` token from user name + password; accounts are created by an administrator). Bruno: WAFFRLI-Store.'],
                 ['name' => 'Admin', 'description' => 'Platform administration — `/api/v1/admin` (Sanctum `admin` token + per-resource permission). Bruno: WAFFRLI-Admin-API.'],
                 ['name' => 'Customer (legacy aliases)', 'description' => '`/api/v1/user/cities*`, kept for existing app builds (customer token).'],
             ],
@@ -115,8 +116,9 @@ class BuildOpenApiCommand extends Command
             '**Language.** Send `Accept-Language: ar` or `en`. Labels (`*_label`), messages, errors and translatable names follow it;',
             'machine values (`status`, `type`, codes) never change. Admin resources also return `name_translations` ({ar, en}).',
             '',
-            '**Auth.** Three separate Sanctum guards: a token of one app is refused by the others. Customer login is phone OTP',
+            '**Auth.** Four separate Sanctum guards: a token of one app is refused by the others. Customer login is phone OTP',
             '(`/customer/auth/otp/request` → `/customer/auth/otp/verify`); one active session per customer. Driver login is phone + password.',
+            'Store login is user name + password; a temporary password opens nothing but `POST /store/password` (403 `password_change_required`).',
             'The Filament admin panel (`/admin`) uses its own session guard and is not part of this API.',
             '',
             '**Pagination.** Customer/driver lists accept `page` and `per_page` and return `pagination {current_page, per_page, total, last_page}`.',
@@ -124,8 +126,8 @@ class BuildOpenApiCommand extends Command
             '',
             '**Money.** Amounts are decimal strings in the stored currency; display conversion never changes stored amounts.',
             '',
-            '**Realtime.** One Reverb server. Private channels (`private-user.{id}`, `private-driver.{id}`, `private-order.{id}`) are',
-            'authorized by `POST /api/v1/customer/broadcasting/auth` and `POST /api/v1/driver/broadcasting/auth`.',
+            '**Realtime.** One Reverb server. Private channels (`private-user.{id}`, `private-driver.{id}`, `private-order.{id}`,',
+            '`private-store-account.{id}`) are authorized by `POST /api/v1/{customer|driver|store}/broadcasting/auth` of the same app.',
             '',
             'Examples are real responses from the demo database (fictional data); tokens, passwords and OTP codes are redacted.',
         ]);
@@ -157,6 +159,7 @@ class BuildOpenApiCommand extends Command
             'securitySchemes' => [
                 'customerToken' => ['type' => 'http', 'scheme' => 'bearer', 'description' => 'Customer token from POST /api/v1/customer/auth/otp/verify (or register / recovery).'],
                 'driverToken' => ['type' => 'http', 'scheme' => 'bearer', 'description' => 'Driver token from POST /api/v1/driver/login.'],
+                'storeToken' => ['type' => 'http', 'scheme' => 'bearer', 'description' => 'Store account token from POST /api/v1/store/login.'],
                 'adminToken' => ['type' => 'http', 'scheme' => 'bearer', 'description' => 'Admin token from POST /api/v1/admin/login.'],
             ],
             'parameters' => [
@@ -196,6 +199,7 @@ class BuildOpenApiCommand extends Command
         [$tag, $prefix] = match (true) {
             str_starts_with($uri, 'api/v1/customer/') => ['Customer', 'api/v1/customer/'],
             str_starts_with($uri, 'api/v1/driver/') => ['Driver', 'api/v1/driver/'],
+            str_starts_with($uri, 'api/v1/store/') => ['Store', 'api/v1/store/'],
             str_starts_with($uri, 'api/v1/user/') => ['Customer (legacy aliases)', 'api/v1/user/'],
             default => ['Admin', 'api/v1/admin/'],
         };
@@ -228,7 +232,7 @@ class BuildOpenApiCommand extends Command
             'parameters' => $parameters,
         ];
         if ($guard !== null) {
-            $operation['security'] = [[['user' => 'customerToken', 'driver' => 'driverToken', 'admin' => 'adminToken'][$guard] ?? 'customerToken' => []]];
+            $operation['security'] = [[['user' => 'customerToken', 'driver' => 'driverToken', 'store' => 'storeToken', 'admin' => 'adminToken'][$guard] ?? 'customerToken' => []]];
         } else {
             $operation['security'] = [];
         }

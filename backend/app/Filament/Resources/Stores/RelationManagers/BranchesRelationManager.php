@@ -9,6 +9,7 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
 use App\Models\Branch;
 use App\Services\Catalog\CatalogAdminService;
+use App\Support\Time\AdminTimezone;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -73,7 +74,7 @@ class BranchesRelationManager extends RelationManager
         $edit = fn (Branch $record, ?string $tab = null) => BranchResource::getUrl('edit', ['record' => $record]).($tab ? '?relation='.$tab : '');
 
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('city')->withCount('branchProducts'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['city', 'activePause'])->withCount('branchProducts'))
             ->columns([
                 Stack::make([
                     Split::make([
@@ -107,6 +108,14 @@ class BranchesRelationManager extends RelationManager
                         TextColumn::make('min_order_badge')->label(__('admin.fields.min_order_amount'))->grow(false)
                             ->state(fn (Branch $record) => (float) $record->min_order_amount > 0 ? __('admin.table.min_order', ['amount' => Fields::catalogMoney($record->min_order_amount)]) : null)
                             ->badge()->color('gray')->icon('heroicon-m-receipt-percent')->placeholder(null),
+                        // Phase 6: the branch confirms in the application (while the store's switch is on).
+                        TextColumn::make('store_app_enabled')->label(__('fulfilment.store_app.section'))->grow(false)
+                            ->state(fn (Branch $record) => $record->store_app_enabled && $this->getOwnerRecord()->store_app_enabled ? __('fulfilment.modes.app') : null)
+                            ->badge()->color('info')->icon('heroicon-m-device-phone-mobile')->placeholder(null),
+                        TextColumn::make('activePause.reason')->label(__('admin.table.paused'))->grow(false)
+                            ->state(fn (Branch $record) => $record->activePause ? __('fulfilment.store_app.paused_by_store', ['reason' => __('fulfilment.pause_reasons.'.$record->activePause->reason),
+                                'until' => $record->activePause->ends_at ? AdminTimezone::format($record->activePause->ends_at, 'H:i') : '—']) : null)
+                            ->badge()->color('warning')->icon('heroicon-m-pause-circle')->placeholder(null),
                     ])->extraAttributes(['class' => 'wf-card-stats']),
                 ])->space(3),
             ])
@@ -140,6 +149,11 @@ class BranchesRelationManager extends RelationManager
                         // Same audited service as the branch page.
                         using: fn (Branch $record, bool $accepting) => BusinessAction::run(
                             fn ($admin) => app(CatalogAdminService::class)->setBranchAcceptingOrders($record, $accepting, $admin))),
+                    // Phase 6: the store may lift its own pause; closing it as an administrator prevents that.
+                    Action::make('keepClosed')->label(__('fulfilment.store_app.keep_closed'))->icon('heroicon-m-lock-closed')->color('danger')->requiresConfirmation()
+                        ->modalDescription(__('fulfilment.store_app.keep_closed_help'))
+                        ->visible(fn (Branch $record) => $record->activePause !== null && BranchResource::can('update', $record))
+                        ->action(fn (Branch $record) => BusinessAction::run(fn ($admin) => app(CatalogAdminService::class)->setBranchAcceptingOrders($record, false, $admin))),
                     ...RowActions::activation(BranchResource::class),
                 ]),
             ])

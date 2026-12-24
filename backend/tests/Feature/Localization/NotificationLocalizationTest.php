@@ -10,9 +10,9 @@ use App\Notifications\DriverOrderUpdate;
 use App\Services\Order\OrderAdminService;
 use App\Services\Push\DeviceTokenService;
 use App\Services\Push\FakePushTransport;
-use Filament\Notifications\Notification as FilamentNotification;
 use App\Support\Broadcasting\RecordingBroadcaster;
 use Database\Seeders\Demo\DemoPeopleSeeder;
+use Filament\Notifications\Notification as FilamentNotification;
 use Tests\Feature\Customer\CustomerTestCase;
 
 /**
@@ -110,7 +110,7 @@ class NotificationLocalizationTest extends CustomerTestCase
     {
         $order = Order::where('order_number', 'DEMO-0023')->firstOrFail();
         app()->setLocale('en');
-        app(OrderAdminService::class)->accept($order, $this->admin());
+        app(OrderAdminService::class)->accept($order, $this->admin(), 20);
 
         $payload = RecordingBroadcaster::on("private-order.{$order->id}", 'order.status_changed')[0]['payload'];
         $this->assertSame('accepted', $payload['status']);

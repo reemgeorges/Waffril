@@ -1,0 +1,70 @@
+<?php
+
+/*
+ * WAFFRLI phase 6 (2026-12-26) — one competitor of a REAL race around an
+ * order's preparation (tests/Feature/StoreApp/FulfilmentConcurrencyTest.php).
+ * A separate PHP process against the isolated MySQL test database; waits for
+ * a shared start instant and prints one JSON line. Test-only.
+ *
+ *   php fulfilment_race_worker.php <action[:argument]> <orderId> <actorId> <startAtMicrotime>
+ */
+
+use App\Exceptions\BusinessRuleException;
+use App\Models\Admin;
+use App\Models\Driver;
+use App\Models\Order;
+use App\Models\Store;
+use App\Models\StoreAccount;
+use App\Services\Driver\DriverDeliveryService;
+use App\Services\Fulfilment\FulfilmentMonitor;
+use App\Services\Fulfilment\FulfilmentService;
+use App\Services\Order\OrderAdminService;
+use App\Services\StoreApp\StoreAccountService;
+use Illuminate\Contracts\Console\Kernel;
+
+require __DIR__.'/../../../vendor/autoload.php';
+$app = require __DIR__.'/../../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+if (config('database.default') !== 'mysql' || config('database.connections.mysql.database') !== 'waffrli_test') {
+    fwrite(STDOUT, json_encode(['ok' => false, 'error' => 'refusing: not the isolated waffrli_test database']).PHP_EOL);
+    exit(2);
+}
+
+[, $task, $orderId, $actorId, $startAt] = $argv;
+[$action, $argument] = array_pad(explode(':', $task, 2), 2, null);
+$fulfilment = app(FulfilmentService::class);
+$orders = app(OrderAdminService::class);
+$order = Order::query()->find((int) $orderId);
+$revision = $order?->fulfilment?->revision; // what this competitor saw before the race
+$actor = match ($action) {
+    'confirm', 'reject', 'ready', 'extend' => StoreAccount::query()->findOrFail((int) $actorId),
+    'pickup', 'arrive' => Driver::query()->findOrFail((int) $actorId),
+    default => Admin::query()->findOrFail((int) $actorId),
+};
+
+while (microtime(true) < (float) $startAt) {
+    usleep(200);
+}
+$started = microtime(true);
+
+try {
+    $result = match ($action) {
+        'approve' => $orders->accept($order, $actor)->status->value,
+        'confirm' => $fulfilment->confirmByStore($actor, (int) $orderId, (int) $argument, null)->status->value,
+        'admin_confirm' => $fulfilment->confirmOnBehalf($order, $actor, (int) $argument)->status->value,
+        'reject' => $fulfilment->rejectByStore($actor, (int) $orderId, ['reason' => 'product_unavailable'], null)->status->value,
+        'extend' => $fulfilment->changeEstimateByStore($actor, (int) $orderId, 'add', (int) $argument, null, $revision, null)->status->value,
+        'ready' => $fulfilment->markReadyByStore($actor, (int) $orderId, null)->status->value,
+        'cancel' => $orders->cancelByAdmin($order, $actor, ['reason_code' => 'other'])->id > 0 ? 'cancelled' : 'none',
+        'assign' => $orders->assignDriver($order, Driver::query()->findOrFail((int) $argument), $actor)->status->value,
+        'pickup' => app(DriverDeliveryService::class)->pickUp($actor, (int) $orderId)->status->value,
+        'sweep' => app(FulfilmentMonitor::class)->sweep()['processed'],
+        'provision' => app(StoreAccountService::class)->provision(Store::query()->findOrFail((int) $orderId), ['name' => 'Race', 'role' => 'manager', 'all_branches' => true, 'language' => 'en'], $actor, $argument)->account->id,
+    };
+    fwrite(STDOUT, json_encode(['ok' => true, 'action' => $action, 'result' => $result, 'started' => $started, 'finished' => microtime(true)]).PHP_EOL);
+} catch (BusinessRuleException $e) {
+    fwrite(STDOUT, json_encode(['ok' => false, 'action' => $action, 'status' => $e->getStatus(), 'code' => $e->errorCode, 'started' => $started, 'finished' => microtime(true)]).PHP_EOL);
+} catch (Throwable $e) {
+    fwrite(STDOUT, json_encode(['ok' => false, 'action' => $action, 'error' => get_class($e).': '.$e->getMessage()]).PHP_EOL);
+}

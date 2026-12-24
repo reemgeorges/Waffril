@@ -1,12 +1,12 @@
 openapi: 3.0.3
 info:
-  title: 'WAFFRLI Customer and Driver API'
+  title: 'WAFFRLI Customer, Driver and Store API'
   version: 1.0.0
   description: |-
     Generated from the implemented routes by `php artisan waffrli:api-contract` (do not edit by hand).
     Every response uses the envelope {data, status, error, statusCode}. Machine values (statuses, types) are stable;
     *_label fields and messages follow Accept-Language (ar | en, default APP_LOCALE).
-    Executable request/response examples: api-tests/bruno/WAFFRLI-Customer and WAFFRLI-Driver.
+    Executable request/response examples: api-tests/bruno/WAFFRLI-Customer, WAFFRLI-Driver and WAFFRLI-Store.
 servers:
   -
     url: /
@@ -18,6 +18,9 @@ tags:
   -
     name: driver
     description: 'Driver app (Sanctum `driver` token)'
+  -
+    name: store
+    description: 'Store app (Sanctum `store` token)'
 paths:
   /api/v1/customer/addresses:
     get:
@@ -3063,6 +3066,43 @@ paths:
       security:
         -
           bearerAuth: []
+  '/api/v1/driver/orders/{order}/arrived-at-store':
+    post:
+      tags:
+        - driver
+      operationId: driver.ordersOrderArrivedAtStore.post
+      summary: 'Driverordercontroller Arrivedatstore'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
   '/api/v1/driver/orders/{order}/deliver':
     post:
       tags:
@@ -3466,6 +3506,1066 @@ paths:
       security:
         -
           bearerAuth: []
+  /api/v1/store/app-version:
+    get:
+      tags:
+        - store
+      operationId: store.appVersion.get
+      summary: 'Appversioncontroller Check'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - app-version
+  /api/v1/store/branches:
+    get:
+      tags:
+        - store
+      operationId: store.branches.get
+      summary: 'Storebranchcontroller Index'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/branches/{branch}/packages':
+    get:
+      tags:
+        - store
+      operationId: store.branchesBranchPackages.get
+      summary: 'Storebranchcontroller Packages'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/branches/{branch}/packages/{package}':
+    patch:
+      tags:
+        - store
+      operationId: store.branchesBranchPackagesPackage.patch
+      summary: 'Storebranchcontroller Setpackage'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: package
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/branches/{branch}/pause':
+    post:
+      tags:
+        - store
+      operationId: store.branchesBranchPause.post
+      summary: 'Storebranchcontroller Pause'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/branches/{branch}/products':
+    get:
+      tags:
+        - store
+      operationId: store.branchesBranchProducts.get
+      summary: 'Storebranchcontroller Products'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/branches/{branch}/products/{product}':
+    patch:
+      tags:
+        - store
+      operationId: store.branchesBranchProductsProduct.patch
+      summary: 'Storebranchcontroller Setproduct'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+        -
+          name: product
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/branches/{branch}/resume':
+    post:
+      tags:
+        - store
+      operationId: store.branchesBranchResume.post
+      summary: 'Storebranchcontroller Resume'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: branch
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/broadcasting/auth:
+    post:
+      tags:
+        - store
+      operationId: store.broadcastingAuth.post
+      summary: 'Broadcast Auth Controller'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/dashboard:
+    get:
+      tags:
+        - store
+      operationId: store.dashboard.get
+      summary: 'Storeordercontroller Dashboard'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/device-tokens:
+    get:
+      tags:
+        - store
+      operationId: store.deviceTokens.get
+      summary: 'Devicetokencontroller Index'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+    post:
+      tags:
+        - store
+      operationId: store.deviceTokens.post
+      summary: 'Devicetokencontroller Store'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/device-tokens/{deviceToken}':
+    delete:
+      tags:
+        - store
+      operationId: store.deviceTokensDeviceToken.delete
+      summary: 'Devicetokencontroller Destroy'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: deviceToken
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+    patch:
+      tags:
+        - store
+      operationId: store.deviceTokensDeviceToken.patch
+      summary: 'Devicetokencontroller Update'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: deviceToken
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/login:
+    post:
+      tags:
+        - store
+      operationId: store.login.post
+      summary: 'Storeauthcontroller Login'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-login
+  /api/v1/store/logout:
+    post:
+      tags:
+        - store
+      operationId: store.logout.post
+      summary: 'Storeauthcontroller Logout'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/me:
+    get:
+      tags:
+        - store
+      operationId: store.me.get
+      summary: 'Storeauthcontroller Me'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/notifications:
+    get:
+      tags:
+        - store
+      operationId: store.notifications.get
+      summary: 'Storenotificationcontroller Index'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/notifications/read:
+    post:
+      tags:
+        - store
+      operationId: store.notificationsRead.post
+      summary: 'Storenotificationcontroller Markmanyread'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/notifications/{notification}/read':
+    post:
+      tags:
+        - store
+      operationId: store.notificationsNotificationRead.post
+      summary: 'Storenotificationcontroller Markread'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: notification
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/orders:
+    get:
+      tags:
+        - store
+      operationId: store.orders.get
+      summary: 'Storeordercontroller Index'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/orders/{order}':
+    get:
+      tags:
+        - store
+      operationId: store.ordersOrder.get
+      summary: 'Storeordercontroller Show'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/orders/{order}/confirm':
+    post:
+      tags:
+        - store
+      operationId: store.ordersOrderConfirm.post
+      summary: 'Storeordercontroller Confirm'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/orders/{order}/issue':
+    post:
+      tags:
+        - store
+      operationId: store.ordersOrderIssue.post
+      summary: 'Storeordercontroller Issue'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/orders/{order}/preparation':
+    post:
+      tags:
+        - store
+      operationId: store.ordersOrderPreparation.post
+      summary: 'Storeordercontroller Estimate'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/orders/{order}/ready':
+    post:
+      tags:
+        - store
+      operationId: store.ordersOrderReady.post
+      summary: 'Storeordercontroller Ready'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/orders/{order}/reject':
+    post:
+      tags:
+        - store
+      operationId: store.ordersOrderReject.post
+      summary: 'Storeordercontroller Reject'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/orders/{order}/timeline':
+    get:
+      tags:
+        - store
+      operationId: store.ordersOrderTimeline.get
+      summary: 'Storeordercontroller Timeline'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/password:
+    post:
+      tags:
+        - store
+      operationId: store.password.post
+      summary: 'Storeauthcontroller Changepassword'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+        - store-password
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/profile:
+    patch:
+      tags:
+        - store
+      operationId: store.profile.patch
+      summary: 'Storeauthcontroller Updateprofile'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/sessions:
+    get:
+      tags:
+        - store
+      operationId: store.sessions.get
+      summary: 'Storeauthcontroller Sessions'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/sessions/revoke-others:
+    post:
+      tags:
+        - store
+      operationId: store.sessionsRevokeOthers.post
+      summary: 'Storeauthcontroller Endothersessions'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/sessions/{session}':
+    delete:
+      tags:
+        - store
+      operationId: store.sessionsSession.delete
+      summary: 'Storeauthcontroller Endsession'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: session
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/store/support:
+    get:
+      tags:
+        - store
+      operationId: store.support.get
+      summary: 'Storeauthcontroller Support'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - app-version
 components:
   securitySchemes:
     bearerAuth:

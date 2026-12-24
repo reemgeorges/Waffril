@@ -7,10 +7,12 @@ use App\Http\Resources\Basic\BasicResource;
 use App\Models\Order;
 use App\Services\Driver\DriverDeliveryService;
 use App\Services\Driver\RestaurantPaymentService;
+use App\Services\Fulfilment\FulfilmentPresenter;
 use App\Support\Localization\Label;
 use App\Support\Maps\DistanceInfo;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
+use App\Support\Settings\PlatformSettings;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 
@@ -115,9 +117,14 @@ class DriverOrderResource extends BasicResource
                 'driver_arrived_at' => $order->driver_arrived_at?->toIso8601String(),
                 'delivered_at' => $order->delivered_at?->toIso8601String(),
             ],
+            // 2026-12-26 (phase 6, additive): preparation at the store, for the assigned driver
+            // (null for orders approved before it existed).
+            'preparation' => FulfilmentPresenter::forDriver($order, (bool) PlatformSettings::get('fulfilment.pickup_requires_ready')),
             'has_delivery_photo' => (bool) $order->delivery_photo_path,
             'allowed_actions' => array_values(array_filter([
                 $order->status === OrderStatus::Assigned ? 'pickup' : null,
+                // 2026-12-26: before pickup, once per assignment; not the customer-side 'arrived'.
+                $order->status === OrderStatus::Assigned && $order->fulfilment !== null && $order->fulfilment->store_arrived_at === null ? 'arrived_at_store' : null,
                 // 2026-12-20: 'arrived' once picked up; 'deliver' stays offered after pickup
                 // (drivers on older app versions deliver straight from picked_up).
                 $order->status === OrderStatus::PickedUp ? 'arrived' : null,

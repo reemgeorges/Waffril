@@ -186,6 +186,8 @@ return [
         // (the app is open and already received the broadcast).
         'skip_when_online' => (bool) env('WAFFRLI_PUSH_SKIP_WHEN_ONLINE', true),
         'max_driver_devices' => 3,
+        // 2026-12-26 (phase 6): devices per store account (kitchen tablets, managers' phones).
+        'max_store_devices' => 10,
         'fcm' => [
             'credentials' => env('FIREBASE_CREDENTIALS'),
             'project_id' => env('FIREBASE_PROJECT_ID'),

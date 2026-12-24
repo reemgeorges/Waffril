@@ -106,7 +106,7 @@ class SypOperationalCurrencyTest extends CustomerTestCase
             'city_id' => $cityId, 'availability' => Driver::AVAILABILITY_AVAILABLE,
         ])->fresh();
         $adminOrders = app(OrderAdminService::class);
-        $adminOrders->accept($order, $admin);
+        $adminOrders->accept($order, $admin, 20);
         $adminOrders->assignDriver($order, $driver, $admin);
         $deliveries = app(DriverDeliveryService::class);
         $this->assertTrue($deliveries::cashDue($order)->isEqualTo($order->total));

@@ -236,7 +236,7 @@ trait WaffrliFixtures
 
         // Dispatch (B1): an accepted order with one pending admin delivery offer
         // (inserted directly: delivery offers are switched off by default).
-        $offered = app(OrderAdminService::class)->accept($this->order($user, $branch, '8'), $admin);
+        $offered = app(OrderAdminService::class)->accept($this->order($user, $branch, '8'), $admin, 20);
         DB::table('delivery_offers')->insert([
             'order_id' => $offered->id, 'driver_id' => $this->driver($city)->id, 'round' => 1, 'attempt' => 1,
             'status' => 'pending', 'source' => 'admin', 'offered_by_admin_id' => $admin->id,
@@ -269,6 +269,12 @@ trait WaffrliFixtures
         $package->items()->create(['product_id' => $product->id, 'quantity' => 2]);
         $package->branches()->create(['branch_id' => $branch->id, 'is_available' => true]);
         StartupAdvertisement::create(['image' => 'advertisements/full-dataset.webp', 'destination_type' => StartupAdvertisement::TYPE_STORE, 'destination_id' => $store->id, 'is_active' => true, 'priority' => 0]);
+
+        // 2026-12-26: a store application account (the accepted order above already has its fulfilment row).
+        DB::table('store_accounts')->insert([
+            'store_id' => $store->id, 'username' => 'full-dataset', 'name' => 'Full dataset', 'role' => 'manager', 'password' => bcrypt(Str::random(16)),
+            'created_by_admin_id' => $admin->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
 
         // Catalog taxonomies and a stored (never sent) admin notification.
         $storeCategory = StoreCategory::create(['name' => ['en' => 'Restaurants', 'ar' => 'مطاعم'], 'slug' => 'restaurants']);

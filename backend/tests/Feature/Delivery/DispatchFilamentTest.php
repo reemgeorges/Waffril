@@ -54,7 +54,7 @@ class DispatchFilamentTest extends AdminPanelTestCase
     {
         $order = $this->order($this->customer(), $this->branch($this->store(), $this->cityModel), '10');
 
-        return app(OrderAdminService::class)->accept($order, $this->admin)->fresh();
+        return app(OrderAdminService::class)->accept($order, $this->admin, 20)->fresh();
     }
 
     protected function newDriver(array $attributes = []): Driver

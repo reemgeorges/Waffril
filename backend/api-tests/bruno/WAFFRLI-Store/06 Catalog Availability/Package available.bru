@@ -1,0 +1,28 @@
+meta {
+  name: Package available
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{base_url}}/api/v1/store/branches/{{branch_id}}/packages/{{package_id}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "is_available": true
+  }
+}
+
+tests {
+  test("HTTP 200 or 404", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

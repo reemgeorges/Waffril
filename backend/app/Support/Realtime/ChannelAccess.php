@@ -6,7 +6,9 @@ use App\Enums\OrderStatus;
 use App\Models\Admin;
 use App\Models\Driver;
 use App\Models\Order;
+use App\Models\StoreAccount;
 use App\Models\User;
+use App\Services\StoreApp\StoreAppAccess;
 use App\Support\Auth\AdminPermissions;
 
 /**
@@ -90,6 +92,14 @@ class ChannelAccess
     public static function admin(mixed $admin, int|string $id): bool
     {
         return $admin instanceof Admin && $admin->is_active && ! $admin->trashed() && ctype_digit((string) $id) && (int) $admin->id === (int) $id;
+    }
+
+    /** 2026-12-26 (phase 6): a store account's own channel, while the account may use the application. */
+    public static function storeAccount(mixed $account, int|string $id): bool
+    {
+        return $account instanceof StoreAccount && $account->isUsable() && ! $account->must_change_password
+            && ctype_digit((string) $id) && (int) $account->id === (int) $id
+            && app(StoreAppAccess::class)->storeEnabled($account);
     }
 
     /** Send-time check before GPS goes to an order channel. */

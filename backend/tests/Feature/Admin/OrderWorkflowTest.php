@@ -36,7 +36,7 @@ class OrderWorkflowTest extends AdminPanelTestCase
         $order = $this->order($this->customer(), $branch, '12.5');
         $driver = $this->driver($city);
 
-        $this->service()->accept($order, $admin);
+        $this->service()->accept($order, $admin, 20);
         $this->assertSame($driver->id, app(DriverRecommendationService::class)->recommend($order->fresh())->first()['driver']->id);
         $this->service()->assignDriver($order->fresh(), $driver, $admin);
         $this->service()->markPickedUp($order->fresh(), $driver);
@@ -57,7 +57,7 @@ class OrderWorkflowTest extends AdminPanelTestCase
 
         $later = $this->order($this->customer(), $branch, '10', ['type' => Order::TYPE_SCHEDULED, 'scheduled_for' => now()->addHours(3)]);
         try {
-            $this->service()->accept($later, $admin);
+            $this->service()->accept($later, $admin, 20);
             $this->fail('Acceptance before the window must be refused.');
         } catch (BusinessRuleException) {
             $this->assertSame(OrderStatus::Pending, $later->fresh()->status);
@@ -66,7 +66,7 @@ class OrderWorkflowTest extends AdminPanelTestCase
         $soon = $this->order($this->customer(), $branch, '10', ['type' => Order::TYPE_SCHEDULED, 'scheduled_for' => now()->addMinutes(20)]);
         BranchHourException::create(['branch_id' => $branch->id, 'kind' => 'closed', 'starts_at' => now(), 'ends_at' => now()->addHour(), 'created_by_admin_id' => $admin->id]);
         $this->expectException(BusinessRuleException::class);
-        $this->service()->accept($soon, $admin);
+        $this->service()->accept($soon, $admin, 20);
     }
 
     public function test_unavailable_item_blocks_acceptance_so_admin_cancels_instead(): void
@@ -77,7 +77,7 @@ class OrderWorkflowTest extends AdminPanelTestCase
         BranchProduct::query()->update(['is_available' => false]);
 
         $this->expectException(BusinessRuleException::class);
-        $this->service()->accept($order, $admin);
+        $this->service()->accept($order, $admin, 20);
     }
 
     public function test_ineligible_driver_and_illegal_transitions_are_refused(): void
@@ -93,7 +93,7 @@ class OrderWorkflowTest extends AdminPanelTestCase
         } catch (BusinessRuleException) {
         }
 
-        $this->service()->accept($order, $admin);
+        $this->service()->accept($order, $admin, 20);
         $otherCity = $this->driver($this->city(['name' => ['en' => 'Aleppo', 'ar' => 'حلب']]));
         $offline = $this->driver($city, ['availability' => Driver::AVAILABILITY_OFFLINE]);
 
@@ -113,13 +113,13 @@ class OrderWorkflowTest extends AdminPanelTestCase
         $order = $this->order($this->customer(), $branch, '10');
 
         try {
-            $this->service()->accept($order, $this->employee(['orders.view']));
+            $this->service()->accept($order, $this->employee(['orders.view']), 20);
             $this->fail('orders.accept is required.');
         } catch (BusinessRuleException $e) {
             $this->assertSame(403, $e->getStatus());
         }
 
-        $this->service()->accept($order, $this->employee(['orders.accept']));
+        $this->service()->accept($order, $this->employee(['orders.accept']), 20);
         $this->assertSame(OrderStatus::Accepted, $order->fresh()->status);
     }
 
@@ -142,7 +142,7 @@ class OrderWorkflowTest extends AdminPanelTestCase
         $this->assertSame('customer', $this->service()->cancelByCustomer($pending)->cancelled_by);
 
         $accepted = $this->order($this->customer(), $branch, '10');
-        $this->service()->accept($accepted, $admin);
+        $this->service()->accept($accepted, $admin, 20);
         try {
             $this->service()->cancelByCustomer($accepted->fresh());
             $this->fail('After acceptance the customer needs approval.');

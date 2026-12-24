@@ -1,0 +1,29 @@
+meta {
+  name: Pause new orders for 30 minutes
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/store/branches/{{branch_id}}/pause
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "reason": "busy",
+    "minutes": 30
+  }
+}
+
+tests {
+  test("HTTP 200 or 403 or 409 or 422", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 403, 409, 422]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

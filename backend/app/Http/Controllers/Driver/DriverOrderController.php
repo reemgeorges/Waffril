@@ -12,6 +12,7 @@ use App\Http\Traits\GeneralTrait;
 use App\Models\Order;
 use App\Services\Driver\DriverDeliveryService;
 use App\Services\Driver\RestaurantPaymentService;
+use App\Services\Fulfilment\FulfilmentService;
 use App\Support\Money\Denomination;
 use Illuminate\Http\Request;
 
@@ -24,7 +25,7 @@ class DriverOrderController extends Controller
 {
     use GeneralTrait;
 
-    protected const WITH = ['branch.store', 'city', 'deliveryArea', 'user', 'currency', 'items.options', 'payments.method', 'restaurantPayment'];
+    protected const WITH = ['branch.store', 'city', 'deliveryArea', 'user', 'currency', 'items.options', 'payments.method', 'restaurantPayment', 'fulfilment'];
 
     public function __construct(protected DriverDeliveryService $deliveries) {}
 
@@ -109,6 +110,24 @@ class DriverOrderController extends Controller
                 'replayed' => $result['replayed'],
                 'order' => DriverOrderResource::make($model),
             ]);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    /**
+     * 2026-12-26 (phase 6): the driver reached the STORE (idempotent; not the
+     * customer-side `arrived`). Operational only: the order status, the
+     * customer and the driver's pay do not change.
+     */
+    public function arrivedAtStore(Request $request, string $order)
+    {
+        try {
+            $driver = $request->user('driver');
+            app(FulfilmentService::class)->arriveAtStore($driver, $this->deliveries->ownOrder($driver, $order));
+            $model = $this->deliveries->ownOrder($driver, $order)->load(self::WITH);
+
+            return $this->apiResponse(['message' => __('fulfilment.messages.arrived_at_store'), 'order' => DriverOrderResource::make($model)]);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }

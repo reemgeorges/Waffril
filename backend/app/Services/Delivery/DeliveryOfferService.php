@@ -16,6 +16,7 @@ use App\Models\Order;
 use App\Notifications\DriverDeliveryOfferCreated;
 use App\Services\Audit\AdminAudit;
 use App\Services\Driver\DriverRecommendationService;
+use App\Services\Fulfilment\FulfilmentMonitor;
 use App\Services\Notifications\OrderLifecycleAlerts;
 use App\Services\Order\OrderStateMachine;
 use App\Services\Realtime\Notify;
@@ -454,6 +455,12 @@ class DeliveryOfferService
         if ($status !== DeliveryOfferStatus::Accepted) {
             // Rejected, expired or cancelled: the driver's devices close the offer.
             self::announce(DeliveryOfferChanged::WITHDRAWN, $offer);
+        }
+        if ($status !== DeliveryOfferStatus::Accepted) {
+            // 2026-12-26 (phase 6): a pending offer is not an assignment; when it ends without one, the
+            // "driver required" rule is checked again at once (after the commit: order row first, always).
+            $orderId = (int) $offer->order_id;
+            DB::afterCommit(fn () => app(FulfilmentMonitor::class)->reevaluate($orderId));
         }
         // B3: the order moves on to the next driver. Not for admin overrides,
         // restarts or cancelled orders (an admin or the order decides there).

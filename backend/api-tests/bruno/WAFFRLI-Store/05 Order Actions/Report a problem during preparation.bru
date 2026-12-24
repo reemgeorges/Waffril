@@ -1,0 +1,29 @@
+meta {
+  name: Report a problem during preparation
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{base_url}}/api/v1/store/orders/{{issue_order_id}}/issue
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "reason": "kitchen_overloaded",
+    "note": "One item takes longer than expected"
+  }
+}
+
+tests {
+  test("HTTP 200 or 404 or 409", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404, 409]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

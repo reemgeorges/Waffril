@@ -1,0 +1,10 @@
+vars {
+  base_url: https://dev-api.example.invalid
+  locale: en
+  store_username: {{process.env.WAFFRLI_STORE_USERNAME}}
+  store_password: {{process.env.WAFFRLI_STORE_PASSWORD}}
+  foreign_store_order_id: {{process.env.WAFFRLI_FOREIGN_STORE_ORDER_ID}}
+}
+vars:secret [
+  store_token
+]

@@ -7,6 +7,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Driver;
 use App\Models\DriverTrip;
 use App\Models\Order;
+use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Maps\RoutePlanner;
 use Illuminate\Support\Carbon;
 
@@ -45,6 +46,11 @@ class DriverNavigationService
         }
 
         $leg = $order->status === OrderStatus::Assigned ? self::LEG_TO_STORE : self::LEG_TO_CUSTOMER;
+        if ($leg === self::LEG_TO_STORE) {
+            // 2026-12-26 (phase 6): asking for the way to the store is the evidence that the driver set off.
+            // Never at the expense of the route itself.
+            rescue(fn () => app(FulfilmentService::class)->markEnRoute($driver, $order));
+        }
         $destination = $leg === self::LEG_TO_STORE
             ? self::point($order->branch?->lat, $order->branch?->lng)
             : self::point($order->delivery_lat, $order->delivery_lng);

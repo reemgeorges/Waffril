@@ -1,0 +1,483 @@
+{
+    "orders": [
+        {
+            "delivery_distance_km": "6.551",
+            "delivery_fee": "15016",
+            "delivery_fee_original": "15016",
+            "distance_method": "haversine",
+            "exchange_rate": "13000",
+            "free_delivery_applied": "0",
+            "offer_discount_total": "10725",
+            "platform_funded_offer_amount": "10725",
+            "platform_retained_discount_amount": "22775",
+            "platform_subsidy_amount": "0",
+            "plus_delivery_discount_amount": "0",
+            "plus_delivery_discount_percent": null,
+            "plus_discount_amount": "0",
+            "plus_discount_percent": null,
+            "restaurant_discount_amount": "33500",
+            "restaurant_discount_base": "167500",
+            "restaurant_discount_percent": "20",
+            "restaurant_funded_offer_amount": "0",
+            "restaurant_payable_amount": "134000",
+            "restaurant_terms_basis": "configured",
+            "status": "delivered",
+            "subtotal": "167500",
+            "total": "171791"
+        },
+        {
+            "delivery_distance_km": "0.571",
+            "delivery_fee": "0",
+            "delivery_fee_original": "10864",
+            "distance_method": "haversine",
+            "exchange_rate": "13000",
+            "free_delivery_applied": "1",
+            "offer_discount_total": "0",
+            "platform_funded_offer_amount": "0",
+            "platform_retained_discount_amount": "10725",
+            "platform_subsidy_amount": "0",
+            "plus_delivery_discount_amount": "0",
+            "plus_delivery_discount_percent": null,
+            "plus_discount_amount": "10725",
+            "plus_discount_percent": "10",
+            "restaurant_discount_amount": "21450",
+            "restaurant_discount_base": "107250",
+            "restaurant_discount_percent": "20",
+            "restaurant_funded_offer_amount": "0",
+            "restaurant_payable_amount": "85800",
+            "restaurant_terms_basis": "configured",
+            "status": "delivered",
+            "subtotal": "107250",
+            "total": "96525"
+        },
+        {
+            "delivery_distance_km": "6.551",
+            "delivery_fee": "15016",
+            "delivery_fee_original": "15016",
+            "distance_method": "haversine",
+            "exchange_rate": "13000",
+            "free_delivery_applied": "0",
+            "offer_discount_total": "5363",
+            "platform_funded_offer_amount": "5363",
+            "platform_retained_discount_amount": "1787",
+            "platform_subsidy_amount": "0",
+            "plus_delivery_discount_amount": "0",
+            "plus_delivery_discount_percent": null,
+            "plus_discount_amount": "0",
+            "plus_discount_percent": null,
+            "restaurant_discount_amount": "7150",
+            "restaurant_discount_base": "35750",
+            "restaurant_discount_percent": "20",
+            "restaurant_funded_offer_amount": "0",
+            "restaurant_payable_amount": "28600",
+            "restaurant_terms_basis": "configured",
+            "status": "cancelled",
+            "subtotal": "35750",
+            "total": "45403"
+        },
+        {
+            "delivery_distance_km": "6.551",
+            "delivery_fee": "15016",
+            "delivery_fee_original": "15016",
+            "distance_method": "haversine",
+            "exchange_rate": "13000",
+            "free_delivery_applied": "0",
+            "offer_discount_total": "5363",
+            "platform_funded_offer_amount": "5363",
+            "platform_retained_discount_amount": "11387",
+            "platform_subsidy_amount": "0",
+            "plus_delivery_discount_amount": "0",
+            "plus_delivery_discount_percent": null,
+            "plus_discount_amount": "0",
+            "plus_discount_percent": null,
+            "restaurant_discount_amount": "16750",
+            "restaurant_discount_base": "83750",
+            "restaurant_discount_percent": "20",
+            "restaurant_funded_offer_amount": "0",
+            "restaurant_payable_amount": "67000",
+            "restaurant_terms_basis": "configured",
+            "status": "cancelled",
+            "subtotal": "83750",
+            "total": "93403"
+        },
+        {
+            "delivery_distance_km": "6.551",
+            "delivery_fee": "15016",
+            "delivery_fee_original": "15016",
+            "distance_method": "haversine",
+            "exchange_rate": "13000",
+            "free_delivery_applied": "0",
+            "offer_discount_total": "5363",
+            "platform_funded_offer_amount": "5363",
+            "platform_retained_discount_amount": "1787",
+            "platform_subsidy_amount": "0",
+            "plus_delivery_discount_amount": "0",
+            "plus_delivery_discount_percent": null,
+            "plus_discount_amount": "0",
+            "plus_discount_percent": null,
+            "restaurant_discount_amount": "7150",
+            "restaurant_discount_base": "35750",
+            "restaurant_discount_percent": "20",
+            "restaurant_funded_offer_amount": "0",
+            "restaurant_payable_amount": "28600",
+            "restaurant_terms_basis": "configured",
+            "status": "delivered",
+            "subtotal": "35750",
+            "total": "45403"
+        }
+    ],
+    "order_items": [
+        {
+            "base_unit_price": "32500",
+            "line_subtotal": "71500",
+            "line_total": "60775",
+            "offer_discount_amount": "10725",
+            "offer_discount_percent": "15",
+            "offer_discount_type": "percent",
+            "offer_funded_by": "unspecified",
+            "options_unit_price": "3250",
+            "package_stock_deducted": "0",
+            "quantity": "2",
+            "unit_price": "35750"
+        },
+        {
+            "base_unit_price": "48000",
+            "line_subtotal": "96000",
+            "line_total": "96000",
+            "offer_discount_amount": "0",
+            "offer_discount_percent": null,
+            "offer_discount_type": null,
+            "offer_funded_by": null,
+            "options_unit_price": "0",
+            "package_stock_deducted": "0",
+            "quantity": "2",
+            "unit_price": "48000"
+        },
+        {
+            "base_unit_price": "32500",
+            "line_subtotal": "107250",
+            "line_total": "107250",
+            "offer_discount_amount": "0",
+            "offer_discount_percent": null,
+            "offer_discount_type": null,
+            "offer_funded_by": null,
+            "options_unit_price": "3250",
+            "package_stock_deducted": "0",
+            "quantity": "3",
+            "unit_price": "35750"
+        },
+        {
+            "base_unit_price": "32500",
+            "line_subtotal": "35750",
+            "line_total": "30387",
+            "offer_discount_amount": "5363",
+            "offer_discount_percent": "15",
+            "offer_discount_type": "percent",
+            "offer_funded_by": "unspecified",
+            "options_unit_price": "3250",
+            "package_stock_deducted": "0",
+            "quantity": "1",
+            "unit_price": "35750"
+        },
+        {
+            "base_unit_price": "32500",
+            "line_subtotal": "35750",
+            "line_total": "30387",
+            "offer_discount_amount": "5363",
+            "offer_discount_percent": "15",
+            "offer_discount_type": "percent",
+            "offer_funded_by": "unspecified",
+            "options_unit_price": "3250",
+            "package_stock_deducted": "0",
+            "quantity": "1",
+            "unit_price": "35750"
+        },
+        {
+            "base_unit_price": "48000",
+            "line_subtotal": "48000",
+            "line_total": "48000",
+            "offer_discount_amount": "0",
+            "offer_discount_percent": null,
+            "offer_discount_type": null,
+            "offer_funded_by": null,
+            "options_unit_price": "0",
+            "package_stock_deducted": "0",
+            "quantity": "1",
+            "unit_price": "48000"
+        },
+        {
+            "base_unit_price": "32500",
+            "line_subtotal": "35750",
+            "line_total": "30387",
+            "offer_discount_amount": "5363",
+            "offer_discount_percent": "15",
+            "offer_discount_type": "percent",
+            "offer_funded_by": "unspecified",
+            "options_unit_price": "3250",
+            "package_stock_deducted": "0",
+            "quantity": "1",
+            "unit_price": "35750"
+        }
+    ],
+    "order_payments": [
+        {
+            "amount": "171791",
+            "collected_amount": "171791",
+            "refunded_amount": "10000",
+            "reversed_amount": "0",
+            "status": "paid"
+        },
+        {
+            "amount": "96525",
+            "collected_amount": "96525",
+            "refunded_amount": "0",
+            "reversed_amount": "0",
+            "status": "paid"
+        },
+        {
+            "amount": "10000",
+            "collected_amount": "10000",
+            "refunded_amount": "0",
+            "reversed_amount": "10000",
+            "status": "reversed"
+        },
+        {
+            "amount": "35403",
+            "collected_amount": "0",
+            "refunded_amount": "0",
+            "reversed_amount": "0",
+            "status": "cancelled"
+        },
+        {
+            "amount": "10000",
+            "collected_amount": "10000",
+            "refunded_amount": "0",
+            "reversed_amount": "10000",
+            "status": "reversed"
+        },
+        {
+            "amount": "83403",
+            "collected_amount": "0",
+            "refunded_amount": "0",
+            "reversed_amount": "0",
+            "status": "cancelled"
+        },
+        {
+            "amount": "10000",
+            "collected_amount": "10000",
+            "refunded_amount": "0",
+            "reversed_amount": "0",
+            "status": "paid"
+        },
+        {
+            "amount": "35403",
+            "collected_amount": "35403",
+            "refunded_amount": "0",
+            "reversed_amount": "0",
+            "status": "paid"
+        }
+    ],
+    "order_refunds": [
+        {
+            "amount": "10000"
+        }
+    ],
+    "order_cancellations": [
+        {
+            "cancelled_by": "customer",
+            "cash_collected_amount": "0",
+            "driver_handling": "not_applicable",
+            "free_delivery_restored": "0",
+            "from_status": "pending",
+            "wallet_reversed_amount": "10000"
+        },
+        {
+            "cancelled_by": "admin",
+            "cash_collected_amount": "0",
+            "driver_handling": "not_applicable",
+            "free_delivery_restored": "0",
+            "from_status": "accepted",
+            "wallet_reversed_amount": "10000"
+        }
+    ],
+    "order_restaurant_payments": [
+        {
+            "amount": "134000"
+        },
+        {
+            "amount": "85800"
+        },
+        {
+            "amount": "28600"
+        }
+    ],
+    "wallet_transactions": [
+        {
+            "amount": "10000",
+            "balance_after": "10000",
+            "direction": "credit"
+        },
+        {
+            "amount": "10000",
+            "balance_after": "0",
+            "direction": "debit"
+        },
+        {
+            "amount": "10000",
+            "balance_after": "10000",
+            "direction": "credit"
+        },
+        {
+            "amount": "10000",
+            "balance_after": "0",
+            "direction": "debit"
+        },
+        {
+            "amount": "10000",
+            "balance_after": "10000",
+            "direction": "credit"
+        },
+        {
+            "amount": "10000",
+            "balance_after": "0",
+            "direction": "debit"
+        }
+    ],
+    "driver_trips": [
+        {
+            "actual_distance_m": "1700",
+            "adjustment_amount": "0",
+            "distance_basis": "actual",
+            "earnings_amount": "3900",
+            "earnings_breakdown": {
+                "base": "500.0000",
+                "basis": "actual",
+                "delivered_orders": 2,
+                "deliveries": "200.0000",
+                "delivery_m": 1200,
+                "distance": "3200.0000",
+                "minimum_applied": false,
+                "payable_km": "3.200",
+                "return_lock_status": "locked",
+                "return_locked_m": 2000,
+                "return_paid": true,
+                "subtotal": "3900.0000"
+            },
+            "estimate_source": "osrm",
+            "estimated_distance_m": "8000",
+            "gps_segments": "17",
+            "payable_distance_m": "3200",
+            "return_actual_distance_m": "500",
+            "return_arrival_distance_m": null,
+            "return_estimated_distance_m": "2000",
+            "return_lock_source": "osrm",
+            "return_lock_status": "locked",
+            "return_locked_distance_m": "2000",
+            "return_origin_source": "last_reported",
+            "settlement_status": "pending_review",
+            "start_source": "office",
+            "status": "completed",
+            "total_amount": "3900"
+        },
+        {
+            "actual_distance_m": "0",
+            "adjustment_amount": "0",
+            "distance_basis": null,
+            "earnings_amount": null,
+            "earnings_breakdown": null,
+            "estimate_source": null,
+            "estimated_distance_m": null,
+            "gps_segments": "0",
+            "payable_distance_m": null,
+            "return_actual_distance_m": "0",
+            "return_arrival_distance_m": null,
+            "return_estimated_distance_m": null,
+            "return_lock_source": null,
+            "return_lock_status": null,
+            "return_locked_distance_m": null,
+            "return_origin_source": null,
+            "settlement_status": "not_applicable",
+            "start_source": "office",
+            "status": "active",
+            "total_amount": null
+        }
+    ],
+    "driver_cash_settlements": [
+        {
+            "expected_amount": "268316",
+            "received_amount": "48516",
+            "reimbursed_amount": "0",
+            "restaurant_paid_amount": "219800",
+            "status": "settled",
+            "written_off_amount": "0"
+        },
+        {
+            "expected_amount": "35403",
+            "received_amount": "6803",
+            "reimbursed_amount": "0",
+            "restaurant_paid_amount": "28600",
+            "status": "settled",
+            "written_off_amount": "0"
+        }
+    ],
+    "wallets": [
+        {
+            "balance": "2"
+        },
+        {
+            "balance": "0"
+        }
+    ],
+    "plus_cycles": [
+        {
+            "delivery_discount_percent": "50",
+            "free_deliveries_total": "10",
+            "free_deliveries_used": "4",
+            "status": "active"
+        },
+        {
+            "delivery_discount_percent": "50",
+            "free_deliveries_total": "6",
+            "free_deliveries_used": "0",
+            "status": "scheduled"
+        }
+    ],
+    "store_package_branches": [
+        {
+            "is_available": "1",
+            "stock_quantity": "3"
+        }
+    ],
+    "branch_products": [
+        {
+            "is_available": "1",
+            "price": "2.5",
+            "price_amount": null,
+            "price_currency": null
+        },
+        {
+            "is_available": "1",
+            "price": "8",
+            "price_amount": null,
+            "price_currency": null
+        },
+        {
+            "is_available": "1",
+            "price": "6.5",
+            "price_amount": null,
+            "price_currency": null
+        },
+        {
+            "is_available": "1",
+            "price": "1.5",
+            "price_amount": null,
+            "price_currency": null
+        },
+        {
+            "is_available": "1",
+            "price": "0.6",
+            "price_amount": null,
+            "price_currency": null
+        }
+    ]
+}

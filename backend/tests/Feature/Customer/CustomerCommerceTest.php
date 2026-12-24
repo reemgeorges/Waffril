@@ -201,7 +201,7 @@ class CustomerCommerceTest extends CustomerTestCase
         $this->seed(AdminAccessSeeder::class);
         $admin->assignRole('super-admin');
         $this->expectException(BusinessRuleException::class);
-        app(OrderAdminService::class)->accept($model, $admin);
+        app(OrderAdminService::class)->accept($model, $admin, 20);
     }
 
     public function test_orders_ownership_cancellation_rules_and_history(): void

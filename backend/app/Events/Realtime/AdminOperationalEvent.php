@@ -29,6 +29,8 @@ class AdminOperationalEvent implements ShouldBroadcast
 
     public const TYPES = [
         'order.placed', 'order.cancellation_requested', 'order.problem_reported', 'order.dispatch_updated', 'order.refunded',
+        // 2026-12-26 (phase 6): confirmation, preparation, readiness, store arrival or an operational alert changed.
+        'order.fulfilment_changed',
         'plus.request_submitted', 'plus.request_resolved', 'plus.membership_changed',
         'customer.status_changed', 'driver.status_changed', 'settlement.updated', 'marketing.progress',
     ];

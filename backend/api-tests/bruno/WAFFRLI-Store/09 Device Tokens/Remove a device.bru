@@ -1,0 +1,22 @@
+meta {
+  name: Remove a device
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{base_url}}/api/v1/store/device-tokens/{{device_token_id}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

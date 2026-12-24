@@ -53,7 +53,7 @@ class OrderLifecycleAlertsTest extends AdminPanelTestCase
     {
         $order = $this->order($this->customer(), $this->branch($this->store(), $this->cityModel), '10', ['cash' => '10']);
 
-        return app(OrderAdminService::class)->accept($order, $this->actor)->fresh();
+        return app(OrderAdminService::class)->accept($order, $this->actor, 20)->fresh();
     }
 
     private function driverToken(Driver $driver): string

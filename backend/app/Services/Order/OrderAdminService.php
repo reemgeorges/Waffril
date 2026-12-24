@@ -21,8 +21,10 @@ use App\Services\Catalog\BranchHoursService;
 use App\Services\Catalog\StorePackageService;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\DriverRecommendationService;
+use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Plus\PlusService;
 use App\Services\Realtime\Notify;
+use App\Services\StoreApp\BranchPauseService;
 use App\Services\Wallet\WalletLedger;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Money\Money;
@@ -56,6 +58,7 @@ class OrderAdminService
         protected BranchHoursService $hours,
         protected DriverRecommendationService $recommendations,
         protected PlusService $plus,
+        protected BranchPauseService $pauses,
     ) {}
 
     protected function authorize(Admin $admin, string $permission): void
@@ -75,15 +78,29 @@ class OrderAdminService
         return $order->scheduled_for->copy()->subMinutes((int) PlatformSettings::get('orders.scheduled_acceptance_window_minutes'));
     }
 
-    public function accept(Order $order, Admin $admin): Order
+    /**
+     * Administrative approval. All checks below are unchanged.
+     *
+     * 2026-12-26 (phase 6): what follows depends on the branch
+     * (FulfilmentService::approve):
+     *  - Store Application in use: the order stays `pending` and the store is
+     *    asked to confirm; `accepted` happens at that confirmation;
+     *  - otherwise the administrator confirms for the store in this same
+     *    action, with the mandatory preparation time in minutes, and the
+     *    order becomes `accepted` immediately, exactly as before.
+     */
+    public function accept(Order $order, Admin $admin, ?int $preparationMinutes = null): Order
     {
         $this->authorize($admin, 'orders.accept');
 
-        return DB::transaction(function () use ($order, $admin) {
+        return DB::transaction(function () use ($order, $admin, $preparationMinutes) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
 
             if ($order->status !== OrderStatus::Pending) {
                 throw new BusinessRuleException(__('admin.errors.order_not_pending'));
+            }
+            if ($order->fulfilment()->exists()) {
+                throw new BusinessRuleException(__('fulfilment.errors.already_approved'), 409, errorCode: 'already_approved');
             }
 
             $opensAt = $this->acceptanceOpensAt($order);
@@ -93,7 +110,7 @@ class OrderAdminService
 
             $branch = $order->branch;
             $at = $order->isScheduled() ? $order->scheduled_for : now();
-            if (! $branch || ! $this->hours->isOpenAt($branch, $at) || (! $order->isScheduled() && ! $branch->is_accepting_orders)) {
+            if (! $branch || ! $this->hours->isOpenAt($branch, $at) || (! $order->isScheduled() && ! $branch->is_accepting_orders && ! $this->pauses->startedAfter($branch, $order->created_at))) {
                 throw new BusinessRuleException(__('admin.errors.branch_closed'), errorCode: 'store_closed');
             }
 
@@ -120,11 +137,10 @@ class OrderAdminService
                 }
             }
 
-            $order = $this->machine->transition($order, OrderStatus::Accepted, 'admin', $admin->id, [
-                'accepted_at' => now(),
-                'accepted_by_admin_id' => $admin->id,
-                'urgent_at' => null,
-            ]);
+            $order = app(FulfilmentService::class)->approve($order, $admin, $preparationMinutes);
+            if ($order->status === OrderStatus::Pending) {
+                return $order; // waiting for the store's confirmation (audited as order.approved)
+            }
 
             AdminAudit::log('order.accepted', $order, [], $admin);
 
@@ -467,6 +483,8 @@ class OrderAdminService
             ->where('type', Order::TYPE_SCHEDULED)
             ->whereNull('urgent_at')
             ->where('scheduled_for', '<', now())
+            // 2026-12-26: approved orders waiting for their store have their own deadline alerts.
+            ->whereDoesntHave('fulfilment')
             ->update(['urgent_at' => now()]);
     }
 
@@ -474,14 +492,24 @@ class OrderAdminService
 
     public function markPickedUp(Order $order, Driver $driver): Order
     {
-        return DB::transaction(function () use ($order, $driver) {
-            $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
-            if ($order->driver_id !== $driver->id) {
-                throw new BusinessRuleException(__('admin.errors.not_assigned_driver'), 403);
-            }
+        try {
+            return DB::transaction(function () use ($order, $driver) {
+                $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+                if ($order->driver_id !== $driver->id) {
+                    throw new BusinessRuleException(__('admin.errors.not_assigned_driver'), 403);
+                }
+                // 2026-12-26 (phase 6): an order of a Store Application branch must be ready (or its pickup
+                // authorized by an administrator); every other order is collected exactly as before.
+                app(FulfilmentService::class)->assertPickupAllowed($order);
 
-            return $this->machine->transition($order, OrderStatus::PickedUp, 'driver', $driver->id, ['picked_up_at' => now()], null, $driver->id);
-        });
+                return $this->machine->transition($order, OrderStatus::PickedUp, 'driver', $driver->id, ['picked_up_at' => now()], null, $driver->id);
+            });
+        } catch (BusinessRuleException $e) {
+            if ($e->errorCode === 'order_not_ready') {
+                app(FulfilmentService::class)->pickupRefused((int) $order->getKey());
+            }
+            throw $e;
+        }
     }
 
     /**

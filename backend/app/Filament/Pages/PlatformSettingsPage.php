@@ -92,6 +92,8 @@ class PlatformSettingsPage extends Page
         'catalog_plus' => ['icon' => 'heroicon-o-star', 'groups' => ['catalog', 'plus']],
         // 2026-12-20: office location (map picker) and driver pay.
         'trips' => ['icon' => 'heroicon-o-building-office-2', 'groups' => ['office', 'driver_pay']],
+        // 2026-12-26 (phase 6): store confirmation, preparation times and operational alerts.
+        'store_app' => ['icon' => 'heroicon-o-building-storefront', 'groups' => ['fulfilment', 'fulfilment_alerts']],
     ];
 
     private const GROUP_ICONS = [
@@ -99,6 +101,7 @@ class PlatformSettingsPage extends Page
         'maintenance' => 'heroicon-o-wrench-screwdriver', 'scheduled_orders' => 'heroicon-o-calendar-days', 'orders' => 'heroicon-o-calendar-days',
         'delivery' => 'heroicon-o-map', 'dispatch' => 'heroicon-o-paper-airplane', 'catalog' => 'heroicon-o-cube', 'plus' => 'heroicon-o-star',
         'office' => 'heroicon-o-building-office-2', 'driver_pay' => 'heroicon-o-banknotes',
+        'fulfilment' => 'heroicon-o-building-storefront', 'fulfilment_alerts' => 'heroicon-o-bell-alert',
     ];
 
     public function form(Schema $schema): Schema

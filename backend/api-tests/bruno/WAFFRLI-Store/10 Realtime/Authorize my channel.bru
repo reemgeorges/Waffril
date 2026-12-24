@@ -1,0 +1,29 @@
+meta {
+  name: Authorize my channel
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/store/broadcasting/auth
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "socket_id": "1234.5678",
+    "channel_name": "private-store-account.{{account_id}}"
+  }
+}
+
+tests {
+  test("signed", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().auth).to.be.a("string");
+  });
+}
+
+docs {
+  Raw Pusher answer (not the envelope).
+}

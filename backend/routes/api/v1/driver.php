@@ -52,6 +52,8 @@ Route::prefix('driver')->group(function () {
         Route::get('orders/{order}', [DriverOrderController::class, 'show'])->whereNumber('order');
         // Navigation route for the driver's own active order (2026-12-17); the router itself is never public.
         Route::get('orders/{order}/route', [DriverRouteController::class, 'show'])->whereNumber('order')->middleware('throttle:driver-route');
+        // 2026-12-26 (phase 6): the driver reached the store (operational; idempotent).
+        Route::post('orders/{order}/arrived-at-store', [DriverOrderController::class, 'arrivedAtStore'])->whereNumber('order');
         Route::post('orders/{order}/pickup', [DriverOrderController::class, 'pickup'])->whereNumber('order');
         // 2026-12-23: the driver confirms the restaurant was paid the order's restaurant payable (idempotent).
         Route::post('orders/{order}/restaurant-payment', [DriverOrderController::class, 'restaurantPayment'])->whereNumber('order');

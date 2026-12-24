@@ -71,7 +71,7 @@ class DeliveryOfferConcurrencyTest extends TestCase
     {
         $admin = $this->superAdmin();
         $city = $this->city();
-        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $this->branch($this->store(), $city), '10'), $admin);
+        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $this->branch($this->store(), $city), '10'), $admin, 20);
         $driver = $this->driver($city);
         $offer = app(DeliveryOfferService::class)->offerByAdmin($order, $driver, $admin);
 

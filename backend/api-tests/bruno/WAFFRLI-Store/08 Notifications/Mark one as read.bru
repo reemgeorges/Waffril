@@ -1,0 +1,26 @@
+meta {
+  name: Mark one as read
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/v1/store/notifications/{{notification_id}}/read
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200 or 404", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}
+
+docs {
+  Reading never confirms an order and never resolves an alert.
+}

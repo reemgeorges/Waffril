@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Enums\OrderStatus;
 use App\Filament\Concerns\RefreshesOnOperationalEvents;
 use App\Filament\Concerns\RefreshesOnOrderEvents;
+use App\Filament\Pages\OrderOperationsPage;
 use App\Filament\Resources\DriverCashSettlements\DriverCashSettlementResource;
 use App\Filament\Resources\OrderCancellationRequests\OrderCancellationRequestResource;
 use App\Filament\Resources\Orders\OrderResource;
@@ -14,6 +15,7 @@ use App\Models\Order;
 use App\Models\OrderCancellationRequest;
 use App\Models\PlusRequest;
 use App\Services\Delivery\DeliveryOfferService;
+use App\Services\Fulfilment\OperationsBoard;
 use App\Support\Auth\AdminPermissions;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Carbon;
@@ -55,14 +57,18 @@ class OperationsOverview extends Widget
         $items = [];
 
         if (AdminPermissions::currentAllows('orders.view')) {
-            $pending = Order::query()->where('status', OrderStatus::Pending->value);
+            $pending = Order::query()->awaitingReview();
             $oldest = (clone $pending)->min('created_at');
             $items[] = self::item('pending_orders', __('admin.dashboard.pending_orders'), (clone $pending)->count(), 'warning', 'heroicon-o-inbox-arrow-down',
                 $oldest ? __('admin.dashboard.oldest_waiting', ['time' => Carbon::parse($oldest)->locale(app()->getLocale())->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]) : null,
                 OrderResource::getUrl('index', ['tab' => 'pending']));
 
+            // Phase 6 (2026-12-26): orders with an unresolved urgent problem (store, driver or pickup).
+            $items[] = self::item('order_intervention', __('fulfilment.admin.groups.intervention'), app(OperationsBoard::class)->group('intervention')->count(), 'danger',
+                'heroicon-o-bell-alert', __('fulfilment.admin.group_help.intervention'), OrderOperationsPage::getUrl(['group' => 'intervention']));
+
             $items[] = self::item('urgent_orders', __('admin.dashboard.urgent_orders'),
-                Order::query()->where('status', OrderStatus::Pending->value)->whereNotNull('urgent_at')->count(), 'danger', 'heroicon-o-exclamation-triangle',
+                Order::query()->awaitingReview()->whereNotNull('urgent_at')->count(), 'danger', 'heroicon-o-exclamation-triangle',
                 __('admin.dashboard.urgent_hint'), OrderResource::getUrl('index', ['tab' => 'urgent']));
 
             $needsDriver = DeliveryOfferService::enabled()

@@ -1,0 +1,31 @@
+meta {
+  name: Add 5 minutes
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/v1/store/orders/{{order_id}}/preparation
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "mode": "add",
+    "minutes": 5,
+    "reason": "The grill is busy",
+    "revision": {{old_revision}}
+  }
+}
+
+tests {
+  test("HTTP 200 or 404 or 409", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404, 409]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

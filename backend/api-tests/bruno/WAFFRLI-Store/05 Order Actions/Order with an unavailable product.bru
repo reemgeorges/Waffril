@@ -1,0 +1,27 @@
+meta {
+  name: Order with an unavailable product
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{base_url}}/api/v1/store/orders/{{reject_order_id}}
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const d = res.getBody().data;
+  if (d && d.order && d.order.items.length > 0) { bru.setVar("order_item_id", d.order.items[0].id); }
+}
+
+tests {
+  test("HTTP 200 or 404", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

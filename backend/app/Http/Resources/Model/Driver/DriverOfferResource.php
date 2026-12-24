@@ -5,6 +5,7 @@ namespace App\Http\Resources\Model\Driver;
 use App\Enums\DeliveryOfferStatus;
 use App\Models\DeliveryOffer;
 use App\Services\Driver\DriverDeliveryService;
+use App\Services\Fulfilment\FulfilmentPresenter;
 use App\Support\Localization\Label;
 use App\Support\Maps\DistanceInfo;
 use App\Support\Money\Denomination;
@@ -28,7 +29,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class DriverOfferResource extends JsonResource
 {
     /** Relations the resource reads (eager-load them). */
-    public const WITH = ['driver', 'order.branch.store', 'order.city', 'order.deliveryArea', 'order.currency', 'order.items', 'order.payments.method'];
+    public const WITH = ['driver', 'order.branch.store', 'order.city', 'order.deliveryArea', 'order.currency', 'order.items', 'order.payments.method', 'order.fulfilment'];
 
     public function toArray(Request $request): array
     {
@@ -83,6 +84,8 @@ class DriverOfferResource extends JsonResource
                 // 2026-12-23: what the driver will pay the restaurant at pickup (null for older orders).
                 'restaurant_payable' => $order->restaurant_payable_amount !== null ? $format($order->restaurant_payable_amount) : null,
             ],
+            // 2026-12-26 (phase 6, additive): when the order is expected to be ready (null when not tracked).
+            'preparation' => FulfilmentPresenter::offerSummary($order),
             'offered_at' => $offer->offered_at->toIso8601String(),
             'expires_at' => $offer->expires_at->toIso8601String(),
             'server_now' => $now->toIso8601String(),

@@ -18,6 +18,10 @@ Schedule::command('waffrli:sync-plus-cycles')->everyFiveMinutes()->withoutOverla
 // offers are disabled. Sub-minute: `schedule:work` runs it every 15 s.
 Schedule::command('waffrli:dispatch-sweep')->everyFifteenSeconds()->withoutOverlapping();
 
+// WAFFRLI (2026-12-26, phase 6): store confirmation deadlines, preparation and pickup alerts, and
+// store pauses that ended. Reads only due rows (indexed), never confirms, assigns or cancels.
+Schedule::command('waffrli:fulfilment-sweep')->everyFifteenSeconds()->withoutOverlapping(5);
+
 // WAFFRLI (2026-12-20): driver trips left open with no order (older driver apps never end
 // a trip) are closed after office.trip_auto_close_minutes. driver_trips only.
 Schedule::command('waffrli:trips-close-idle')->everyFiveMinutes()->withoutOverlapping();

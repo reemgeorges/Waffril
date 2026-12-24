@@ -1,0 +1,49 @@
+meta {
+  name: Login (success)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/api/v1/store/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{store_username}}",
+    "password": "{{store_password}}",
+    "device_id": "bruno-device",
+    "device_name": "Bruno",
+    "platform": "android",
+    "app_version": "1.0.0"
+  }
+}
+
+script:post-response {
+  const d = res.getBody().data;
+  if (d && d.token) {
+    bru.setVar("store_token", d.token);
+    bru.setVar("account_id", d.account.id);
+  }
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("account and token", function () {
+    expect(res.getBody().data.token).to.be.a("string");
+    expect(res.getBody().data.account.store.id).to.be.a("number");
+  });
+}
+
+docs {
+  When must_change_password is true every other request answers 403 password_change_required until POST password succeeds.
+}

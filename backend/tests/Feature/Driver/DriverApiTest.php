@@ -197,7 +197,7 @@ class DriverApiTest extends TestCase
 
         $this->api($token)->getJson('/api/v1/driver/orders/active')
             ->assertOk()->assertJsonCount(1, 'data.orders')->assertJsonPath('data.orders.0.order_number', 'DEMO-0031')
-            ->assertJsonPath('data.orders.0.allowed_actions', ['pickup', 'report_problem']);
+            ->assertJsonPath('data.orders.0.allowed_actions', ['pickup', 'arrived_at_store', 'report_problem']);
 
         $other = $this->order('DEMO-0032');
         $this->api($token)->getJson("/api/v1/driver/orders/{$other->id}")->assertStatus(404);

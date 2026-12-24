@@ -1,0 +1,23 @@
+meta {
+  name: WAFFRLI-Store
+}
+
+headers {
+  Accept: application/json
+  Accept-Language: {{locale}}
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{store_token}}
+}
+
+docs {
+  WAFFRLI Store Application API (/api/v1/store). Every protected request
+  inherits the Bearer token captured by "Authentication / Login (success)".
+  The account is created by an administrator (Stores > Store application);
+  its password comes from the local, git-ignored .env file. See README.md.
+}

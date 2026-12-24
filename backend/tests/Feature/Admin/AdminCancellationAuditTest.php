@@ -31,7 +31,7 @@ class AdminCancellationAuditTest extends AdminPanelTestCase
     {
         $admin = $this->superAdmin();
         $order = $this->order($this->customer(), $this->branch($this->store(), $this->city()), '10');
-        $this->service()->accept($order, $admin);
+        $this->service()->accept($order, $admin, 20);
 
         return [$order->fresh(), $admin];
     }

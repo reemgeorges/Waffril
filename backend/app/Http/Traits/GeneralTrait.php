@@ -110,7 +110,8 @@ trait GeneralTrait
             }
             if ($e->errorCode !== null) {
                 // 2026-12-24 (phase 5): optional stable reason beside the unchanged envelope.
-                return response()->json(['data' => null, 'status' => false, 'error' => $e->getMessage(), 'statusCode' => $e->getStatus(), 'error_code' => $e->errorCode], $e->getStatus());
+                // 2026-12-26 (phase 6): `data` is the current state for conflicts that carry one, else null.
+                return response()->json(['data' => $e->current, 'status' => false, 'error' => $e->getMessage(), 'statusCode' => $e->getStatus(), 'error_code' => $e->errorCode], $e->getStatus());
             }
 
             return $this->apiResponse(null, false, $e->getMessage(), $e->getStatus());

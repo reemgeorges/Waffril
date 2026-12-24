@@ -11,6 +11,8 @@ use App\Filament\Resources\Stores\Pages\EditStore;
 use App\Filament\Resources\Stores\Pages\ListStores;
 use App\Filament\Resources\Stores\RelationManagers\BranchesRelationManager;
 use App\Filament\Resources\Stores\RelationManagers\ProductsRelationManager;
+use App\Filament\Resources\Stores\RelationManagers\StoreAccountsRelationManager;
+use App\Filament\Resources\Stores\Support\StoreAppFields;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\Avatar;
 use App\Filament\Support\Fields;
@@ -110,6 +112,8 @@ class StoreResource extends AdminResource
                         TextInput::make('sort_order')->label(__('admin.fields.sort_order'))->integer()->minValue(0)->default(0)
                             ->helperText(__('admin.help.store_sort_order')),
                     ]),
+                    // 2026-12-26 (phase 6): does this store confirm orders in its own application?
+                    StoreAppFields::storeSection(),
                     // 2026-12-23: this store's own USD→SYP rate (USD-priced products and packages).
                     Section::make(__('admin.pricing.section'))->icon('heroicon-o-currency-dollar')->schema([
                         OriginalPriceFields::storeRate(),
@@ -218,6 +222,9 @@ class StoreResource extends AdminResource
                         TextColumn::make('plus_discount_percent')->label(__('admin.stores.plus_short'))->grow(false)
                             ->state(fn (Store $record) => $record->plusDiscountPercentText() !== null ? 'PLUS −'.$record->plusDiscountPercentText().'%' : null)
                             ->badge()->color('gold')->icon('heroicon-m-star')->placeholder(null),
+                        TextColumn::make('store_app_enabled')->label(__('fulfilment.store_app.section'))->grow(false)
+                            ->state(fn (Store $record) => $record->store_app_enabled ? __('fulfilment.modes.app') : null)
+                            ->badge()->color('info')->icon('heroicon-m-device-phone-mobile')->placeholder(null),
                     ])->extraAttributes(['class' => 'wf-card-stats']),
                 ])->space(3),
             ])
@@ -257,8 +264,8 @@ class StoreResource extends AdminResource
 
     public static function getRelations(): array
     {
-        // Keyed so links can open a tab directly (?relation=branches|products).
-        return ['branches' => BranchesRelationManager::class, 'products' => ProductsRelationManager::class];
+        // Keyed so links can open a tab directly (?relation=branches|products|store_app).
+        return ['branches' => BranchesRelationManager::class, 'products' => ProductsRelationManager::class, 'store_app' => StoreAccountsRelationManager::class];
     }
 
     public static function getPages(): array

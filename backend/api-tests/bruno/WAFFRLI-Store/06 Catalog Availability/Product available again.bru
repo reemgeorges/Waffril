@@ -1,0 +1,28 @@
+meta {
+  name: Product available again
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{base_url}}/api/v1/store/branches/{{branch_id}}/products/{{product_id}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "is_available": true
+  }
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

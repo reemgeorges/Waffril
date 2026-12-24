@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | [`WAFFRLI-Customer`](WAFFRLI-Customer/README.md) | `/api/v1/customer/*`, plus the `/api/v1/user/cities*` aliases | 108 | 335 | all passing |
 | [`WAFFRLI-Driver`](WAFFRLI-Driver/README.md) | `/api/v1/driver/*` | 46 | 148 | all passing |
+| [`WAFFRLI-Store`](WAFFRLI-Store/README.md) | `/api/v1/store/*` (2026-12-26) | 51 | 104 | all passing (local demo database, SQLite) |
 | [`WAFFRLI-Admin-API`](WAFFRLI-Admin-API/README.md) | `/api/v1/admin/*` | 69 | 221 | all passing |
 
 Every registered `/api/v1` route has at least one request, including negative and authorization tests.
@@ -25,6 +26,7 @@ One kind of route is never required:
 
    - **Customer**: a customer phone; type the received code into `otp_code` before "Verify OTP".
    - **Driver**: a driver phone and the password set for it in the admin panel (Drivers → edit).
+   - **Store**: a store account created in the admin panel, with its permanent password.
    - **Admin**: a local Super Admin from `docker compose exec app php artisan waffrli:create-super-admin`.
 
 4. Run each collection:
@@ -42,7 +44,7 @@ PowerShell users: `bru run --env Local` works the same way.
 
 ## Generators
 
-The `.bru` files are generated from `generators/{customer,driver,admin}.py` (Python 3, standard library only):
+The `.bru` files are generated from `generators/{customer,driver,store,admin}.py` (Python 3, standard library only):
 
 ```bash
 python3 api-tests/bruno/generators/customer.py

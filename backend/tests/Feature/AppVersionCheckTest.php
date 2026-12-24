@@ -38,11 +38,11 @@ class AppVersionCheckTest extends AdminPanelTestCase
         $this->assertFalse(SemanticVersion::isValid(''));
     }
 
-    public function test_four_disabled_policies_exist_and_everyone_is_up_to_date(): void
+    public function test_six_disabled_policies_exist_and_everyone_is_up_to_date(): void
     {
-        $this->assertSame(4, AppVersion::query()->count());
+        $this->assertSame(6, AppVersion::query()->count());
         $this->assertSame(0, AppVersion::query()->where('is_enabled', true)->count());
-        foreach (['customer', 'driver'] as $app) {
+        foreach (['customer', 'driver', 'store'] as $app) {
             $this->getJson("/api/v1/{$app}/app-version?platform=android&version=0.0.1")->assertOk()
                 ->assertJsonPath('data.status', 'up_to_date')->assertJsonPath('data.update_available', false)
                 ->assertJsonPath('data.latest_version', null)->assertJsonPath('data.message', null);

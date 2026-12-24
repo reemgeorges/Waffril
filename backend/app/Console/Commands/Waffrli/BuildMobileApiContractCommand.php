@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * WAFFRLI (2026-11-04) — OpenAPI 3 contract of the Customer and Driver APIs,
+ * WAFFRLI (2026-11-04) — OpenAPI 3 contract of the Customer, Driver and Store APIs,
  * generated from the IMPLEMENTED routes (paths, methods, path parameters,
  * auth, throttles, language and idempotency headers, standard envelope
  * responses). `--check` exits with an error when docs/waffrli/openapi/
@@ -17,7 +17,7 @@ use Symfony\Component\Yaml\Yaml;
  * by tests/Feature/MobileApiContractTest).
  *
  * Request/response bodies are not inferred: the executable examples are the
- * Bruno collections in api-tests/bruno (WAFFRLI-Customer, WAFFRLI-Driver).
+ * Bruno collections in api-tests/bruno (WAFFRLI-Customer, WAFFRLI-Driver, WAFFRLI-Store).
  */
 class BuildMobileApiContractCommand extends Command
 {
@@ -25,7 +25,7 @@ class BuildMobileApiContractCommand extends Command
 
     protected $signature = 'waffrli:api-contract {--check : Fail if the committed contract differs from the routes}';
 
-    protected $description = 'Generate (or check) the OpenAPI contract of the Customer and Driver APIs from the routes';
+    protected $description = 'Generate (or check) the OpenAPI contract of the Customer, Driver and Store APIs from the routes';
 
     public function handle(): int
     {
@@ -57,10 +57,10 @@ class BuildMobileApiContractCommand extends Command
         foreach (app('router')->getRoutes()->getRoutes() as $route) {
             /** @var Route $route */
             $uri = $route->uri();
-            if (! preg_match('#^api/v1/(customer|driver)/#', $uri)) {
+            if (! preg_match('#^api/v1/(customer|driver|store)/#', $uri)) {
                 continue;
             }
-            $app = str_starts_with($uri, 'api/v1/customer/') ? 'customer' : 'driver';
+            $app = explode('/', $uri)[2];
             foreach (array_diff($route->methods(), ['HEAD']) as $method) {
                 $paths['/'.$uri][strtolower($method)] = self::operation($route, $app, strtolower($method));
             }
@@ -73,17 +73,18 @@ class BuildMobileApiContractCommand extends Command
         return [
             'openapi' => '3.0.3',
             'info' => [
-                'title' => 'WAFFRLI Customer and Driver API',
+                'title' => 'WAFFRLI Customer, Driver and Store API',
                 'version' => '1.0.0',
                 'description' => "Generated from the implemented routes by `php artisan waffrli:api-contract` (do not edit by hand).\n"
                     ."Every response uses the envelope {data, status, error, statusCode}. Machine values (statuses, types) are stable;\n"
                     ."*_label fields and messages follow Accept-Language (ar | en, default APP_LOCALE).\n"
-                    .'Executable request/response examples: api-tests/bruno/WAFFRLI-Customer and WAFFRLI-Driver.',
+                    .'Executable request/response examples: api-tests/bruno/WAFFRLI-Customer, WAFFRLI-Driver and WAFFRLI-Store.',
             ],
             'servers' => [['url' => '/', 'description' => 'Same host as the API']],
             'tags' => [
                 ['name' => 'customer', 'description' => 'Customer app (Sanctum `user` token from phone OTP)'],
                 ['name' => 'driver', 'description' => 'Driver app (Sanctum `driver` token)'],
+                ['name' => 'store', 'description' => 'Store app (Sanctum `store` token)'],
             ],
             'paths' => $paths,
             'components' => [

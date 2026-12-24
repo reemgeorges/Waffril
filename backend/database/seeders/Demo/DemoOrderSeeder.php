@@ -158,7 +158,7 @@ class DemoOrderSeeder extends Seeder
         $admin = $this->context->operator();
 
         match ($action) {
-            'accept' => $this->orders->accept($order, $admin),
+            'accept' => $this->orders->accept($order, $admin, 20),
             'assign' => $this->orders->assignDriver($order, DemoPeopleSeeder::driver($argument), $admin),
             'pickup' => $this->orders->markPickedUp($order, Driver::findOrFail($order->driver_id)),
             'arrive' => $this->orders->markArrived($order, Driver::findOrFail($order->driver_id)),

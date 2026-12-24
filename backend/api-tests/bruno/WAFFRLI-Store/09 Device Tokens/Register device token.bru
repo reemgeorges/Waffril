@@ -1,0 +1,42 @@
+meta {
+  name: Register device token
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/store/device-tokens
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "token": "{{fcm_token}}",
+    "platform": "android",
+    "device_id": "bruno-device",
+    "device_name": "Bruno",
+    "app_version": "1.0.0"
+  }
+}
+
+script:pre-request {
+  const { randomBytes } = require("crypto");
+  bru.setVar("fcm_token", "bruno-fake-fcm-" + randomBytes(16).toString("hex"));
+}
+
+script:post-response {
+  const d = res.getBody().data;
+  if (d && d.device_token) { bru.setVar("device_token_id", d.device_token.id); }
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

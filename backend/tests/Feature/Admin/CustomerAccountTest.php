@@ -85,7 +85,7 @@ class CustomerAccountTest extends AdminPanelTestCase
         $branch = $this->branch($this->store(), $this->city());
         $user = $this->customer();
         $order = $this->order($user, $branch, '10');
-        app(OrderAdminService::class)->accept($order, $admin);
+        app(OrderAdminService::class)->accept($order, $admin, 20);
 
         $this->service()->requestDeletion($user);
         $this->travel(31)->days();

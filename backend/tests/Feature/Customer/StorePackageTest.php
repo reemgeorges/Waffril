@@ -283,7 +283,7 @@ class StorePackageTest extends CustomerTestCase
         $admin->assignRole(Admin::SUPER_ADMIN_ROLE);
         $driver = DemoPeopleSeeder::driver(1);
         $orders = app(OrderAdminService::class);
-        $orders->accept($order->fresh(), $admin);
+        $orders->accept($order->fresh(), $admin, 20);
         $orders->assignDriver($order->fresh(), $driver, $admin);
         $driverToken = $driver->createToken('pkg', ['driver', '*'])->plainTextToken;
         $this->app['auth']->forgetGuards();

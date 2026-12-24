@@ -85,7 +85,7 @@ class FirebaseOtpReadinessTest extends CustomerTestCase
         $order->forceFill(['user_id' => $customer->id, 'type' => Order::TYPE_IMMEDIATE, 'scheduled_for' => null])->save();
 
         $service = app(OrderAdminService::class);
-        $service->accept($order->fresh(), $admin);
+        $service->accept($order->fresh(), $admin, 20);
         $service->assignDriver($order->fresh(), $driver, $admin);
 
         Queue::assertPushed(SendPushMessage::class, fn (SendPushMessage $job) => $job->deviceTokenId === $customerToken->id);

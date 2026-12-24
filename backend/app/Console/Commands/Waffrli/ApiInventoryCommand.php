@@ -105,6 +105,7 @@ class ApiInventoryCommand extends Command
                 $url = match ($collection) {
                     'WAFFRLI-Customer' => '/api/v1/customer/'.ltrim($url, '/'),
                     'WAFFRLI-Driver' => '/api/v1/driver/'.ltrim($url, '/'),
+                    'WAFFRLI-Store' => '/api/v1/store/'.ltrim($url, '/'),
                     default => '/'.ltrim($url, '/'),
                 };
             }

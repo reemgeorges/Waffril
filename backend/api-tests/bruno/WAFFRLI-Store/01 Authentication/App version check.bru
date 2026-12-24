@@ -1,0 +1,27 @@
+meta {
+  name: App version check
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{base_url}}/api/v1/store/app-version?platform=android&version=1.0.0
+  body: none
+  auth: none
+}
+
+params:query {
+  platform: android
+  version: 1.0.0
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

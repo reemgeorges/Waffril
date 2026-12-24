@@ -1,0 +1,27 @@
+meta {
+  name: All orders in progress
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/store/orders?status=active&page=1
+  body: none
+  auth: inherit
+}
+
+params:query {
+  status: active
+  page: 1
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

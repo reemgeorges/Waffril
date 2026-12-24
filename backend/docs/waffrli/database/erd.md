@@ -16,6 +16,8 @@ erDiagram
     branch_hour_exceptions }o--|| branches : "branch_id"
     branch_hour_exceptions }o--|| admins : "created_by_admin_id"
     branch_opening_hours }o--|| branches : "branch_id"
+    branch_pauses }o--|| branches : "branch_id"
+    branch_pauses }o--o| store_accounts : "store_account_id"
     branch_product_options }o--|| branch_products : "branch_product_id"
     branch_product_options }o--|| branch_products : "product_id"
     branch_product_options }o--|| product_options : "product_id"
@@ -89,12 +91,29 @@ erDiagram
     offers }o--|| admins : "created_by_admin_id"
     offers }o--o| products : "product_id"
     offers }o--|| stores : "store_id"
+    operational_alerts }o--o| admins : "acknowledged_by_admin_id"
+    operational_alerts }o--|| branches : "branch_id"
+    operational_alerts }o--|| orders : "order_id"
+    operational_alerts }o--|| stores : "store_id"
     order_cancellation_requests }o--|| orders : "order_id"
     order_cancellation_requests }o--o| admins : "resolved_by_admin_id"
     order_cancellations }o--o| admins : "admin_id"
     order_cancellations }o--o| order_cancellation_requests : "cancellation_request_id"
     order_cancellations }o--o| drivers : "driver_id"
     order_cancellations |o--|| orders : "order_id"
+    order_fulfilment_events }o--|| branches : "branch_id"
+    order_fulfilment_events }o--|| orders : "order_id"
+    order_fulfilment_events }o--|| stores : "store_id"
+    order_fulfilments }o--o| admins : "approved_by_admin_id"
+    order_fulfilments }o--|| branches : "branch_id"
+    order_fulfilments |o--|| orders : "order_id"
+    order_fulfilments }o--o| admins : "pickup_authorized_by_admin_id"
+    order_fulfilments }o--|| stores : "store_id"
+    order_fulfilments }o--o| admins : "taken_over_by_admin_id"
+    order_issues }o--|| branches : "branch_id"
+    order_issues }o--|| orders : "order_id"
+    order_issues }o--o| order_items : "order_item_id"
+    order_issues }o--|| stores : "store_id"
     order_item_options }o--|| order_items : "order_item_id"
     order_item_options }o--o| product_options : "product_option_id"
     order_items }o--o| branch_products : "branch_product_id"
@@ -170,6 +189,10 @@ erDiagram
     role_has_permissions }o--|| permissions : "permission_id"
     role_has_permissions }o--|| roles : "role_id"
     settings }o--o| admins : "updated_by_admin_id"
+    store_account_branches }o--|| branches : "branch_id"
+    store_account_branches }o--|| store_accounts : "store_account_id"
+    store_accounts }o--o| admins : "created_by_admin_id"
+    store_accounts }o--|| stores : "store_id"
     store_package_branches }o--|| branches : "branch_id"
     store_package_branches }o--|| store_packages : "store_package_id"
     store_package_items }o--|| products : "product_id"
@@ -189,7 +212,7 @@ erDiagram
     wallets }o--|| users : "user_id"
 ```
 
-Polymorphic (no FK): `admin_audit_logs.auditable_type/_id`, `device_tokens.tokenable_type/_id`, `model_has_permissions.model_type/_id`, `model_has_roles.model_type/_id`, `notifications.notifiable_type/_id`, `order_status_histories.actor_type/_id`, `otps.verifiable_type/_id`, `password_reset_grants.verifiable_type/_id`, `personal_access_tokens.tokenable_type/_id`, `startup_advertisements.destination_type/_id`.
+Polymorphic (no FK): `admin_audit_logs.auditable_type/_id`, `branch_pauses.ended_by_type/_id`, `device_tokens.tokenable_type/_id`, `model_has_permissions.model_type/_id`, `model_has_roles.model_type/_id`, `notifications.notifiable_type/_id`, `order_fulfilment_events.actor_type/_id`, `order_fulfilments.confirmed_by_type/_id`, `order_fulfilments.ready_by_type/_id`, `order_issues.reported_by_type/_id`, `order_issues.resolved_by_type/_id`, `order_status_histories.actor_type/_id`, `otps.verifiable_type/_id`, `password_reset_grants.verifiable_type/_id`, `personal_access_tokens.tokenable_type/_id`, `startup_advertisements.destination_type/_id`.
 
 ## Financial: wallets, payments, ledger, refunds, cash, settlements
 
@@ -269,6 +292,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
+        tinyint_1 store_app_enabled
+        smallint default_preparation_minutes
     }
     currencies {
         bigint id PK
@@ -503,6 +528,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
+        tinyint_1 store_app_enabled
+        smallint default_preparation_minutes
     }
     users {
         bigint id PK
@@ -767,6 +794,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
+        tinyint_1 store_app_enabled
+        smallint default_preparation_minutes
     }
     users {
         bigint id PK
@@ -850,6 +879,8 @@ erDiagram
     branch_hour_exceptions }o--|| branches : "branch_id"
     branch_hour_exceptions }o--|| admins : "created_by_admin_id"
     branch_opening_hours }o--|| branches : "branch_id"
+    branch_pauses }o--|| branches : "branch_id"
+    branch_pauses }o--o| store_accounts : "store_account_id"
     branch_product_options }o--|| branch_products : "branch_product_id"
     branch_product_options }o--|| branch_products : "product_id"
     branch_product_options }o--|| product_options : "product_id"
@@ -911,6 +942,19 @@ erDiagram
     order_cancellations }o--o| order_cancellation_requests : "cancellation_request_id"
     order_cancellations }o--o| drivers : "driver_id"
     order_cancellations |o--|| orders : "order_id"
+    order_fulfilment_events }o--|| branches : "branch_id"
+    order_fulfilment_events }o--|| orders : "order_id"
+    order_fulfilment_events }o--|| stores : "store_id"
+    order_fulfilments }o--o| admins : "approved_by_admin_id"
+    order_fulfilments }o--|| branches : "branch_id"
+    order_fulfilments |o--|| orders : "order_id"
+    order_fulfilments }o--o| admins : "pickup_authorized_by_admin_id"
+    order_fulfilments }o--|| stores : "store_id"
+    order_fulfilments }o--o| admins : "taken_over_by_admin_id"
+    order_issues }o--|| branches : "branch_id"
+    order_issues }o--|| orders : "order_id"
+    order_issues }o--o| order_items : "order_item_id"
+    order_issues }o--|| stores : "store_id"
     order_item_options }o--|| order_items : "order_item_id"
     order_item_options }o--o| product_options : "product_option_id"
     order_items }o--o| branch_products : "branch_product_id"
@@ -966,6 +1010,10 @@ erDiagram
     product_options }o--|| product_option_groups : "option_group_id"
     product_options }o--|| product_option_groups : "product_id"
     products }o--|| stores : "store_id"
+    store_account_branches }o--|| branches : "branch_id"
+    store_account_branches }o--|| store_accounts : "store_account_id"
+    store_accounts }o--o| admins : "created_by_admin_id"
+    store_accounts }o--|| stores : "store_id"
     store_package_branches }o--|| branches : "branch_id"
     store_package_branches }o--|| store_packages : "store_package_id"
     store_package_items }o--|| products : "product_id"
@@ -1010,6 +1058,21 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    branch_pauses {
+        bigint id PK
+        bigint branch_id FK
+        bigint open_branch_marker
+        bigint store_account_id FK
+        varchar_32 reason
+        varchar_300 note
+        timestamp started_at
+        timestamp ends_at
+        timestamp ended_at
+        varchar_16 ended_by_type
+        bigint ended_by_id
+        timestamp created_at
+        timestamp updated_at
+    }
     branch_product_options {
         bigint id PK
         bigint branch_product_id FK
@@ -1049,6 +1112,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
+        tinyint_1 store_app_enabled
+        smallint default_preparation_minutes
     }
     cart_item_options {
         bigint cart_item_id FK
@@ -1396,6 +1461,100 @@ erDiagram
         varchar_64 idempotency_key
         timestamp created_at
     }
+    order_fulfilment_events {
+        bigint id PK
+        bigint order_id FK
+        bigint store_id FK
+        bigint branch_id FK
+        varchar_40 type
+        varchar_24 from_state
+        varchar_24 to_state
+        int revision
+        varchar_16 actor_type
+        bigint actor_id
+        bigint driver_id
+        varchar_500 reason
+        timestamp previous_ready_at
+        timestamp new_ready_at
+        varchar_64 operation_id
+        varchar_64 correlation_id
+        json meta
+        timestamp created_at
+    }
+    order_fulfilments {
+        bigint id PK
+        bigint order_id FK
+        bigint store_id FK
+        bigint branch_id FK
+        varchar_8 processing_mode
+        varchar_32 mode_reason
+        varchar_24 state
+        int revision
+        json policy
+        timestamp approved_at
+        bigint approved_by_admin_id FK
+        timestamp requested_at
+        smallint request_count
+        timestamp request_notified_at
+        timestamp first_requested_at
+        timestamp first_response_at
+        timestamp reminder_at
+        timestamp confirmation_deadline_at
+        timestamp reminded_at
+        timestamp timed_out_at
+        smallint timeout_count
+        timestamp confirmed_at
+        varchar_16 confirmed_by_type
+        bigint confirmed_by_id
+        varchar_24 confirmation_method
+        tinyint_1 admin_intervention
+        timestamp taken_over_at
+        bigint taken_over_by_admin_id FK
+        smallint original_prep_minutes
+        timestamp preparation_started_at
+        timestamp original_ready_at
+        timestamp current_ready_at
+        smallint estimate_changes
+        timestamp overdue_notified_at
+        timestamp ready_at
+        varchar_16 ready_by_type
+        bigint ready_by_id
+        timestamp first_assigned_at
+        timestamp store_en_route_at
+        timestamp store_arrived_at
+        timestamp pickup_authorized_at
+        bigint pickup_authorized_by_admin_id FK
+        timestamp collected_at
+        tinyint_1 collected_without_ready
+        timestamp cancelled_at
+        timestamp recommended_dispatch_at
+        json dispatch_estimate
+        timestamp dispatch_estimated_at
+        timestamp next_due_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    order_issues {
+        bigint id PK
+        bigint order_id FK
+        bigint store_id FK
+        bigint branch_id FK
+        bigint open_order_marker
+        varchar_16 kind
+        varchar_40 reason
+        varchar_500 note
+        bigint order_item_id FK
+        smallint component_index
+        varchar_16 reported_by_type
+        bigint reported_by_id
+        varchar_24 resolution
+        varchar_500 resolution_note
+        varchar_16 resolved_by_type
+        bigint resolved_by_id
+        timestamp resolved_at
+        timestamp created_at
+        timestamp updated_at
+    }
     order_item_options {
         bigint id PK
         bigint order_item_id FK
@@ -1660,6 +1819,38 @@ erDiagram
         timestamp updated_at
         timestamp deleted_at
     }
+    store_account_branches {
+        bigint id PK
+        bigint store_account_id FK
+        bigint branch_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    store_accounts {
+        bigint id PK
+        bigint store_id FK
+        varchar_40 username
+        varchar_120 name
+        varchar_16 role
+        varchar_255 password
+        tinyint_1 must_change_password
+        timestamp password_changed_at
+        timestamp credentials_issued_at
+        tinyint_1 all_branches
+        json permissions
+        json notification_preferences
+        char_2 language
+        tinyint_1 is_active
+        timestamp suspended_at
+        varchar_500 suspended_reason
+        varchar_64 provision_key
+        timestamp last_login_at
+        timestamp last_activity_at
+        bigint created_by_admin_id FK
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
     store_categories {
         bigint id PK
         json name
@@ -1728,6 +1919,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
+        tinyint_1 store_app_enabled
+        smallint default_preparation_minutes
     }
     user_addresses {
         bigint id PK
@@ -1782,4 +1975,4 @@ erDiagram
     }
 ```
 
-Polymorphic (no FK): `order_status_histories.actor_type/_id`.
+Polymorphic (no FK): `branch_pauses.ended_by_type/_id`, `order_fulfilment_events.actor_type/_id`, `order_fulfilments.confirmed_by_type/_id`, `order_fulfilments.ready_by_type/_id`, `order_issues.reported_by_type/_id`, `order_issues.resolved_by_type/_id`, `order_status_histories.actor_type/_id`.

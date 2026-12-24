@@ -14,6 +14,7 @@ use App\Filament\Resources\Orders\RelationManagers\PaymentsRelationManager;
 use App\Filament\Resources\Orders\RelationManagers\RefundsRelationManager;
 use App\Filament\Resources\Orders\RelationManagers\StatusHistoriesRelationManager;
 use App\Filament\Resources\Orders\Support\DispatchPanel;
+use App\Filament\Resources\Orders\Support\FulfilmentPanel;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\DateRangeFilter;
 use App\Filament\Support\Fields;
@@ -60,7 +61,7 @@ class OrderResource extends AdminResource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Order::query()->where('status', OrderStatus::Pending->value)->count();
+        $count = Order::query()->awaitingReview()->count();
 
         return $count > 0 ? (string) $count : null;
     }
@@ -76,6 +77,12 @@ class OrderResource extends AdminResource
                 : null);
 
         return $schema->components([
+            // Phase 6 (2026-12-26): store confirmation, preparation, open problems.
+            Section::make(__('fulfilment.admin.panel_title'))->icon('heroicon-o-building-storefront')->columnSpanFull()
+                ->visible(fn (Order $record) => $record->fulfilment !== null)
+                ->schema([
+                    View::make('filament.orders.fulfilment-panel')->viewData(fn (Order $record) => ['panel' => FulfilmentPanel::data($record), 'timeline' => FulfilmentPanel::timeline($record)]),
+                ]),
             // Dispatch B4 (2026-11-10): live delivery-offer status.
             Section::make(__('admin.dispatch.panel_title'))->icon('heroicon-o-paper-airplane')->columnSpanFull()
                 ->visible(fn (Order $record) => DispatchPanel::visible($record))
@@ -189,7 +196,7 @@ class OrderResource extends AdminResource
         $waitingTab = fn ($livewire) => ($livewire->activeTab ?? null) === 'waiting_for_driver';
 
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['branch.store', 'city', 'driver', 'currency', 'user', 'orderRating', 'driverRating']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['branch.store', 'city', 'driver', 'currency', 'user', 'orderRating', 'driverRating', 'fulfilment']))
             // Dispatch B4: orders without an available driver stand out.
             ->recordClasses(fn (Order $record) => $record->dispatch_state === Order::DISPATCH_NO_DRIVER ? 'waffrli-row-no-driver' : null)
             ->columns([
@@ -197,7 +204,9 @@ class OrderResource extends AdminResource
                     ->description(fn (Order $record) => $record->created_at?->diffForHumans())
                     ->tooltip(fn (Order $record) => AdminTimezone::format($record->created_at, TableDefaults::dateTimeFormat())),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
-                    ->formatStateUsing(fn ($state) => $state->label())->color(fn ($state) => $state->color()),
+                    ->formatStateUsing(fn ($state) => $state->label())->color(fn ($state) => $state->color())
+                    // Phase 6: what the store is doing with it, while that matters.
+                    ->description(fn (Order $record) => $record->fulfilment?->state->isOpen() ? $record->fulfilment->state->label() : null),
                 // Type and urgency as one labelled badge (icon + words; colour
                 // is never the only signal); a scheduled order shows its time.
                 TextColumn::make('type')->label(__('admin.fields.type'))->badge()

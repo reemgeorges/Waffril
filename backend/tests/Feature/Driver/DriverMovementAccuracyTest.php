@@ -125,7 +125,7 @@ class DriverMovementAccuracyTest extends AdminPanelTestCase
         $frozen = DB::table('driver_trips')->where('id', $first->id)->first();
         $this->advanceNorth($driver, $lat, 4, 15, 25); // 60 m crept between the trips
         $second = $this->order($this->customer(), $branch, '9');
-        $orders->accept($second, $admin);
+        $orders->accept($second, $admin, 20);
         $orders->assignDriver($second, $driver, $admin);
         $this->advanceNorth($driver, $lat, 3, 100, 25);
         $trip = $this->trip($driver);
@@ -178,6 +178,7 @@ class DriverMovementAccuracyTest extends AdminPanelTestCase
 
     public function test_two_active_orders_share_one_slow_drive(): void
     {
+        $this->travelTo(now()->startOfDay()->addHours(9)); // distances are stored per day: 12 minutes must not cross midnight
         [$driver, $orders, $one, $admin, $branch] = $this->assignedOrder();
         $two = $this->order($this->customer(), $branch, '9');
         DB::table('orders')->whereIn('id', [$one->id, $two->id])->update(['driver_id' => $driver->id, 'status' => 'picked_up', 'assigned_at' => now()->subMinutes(5), 'picked_up_at' => now()->subMinute()]);
@@ -212,7 +213,7 @@ class DriverMovementAccuracyTest extends AdminPanelTestCase
         $branch = $this->branch($this->store(), $city);
         $order = $this->order($this->customer(), $branch, '9');
         $orders = app(OrderAdminService::class);
-        $orders->accept($order, $admin);
+        $orders->accept($order, $admin, 20);
         $orders->assignDriver($order, $driver, $admin);
 
         return [$driver, $orders, $order, $admin, $branch];

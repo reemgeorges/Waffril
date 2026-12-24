@@ -69,6 +69,76 @@ class RoutePlanner
         return $route;
     }
 
+    private const TIMES_DOWN = 'waffrli:route:times-down';
+
+    /**
+     * 2026-12-26 (phase 6) — road travel time from several places to ONE
+     * destination with a single provider request (OSRM `table`). Used only for
+     * operational dispatch advice, never for distances that are paid.
+     * Positions are snapped and cached like road(); an origin without a road
+     * route is null; the whole result is null when routing is off or failed.
+     *
+     * @param  array<int|string, array{0: float, 1: float}>  $origins  key => [lat, lng]
+     * @param  array{0: float, 1: float}  $to
+     * @return array<int|string, ?int>|null key => seconds
+     */
+    public function travelSeconds(array $origins, array $to): ?array
+    {
+        if (! $this->enabled() || $origins === []) {
+            return null;
+        }
+        $grid = max(2, min(6, (int) config('waffrli.routing.origin_precision', 4)));
+        $dest = [round($to[0], 5), round($to[1], 5)];
+        $profile = preg_replace('/[^a-z_-]/', '', (string) config('waffrli.routing.profile', 'driving')) ?: 'driving';
+        $snapped = array_map(fn (array $o) => [round($o[0], $grid), round($o[1], $grid)], $origins);
+        $cacheKey = fn (array $o) => 'waffrli:route:time:'.md5(json_encode([$o, $dest, $profile]));
+
+        $result = [];
+        $missing = [];
+        foreach ($snapped as $key => $origin) {
+            $cached = Cache::get($cacheKey($origin));
+            is_int($cached) ? $result[$key] = $cached : $missing[$key] = $origin;
+        }
+        if ($missing === []) {
+            return $result;
+        }
+
+        // A router that just failed is not asked again for a moment (advice is rendered in dialogs).
+        if (Cache::has(self::TIMES_DOWN)) {
+            return null;
+        }
+
+        // Destination first, then the origins: durations come back as one column.
+        $coords = implode(';', array_map(fn (array $p) => sprintf('%.6F,%.6F', $p[1], $p[0]), [$dest, ...array_values($missing)]));
+        try {
+            $response = Http::timeout(max(1, (int) config('waffrli.routing.timeout_seconds', 4)))->acceptJson()
+                ->get(rtrim((string) config('waffrli.routing.osrm_url'), '/')."/table/v1/{$profile}/{$coords}", [
+                    'destinations' => '0', 'sources' => implode(';', range(1, count($missing))), 'annotations' => 'duration',
+                ]);
+            $rows = $response->successful() && $response->json('code') === 'Ok' ? $response->json('durations') : null;
+            if (! is_array($rows) || count($rows) !== count($missing)) {
+                Log::warning('routing.failed', ['service' => 'table', 'status' => $response->status(), 'code' => $response->json('code')]);
+                Cache::put(self::TIMES_DOWN, true, 30);
+
+                return null;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('routing.failed', ['service' => 'table', 'error' => class_basename($e)]);
+            Cache::put(self::TIMES_DOWN, true, 30);
+
+            return null;
+        }
+        foreach (array_keys($missing) as $i => $key) {
+            $seconds = $rows[$i][0] ?? null;
+            $result[$key] = is_numeric($seconds) ? (int) round((float) $seconds) : null;
+            if ($result[$key] !== null) {
+                Cache::put($cacheKey($missing[$key]), $result[$key], max(60, (int) config('waffrli.routing.cache_seconds', 900)));
+            }
+        }
+
+        return $result;
+    }
+
     public function enabled(): bool
     {
         return config('waffrli.routing.driver') === 'osrm' && filled(config('waffrli.routing.osrm_url'));

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OrderStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -162,6 +163,12 @@ class Order extends BasePlatformModel
         return $this->hasOne(DeliveryOffer::class)->latestOfMany();
     }
 
+    /** The one offer a driver may still answer (unique marker). */
+    public function pendingDeliveryOffer(): HasOne
+    {
+        return $this->hasOne(DeliveryOffer::class, 'pending_order_marker');
+    }
+
     public function assignedViaOffer(): BelongsTo
     {
         return $this->belongsTo(DeliveryOffer::class, 'assigned_via_offer_id');
@@ -234,6 +241,31 @@ class Order extends BasePlatformModel
     public function restaurantPayment(): HasOne
     {
         return $this->hasOne(OrderRestaurantPayment::class);
+    }
+
+    /**
+     * 2026-12-26 (phase 6): internal store confirmation and preparation (null for orders approved before
+     * it existed). Never part of a customer response.
+     */
+    public function fulfilment(): HasOne
+    {
+        return $this->hasOne(OrderFulfilment::class);
+    }
+
+    public function openIssue(): HasOne
+    {
+        return $this->hasOne(OrderIssue::class)->whereNotNull('open_order_marker');
+    }
+
+    public function operationalAlerts(): HasMany
+    {
+        return $this->hasMany(OperationalAlert::class);
+    }
+
+    /** Pending and not yet reviewed by an administrator (an approved order may still wait for its store). */
+    public function scopeAwaitingReview(Builder $query): Builder
+    {
+        return $query->where($query->qualifyColumn('status'), OrderStatus::Pending->value)->whereDoesntHave('fulfilment');
     }
 
     public function payments(): HasMany

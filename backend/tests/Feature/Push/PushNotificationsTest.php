@@ -107,7 +107,7 @@ class PushNotificationsTest extends CustomerTestCase
         $bearer = $this->loginCustomer($customer);
         $this->register($bearer, $this->token('c1'))->assertOk();
 
-        app(OrderAdminService::class)->accept($order, $this->admin(['*']));
+        app(OrderAdminService::class)->accept($order, $this->admin(['*']), 20);
 
         $stored = $customer->notifications()->latest()->first();
         $this->assertSame('order.accepted', $stored->type);
@@ -189,7 +189,7 @@ class PushNotificationsTest extends CustomerTestCase
         $customer = User::findOrFail($order->user_id);
         $bearer = $this->loginCustomer($customer);
         $this->register($bearer, $this->token('off'))->assertOk();
-        app(OrderAdminService::class)->accept($order, $this->admin(['*']));
+        app(OrderAdminService::class)->accept($order, $this->admin(['*']), 20);
         $this->assertSame([], FakePushTransport::$sent, 'Nothing is pushed unless waffrli.push.enabled.');
         $this->assertSame(1, $customer->notifications()->where('type', 'order.accepted')->count(), 'Still stored.');
 
@@ -285,5 +285,35 @@ class PushNotificationsTest extends CustomerTestCase
                 return $claims['scope'] === FcmHttpV1Transport::SCOPE && $claims['iss'] === 'push@demo-project.iam.gserviceaccount.com';
             });
         }
+    }
+
+    /** 2026-12-26: a store must hear a new order; other messages keep exactly their previous format. */
+    public function test_only_messages_with_an_alert_carry_a_channel_and_a_sound(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['fcm.googleapis.com/*' => Http::response(['name' => 'projects/demo-project/messages/1'])]);
+        $transport = new class extends FcmHttpV1Transport
+        {
+            protected function credentials(): array
+            {
+                return ['project_id' => 'demo-project'];
+            }
+
+            protected function accessToken(array $credentials): string
+            {
+                return 'test-access-token';
+            }
+        };
+        $message = ['title' => 'T', 'body' => 'B', 'data' => ['order_id' => '5']];
+        $transport->send('plain', $message);
+        $transport->send('urgent', $message + ['alert' => ['channel' => 'store_orders_urgent', 'sound' => 'store_new_order']]);
+        $transport->send('normal', $message + ['alert' => ['channel' => 'store_updates', 'sound' => 'default']]);
+
+        $sent = Http::recorded()->map(fn (array $pair) => $pair[0]['message'])->keyBy('token');
+        $this->assertSame(['priority' => 'HIGH'], $sent['plain']['android']);
+        $this->assertSame(['headers' => ['apns-priority' => '10']], $sent['plain']['apns']);
+        $this->assertSame(['channel_id' => 'store_orders_urgent', 'sound' => 'store_new_order'], $sent['urgent']['android']['notification']);
+        $this->assertSame('store_new_order.caf', $sent['urgent']['apns']['payload']['aps']['sound']);
+        $this->assertSame('default', $sent['normal']['apns']['payload']['aps']['sound']);
     }
 }

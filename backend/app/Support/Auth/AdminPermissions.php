@@ -31,10 +31,13 @@ final class AdminPermissions
             ],
             'customers' => ['customers.view', 'customers.suspend', 'customers.anonymize', 'customers.assist_otp', 'customers.block_ordering'],
             'drivers' => ['drivers.view', 'drivers.manage', 'drivers.track', 'trips.view', 'trips.manage', 'trips.settle'],
-            'catalog' => ['catalog.view', 'catalog.manage', 'ratings.moderate', 'offers.manage'],
+            // store_app.manage (2026-12-26, phase 6): store application activation and accounts.
+            'catalog' => ['catalog.view', 'catalog.manage', 'ratings.moderate', 'offers.manage', 'store_app.manage'],
             'orders' => [
                 'orders.view', 'orders.accept', 'orders.assign', 'orders.force_assign', 'orders.cancel',
                 'orders.cancel_after_pickup', 'orders.resolve_cancellation_requests', 'refunds.create',
+                // 2026-12-26 (phase 6): preparation on behalf of the store / before its deadline or without readiness / reports.
+                'fulfilment.manage', 'fulfilment.override', 'fulfilment.reports',
             ],
             'finance' => ['payments.view', 'payment_methods.manage', 'settlements.manage'],
             'plus' => ['plus.view', 'plus.manage', 'plus.approve'],

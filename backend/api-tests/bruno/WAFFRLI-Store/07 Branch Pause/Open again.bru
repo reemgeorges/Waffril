@@ -1,0 +1,22 @@
+meta {
+  name: Open again
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/v1/store/branches/{{branch_id}}/resume
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200 or 403 or 409", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 403, 409]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}
