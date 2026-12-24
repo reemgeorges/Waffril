@@ -49,7 +49,7 @@ class DeliveryOfferMySqlSchemaTest extends AdminPanelTestCase
     {
         $admin = $this->superAdmin();
         $city = $this->city();
-        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $this->branch($this->store(), $city), '10'), $admin);
+        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $this->branch($this->store(), $city), '10'), $admin, 20);
         $driver = $this->driver($city);
         $offer = app(DeliveryOfferService::class)->offerByAdmin($order, $driver, $admin);
 
@@ -77,7 +77,7 @@ class DeliveryOfferMySqlSchemaTest extends AdminPanelTestCase
     {
         $admin = $this->superAdmin();
         $city = $this->city();
-        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $this->branch($this->store(), $city), '10'), $admin);
+        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $this->branch($this->store(), $city), '10'), $admin, 20);
 
         $update = fn (array $values) => fn () => DB::table('orders')->where('id', $order->id)->update($values);
         $this->assertRejected($update(['dispatch_state' => 'searching']), 'unknown dispatch state');
@@ -95,7 +95,7 @@ class DeliveryOfferMySqlSchemaTest extends AdminPanelTestCase
     {
         $admin = $this->superAdmin();
         $city = $this->city();
-        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $this->branch($this->store(), $city), '10'), $admin);
+        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $this->branch($this->store(), $city), '10'), $admin, 20);
         $driver = $this->driver($city);
         $offer = app(DeliveryOfferService::class)->offerByAdmin($order, $driver, $admin);
         app(DeliveryOfferService::class)->accept($offer, $driver);

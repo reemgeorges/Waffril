@@ -50,6 +50,22 @@ class AdminAlerts
         'order.cancelled_by_customer' => ['orders.view', 'heroicon-o-x-circle', 'danger'],
         // 2026-12-24 (phase 5): an order step succeeded but its driver-trip bookkeeping failed.
         'trip.inconsistent' => ['orders.assign', 'heroicon-o-exclamation-triangle', 'danger'],
+        // 2026-12-26 (phase 6): operational alerts (FulfilmentMonitor); the bell entry is the message,
+        // the persistent record is `operational_alerts`, resolved only by the order itself.
+        'fulfilment.confirmation_timeout' => ['fulfilment.manage', 'heroicon-o-clock', 'danger'],
+        'fulfilment.store_rejected' => ['fulfilment.manage', 'heroicon-o-hand-thumb-down', 'danger'],
+        'fulfilment.store_issue' => ['fulfilment.manage', 'heroicon-o-exclamation-triangle', 'danger'],
+        'fulfilment.app_unavailable' => ['fulfilment.manage', 'heroicon-o-signal-slash', 'danger'],
+        'fulfilment.pickup_blocked' => ['fulfilment.manage', 'heroicon-o-lock-closed', 'danger'],
+        'fulfilment.ready_without_driver' => ['orders.assign', 'heroicon-o-user-minus', 'danger'],
+        'fulfilment.driver_required' => ['orders.assign', 'heroicon-o-user-minus', 'warning'],
+        'fulfilment.preparation_overdue' => ['orders.view', 'heroicon-o-fire', 'warning'],
+        'fulfilment.driver_late' => ['orders.assign', 'heroicon-o-truck', 'warning'],
+        'fulfilment.driver_waiting' => ['orders.view', 'heroicon-o-clock', 'warning'],
+        'fulfilment.ready_waiting' => ['orders.view', 'heroicon-o-shopping-bag', 'warning'],
+        // A change made by the store itself (no unresolved problem behind it).
+        'fulfilment.estimate_changed' => ['orders.view', 'heroicon-o-arrow-path', 'info'],
+        'fulfilment.order_ready' => ['orders.view', 'heroicon-o-check-circle', 'success'],
     ];
 
     /** Translation group of an alert type: admin.alerts.order_placed etc. */

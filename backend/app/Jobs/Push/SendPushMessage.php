@@ -13,6 +13,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -28,6 +29,8 @@ use Throwable;
  * - Time-limited messages (optional `expires_at`, e.g. delivery offers,
  *   2026-11-10) are dropped once expired, so a late retry never pushes a
  *   stale offer.
+ * - Order alerts (optional `relevant_while`, 2026-12-26) are re-checked
+ *   against the order's current state before sending.
  */
 class SendPushMessage implements ShouldQueue
 {
@@ -35,7 +38,7 @@ class SendPushMessage implements ShouldQueue
 
     public int $tries;
 
-    /** @param  array{title: string, body: string, data: array<string, string>, expires_at?: string}  $message */
+    /** @param  array{title: string, body: string, data: array<string, string>, expires_at?: string, relevant_while?: array}  $message */
     public function __construct(
         public int $deviceTokenId,
         public array $message,
@@ -84,6 +87,11 @@ class SendPushMessage implements ShouldQueue
 
             return 'skipped_expired';
         }
+        if (isset($this->message['relevant_while']) && ! $this->isRelevant($this->message['relevant_while'])) {
+            Log::info('push.skipped_stale', ['token_id' => $token->id, 'key' => $this->dedupeKey]);
+
+            return 'skipped_stale';
+        }
         if ($this->presenceChannel && config('waffrli.push.skip_when_online', true) && $presence->isOccupied($this->presenceChannel)) {
             Log::info('push.skipped_online', ['token_id' => $token->id, 'key' => $this->dedupeKey]);
 
@@ -96,7 +104,7 @@ class SendPushMessage implements ShouldQueue
         }
 
         try {
-            $result = $transport->send($token->token, $this->message);
+            $result = $transport->send($token->token, array_diff_key($this->message, ['relevant_while' => null]));
         } catch (Throwable $e) {
             Cache::forget($lock); // let the retry send it
             Log::warning('push.failed', ['token_id' => $token->id, 'transport' => $transport->name(), 'attempt' => $this->attempts(), 'error' => $e->getMessage()]);
@@ -113,5 +121,22 @@ class SendPushMessage implements ShouldQueue
         Log::info('push.sent', ['token_id' => $token->id, 'transport' => $transport->name(), 'key' => $this->dedupeKey]);
 
         return $result;
+    }
+
+    /**
+     * 2026-12-26 (phase 6): an order alert that waited in the queue is dropped
+     * when the order moved on meanwhile (confirmed, cancelled, collected) or,
+     * for a driver message, belongs to another driver now.
+     *
+     * @param  array{order_id: int, states: ?list<string>, driver_id?: int}  $rule
+     */
+    protected function isRelevant(array $rule): bool
+    {
+        $row = DB::table('order_fulfilments')->join('orders', 'orders.id', '=', 'order_fulfilments.order_id')
+            ->where('orders.id', $rule['order_id'])->first(['order_fulfilments.state', 'orders.driver_id']);
+
+        return $row !== null
+            && (($rule['states'] ?? null) === null || in_array($row->state, $rule['states'], true))
+            && (! isset($rule['driver_id']) || (int) $row->driver_id === (int) $rule['driver_id']);
     }
 }

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class AppVersion extends BasePlatformModel
 {
-    public const APPS = ['customer', 'driver'];
+    public const APPS = ['customer', 'driver', 'store'];
 
     public const PLATFORMS = ['android', 'ios'];
 

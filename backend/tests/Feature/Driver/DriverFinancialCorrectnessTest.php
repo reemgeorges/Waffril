@@ -78,7 +78,7 @@ class DriverFinancialCorrectnessTest extends AdminPanelTestCase
         $order = $this->order($this->customer(), $this->branchModel, '9', $options);
         $order->forceFill(['restaurant_payable_amount' => $payable])->save();
         $orders = app(OrderAdminService::class);
-        $orders->accept($order, $this->admin);
+        $orders->accept($order, $this->admin, 20);
 
         return $orders->assignDriver($order->fresh(), $driver ?? $this->driverModel, $this->admin)->fresh();
     }

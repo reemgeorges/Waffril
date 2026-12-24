@@ -229,6 +229,26 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by('driver:'.($request->user('driver')?->getKey() ?? $request->ip()));
         });
 
+        // WAFFRLI Store Application (2026-12-26, phase 6): per username and address, per address, and
+        // per username from anywhere (a distributed guess of one store's password).
+        RateLimiter::for('store-login', function (Request $request) {
+            $username = mb_strtolower(trim((string) (is_scalar($request->input('username')) ? $request->input('username') : '')));
+
+            return [
+                Limit::perMinute(5)->by('store-login:'.$request->ip().'|'.$username),
+                Limit::perMinute(20)->by('store-login-ip:'.$request->ip()),
+                Limit::perHour(60)->by('store-login-user:'.$username),
+            ];
+        });
+
+        RateLimiter::for('store-password', function (Request $request) {
+            return Limit::perMinute(5)->by('store-password:'.($request->user('store')?->getKey() ?? $request->ip()));
+        });
+
+        RateLimiter::for('store-api', function (Request $request) {
+            return Limit::perMinute(180)->by('store:'.($request->user('store')?->currentAccessToken()?->getKey() ?? $request->ip()));
+        });
+
         // GPS pings: roughly one every 5 s is plenty for the map.
         RateLimiter::for('driver-location', function (Request $request) {
             return Limit::perMinute(12)->by('driver-location:'.($request->user('driver')?->getKey() ?? $request->ip()));

@@ -2,6 +2,7 @@
 
 use App\Models\Admin;
 use App\Models\Driver;
+use App\Models\StoreAccount;
 use App\Models\User;
 
 return [
@@ -70,6 +71,13 @@ return [
             'provider' => 'drivers',
         ],
 
+        // WAFFRLI Store Application (2026-12-26, phase 6): Sanctum tokens for App\Models\StoreAccount.
+        // Always paired with `guard.identity:store` and `store.usable` (routes/api/v1/store.php).
+        'store' => [
+            'driver' => 'sanctum',
+            'provider' => 'store_accounts',
+        ],
+
         // WAFFRLI (2026-10-31): session guard for the Filament admin panel
         // (/admin). Same `admins` provider, roles and permissions as the
         // `admin` Sanctum guard; customers and drivers can never use it.
@@ -111,6 +119,11 @@ return [
         'drivers' => [
             'driver' => 'eloquent',
             'model' => Driver::class,
+        ],
+
+        'store_accounts' => [
+            'driver' => 'eloquent',
+            'model' => StoreAccount::class,
         ],
 
         'admins' => [

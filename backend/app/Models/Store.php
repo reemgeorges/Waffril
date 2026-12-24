@@ -37,7 +37,9 @@ class Store extends BaseModel
     /** 2026-12-24 (phase 5): list-card thumbnail of the logo (HasImageThumbnails). */
     protected array $thumbnails = ['logo' => 'logo_thumb'];
 
-    protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer', 'usd_to_syp_rate' => 'decimal:12', 'restaurant_discount_percent' => 'decimal:2'];
+    protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer', 'usd_to_syp_rate' => 'decimal:12', 'restaurant_discount_percent' => 'decimal:2',
+        // 2026-12-26 (phase 6): written by StoreAccountService::configure() only.
+        'store_app_enabled' => 'boolean', 'default_preparation_minutes' => 'integer'];
 
     /** A percentage assigned through `plus_discount_percent`, written to the PLUS plan row once the store is saved. */
     protected string|int|float|null $pendingPlusPercent = null;
@@ -87,6 +89,12 @@ class Store extends BaseModel
     public function branches(): HasMany
     {
         return $this->hasMany(Branch::class);
+    }
+
+    /** 2026-12-26 (phase 6): employees' accounts of the Store Application. */
+    public function accounts(): HasMany
+    {
+        return $this->hasMany(StoreAccount::class);
     }
 
     public function products(): HasMany

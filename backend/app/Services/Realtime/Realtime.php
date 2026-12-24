@@ -3,6 +3,8 @@
 namespace App\Services\Realtime;
 
 use App\Events\Realtime\AdminOperationalEvent;
+use App\Events\Realtime\StoreAccountChanged;
+use App\Models\StoreAccount;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -23,6 +25,12 @@ class Realtime
     public static function admin(string $type, int $subjectId, ?string $reference = null): void
     {
         self::publish(new AdminOperationalEvent($type, $subjectId, $reference));
+    }
+
+    /** 2026-12-26 (phase 6): tells an open store app that its own account changed. */
+    public static function storeAccount(StoreAccount $account, string $kind): void
+    {
+        self::publish(new StoreAccountChanged((int) $account->getKey(), $kind));
     }
 
     public static function publish(object $event): void

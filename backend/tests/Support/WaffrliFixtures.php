@@ -236,7 +236,7 @@ trait WaffrliFixtures
 
         // Dispatch (B1): an accepted order with one pending admin delivery offer
         // (inserted directly: delivery offers are switched off by default).
-        $offered = app(OrderAdminService::class)->accept($this->order($user, $branch, '8'), $admin);
+        $offered = app(OrderAdminService::class)->accept($this->order($user, $branch, '8'), $admin, 20);
         DB::table('delivery_offers')->insert([
             'order_id' => $offered->id, 'driver_id' => $this->driver($city)->id, 'round' => 1, 'attempt' => 1,
             'status' => 'pending', 'source' => 'admin', 'offered_by_admin_id' => $admin->id,

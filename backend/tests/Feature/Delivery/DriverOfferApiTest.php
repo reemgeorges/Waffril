@@ -57,7 +57,7 @@ class DriverOfferApiTest extends AdminPanelTestCase
     {
         $order = $this->order($this->customer(), $this->branch($this->store(), $this->cityModel), '10', ['cash' => '10']);
 
-        return app(OrderAdminService::class)->accept($order, $this->admin)->fresh();
+        return app(OrderAdminService::class)->accept($order, $this->admin, 20)->fresh();
     }
 
     protected function newDriver(array $attributes = []): Driver
@@ -119,7 +119,7 @@ class DriverOfferApiTest extends AdminPanelTestCase
         $this->assertSame(['accept', 'reject'], $data['allowed_actions']);
         $this->assertEqualsWithDelta(90, $data['remaining_seconds'], 1);
         $this->assertNotNull($data['server_now']);
-        $this->assertSame(['id', 'status', 'status_label', 'order', 'store', 'pickup', 'delivery', 'payment', 'offered_at', 'expires_at', 'server_now', 'remaining_seconds', 'responded_at', 'reject_reason', 'allowed_actions'], array_keys($data));
+        $this->assertSame(['id', 'status', 'status_label', 'order', 'store', 'pickup', 'delivery', 'payment', 'preparation', 'offered_at', 'expires_at', 'server_now', 'remaining_seconds', 'responded_at', 'reject_reason', 'allowed_actions'], array_keys($data));
         $this->assertSame(['city', 'area', 'distance_km', 'distance_kind', 'distance_basis'], array_keys($data['delivery']), 'No address, coordinates or instructions before acceptance.');
         $this->assertSame(['store_to_customer', 'straight_line'], [$data['delivery']['distance_kind'], $data['delivery']['distance_basis']]);
         $this->assertArrayNotHasKey('customer', $data);
@@ -164,7 +164,7 @@ class DriverOfferApiTest extends AdminPanelTestCase
             ->assertJsonPath('data.offer.allowed_actions', [])
             ->assertJsonPath('data.order.id', $order->id)
             ->assertJsonPath('data.order.status', 'assigned')
-            ->assertJsonPath('data.order.allowed_actions', ['pickup', 'report_problem']);
+            ->assertJsonPath('data.order.allowed_actions', ['pickup', 'arrived_at_store', 'report_problem']);
         // Now the delivery is theirs: customer details come with the order, as before.
         $this->assertNotNull($response->json('data.order.customer.phone'));
 

@@ -78,7 +78,7 @@ class DriverTripTest extends AdminPanelTestCase
     {
         $order = $this->order($this->customer(), $this->branch($this->store(), $this->cityModel), '9');
         $orders = app(OrderAdminService::class);
-        $orders->accept($order, $this->superAdmin());
+        $orders->accept($order, $this->superAdmin(), 20);
         $orders->assignDriver($order->fresh(), $driver ?? $this->driverModel, $this->superAdmin());
 
         return $order->fresh();
@@ -565,7 +565,7 @@ class DriverTripTest extends AdminPanelTestCase
     {
         $order = $this->order($this->customer(), $this->branch($this->store(), $this->cityModel), '9');
         $orders = app(OrderAdminService::class);
-        $orders->accept($order, $this->superAdmin());
+        $orders->accept($order, $this->superAdmin(), 20);
         $this->failingTrips();
 
         try {

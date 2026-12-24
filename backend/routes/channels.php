@@ -24,6 +24,10 @@ Broadcast::channel('driver.{id}', fn ($driver, $id) => ChannelAccess::driver($dr
 
 Broadcast::channel('order.{id}', fn ($actor, $id) => ChannelAccess::order($actor, $id));
 
+// 2026-12-26 (phase 6): the only channel of the Store Application (POST /api/v1/store/broadcasting/auth).
+// Events are addressed account by account, so there is no store or branch channel to subscribe to.
+Broadcast::channel('store-account.{id}', fn ($account, $id) => ChannelAccess::storeAccount($account, $id));
+
 Broadcast::channel('admin.orders', fn ($admin) => ChannelAccess::adminOrders($admin));
 
 Broadcast::channel('admin.drivers-map', fn ($admin) => ChannelAccess::adminDriversMap($admin));

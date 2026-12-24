@@ -53,7 +53,7 @@ class DeliveryDispatcherTest extends AdminPanelTestCase
     {
         $order = $this->order($this->customer(), $this->branch($this->store(), $this->cityModel), '10');
 
-        return app(OrderAdminService::class)->accept($order, $this->admin)->fresh();
+        return app(OrderAdminService::class)->accept($order, $this->admin, 20)->fresh();
     }
 
     protected function newDriver(array $attributes = []): Driver
@@ -142,7 +142,7 @@ class DeliveryDispatcherTest extends AdminPanelTestCase
     public function test_fair_rotation_prefers_the_longest_wait_then_fewest_deliveries_then_fresh_gps(): void
     {
         $branch = $this->branch($this->store(), $this->cityModel);
-        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $branch, '10'), $this->admin)->fresh();
+        $order = app(OrderAdminService::class)->accept($this->order($this->customer(), $branch, '10'), $this->admin, 20)->fresh();
         $at = fn (int $minutesAgo) => now()->subMinutes($minutesAgo);
 
         $recentlyOffered = $this->newDriver();

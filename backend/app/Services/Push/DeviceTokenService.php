@@ -5,6 +5,7 @@ namespace App\Services\Push;
 use App\Exceptions\BusinessRuleException;
 use App\Models\DeviceToken;
 use App\Models\Driver;
+use App\Models\StoreAccount;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -115,8 +116,9 @@ class DeviceTokenService
 
             return;
         }
-        if ($owner instanceof Driver) {
-            $keep = max(1, (int) config('waffrli.push.max_driver_devices', 3)) - 1;
+        // 2026-12-26 (phase 6): a store account may be used on several tablets and phones.
+        if ($owner instanceof Driver || $owner instanceof StoreAccount) {
+            $keep = max(1, (int) config($owner instanceof Driver ? 'waffrli.push.max_driver_devices' : 'waffrli.push.max_store_devices', $owner instanceof Driver ? 3 : 10)) - 1;
             $stale = $others->orderByDesc('last_seen_at')->orderByDesc('id')->get()->slice($keep)->pluck('id');
             if ($stale->isNotEmpty()) {
                 DeviceToken::query()->whereIn('id', $stale)->update(['is_active' => false, 'revoked_at' => now()]);

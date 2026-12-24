@@ -50,7 +50,7 @@ class DriverWorkflowIntegrationTest extends AdminPanelTestCase
 
         $order = $this->order($customer, $branch, '12', ['wallet' => '12']);
         $service = app(OrderAdminService::class);
-        $service->accept($order, $admin);
+        $service->accept($order, $admin, 20);
         $service->assignDriver($order, $driver, $admin);
         $token = $this->tokenFor($driver);
 
@@ -76,7 +76,7 @@ class DriverWorkflowIntegrationTest extends AdminPanelTestCase
         $this->fundWallet($customer, $branch, '5', $admin);
         $driver = $this->driver($city);
         $order = $this->order($customer, $branch, '12', ['wallet' => '5']);
-        app(OrderAdminService::class)->accept($order, $admin);
+        app(OrderAdminService::class)->accept($order, $admin, 20);
         app(OrderAdminService::class)->assignDriver($order, $driver, $admin);
         $token = $this->tokenFor($driver);
 
@@ -98,7 +98,7 @@ class DriverWorkflowIntegrationTest extends AdminPanelTestCase
         $branch = $this->branch($this->store(), $city);
         $driver = $this->driver($city);
         $order = $this->order($this->customer(), $branch, '9');
-        app(OrderAdminService::class)->accept($order, $admin);
+        app(OrderAdminService::class)->accept($order, $admin, 20);
         app(OrderAdminService::class)->assignDriver($order, $driver, $admin);
         $token = $this->tokenFor($driver);
 
@@ -130,7 +130,7 @@ class DriverWorkflowIntegrationTest extends AdminPanelTestCase
         $branch = $this->branch($this->store(), $city);
         $driver = $this->driver($city);
         $order = $this->order($this->customer(), $branch, '9');
-        app(OrderAdminService::class)->accept($order, $admin);
+        app(OrderAdminService::class)->accept($order, $admin, 20);
         app(OrderAdminService::class)->assignDriver($order, $driver, $admin);
         $token = $this->tokenFor($driver);
         $this->api($token)->postJson("/api/v1/driver/orders/{$order->id}/pickup")->assertOk();
@@ -159,7 +159,7 @@ class DriverWorkflowIntegrationTest extends AdminPanelTestCase
         $branch = $this->branch($this->store(), $city);
         $driver = $this->driver($city);
         $order = $this->order($this->customer(), $branch, '9');
-        app(OrderAdminService::class)->accept($order, $admin);
+        app(OrderAdminService::class)->accept($order, $admin, 20);
         app(OrderAdminService::class)->assignDriver($order, $driver, $admin);
         $token = $this->tokenFor($driver);
         $this->api($token)->postJson("/api/v1/driver/orders/{$order->id}/pickup")->assertOk();

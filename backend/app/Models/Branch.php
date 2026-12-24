@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\StoreApp\BranchPauseService;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * WAFFRLI (2026-10-31). A store branch in one city. Delivery fees and
@@ -23,6 +25,7 @@ class Branch extends BaseModel
         'min_order_amount' => 'min_order_amount',
         'is_active' => 'is_active',
         'is_accepting_orders' => 'is_accepting_orders',
+        'default_preparation_minutes' => 'default_preparation_minutes',
     ];
 
     protected $translatable = ['name', 'address'];
@@ -33,7 +36,26 @@ class Branch extends BaseModel
         'min_order_amount' => 'decimal:4',
         'is_active' => 'boolean',
         'is_accepting_orders' => 'boolean',
+        // 2026-12-26 (phase 6): written by StoreAccountService::configure() only.
+        'store_app_enabled' => 'boolean',
+        'default_preparation_minutes' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        // 2026-12-26 (phase 6): the store's own pause is written without model events
+        // (BranchPauseService); any other change of the flag is an administrator's decision, which
+        // replaces an open store pause and is shown in the store app at once.
+        static::updated(function (self $branch) {
+            if ($branch->wasChanged(['is_accepting_orders', 'is_active'])) {
+                $pauses = app(BranchPauseService::class);
+                if ($branch->wasChanged('is_accepting_orders')) {
+                    $pauses->endByAdmin((int) $branch->id, auth('admin_web')->id());
+                }
+                $pauses->announce($branch);
+            }
+        });
+    }
 
     public function store(): BelongsTo
     {
@@ -69,5 +91,11 @@ class Branch extends BaseModel
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    /** 2026-12-26 (phase 6): the store employee's pause in force, if any. */
+    public function activePause(): HasOne
+    {
+        return $this->hasOne(BranchPause::class)->whereNotNull('open_branch_marker');
     }
 }

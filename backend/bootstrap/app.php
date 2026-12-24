@@ -44,6 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // WAFFRLI customer API (2026-11-03).
             'customer.active'    => \App\Http\Middleware\EnsureCustomerIsActive::class,
 
+            // WAFFRLI Store Application (2026-12-26, phase 6).
+            'store.usable'       => \App\Http\Middleware\EnsureStoreAccountIsUsable::class,
+
         ]);
 
 

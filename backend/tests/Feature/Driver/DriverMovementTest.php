@@ -48,7 +48,7 @@ class DriverMovementTest extends AdminPanelTestCase
         $admin = $this->superAdmin();
         $order = $this->order($this->customer(), $this->branch($this->store(), $city), '9');
         $orders = app(OrderAdminService::class);
-        $orders->accept($order, $admin);
+        $orders->accept($order, $admin, 20);
         $orders->assignDriver($order, $driver, $admin);
         $movement = app(DriverMovementService::class);
         $movement->record($driver, $this->sample(33.5));

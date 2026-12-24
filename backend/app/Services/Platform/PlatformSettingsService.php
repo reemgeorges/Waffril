@@ -29,6 +29,7 @@ class PlatformSettingsService
 
         $definitions = PlatformSettings::definitions();
         $changed = [];
+        $this->validateFulfilment($values);
 
         DB::transaction(function () use ($values, $definitions, $admin, &$changed) {
             foreach ($values as $key => $value) {
@@ -62,6 +63,33 @@ class PlatformSettingsService
 
         if ($changed !== []) {
             AdminAudit::log('settings.updated', null, ['keys' => $changed], $admin);
+        }
+    }
+
+    /**
+     * 2026-12-26 (phase 6) — the preparation settings depend on each other: the
+     * reminder comes before the deadline, and minimum ≤ default ≤ maximum.
+     * Checked against the values being saved merged over the stored ones.
+     * Orders already in progress keep the deadlines they were given.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    protected function validateFulfilment(array $values): void
+    {
+        if (array_filter(array_keys($values), fn ($key) => str_starts_with((string) $key, 'fulfilment.')) === []) {
+            return;
+        }
+        $of = function (string $key) use ($values): int {
+            $key = 'fulfilment.'.$key;
+            $value = $values[$key] ?? null;
+
+            return $value === null || $value === '' ? (int) (array_key_exists($key, $values) ? PlatformSettings::definitions()[$key]['default'] : PlatformSettings::get($key)) : (int) $value;
+        };
+        if ($of('confirmation_reminder_minutes') >= $of('confirmation_deadline_minutes')) {
+            throw new BusinessRuleException(__('fulfilment.errors.settings_reminder_before_deadline'), 422, errorCode: 'invalid_setting');
+        }
+        if ($of('min_preparation_minutes') > $of('default_preparation_minutes') || $of('default_preparation_minutes') > $of('max_preparation_minutes')) {
+            throw new BusinessRuleException(__('fulfilment.errors.settings_preparation_range'), 422, errorCode: 'invalid_setting');
         }
     }
 

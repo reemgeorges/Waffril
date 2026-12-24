@@ -29,6 +29,13 @@ class PushChannel
             ? 'private-'.$notifiable->receivesBroadcastNotificationsOn($notification)
             : null;
 
+        // 2026-12-26 (phase 6): one store account can be signed in on several devices at once, so an
+        // occupied channel does not mean every device saw the alert.
+        if ($message['even_when_online'] ?? false) {
+            $presence = null;
+        }
+        unset($message['even_when_online']);
+
         // 2026-11-16: marketing messages are counted per stage (identifiers only).
         $broadcastId = MarketingDeliveryStats::broadcastId((array) ($message['data'] ?? []));
         $tokens = $this->tokens->activeFor($notifiable);

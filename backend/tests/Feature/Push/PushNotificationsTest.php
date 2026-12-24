@@ -107,7 +107,7 @@ class PushNotificationsTest extends CustomerTestCase
         $bearer = $this->loginCustomer($customer);
         $this->register($bearer, $this->token('c1'))->assertOk();
 
-        app(OrderAdminService::class)->accept($order, $this->admin(['*']));
+        app(OrderAdminService::class)->accept($order, $this->admin(['*']), 20);
 
         $stored = $customer->notifications()->latest()->first();
         $this->assertSame('order.accepted', $stored->type);
@@ -189,7 +189,7 @@ class PushNotificationsTest extends CustomerTestCase
         $customer = User::findOrFail($order->user_id);
         $bearer = $this->loginCustomer($customer);
         $this->register($bearer, $this->token('off'))->assertOk();
-        app(OrderAdminService::class)->accept($order, $this->admin(['*']));
+        app(OrderAdminService::class)->accept($order, $this->admin(['*']), 20);
         $this->assertSame([], FakePushTransport::$sent, 'Nothing is pushed unless waffrli.push.enabled.');
         $this->assertSame(1, $customer->notifications()->where('type', 'order.accepted')->count(), 'Still stored.');
 

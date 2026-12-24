@@ -11,6 +11,7 @@ use App\Models\OrderStatusHistory;
 use App\Notifications\CustomerOrderUpdate;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\DriverTripService;
+use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Notifications\AdminAlerts;
 use App\Services\Notifications\OrderLifecycleAlerts;
 use App\Services\Realtime\Notify;
@@ -126,6 +127,9 @@ class OrderStateMachine
             }
             AdminAlerts::send('trip.inconsistent', (int) $order->getKey(), $order->order_number, ['status' => $to->value], 'trip-inconsistent:'.$order->getKey().':'.$to->value);
         }
+        // 2026-12-26 (phase 6): the internal preparation follows the order (assignment, pickup, cancellation)
+        // in this same transaction: deadlines, alerts and the store never disagree with orders.status.
+        app(FulfilmentService::class)->onOrderTransition($order, $from, $to, $actorType, $actorId, $previousDriverId);
         // 2026-11-17: admin bell alerts for driver/customer lifecycle events
         // (sent after the commit, at most once per history row).
         OrderLifecycleAlerts::transition($order, $from, $to, $actorType, $history);

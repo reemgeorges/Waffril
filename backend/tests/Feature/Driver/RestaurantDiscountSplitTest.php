@@ -25,6 +25,7 @@ use App\Services\Order\OrderPricingService;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use App\Support\Orders\RestaurantTerms;
+use App\Support\Settings\PlatformSettings;
 use Brick\Math\BigDecimal;
 use Database\Seeders\AdminAccessSeeder;
 use Database\Seeders\Demo\DemoPeopleSeeder;
@@ -97,7 +98,7 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
     {
         $admin = $this->admin();
         $orders = app(OrderAdminService::class);
-        $orders->accept($order->fresh(), $admin);
+        $orders->accept($order->fresh(), $admin, 20);
         $orders->assignDriver($order->fresh(), DemoPeopleSeeder::driver($driver), $admin);
 
         return $order->fresh();
@@ -329,8 +330,8 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
 
         $service = app(DriverCashSettlementService::class);
         $driver = DemoPeopleSeeder::driver(1);
-        $settlement = $service->prepare($driver, $order->currency, now(\App\Support\Settings\PlatformSettings::timezone())->toDateString(), $admin);
-        $settlement = $service->prepare($driver, $order->currency, now(\App\Support\Settings\PlatformSettings::timezone())->toDateString(), $admin);   // idempotent
+        $settlement = $service->prepare($driver, $order->currency, now(PlatformSettings::timezone())->toDateString(), $admin);
+        $settlement = $service->prepare($driver, $order->currency, now(PlatformSettings::timezone())->toDateString(), $admin);   // idempotent
         $this->assertTrue(Money::of((string) $settlement->expected_amount)->isEqualTo((string) $order->total), 'Customer cash counted once.');
         $this->assertTrue(Money::of((string) $settlement->restaurant_paid_amount)->isEqualTo((string) $order->restaurant_payable_amount), 'Restaurant payment counted once.');
         $net = Money::of((string) $order->total)->minus((string) $order->restaurant_payable_amount);
@@ -352,7 +353,7 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
             'currency_id' => $order->currency_id, 'amount' => (string) $order->restaurant_payable_amount, 'confirmed_at' => now(),
         ]);
         $service = app(DriverCashSettlementService::class);
-        $settlement = $service->prepare($driver, $order->currency, now(\App\Support\Settings\PlatformSettings::timezone())->toDateString(), $admin);
+        $settlement = $service->prepare($driver, $order->currency, now(PlatformSettings::timezone())->toDateString(), $admin);
         $this->assertSame('0.0000', $settlement->remaining_amount);
         $this->assertTrue(Money::of($settlement->reimbursement_due_amount)->isEqualTo((string) $order->restaurant_payable_amount));
         $this->assertSame(DriverCashSettlement::STATUS_OPEN, $settlement->status);

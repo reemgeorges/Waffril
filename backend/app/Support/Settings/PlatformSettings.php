@@ -76,6 +76,30 @@ final class PlatformSettings
             'driver_pay.minimum_per_trip' => ['group' => 'driver_pay', 'type' => 'money', 'default' => null],
             'driver_pay.pay_return_distance' => ['group' => 'driver_pay', 'type' => 'bool', 'default' => false],
             'driver_pay.allow_estimated_distance' => ['group' => 'driver_pay', 'type' => 'bool', 'default' => false],
+            // 2026-12-26 (phase 6) — store application and order preparation. Deadlines and alert
+            // thresholds are SNAPSHOTTED on each order when an admin approves it
+            // (FulfilmentPolicy::SNAPSHOT); the other keys are read when an action is made.
+            // Relations between them: PlatformSettingsService::validateFulfilment().
+            'fulfilment.store_app_enabled' => ['group' => 'fulfilment', 'type' => 'bool', 'default' => true],
+            'fulfilment.confirmation_deadline_minutes' => ['group' => 'fulfilment', 'type' => 'int', 'default' => 3, 'min' => 1, 'max' => 60],
+            // After the request; 0 = no reminder.
+            'fulfilment.confirmation_reminder_minutes' => ['group' => 'fulfilment', 'type' => 'int', 'default' => 2, 'min' => 0, 'max' => 59],
+            'fulfilment.default_preparation_minutes' => ['group' => 'fulfilment', 'type' => 'int', 'default' => 20, 'min' => 1, 'max' => 600],
+            'fulfilment.min_preparation_minutes' => ['group' => 'fulfilment', 'type' => 'int', 'default' => 1, 'min' => 1, 'max' => 600],
+            'fulfilment.max_preparation_minutes' => ['group' => 'fulfilment', 'type' => 'int', 'default' => 180, 'min' => 1, 'max' => 600],
+            'fulfilment.extension_policy' => ['group' => 'fulfilment', 'type' => 'select', 'default' => 'all', 'options' => ['all', 'managers', 'none']],
+            // A single change of this many minutes or more needs a written reason…
+            'fulfilment.extension_reason_minutes' => ['group' => 'fulfilment', 'type' => 'int', 'default' => 15, 'min' => 1, 'max' => 600],
+            // …and so does every change from this one on (3 = the third).
+            'fulfilment.extension_reason_from' => ['group' => 'fulfilment', 'type' => 'int', 'default' => 3, 'min' => 1, 'max' => 50],
+            'fulfilment.pickup_requires_ready' => ['group' => 'fulfilment', 'type' => 'bool', 'default' => true],
+            'fulfilment.pause_policy' => ['group' => 'fulfilment', 'type' => 'select', 'default' => 'managers', 'options' => ['all', 'managers', 'none']],
+            'fulfilment.unassigned_alert_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 10, 'min' => 1, 'max' => 120],
+            'fulfilment.smart_dispatch' => ['group' => 'fulfilment_alerts', 'type' => 'bool', 'default' => true],
+            'fulfilment.arrival_buffer_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 3, 'min' => 0, 'max' => 60],
+            'fulfilment.driver_late_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 10, 'min' => 1, 'max' => 240],
+            'fulfilment.driver_waiting_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 10, 'min' => 1, 'max' => 240],
+            'fulfilment.ready_waiting_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 15, 'min' => 1, 'max' => 240],
             'plus.renewal_request_lead_days' => ['group' => 'plus', 'type' => 'int', 'default' => 3],
             // PLUS benefits (2026-11-12). Applied to cycles confirmed from now on
             // (each cycle snapshots them); a member's approved free-delivery
