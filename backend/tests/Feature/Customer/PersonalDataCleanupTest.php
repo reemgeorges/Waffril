@@ -219,7 +219,8 @@ class PersonalDataCleanupTest extends AdminPanelTestCase
 
         // Audit, output and log: ids and counts only.
         $audit = AdminAuditLog::query()->where('action', 'customer.anonymized')->sole();
-        $this->assertSame([null, 'scheduled_cleanup'], [$audit->admin_id, $audit->properties['source']]);
+        $this->assertSame([null, true], [$audit->admin_id, $audit->properties['automatic']]);
+        $this->assertGreaterThan(10, $audit->properties['erased']);
         foreach ([$output, json_encode($audit->properties)] as $text) {
             $this->assertStringNotContainsString(self::SECRET, $text);
             $this->assertStringNotContainsString(ltrim($phone, '+'), $text);

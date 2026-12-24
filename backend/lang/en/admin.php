@@ -1588,6 +1588,8 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'automatic' => 'Automatic',
+        'erased' => 'Records cleared of personal data',
         'funded_by' => 'Funded by',
         'price_currency' => 'Price currency',
         'price_amount' => 'Original price',

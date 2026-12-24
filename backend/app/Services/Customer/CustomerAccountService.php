@@ -178,7 +178,7 @@ class CustomerAccountService
             ->update(['status' => PlusMembership::STATUS_ENDED, 'ended_at' => now()]);
         $erased = $this->eraser->erase($user);
         // Counts only: the audit entry must not bring back what was just removed.
-        AdminAudit::log('customer.anonymized', $user, ['source' => $admin ? 'admin' : 'scheduled_cleanup', 'erased' => $erased], $admin);
+        AdminAudit::log('customer.anonymized', $user, ['automatic' => $admin === null, 'erased' => array_sum($erased)], $admin);
 
         return $erased;
     }
