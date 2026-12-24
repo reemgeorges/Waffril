@@ -178,6 +178,7 @@ class DriverMovementAccuracyTest extends AdminPanelTestCase
 
     public function test_two_active_orders_share_one_slow_drive(): void
     {
+        $this->travelTo(now()->startOfDay()->addHours(9)); // distances are stored per day: 12 minutes must not cross midnight
         [$driver, $orders, $one, $admin, $branch] = $this->assignedOrder();
         $two = $this->order($this->customer(), $branch, '9');
         DB::table('orders')->whereIn('id', [$one->id, $two->id])->update(['driver_id' => $driver->id, 'status' => 'picked_up', 'assigned_at' => now()->subMinutes(5), 'picked_up_at' => now()->subMinute()]);
