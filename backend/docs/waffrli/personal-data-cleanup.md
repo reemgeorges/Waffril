@@ -87,7 +87,8 @@ php artisan waffrli:anonymize-closed-accounts --dry-run --repair
    ```
 
 6. From then on it runs daily at 00:45 UTC (03:45 in Damascus). Look for `personal_data_cleanup.finished` and
-   `personal_data_cleanup.account_failed` in the application log.
+   `personal_data_cleanup.account_failed` in the application log (production logs warnings: a run with nothing to do
+   leaves no line).
 7. Update the retention paragraph of the privacy policy with the approved period.
 
 To stop it, set `WAFFRLI_PERSONAL_DATA_CLEANUP_ENABLED=false`. Accounts already anonymized stay so.

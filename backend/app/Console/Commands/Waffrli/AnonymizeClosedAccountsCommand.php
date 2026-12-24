@@ -86,7 +86,8 @@ class AnonymizeClosedAccountsCommand extends Command
             'closed_without_deadline' => User::onlyTrashed()->whereNull('anonymized_at')->whereNull('recovery_until')->count(),
         ];
         if (! $dryRun) {
-            Log::info('personal_data_cleanup.finished', $summary);
+            // Production keeps warnings only: a run that removed something (or failed) must leave a trace there.
+            Log::log($done + $failed + $repaired > 0 ? 'warning' : 'info', 'personal_data_cleanup.finished', $summary);
         }
         $this->info(($dryRun ? 'Would anonymize' : 'Anonymized')." {$done} account(s)".($this->option('repair') ? ", leftovers of {$repaired} older account(s)" : '').", {$failed} failed.");
         $this->table(['Item', 'Count'], collect(['Still recoverable or waiting' => $summary['in_recovery_window'], 'Closed without a recovery date (never automatic)' => $summary['closed_without_deadline']])

@@ -224,7 +224,7 @@ class PersonalDataCleanupTest extends AdminPanelTestCase
             $this->assertStringNotContainsString(self::SECRET, $text);
             $this->assertStringNotContainsString(ltrim($phone, '+'), $text);
         }
-        Log::shouldHaveReceived('info')->withArgs(fn ($message, $context = []) => $message === 'personal_data_cleanup.finished'
+        Log::shouldHaveReceived('log')->withArgs(fn ($level, $message, $context = []) => $level === 'warning' && $message === 'personal_data_cleanup.finished'
             && $context['anonymized'] === 1 && ! str_contains(json_encode($context), ltrim($phone, '+')))->once();
     }
 

@@ -1,130 +1,183 @@
-# WAFFRLI — Privacy policy DRAFT (not published)
+# WAFFRLI — Privacy policy DRAFT, version 2 (not published)
 
-**Status:** draft prepared on 2026-12-24 from what the WAFFRLI backend, website and apps actually
-store and send. It is **not legal advice and not published**. Before publishing it as the
-`privacy` content page (Admin → Content pages → Privacy policy, Arabic and English, then
-Publish), the owner must:
+**Status (2026-12-24, phase 6):** draft. It describes what the backend, website and dashboard actually do,
+checked against the code. It is **not legal advice, not a compliance statement and not published**.
 
-1. fill every `[TO CONFIRM …]` item (company identity, contact, providers actually enabled in
-   production, retention periods);
-2. confirm with the Flutter developer the mobile telemetry actually enabled (Firebase Crashlytics,
-   Performance Monitoring, Analytics) and remove what is not used;
-3. have the final text reviewed by whoever is responsible for legal compliance.
+Placeholders: `[TO CONFIRM: …]` in English, `[يُستكمل: …]` in Arabic. Nothing in brackets may be published.
 
-Once published it is served at `GET /api/v1/customer/content/privacy` and shown on the website at
-`/privacy-policy` (the URL to give Google Play).
+## Before publishing
+
+| # | Needed from | What |
+|---|---|---|
+| 1 | Project owner | Legal name, registration, address, contact for privacy requests |
+| 2 | Project owner | Which one-time-code provider is enabled in production (the code supports LightOTP and Twilio); hosting provider and country |
+| 3 | Project owner | How long financial records, rating comments, delivery photos, backups and driver records are kept |
+| 4 | Project owner | Approval of the automatic removal and its delay (`docs/waffrli/personal-data-cleanup.md`), and what happens to a wallet balance of a closed account |
+| 5 | Project owner | Minimum age, governing law and complaint authority, if the policy should name them |
+| 6 | Flutter developer | `WAFFRLI_PRIVACY_DISCLOSURE.md`: exact data read by the apps, Android/iOS permissions, background location of the driver app, map provider, what Crashlytics and Performance Monitoring collect. **Not received yet; the sections marked "apps" must be reconciled with it** |
+| 7 | Whoever is responsible for legal compliance | Review of the final text in both languages |
+
+Then: dashboard → Content pages → Privacy policy → paste both languages → Publish. It appears at
+`GET /api/v1/customer/content/privacy` and on the website at `/privacy-policy`. The page shows plain text:
+use short lines instead of tables, as below.
+
+## Facts behind the text
+
+| Topic | What the system does |
+|---|---|
+| Phone verification | Six-digit code; the code is stored hashed, the phone and IP address as keyed hashes; rows are deleted a day after they expire |
+| Sign-in | One active device per customer; a new sign-in ends the previous one. The website keeps a server session (7 days idle, 30 days at most) in a cookie the page's scripts cannot read, a security cookie, and the language and theme in the browser |
+| Customer location | Only the pin of a saved address and its copy in the order. The backend has no customer tracking |
+| Driver → customer data | During an active order: full name, phone, address, pin, notes, items, amount to collect. After the order: none of it |
+| Customer → driver data | First name and vehicle type during an active order; never the driver's position |
+| Driver location | Accepted only while available, on an order or on an open trip. Stored: last position, latest reading, meters per day and per order, trip start/end/stop points. No point-by-point track is stored |
+| Notifications | Firebase Cloud Messaging receives the device token, a short text and identifiers (order number); no address, phone or amount |
+| Maps | Website and dashboard load map images from OpenStreetMap servers. Road distances are computed on our own server (OSRM), nothing is sent out |
+| Uploaded files | Profile photo: public link with an unguessable name. Delivery proof photo: private, staff with order access only |
+| Staff access | Role-based permissions; important actions are logged with the staff member and IP address |
+| Logs | Container logs rotate by size (5 × 10 MB per service). Error records: 30 days after they are resolved, 90 days at most without recurrence |
+| Mobile monitoring | Crashlytics and Performance Monitoring are integrated, tested, and disabled in production until this policy is final. Google Analytics is not intentionally integrated |
 
 ---
 
 ## English
 
-**Who we are.** WAFFRLI is a delivery platform operated by [TO CONFIRM: legal name, registration,
-address]. Contact: [TO CONFIRM: support phone / WhatsApp / email — the same contacts shown in the
-app's support screen].
+**WAFFRLI privacy policy**
+Version [TO CONFIRM: number], effective [TO CONFIRM: date].
 
-**What we collect and why**
+**1. Who we are**
+WAFFRLI is a delivery service operated by [TO CONFIRM: legal name, registration, address].
+For questions about your data: [TO CONFIRM: phone, WhatsApp or e-mail].
+This policy covers the customer app, the driver app and the website.
 
-| Data | Why |
-|---|---|
-| Phone number | To create your account and sign you in with a one-time code; to contact you about an order. |
-| Name, optional e-mail, optional profile photo, language and currency preference | To run your account and show the app in your language. |
-| Delivery addresses: label, area/street (optional), details, city and the map position you choose | To deliver your orders and calculate the delivery fee. The app may use your device location only to help you place the pin when you add an address [TO CONFIRM with the Flutter app]. |
-| Orders: items, options, amounts, delivery fee, discounts, payment method (wallet or cash), status history, cancellation requests, refunds | To prepare, deliver and account for your orders, and for legal accounting records. |
-| Wallet balance and wallet transactions | To show and use your wallet. |
-| PLUS membership requests and cycles | To provide PLUS benefits. |
-| Ratings of orders and drivers | To improve service quality. |
-| Notifications and device push tokens (token, platform, device name/identifier) | To send order updates and, if you allow them, offers. |
-| Technical logs (IP address, request errors) | Security, abuse prevention and fixing errors. |
+**2. Creating a customer account and signing in**
+You need a phone number. We send a one-time code to confirm it is yours; we do not use passwords.
+We store your first and last name, phone number and language. E-mail and a profile photo are optional.
+Only one device can be signed in at a time. The website uses only the cookies needed to keep you signed in and secure, and remembers your language and theme.
 
-We do **not** show your location to drivers other than the delivery address of an order they are
-delivering, and customers never receive a driver's live location.
+**3. Addresses and location**
+You choose your delivery point on a map and may add an area, street and directions. We use them to deliver your orders and calculate the delivery fee.
+We do not track your location. The app may use your device's location to place the map pin [TO CONFIRM: with the app disclosure].
 
-**Who receives data**
+**4. Orders and payments**
+We store what you order, amounts, discounts, the payment method (wallet or cash), your notes, cancellations and refunds, the order's history, your wallet movements and your PLUS subscription.
+You can rate an order and its driver and add a comment.
 
-* The driver delivering your order sees your first name, phone number and the delivery address
-  while the delivery is in progress.
-* Service providers that process data for us: the SMS/WhatsApp one-time-code provider
-  [TO CONFIRM: Twilio and/or LightOTP — whichever is enabled in production]; Google Firebase Cloud
-  Messaging for push notifications; [TO CONFIRM: Firebase Crashlytics / Performance Monitoring if
-  enabled in the mobile app]; our hosting provider [TO CONFIRM]. Map tiles on the website are
-  loaded from OpenStreetMap servers, which receive your IP address.
-* Authorities when the law requires it.
+**5. Delivery**
+The assigned driver sees your name, phone number, address, map point and notes only until your order is finished. You see the driver's first name and vehicle type. The driver may take a photo as proof of delivery; only authorized staff can open it.
 
-We do not sell personal data.
+**6. Drivers**
+For drivers we store name, phone number, city, vehicle type and plate number, deliveries, trips, cash handled, earnings and ratings. Drivers sign in with their phone number and a password, which we store only in a protected (hashed) form.
+While a driver is available, delivering or on a trip, the app sends their location. We keep the latest position, the distance of each day, order and trip, and the start, stop and end points of trips, to assign orders and calculate pay. We do not keep a point-by-point track, and customers never see the driver's location.
+[TO CONFIRM: use of location while the app is in the background.] [TO CONFIRM: how long driver records are kept.]
 
-**Retention**
+**7. Notifications**
+If you allow them, we send order updates and offers to your device. We store a device token, the device type and its name. You can turn notifications off in your device settings.
 
-* Account data is kept while your account is active.
-* Orders, payments, refunds and wallet records are kept for accounting [TO CONFIRM: period required
-  by law].
-* You can request deletion when you have no order in progress. The account is deactivated
-  immediately and can be recovered for 30 days with your phone number and a one-time code. After
-  that it is closed and cannot be recovered.
-* Personal data is then removed (anonymized) from the closed account; financial records are kept
-  without your identity. This is not done while a wallet balance, pending cash or a cancellation
-  request is unsettled. [TO CONFIRM: within how many days after closure. Today an administrator
-  performs this step manually in the dashboard; nothing runs automatically, so a commitment here
-  needs either a procedure or an approved scheduled job.]
+**8. Who processes data for us**
+- One-time codes by SMS or WhatsApp: [TO CONFIRM: provider]. It receives your phone number and the code.
+- Notifications: Google Firebase Cloud Messaging. It receives the device token and the notification.
+- App stability: Google Firebase Crashlytics and Performance Monitoring [TO CONFIRM: enabled or not, and the data collected].
+- Maps on the website: OpenStreetMap. Its servers receive your IP address and the map area you view. [TO CONFIRM: map provider in the apps.]
+- Hosting: [TO CONFIRM: provider and country].
+We give data to authorities when the law requires it. We do not sell personal data.
 
-**Your choices and rights**
+**9. Our staff**
+Staff see only what their role allows, to run orders, support and accounts. Important actions are recorded.
 
-* Edit your profile and addresses in the app.
-* Turn off notifications in your device settings.
-* Delete your account in the app (Account → Delete account) or on the website at
-  `/delete-account` (you confirm with a one-time code sent to your phone).
-* Contact us to ask for a copy or correction of your data: [TO CONFIRM contact].
+**10. Support**
+If you contact us, we use your phone number and order to help you. Calls, WhatsApp and e-mail are handled by those services under their own policies. [TO CONFIRM: how long support conversations are kept.]
 
-**Changes.** We will publish any update on this page with its new version and date.
+**11. Technical logs**
+Our servers record IP addresses, requests and errors for security and repair. They are deleted automatically as new ones arrive; error records are kept for at most 90 days after the last occurrence.
+
+**12. Deleting your account**
+You can delete your account in the app or at /delete-account on the website, after confirming a one-time code. This is not possible while an order is in progress.
+Your account closes immediately and you are signed out everywhere. For 30 days you can restore it with your phone number and a new code. After that it cannot be restored.
+We then remove your name, phone number, e-mail, photo, addresses, notes, notifications and device tokens [TO CONFIRM: within how many days]. This waits while a payment, a cancellation request or a wallet balance is still open. [TO CONFIRM: wallet balance of a closed account.]
+
+**13. What we keep, and for how long**
+- Your account data: while your account is active.
+- Orders, payments, refunds and wallet movements: [TO CONFIRM: period and reason], without your identity once your data is removed.
+- Rating comments and delivery photos: [TO CONFIRM].
+- A phone number blocked for abuse: while the block is active.
+- Backups: [TO CONFIRM: period]. They may still hold removed data until they are replaced.
+
+**14. Your choices**
+You can edit your profile and addresses, remove your photo, turn off notifications and delete your account yourself. To ask for a copy or a correction, contact us: [TO CONFIRM: contact].
+[TO CONFIRM: other rights and complaint authority under the applicable law.]
+
+**15. Changes**
+We publish every change on this page with a new version number and date.
 
 ---
 
 ## العربية
 
-**من نحن.** وفرلي منصة توصيل تديرها [يُستكمل: الاسم القانوني، السجل، العنوان]. للتواصل:
-[يُستكمل: هاتف/واتساب/بريد الدعم — نفس جهات الاتصال الظاهرة في شاشة الدعم].
+**سياسة الخصوصية في وفّرلي**
+الإصدار [يُستكمل: الرقم]، يسري من [يُستكمل: التاريخ].
 
-**البيانات التي نجمعها ولماذا**
+**1. من نحن**
+وفّرلي خدمة توصيل تديرها [يُستكمل: الاسم القانوني، السجل، العنوان].
+للاستفسار عن بياناتك: [يُستكمل: هاتف أو واتساب أو بريد إلكتروني].
+تشمل هذه السياسة تطبيق العملاء وتطبيق السائقين والموقع الإلكتروني.
 
-| البيانات | الغرض |
-|---|---|
-| رقم الهاتف | إنشاء الحساب وتسجيل الدخول برمز لمرة واحدة، والتواصل بشأن الطلب. |
-| الاسم، البريد الإلكتروني (اختياري)، صورة الملف (اختيارية)، اللغة والعملة المفضلتان | إدارة حسابك وعرض التطبيق بلغتك. |
-| عناوين التوصيل: الاسم، المنطقة والشارع (اختياري)، التفاصيل، المدينة، والموقع الذي تختاره على الخريطة | توصيل طلباتك وحساب أجرة التوصيل. قد يستخدم التطبيق موقع جهازك فقط لمساعدتك في تحديد الدبوس عند إضافة عنوان [يُؤكَّد مع تطبيق Flutter]. |
-| الطلبات: المنتجات، الخيارات، المبالغ، أجرة التوصيل، الخصومات، طريقة الدفع (محفظة أو نقداً)، سجل الحالات، طلبات الإلغاء، المبالغ المستردة | تحضير طلباتك وتوصيلها ومحاسبتها، وللسجلات المحاسبية النظامية. |
-| رصيد المحفظة وحركاتها | عرض المحفظة واستخدامها. |
-| طلبات ودورات اشتراك PLUS | تقديم مزايا PLUS. |
-| تقييمات الطلبات والسائقين | تحسين جودة الخدمة. |
-| الإشعارات ورموز الإشعارات للجهاز (الرمز، المنصة، اسم/معرّف الجهاز) | إرسال تحديثات الطلب، والعروض إن سمحت بها. |
-| سجلات تقنية (عنوان IP، أخطاء الطلبات) | الأمان ومنع إساءة الاستخدام وإصلاح الأخطاء. |
+**2. إنشاء حساب العميل وتسجيل الدخول**
+تحتاج إلى رقم هاتف، ونرسل إليه رمزاً لمرة واحدة للتأكد من أنه لك، ولا نستخدم كلمات مرور.
+نحفظ اسمك الأول والأخير ورقم هاتفك ولغتك. البريد الإلكتروني وصورة الملف اختياريان.
+يمكن تسجيل الدخول من جهاز واحد فقط في الوقت نفسه. يستخدم الموقع ملفات الارتباط اللازمة فقط لإبقائك مسجّلاً وحماية جلستك، ويتذكر اللغة والمظهر.
 
-لا نُظهر موقعك للسائقين إلا عنوان التوصيل للطلب الذي يوصله، ولا يتلقى العملاء موقع السائق المباشر أبداً.
+**3. العناوين والموقع الجغرافي**
+تختار نقطة التوصيل على الخريطة، ويمكنك إضافة المنطقة والشارع والإرشادات. نستخدمها لتوصيل طلباتك وحساب أجرة التوصيل.
+لا نتتبّع موقعك. قد يستخدم التطبيق موقع جهازك لوضع الدبوس على الخريطة [يُستكمل: وفق وثيقة إفصاح التطبيق].
 
-**من يتلقى البيانات**
+**4. الطلبات والمدفوعات**
+نحفظ ما تطلبه والمبالغ والخصومات وطريقة الدفع (محفظة أو نقداً) وملاحظاتك وحالات الإلغاء والاسترداد وسجل الطلب وحركات محفظتك واشتراكك في PLUS.
+يمكنك تقييم الطلب والسائق وإضافة تعليق.
 
-* السائق الذي يوصل طلبك يرى اسمك الأول ورقم هاتفك وعنوان التوصيل أثناء التوصيل.
-* مزودو خدمات يعالجون البيانات لحسابنا: مزود رموز الرسائل/واتساب [يُستكمل: Twilio و/أو LightOTP حسب
-  المفعّل في الإنتاج]؛ Google Firebase Cloud Messaging للإشعارات؛ [يُستكمل: Firebase Crashlytics /
-  Performance Monitoring إن كانت مفعّلة في التطبيق]؛ مزود الاستضافة [يُستكمل]. تُحمَّل خرائط الموقع من
-  خوادم OpenStreetMap التي تتلقى عنوان IP الخاص بك.
-* الجهات الرسمية عندما يفرض القانون ذلك.
+**5. التوصيل**
+يرى السائق المكلّف اسمك ورقم هاتفك وعنوانك ونقطة الخريطة وملاحظاتك إلى أن ينتهي طلبك فقط. وترى أنت اسم السائق الأول ونوع مركبته. قد يلتقط السائق صورة لإثبات التسليم، ولا يفتحها إلا الموظفون المخوّلون.
 
-لا نبيع البيانات الشخصية.
+**6. السائقون**
+نحفظ للسائق الاسم ورقم الهاتف والمدينة ونوع المركبة ورقم اللوحة والتوصيلات والرحلات والنقد المستلم والمستحقات والتقييمات. يسجّل السائق الدخول برقم هاتفه وكلمة مرور لا نحفظها إلا مشفّرة تشفيراً لا يمكن عكسه.
+يرسل التطبيق موقع السائق ما دام متاحاً أو يوصل طلباً أو في رحلة. نحفظ آخر موقع، ومسافة كل يوم وطلب ورحلة، ونقاط بداية الرحلات وتوقفها ونهايتها، لإسناد الطلبات وحساب المستحقات. لا نحفظ مساراً نقطةً بنقطة، ولا يرى العملاء موقع السائق أبداً.
+[يُستكمل: استخدام الموقع والتطبيق في الخلفية.] [يُستكمل: مدة حفظ سجلات السائقين.]
 
-**مدة الاحتفاظ**
+**7. الإشعارات**
+إن سمحت بها نرسل إلى جهازك تحديثات الطلب والعروض. نحفظ رمز الجهاز ونوعه واسمه. يمكنك إيقاف الإشعارات من إعدادات جهازك.
 
-* تُحفظ بيانات الحساب ما دام الحساب فعّالاً.
-* تُحفظ الطلبات والمدفوعات والمبالغ المستردة وسجلات المحفظة لأغراض المحاسبة [يُستكمل: المدة النظامية].
-* يمكنك طلب الحذف عندما لا يكون لديك طلب قيد التنفيذ. يُعطَّل الحساب فوراً ويمكن استعادته خلال 30 يوماً
-  برقم هاتفك ورمز لمرة واحدة، وبعدها يُغلق ولا يمكن استعادته.
-* ثم تُزال بياناتك الشخصية من الحساب المغلق مع الاحتفاظ بالسجلات المالية دون هويتك. لا يتم ذلك ما دام هناك
-  رصيد محفظة أو نقد معلّق أو طلب إلغاء غير مسوّى. [يُستكمل: خلال كم يوماً من الإغلاق. حالياً ينفّذ مدير هذه
-  الخطوة يدوياً من لوحة التحكم ولا يوجد إجراء تلقائي، فأي التزام هنا يحتاج إجراءً متبعاً أو مهمة مجدولة معتمدة.]
+**8. من يعالج البيانات لحسابنا**
+- رموز التحقق عبر الرسائل أو واتساب: [يُستكمل: المزوّد]. يتلقى رقم هاتفك والرمز.
+- الإشعارات: Google Firebase Cloud Messaging، وتتلقى رمز الجهاز ونص الإشعار.
+- استقرار التطبيق: Google Firebase Crashlytics وPerformance Monitoring [يُستكمل: مفعّلة أم لا، والبيانات التي تجمعها].
+- خرائط الموقع الإلكتروني: OpenStreetMap، وتتلقى خوادمها عنوان IP الخاص بك ومنطقة الخريطة التي تعرضها. [يُستكمل: مزوّد الخرائط في التطبيقات.]
+- الاستضافة: [يُستكمل: المزوّد والبلد].
+نقدّم البيانات إلى الجهات الرسمية عندما يفرض القانون ذلك. ولا نبيع البيانات الشخصية.
 
-**خياراتك وحقوقك**
+**9. موظفونا**
+يرى الموظف ما يسمح به دوره فقط لإدارة الطلبات والدعم والحسابات، وتُسجَّل الإجراءات المهمة.
 
-* تعديل ملفك وعناوينك من التطبيق.
-* إيقاف الإشعارات من إعدادات جهازك.
-* حذف حسابك من التطبيق (الحساب ← حذف الحساب) أو من الموقع عبر `/delete-account` (تؤكد برمز يُرسل إلى هاتفك).
-* التواصل معنا لطلب نسخة من بياناتك أو تصحيحها: [يُستكمل جهة الاتصال].
+**10. الدعم**
+عند تواصلك معنا نستخدم رقم هاتفك وطلبك لمساعدتك. تخضع المكالمات وواتساب والبريد لسياسات تلك الخدمات. [يُستكمل: مدة حفظ محادثات الدعم.]
 
-**التعديلات.** ننشر أي تحديث على هذه الصفحة مع رقم الإصدار والتاريخ.
+**11. السجلات التقنية**
+تسجّل خوادمنا عناوين IP والطلبات والأخطاء للأمان والإصلاح. تُحذف تلقائياً مع وصول سجلات جديدة، ولا تبقى سجلات الأخطاء أكثر من 90 يوماً بعد آخر تكرار.
+
+**12. حذف الحساب**
+يمكنك حذف حسابك من التطبيق أو من صفحة /delete-account في الموقع بعد التأكيد برمز لمرة واحدة. لا يمكن ذلك أثناء وجود طلب قيد التنفيذ.
+يُغلق حسابك فوراً ويُسجَّل خروجك من كل الأجهزة. يمكنك استعادته خلال 30 يوماً برقم هاتفك ورمز جديد، وبعدها لا يمكن استعادته.
+ثم نزيل اسمك ورقم هاتفك وبريدك وصورتك وعناوينك وملاحظاتك وإشعاراتك ورموز أجهزتك [يُستكمل: خلال كم يوماً]. وينتظر ذلك ما دام هناك دفعة أو طلب إلغاء أو رصيد محفظة غير مسوّى. [يُستكمل: مصير رصيد محفظة الحساب المغلق.]
+
+**13. ما نحتفظ به ومدته**
+- بيانات حسابك: ما دام الحساب فعّالاً.
+- الطلبات والمدفوعات والمبالغ المستردة وحركات المحفظة: [يُستكمل: المدة والسبب]، ودون هويتك بعد إزالة بياناتك.
+- تعليقات التقييم وصور التسليم: [يُستكمل].
+- رقم هاتف محظور بسبب إساءة الاستخدام: ما دام الحظر قائماً.
+- النسخ الاحتياطية: [يُستكمل: المدة]. قد تبقى فيها البيانات المزالة إلى أن تُستبدل.
+
+**14. خياراتك**
+يمكنك بنفسك تعديل ملفك وعناوينك وحذف صورتك وإيقاف الإشعارات وحذف حسابك. لطلب نسخة من بياناتك أو تصحيحها تواصل معنا: [يُستكمل: جهة التواصل].
+[يُستكمل: الحقوق الأخرى وجهة الشكوى وفق القانون المطبّق.]
+
+**15. التعديلات**
+ننشر كل تعديل على هذه الصفحة برقم إصدار وتاريخ جديدين.
