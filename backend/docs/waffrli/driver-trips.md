@@ -63,7 +63,7 @@ assigned → accepted when an admin unassigns the driver; assigned → assigned 
 
 | Field | Source | Notes |
 |---|---|---|
-| `actual_distance_m` | validated GPS segments (`DriverMovementService`: accuracy, staleness, duplicates, ordering, jumps, gaps) | added **once per segment** to the open trip, however many orders share it |
+| `actual_distance_m` | validated GPS segments (`DriverMovementService`, `MovementTracker`; rules and measured accuracy in [driver-gps-accuracy.md](driver-gps-accuracy.md)) | added **once per segment** to the open trip, however many orders share it |
 | `return_actual_distance_m` | the part driven while `returning` | **informational only since 2026-12-23** (never paid); reset to 0 when a new order interrupts the return |
 | `return_locked_distance_m` | **2026-12-23**: OSRM road distance from the driver's position at `POST trip/return` to the office, snapshotted once (`return_lock_status = locked`) | the paid return distance; later movement, detours and not arriving change nothing; `pending_routing` while OSRM is unavailable (retried by repeat calls, the 5-minute sweep, finalization and admin recalculation — never a straight line); voided (kept in `return_lock_history`) when a new order arrives during the return |
 | `estimated_distance_m` | road estimate (OSRM via `RoutePlanner`) of the visited stops in order: start/office → stores / customers in the real sequence → office or end | consecutive identical stops add nothing; computed when the trip is finalized; `estimate_source = straight_line` when OSRM is off (labelled approximate) |

@@ -237,14 +237,29 @@ class DriverTripService
      * GPS distance (DriverMovementService, under the driver's row lock).
      * ------------------------------------------------------------------ */
 
-    public function recordDistance(int $driverId, int $meters): void
+    /** Identifies the open trip and its current part (delivery / this return); null without an open trip. */
+    public function movementContext(int $driverId): ?string
     {
-        if ($meters <= 0) {
+        $trip = DB::table('driver_trips')->where('driver_id', $driverId)->whereIn('status', DriverTrip::OPEN_STATUSES)
+            ->orderByDesc('id')->first(['id', 'status', 'return_started_at']);
+
+        return $trip === null ? null : $trip->id.'|'.$trip->status.'|'.$trip->return_started_at;
+    }
+
+    /**
+     * Adds measured metres to the trip (and part) they were driven in, see movementContext(). A trip that
+     * was completed meanwhile is never changed; metres driven before a return started stay delivery distance.
+     */
+    public function recordDistance(int $driverId, int $meters, ?string $context): void
+    {
+        if ($meters <= 0 || $context === null) {
             return;
         }
-        DB::table('driver_trips')->where('driver_id', $driverId)->whereIn('status', DriverTrip::OPEN_STATUSES)->update([
+        [$tripId, , $returnStartedAt] = explode('|', $context);
+        $returning = $returnStartedAt !== '' && $this->movementContext($driverId) === $context;
+        DB::table('driver_trips')->where('id', (int) $tripId)->where('driver_id', $driverId)->whereIn('status', DriverTrip::OPEN_STATUSES)->update([
             'actual_distance_m' => DB::raw('actual_distance_m + '.$meters),
-            'return_actual_distance_m' => DB::raw("return_actual_distance_m + CASE WHEN status = 'returning' THEN {$meters} ELSE 0 END"),
+            'return_actual_distance_m' => DB::raw('return_actual_distance_m + '.($returning ? $meters : 0)),
             'gps_segments' => DB::raw('gps_segments + 1'),
             'updated_at' => now(),
         ]);
