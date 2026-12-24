@@ -273,7 +273,13 @@ async function main() {
 
     await report.step('10', 'Admin accepts the order in Filament → customer and admin receive the event', 'browser+ws', async () => {
       await page.locator(`[wire\\:click*="mountAction('accept'"]`).first().click();
-      await page.locator('.fi-modal.fi-modal-open button[type=submit]').last().click();
+      const submit = page.locator('.fi-modal.fi-modal-open button[type=submit]').last();
+      await submit.waitFor({ state: 'visible', timeout: 15000 });
+      // Restaurants without the Store Application: the administrator gives the preparation time (store-app.mjs covers the others).
+      const minutes = page.locator('.fi-modal.fi-modal-open input[wire\\:model*="preparation_minutes"]');
+      assert(await minutes.count(), 'the branch uses the Store Application: turn it off for this scenario, or run e2e/store-app.mjs');
+      await minutes.fill('20');
+      await submit.click();
       const ev = await S.cws.waitFor(statusEvent('accepted', OID), 15000, 'order.status_changed(accepted)');
       await page.waitForFunction((id) => window.__e2e.some(([k, e]) => k === 'status' && e.order_id === id && e.status === 'accepted'), OID, { timeout: 10000 });
       const o = (await Cu().ok('GET', `/api/v1/customer/orders/${OID}`)).order;
@@ -315,14 +321,13 @@ async function main() {
       return `cash to collect ${S.cashDue} ${mine.payment.currency?.code ?? mine.payment.currency ?? ''}`;
     });
 
-    await report.step('13-14', 'Driver GPS update → driver.location reaches the customer (WS) and the admin map channel (browser)', 'http+ws+browser', async () => {
+    await report.step('13-14', 'Driver GPS update → driver.location reaches the admin map channel (browser) and no customer', 'http+ws+browser', async () => {
       S.lat = 33.51 + Math.round(Math.random() * 500) / 1e5; S.lng = 36.29 + Math.round(Math.random() * 500) / 1e5;
       await S.d.api.ok('POST', '/api/v1/driver/location', { lat: S.lat, lng: S.lng });
-      const ev = await S.cws.waitFor((e) => e.event === 'driver.location' && e.channel === `private-order.${OID}` && Math.abs(Number(e.data.lat) - S.lat) < 1e-6, 10000, 'driver.location on the order channel');
       await page.waitForFunction((lat) => window.__e2e.some(([k, e]) => k === 'location' && Math.abs(Number(e.lat) - lat) < 1e-6), S.lat, { timeout: 10000 });
-      const leaked = S.ows.events.filter((e) => e.event === 'driver.location');
-      assert(leaked.length === 0, 'another customer received the location');
-      return `customer got it after ${ev.latency} ms; admin map channel got it; the other customer's socket received nothing (isolation)`;
+      const leaked = [...S.cws.events, ...S.ows.events].filter((e) => e.event === 'driver.location');
+      assert(leaked.length === 0, 'a customer received the driver location');
+      return 'admin map channel got it; the customer of the order and the other customer received nothing (privacy)';
     });
 
     await report.step('15', 'Filament driver map shows the new position', 'browser', async () => {
@@ -338,10 +343,7 @@ async function main() {
       S.cws = customerWs(S.c.token, 'customer-reconnected'); await S.cws.connect();
       const r = await S.cws.subscribe(`private-order.${OID}`);
       assert(r.status === 200, 'resubscribe');
-      S.lat2 = S.lat + 0.0002;
-      await S.d.api.ok('POST', '/api/v1/driver/location', { lat: S.lat2, lng: S.lng });
-      const ev = await S.cws.waitFor((e) => e.event === 'driver.location' && Math.abs(Number(e.data.lat) - S.lat2) < 1e-6, 10000, 'location after reconnect');
-      return `new socket ${S.cws.socketId}; event after ${ev.latency} ms`;
+      return `new socket ${S.cws.socketId} subscribed again; step 16 checks that it receives the next event`;
     });
 
     await report.step('FCM.3', 'Unregistered device token is deactivated by the push job (fake FCM "UNREGISTERED")', 'fake-provider', async () => {

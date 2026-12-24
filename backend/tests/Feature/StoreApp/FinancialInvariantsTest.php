@@ -240,9 +240,14 @@ class FinancialInvariantsTest extends CustomerTestCase
             }
             if (preg_match('/amount|total|fee|price|rate|percent|discount|payable|distance|earnings|balance|quantity|stock|direction|status|funded|method|basis|applied|used|source|segments|deducted|available|restored|handling|cancelled_by/', $column) && ! preg_match('/^(price_snapshot|segments|dispatch_)/', $column)) {
                 $value = $row[$column];
+                if (is_string($value) && str_starts_with($value, '{')) { // the breakdown of a driver's pay
+                    $value = json_decode($value, true);
+                    ksort($value);
+                }
                 $out[$column] = is_numeric($value) ? rtrim(rtrim(sprintf('%.4F', $value), '0'), '.') : $value;
             }
         }
+        ksort($out); // SQLite and MySQL list the columns in a different order
 
         return $out;
     }

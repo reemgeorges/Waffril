@@ -11,6 +11,7 @@ SMS and push go to the local **fake** providers. Nothing is sent to a real SMS, 
 | Script | What it checks | Writes |
 |---|---|---|
 | `node e2e/run.mjs` | The full order lifecycle (scenario below) plus the extra scenarios | `e2e/results/latest.md` and `latest.json` |
+| `node e2e/store-app.mjs` | The Store Application in the panel and the Store API: account with credentials PDF, first password change, approval, store confirmation, more time, ready, suspension | `e2e/results/store-app` |
 | `node e2e/filament-qa.mjs` | Every panel page in AR/RTL and EN/LTR, dark and light, desktop and mobile | `e2e/results/filament/report.md` and screenshots |
 
 `e2e/results/` is git-ignored. The PHPUnit suites (`php artisan test`) remain the main regression net, and these scripts complement them on the real stack.
@@ -45,6 +46,12 @@ node e2e/run.mjs
 node e2e/filament-qa.mjs
 ```
 
+```bash
+E2E_STORE_ID=1 node e2e/store-app.mjs
+```
+
+`store-app.mjs` switches the Store Application on for that store, so use a separate local database or switch it off again before `run.mjs`. It needs one pending order of that store and `pdftotext` (poppler-utils), and sends nothing outside.
+
 On Windows these commands work as-is in PowerShell, from the project folder.
 
 ## Things to know
@@ -72,11 +79,11 @@ On Windows these commands work as-is in PowerShell, from the project folder.
 | LOGIN.D | Driver logs in, is set available, and subscribes to `private-driver.{id}`. |
 | WS.2 | The other customer is refused on this order's and this user's channels; the driver is refused on the admin map; Reverb rejects a forged signature. |
 | 9 | Filament: the order is listed and opened, and the panel's Echo subscribes to the admin channels. |
-| 10 | Filament **Accept**. The customer socket and the admin browser receive `order.status_changed`. |
+| 10 | Filament **Accept** with a preparation time (restaurant without the Store Application). The customer socket and the admin browser receive `order.status_changed`. |
 | FCM.2 | The queue worker sends the push for "accepted" through the fake transport. |
 | 11 | Filament **Assign** driver. The driver socket receives the event. |
 | 12 | The Driver API lists the order with its cash to collect. |
-| 13-14 | Driver GPS update. `driver.location` reaches the customer socket and the admin map channel, and the other customer receives nothing. |
+| 13-14 | Driver GPS update. `driver.location` reaches the admin map channel, and no customer receives it. |
 | 15 | The Filament map marker moves to the new position. |
 | WS.3 | The customer socket reconnects and keeps receiving events. |
 | FCM.3 | An unregistered token is deactivated by the push job (checked in FCM.3b). |
