@@ -1,0 +1,27 @@
+meta {
+  name: My branches
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/v1/store/branches
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const d = res.getBody().data;
+  if (d && d.branches && d.branches.length > 0) { bru.setVar("branch_id", d.branches[0].id); }
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

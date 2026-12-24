@@ -4,7 +4,7 @@ namespace Tests\Feature\StoreApp;
 
 use App\Models\Order;
 use App\Services\Fulfilment\FulfilmentService;
-use Tests\Support\RecordingBroadcaster;
+use App\Support\Broadcasting\RecordingBroadcaster;
 
 /**
  * WAFFRLI (2026-12-26, phase 6) — the customer application and the website

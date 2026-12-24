@@ -1,0 +1,22 @@
+meta {
+  name: Protected request without a token
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{base_url}}/api/v1/store/dashboard
+  body: none
+  auth: none
+}
+
+tests {
+  test("HTTP 401", function () {
+    expect(res.getStatus()).to.equal(401);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

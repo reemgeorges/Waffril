@@ -1,0 +1,22 @@
+meta {
+  name: Mark ready again
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{base_url}}/api/v1/store/orders/{{order_id}}/ready
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200 or 404 or 409", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404, 409]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

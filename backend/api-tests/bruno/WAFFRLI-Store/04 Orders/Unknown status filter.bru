@@ -1,0 +1,26 @@
+meta {
+  name: Unknown status filter
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{base_url}}/api/v1/store/orders?status=everything
+  body: none
+  auth: inherit
+}
+
+params:query {
+  status: everything
+}
+
+tests {
+  test("HTTP 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

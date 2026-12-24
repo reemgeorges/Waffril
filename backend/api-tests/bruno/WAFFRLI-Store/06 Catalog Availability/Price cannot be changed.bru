@@ -1,0 +1,28 @@
+meta {
+  name: Price cannot be changed
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{base_url}}/api/v1/store/branches/{{branch_id}}/products/{{product_id}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "price": 1
+  }
+}
+
+tests {
+  test("HTTP 400", function () {
+    expect(res.getStatus()).to.equal(400);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

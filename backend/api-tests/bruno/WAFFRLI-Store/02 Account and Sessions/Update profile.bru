@@ -1,0 +1,35 @@
+meta {
+  name: Update profile
+  type: http
+  seq: 1
+}
+
+patch {
+  url: {{base_url}}/api/v1/store/profile
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "language": "en",
+    "muted_notifications": [
+      "collected"
+    ]
+  }
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}
+
+docs {
+  Language of the account and optional push kinds to mute. Required notifications (new order, reminder, timeout, cancellation) cannot be muted.
+}

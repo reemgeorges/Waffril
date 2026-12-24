@@ -1,0 +1,40 @@
+meta {
+  name: Confirm with 20 minutes
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/v1/store/orders/{{order_id}}/confirm
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "preparation_minutes": 20,
+    "operation_id": "{{operation_id}}"
+  }
+}
+
+script:pre-request {
+  const { randomUUID } = require("crypto");
+  bru.setVar("operation_id", randomUUID());
+}
+
+script:post-response {
+  const d = res.getBody().data;
+  const f = d && d.order ? d.order.fulfilment : null;
+  if (f) { bru.setVar("old_revision", f.revision); }
+}
+
+tests {
+  test("HTTP 200 or 404 or 409", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404, 409]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

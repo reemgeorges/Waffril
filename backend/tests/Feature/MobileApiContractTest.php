@@ -23,17 +23,19 @@ class MobileApiContractTest extends TestCase
         $document = Yaml::parseFile(base_path(BuildMobileApiContractCommand::PATH));
         $operations = collect($document['paths'])->flatMap(fn ($ops, $path) => collect($ops)->map(fn ($op, $method) => $op + ['path' => $path, 'method' => $method])->values())->values();
 
-        $this->assertCount(119, $operations, '79 customer + 40 driver operations (2026-12-24: address PUT alias, public privacy policy; 2026-12-23: 2 store-package catalog + 3 cart-package endpoints, driver restaurant-payment confirmation; 2026-12-20: app version check (customer + driver), driver arrival, 6 driver trip endpoints; 2026-12-17: driver navigation route; 2026-12-16: startup advertisement; 4 delivery-offer endpoints 2026-11-10; 2 read-only content endpoints 2026-11-12; authenticated home sliders 2026-11-19; 2026-11-22: product rating replaced by order rating + driver rating; 2026-12-05: photo credits; 2026-12-07: featured products + public support contacts).');
+        $this->assertCount(154, $operations, '79 customer + 41 driver + 34 store operations (2026-12-26: Store Application, driver arrival at the restaurant; 2026-12-24: address PUT alias, public privacy policy; 2026-12-23: 2 store-package catalog + 3 cart-package endpoints, driver restaurant-payment confirmation; 2026-12-20: app version check (customer + driver), driver arrival, 6 driver trip endpoints; 2026-12-17: driver navigation route; 2026-12-16: startup advertisement; 4 delivery-offer endpoints 2026-11-10; 2 read-only content endpoints 2026-11-12; authenticated home sliders 2026-11-19; 2026-11-22: product rating replaced by order rating + driver rating; 2026-12-05: photo credits; 2026-12-07: featured products + public support contacts).');
         $public = $operations->filter(fn ($op) => empty($op['security']))->map(fn ($op) => $op['method'].' '.$op['path'])->sort()->values()->all();
         $this->assertSame([
             // 2026-11-12: published Terms & Conditions and FAQ, read-only (shown during registration).
             // 2026-12-05: photo credits (licence attribution of catalogue photos), read-only.
             // 2026-12-07: support contacts shown on the OTP screen before login (two configured settings, nothing else).
             'get /api/v1/customer/app-version', 'get /api/v1/customer/auth/support', 'get /api/v1/customer/content/faqs', 'get /api/v1/customer/content/media-credits', 'get /api/v1/customer/content/privacy', 'get /api/v1/customer/content/terms', 'get /api/v1/driver/app-version',
+            // 2026-12-26: the Store Application's sign-in page: update check and the same support contacts; no registration, no password recovery.
+            'get /api/v1/store/app-version', 'get /api/v1/store/support',
             'post /api/v1/customer/auth/otp/request', 'post /api/v1/customer/auth/otp/verify', 'post /api/v1/customer/auth/recovery/request',
-            'post /api/v1/customer/auth/recovery/verify', 'post /api/v1/customer/auth/register', 'post /api/v1/driver/login',
+            'post /api/v1/customer/auth/recovery/verify', 'post /api/v1/customer/auth/register', 'post /api/v1/driver/login', 'post /api/v1/store/login',
         ], $public, 'Only sign-in endpoints and the read-only published content are public.');
-        $this->assertTrue(collect($public)->every(fn ($e) => str_starts_with($e, 'post ') || str_contains($e, '/content/') || $e === 'get /api/v1/customer/auth/support' || str_ends_with($e, '/app-version')), 'Public GETs are content reads, the support contacts and the advisory app version check only.');
+        $this->assertTrue(collect($public)->every(fn ($e) => str_starts_with($e, 'post ') || str_contains($e, '/content/') || in_array($e, ['get /api/v1/customer/auth/support', 'get /api/v1/store/support'], true) || str_ends_with($e, '/app-version')), 'Public GETs are content reads, the support contacts and the advisory app version check only.');
         foreach ($public as $endpoint) {
             $op = $operations->first(fn ($o) => $endpoint === $o['method'].' '.$o['path']);
             $this->assertNotEmpty($op['x-throttle'], "{$endpoint} must be rate limited.");

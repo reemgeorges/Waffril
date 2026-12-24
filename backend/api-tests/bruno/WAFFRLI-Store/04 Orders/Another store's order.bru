@@ -1,0 +1,25 @@
+meta {
+  name: Another store's order
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{base_url}}/api/v1/store/orders/{{foreign_store_order_id}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("stable code", function () {
+    expect(res.getBody().error_code).to.equal("order_not_found");
+  });
+}

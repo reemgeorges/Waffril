@@ -107,6 +107,12 @@
     "secret": true
    },
    {
+    "key": "foreign_store_order_id",
+    "initialValue": "",
+    "currentValue": "",
+    "secret": true
+   },
+   {
     "key": "otp_code",
     "initialValue": "",
     "currentValue": "",
@@ -114,6 +120,24 @@
    },
    {
     "key": "registration_token",
+    "initialValue": "",
+    "currentValue": "",
+    "secret": true
+   },
+   {
+    "key": "store_password",
+    "initialValue": "",
+    "currentValue": "",
+    "secret": true
+   },
+   {
+    "key": "store_token",
+    "initialValue": "",
+    "currentValue": "",
+    "secret": true
+   },
+   {
+    "key": "store_username",
     "initialValue": "",
     "currentValue": "",
     "secret": true
@@ -228,6 +252,12 @@
     "secret": true
    },
    {
+    "key": "foreign_store_order_id",
+    "initialValue": "",
+    "currentValue": "",
+    "secret": true
+   },
+   {
     "key": "otp_code",
     "initialValue": "",
     "currentValue": "",
@@ -235,6 +265,24 @@
    },
    {
     "key": "registration_token",
+    "initialValue": "",
+    "currentValue": "",
+    "secret": true
+   },
+   {
+    "key": "store_password",
+    "initialValue": "",
+    "currentValue": "",
+    "secret": true
+   },
+   {
+    "key": "store_token",
+    "initialValue": "",
+    "currentValue": "",
+    "secret": true
+   },
+   {
+    "key": "store_username",
     "initialValue": "",
     "currentValue": "",
     "secret": true

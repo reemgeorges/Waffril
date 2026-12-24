@@ -1,0 +1,26 @@
+meta {
+  name: Confirm without a preparation time
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/store/orders/{{order_id}}/confirm
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("HTTP 400 or 422 or 404", function () {
+    expect(res.getStatus()).to.be.oneOf([400, 422, 404]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}

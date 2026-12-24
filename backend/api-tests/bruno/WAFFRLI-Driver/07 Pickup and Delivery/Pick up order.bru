@@ -12,7 +12,10 @@ post {
 
 tests {
   test("picked up (or already picked up earlier)", function () {
-    if (bru.getVar("order_status") === "assigned") {
+    if (res.getStatus() === 409) {
+      // 2026-12-26: the restaurant uses the Store Application and has not marked the order ready.
+      expect(res.getBody().error_code).to.equal("order_not_ready");
+    } else if (bru.getVar("order_status") === "assigned") {
       expect(res.getStatus()).to.equal(200);
       expect(res.getBody().data.order.status).to.equal("picked_up");
     } else {

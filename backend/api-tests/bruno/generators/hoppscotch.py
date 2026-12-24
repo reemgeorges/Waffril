@@ -3,7 +3,7 @@
     python3 api-tests/bruno/generators/hoppscotch.py
 
 Writes (generated, do not edit):
-  api-tests/hoppscotch/waffrli-collections.json   3 collections (Customer, Driver, Admin)
+  api-tests/hoppscotch/waffrli-collections.json   4 collections (Customer, Driver, Store, Admin)
   api-tests/hoppscotch/waffrli-environments.json  Local + Shared-Dev environments
 
 Every Bruno request becomes a native Hoppscotch request (collection v12 /
@@ -22,7 +22,7 @@ BRUNO = os.path.join(ROOT, 'api-tests', 'bruno')
 OUT = os.path.join(ROOT, 'api-tests', 'hoppscotch')
 INVENTORY = os.path.join(ROOT, 'docs', 'waffrli', 'api-inventory.md')
 EXAMPLES = os.path.join(ROOT, 'docs', 'waffrli', 'openapi', 'examples.json')
-COLLECTIONS = [('WAFFRLI-Customer', 'WAFFRLI — Customer API'), ('WAFFRLI-Driver', 'WAFFRLI — Driver API'), ('WAFFRLI-Admin-API', 'WAFFRLI — Admin API')]
+COLLECTIONS = [('WAFFRLI-Customer', 'WAFFRLI — Customer API'), ('WAFFRLI-Driver', 'WAFFRLI — Driver API'), ('WAFFRLI-Store', 'WAFFRLI — Store API'), ('WAFFRLI-Admin-API', 'WAFFRLI — Admin API')]
 
 # Runs before every converted script: maps the Bruno scripting API onto Hoppscotch's pw API.
 SHIM = r'''// --- WAFFRLI Bruno compatibility shim (generated) ---

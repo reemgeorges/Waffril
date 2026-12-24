@@ -1,0 +1,30 @@
+meta {
+  name: Mark arrived at the restaurant
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/orders/{{order_id}}/arrived-at-store
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("arrival recorded once (or refused after pickup)", function () {
+    if (res.getStatus() === 200) {
+      expect(res.getBody().data.order.preparation.arrived_at_store_at).to.be.a("string");
+    } else {
+      expect([404, 409, 422]).to.include(res.getStatus());
+    }
+  });
+}
+
+docs {
+  Driver arrived at the restaurant (2026-12-26): records the time once, before pickup, only by the assigned driver (another driver: 404). The order status does not change and the customer hears nothing. Idempotent: a retry answers 200 with the first time. The waiting time of the driver at the restaurant is measured from here; the application must send it only when the driver taps the button, never from GPS alone.
+}
