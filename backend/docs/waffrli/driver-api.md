@@ -300,3 +300,20 @@ with another number are not deleted: list them with
   cash of the same day (`restaurant_paid_amount`); when they exceed it the platform owes the driver a
   reimbursement (recorded by an admin, never a trip earning).
 
+## Phase 5 additions (2026-12-24)
+
+* **Notifications** — `GET notifications` items add `trip_id` (int|null) for
+  `driver.trip_return_requested` / `driver.trip_closed`; older notifications return null.
+* **Trip history** — `GET trips?include_cancelled=1` also lists cancelled trips; default unchanged.
+* **Finish / office arrival fixes** — a sent fix is validated consistently: mocked
+  (`is_mocked: true`), invalid, accuracy > 100 m or `recorded_at` outside the freshness window.
+  Arrival refuses such a fix (422, `error_code: location_mocked_location | location_invalid_coordinates
+  | location_inaccurate_fix | location_stale_fix`); finishing ignores it and uses the last validated
+  position. No fix at all stays allowed (recorded for review). The locked return is unchanged.
+* **Error codes** — `already_returning`, `orders_open`, `return_required`, `already_delivered`,
+  `return_location_required`, `restaurant_payment_*` beside the unchanged envelope.
+* **Assignments** — an assignment whose trip cannot be created is refused (the order keeps its
+  previous state, `trip_assignment_failed` for admins); drivers never get an order without a trip.
+* **GPS** — `driver.location` is broadcast to the admin map only. The reporting contract (about every
+  12 s) is unchanged; see `driver-gps-reporting-recommendations.md`.
+
