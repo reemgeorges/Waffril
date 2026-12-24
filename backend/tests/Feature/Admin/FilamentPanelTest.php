@@ -33,6 +33,7 @@ use App\Models\User;
 use App\Services\Ratings\OrderDriverRatingService;
 use App\Support\Settings\PlatformSettings;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\Support\WaffrliFixtures;
@@ -163,7 +164,7 @@ class FilamentPanelTest extends AdminPanelTestCase
             ->assertActionHidden('accept');
 
         $this->actingAsAdmin($this->employee(['orders.view', 'orders.accept']));
-        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])->callAction('accept');
+        Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])->callAction('accept', ['preparation_minutes' => 20]);
         $this->assertSame(OrderStatus::Accepted, $order->fresh()->status);
         $this->assertTrue(AdminAuditLog::where('action', 'order.accepted')->exists());
     }
@@ -183,13 +184,13 @@ class FilamentPanelTest extends AdminPanelTestCase
         $this->assertSame('25.0000', (string) $settlement->expected_amount);
 
         Livewire::test(ListDriverCashSettlements::class)
-            ->callAction(TestAction::make('settle')->table($settlement), ['received_amount' => '20', 'operation_id' => (string) \Illuminate\Support\Str::uuid()]);
+            ->callAction(TestAction::make('settle')->table($settlement), ['received_amount' => '20', 'operation_id' => (string) Str::uuid()]);
         $this->assertSame(DriverCashSettlement::STATUS_OPEN, $settlement->fresh()->status);
         $this->assertSame('20.0000', $settlement->fresh()->received_amount);
         $this->assertSame('5.0000', $settlement->fresh()->remaining_amount);
 
         Livewire::test(ListDriverCashSettlements::class)
-            ->callAction(TestAction::make('settle')->table($settlement), ['received_amount' => '5', 'operation_id' => (string) \Illuminate\Support\Str::uuid()]);
+            ->callAction(TestAction::make('settle')->table($settlement), ['received_amount' => '5', 'operation_id' => (string) Str::uuid()]);
         $this->assertSame(DriverCashSettlement::STATUS_SETTLED, $settlement->fresh()->status);
     }
 

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Enums\OrderStatus;
 use App\Filament\Concerns\RefreshesOnOrderEvents;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Support\Fields;
@@ -41,7 +40,7 @@ class PendingOrdersTable extends TableWidget
             ->poll('30s')
             ->heading(__('admin.dashboard.pending_orders'))
             ->description(__('admin.dashboard.pending_table_help'))
-            ->query(Order::query()->with(['branch.store', 'currency', 'user'])->where('status', OrderStatus::Pending->value)
+            ->query(Order::query()->with(['branch.store', 'currency', 'user'])->awaitingReview()
                 ->orderByRaw('CASE WHEN urgent_at IS NULL THEN 1 ELSE 0 END')->orderBy('created_at'))
             ->columns([
                 TextColumn::make('order_number')->label(__('admin.fields.order_number'))->weight(FontWeight::SemiBold)

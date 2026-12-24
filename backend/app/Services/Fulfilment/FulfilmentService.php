@@ -643,10 +643,12 @@ class FulfilmentService
         $was = $f->state;
 
         if ($to === OrderStatus::Assigned && $driverId !== $previousDriverId) {
-            $f->forceFill(['store_en_route_at' => null, 'store_arrived_at' => null, 'first_assigned_at' => $f->first_assigned_at ?? $order->assigned_at ?? now()])->save();
+            $f->forceFill(['store_en_route_at' => null, 'store_arrived_at' => null, 'recommended_dispatch_at' => null, 'dispatch_estimate' => null, 'dispatch_estimated_at' => null,
+                'first_assigned_at' => $f->first_assigned_at ?? $order->assigned_at ?? now()])->save();
             $kind = $previousDriverId === null ? 'driver_assigned' : 'driver_reassigned';
             FulfilmentLog::record($f, $kind, $actor, ['from' => $was, 'driver_id' => $driverId, 'meta' => array_filter(['previous_driver_id' => $previousDriverId])]);
             StoreNotifier::order($order, $f, $kind, 'd'.$driverId.':'.$order->assigned_at?->getTimestamp());
+            $this->monitor->queueAdvice($f, $order);
         } elseif ($to === OrderStatus::Accepted && $previousDriverId !== null) {
             $f->forceFill(['store_en_route_at' => null, 'store_arrived_at' => null, 'recommended_dispatch_at' => null, 'dispatch_estimate' => null, 'dispatch_estimated_at' => null])->save();
             FulfilmentLog::record($f, 'driver_unassigned', $actor, ['from' => $was, 'driver_id' => $previousDriverId]);

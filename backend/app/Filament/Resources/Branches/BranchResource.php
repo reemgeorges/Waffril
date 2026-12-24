@@ -8,6 +8,7 @@ use App\Filament\Resources\Branches\Pages\ListBranches;
 use App\Filament\Resources\Branches\RelationManagers\BranchProductsRelationManager;
 use App\Filament\Resources\Branches\RelationManagers\HourExceptionsRelationManager;
 use App\Filament\Resources\Branches\RelationManagers\OpeningHoursRelationManager;
+use App\Filament\Resources\Stores\Support\StoreAppFields;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\BusinessAction;
 use App\Filament\Support\Columns;
@@ -107,6 +108,8 @@ class BranchResource extends AdminResource
                             ->helperText(__('admin.help.branch_accepting')),
                         Fields::money('min_order_amount', required: false),
                     ]),
+                    // 2026-12-26 (phase 6).
+                    StoreAppFields::branchSection(),
                 ]),
             ]),
         ]);

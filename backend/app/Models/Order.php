@@ -163,6 +163,12 @@ class Order extends BasePlatformModel
         return $this->hasOne(DeliveryOffer::class)->latestOfMany();
     }
 
+    /** The one offer a driver may still answer (unique marker). */
+    public function pendingDeliveryOffer(): HasOne
+    {
+        return $this->hasOne(DeliveryOffer::class, 'pending_order_marker');
+    }
+
     public function assignedViaOffer(): BelongsTo
     {
         return $this->belongsTo(DeliveryOffer::class, 'assigned_via_offer_id');

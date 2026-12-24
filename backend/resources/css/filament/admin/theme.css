@@ -2508,3 +2508,216 @@ a > .wf-stat-link .fi-badge::after,
         inset-inline-end: 1.5rem;
     }
 }
+
+/* ---- Order operations center and preparation panel (2026-12-26, phase 6) */
+.wf-ops {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--wf-space-2);
+}
+
+.wf-ops__tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wf-space-2);
+    min-height: 3.25rem;
+    padding: var(--wf-space-2) var(--wf-space-3);
+    border-radius: var(--wf-radius);
+    background-color: var(--wf-surface);
+    box-shadow: inset 0 0 0 1px var(--wf-border);
+    text-align: start;
+    cursor: pointer;
+}
+
+.wf-ops__tile:hover {
+    box-shadow: inset 0 0 0 1px var(--wf-border-strong);
+}
+
+.wf-ops__tile[data-state='open'] {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 32%, var(--wf-border));
+}
+
+.wf-ops__tile[aria-pressed='true'] {
+    background-color: color-mix(in oklab, var(--tone) 12%, var(--wf-surface));
+    box-shadow: inset 0 0 0 2px var(--tone);
+}
+
+.wf-ops__label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--wf-text);
+}
+
+.wf-ops__count {
+    font-family: var(--wf-font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--wf-text-3);
+}
+
+.wf-ops__tile[data-state='open'] .wf-ops__count {
+    color: color-mix(in oklab, var(--tone) 80%, var(--wf-text));
+}
+
+.wf-ops-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+    padding: var(--wf-space-2) var(--wf-space-3);
+    font-size: 0.875rem;
+}
+
+.wf-ops-cell__muted,
+.wf-ful__muted {
+    font-size: 0.8125rem;
+    color: var(--wf-text-3);
+}
+
+.wf-ops-cell__name {
+    font-weight: 600;
+}
+
+.wf-clock {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.wf-clock[data-late='yes'] {
+    color: var(--wf-tone-danger);
+}
+
+.wf-ful {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wf-space-3);
+    font-size: 0.875rem;
+}
+
+.wf-ful__head,
+.wf-ful__contacts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wf-space-2) var(--wf-space-3);
+}
+
+.wf-ful__alert,
+.wf-ful__issue {
+    --tone: var(--wf-tone-warning);
+    display: flex;
+    gap: var(--wf-space-2);
+    padding: var(--wf-space-3);
+    border-radius: var(--wf-radius);
+    background-color: color-mix(in oklab, var(--tone) 8%, var(--wf-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 28%, var(--wf-border));
+}
+
+.wf-ful__alert[data-severity='urgent'] {
+    --tone: var(--wf-tone-danger);
+}
+
+.wf-ful__issue {
+    flex-direction: column;
+    gap: var(--wf-space-1);
+}
+
+.wf-ful__alert-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+    color: var(--tone);
+}
+
+.wf-ful__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--wf-space-3);
+    margin: 0;
+}
+
+.wf-ful__facts dt {
+    font-size: 0.8125rem;
+    color: var(--wf-text-3);
+}
+
+.wf-ful__facts dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: start;
+}
+
+[dir='rtl'] .wf-ful__facts dd[dir='ltr'] {
+    text-align: right;
+}
+
+.wf-ful__timeline summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.wf-ful__timeline ol {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wf-space-1);
+    margin: var(--wf-space-2) 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wf-ful__scroll {
+    overflow-x: auto;
+}
+
+.wf-ful__table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.wf-ful__table th,
+.wf-ful__table td {
+    padding: var(--wf-space-2);
+    border-bottom: 1px solid var(--wf-border);
+    text-align: start;
+    vertical-align: top;
+}
+
+.wf-ful__table th {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--wf-text-3);
+    white-space: nowrap;
+}
+
+.wf-ful__table .wf-num {
+    font-variant-numeric: tabular-nums;
+}
+
+.wf-inline {
+    display: inline-flex;
+    margin-inline-start: var(--wf-space-1);
+}
+
+/* ---- Preparation reports (2026-12-26, phase 6) */
+.wf-rep {
+    display: grid;
+    gap: var(--wf-space-4);
+    align-items: start;
+}
+
+@media (min-width: 80rem) {
+    .wf-rep {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.wf-rep__lead {
+    font-weight: 600;
+}
+
+.wf-rep .wf-ful__table .wf-num {
+    white-space: nowrap;
+}

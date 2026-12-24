@@ -98,25 +98,62 @@ class DispatchAdvisor
     }
 
     /**
-     * Stores the current advice for the monitor (an earlier alert than the
-     * fixed rule when the nearest driver is far). Runs in a queued job, never
-     * inside an order transaction; ignored when the estimate it was computed
-     * from is no longer current.
+     * Stores the current advice: without a driver, when to send one (an
+     * earlier alert than the fixed rule when the nearest driver is far); with
+     * a driver, when they reach the store. Runs in a queued job, never inside
+     * an order transaction; ignored when the order changed meanwhile.
      */
     public function refresh(int $orderId): void
     {
-        $order = Order::query()->with('branch')->find($orderId);
+        $order = Order::query()->with(['branch', 'driver'])->find($orderId);
         $f = OrderFulfilment::query()->where('order_id', $orderId)->first();
-        if ($order === null || $f === null || $order->status !== OrderStatus::Accepted || $f->state !== FulfilmentState::Preparing) {
+        if ($order === null || $f === null) {
+            return;
+        }
+        if ($order->status === OrderStatus::Assigned && $order->driver !== null && $f->store_arrived_at === null) {
+            app(FulfilmentMonitor::class)->storeDispatchEstimate($orderId, (int) $f->revision, (int) $order->driver_id, null, $this->driverArrival($order));
+
+            return;
+        }
+        if ($order->status !== OrderStatus::Accepted || $f->state !== FulfilmentState::Preparing) {
             return;
         }
         $advice = $this->advise($order, $f);
 
-        app(FulfilmentMonitor::class)->storeDispatchEstimate($orderId, (int) $f->revision,
+        app(FulfilmentMonitor::class)->storeDispatchEstimate($orderId, (int) $f->revision, null,
             $advice['recommended_dispatch_at'] !== null ? Carbon::parse($advice['recommended_dispatch_at']) : null,
-            ['available' => $advice['available'], 'reason' => $advice['reason'], 'driver_id' => $advice['best_driver_id'],
+            ['kind' => 'dispatch', 'available' => $advice['available'], 'reason' => $advice['reason'], 'driver_id' => $advice['best_driver_id'],
                 'travel_seconds' => collect($advice['candidates'])->firstWhere('driver_id', $advice['best_driver_id'])['travel_seconds'] ?? null,
                 'candidates' => count($advice['candidates'])]);
+    }
+
+    /**
+     * When the assigned driver can reach the store: from now, by road, from a
+     * fresh position. A driver with other open orders may stop there first,
+     * so the time is then a minimum. No position or no route: no estimate.
+     *
+     * @return array{kind: string, available: bool, reason: ?string, driver_id: int, travel_seconds: ?int, arrival_at: ?string, is_minimum: bool}
+     */
+    public function driverArrival(Order $order): array
+    {
+        $driver = $order->driver;
+        $fresh = $this->isFresh($driver, now(), max(1, (int) PlatformSettings::get('dispatch.location_fresh_minutes')));
+        $enabled = (bool) PlatformSettings::get('fulfilment.smart_dispatch');
+        $seconds = $enabled && $fresh && $order->branch?->lat !== null
+            ? ($this->routes->travelSeconds([$driver->id => [(float) $driver->last_lat, (float) $driver->last_lng]], [(float) $order->branch->lat, (float) $order->branch->lng])[$driver->id] ?? null) : null;
+
+        return [
+            'kind' => 'arrival', 'available' => $seconds !== null,
+            'reason' => match (true) {
+                $seconds !== null => null,
+                ! $enabled => 'disabled',
+                ! $fresh => 'no_fresh_location',
+                default => 'routing_unavailable',
+            },
+            'driver_id' => (int) $driver->id, 'travel_seconds' => $seconds,
+            'arrival_at' => $seconds !== null ? now()->addSeconds($seconds)->toIso8601String() : null,
+            'is_minimum' => $seconds !== null && Order::query()->where('driver_id', $driver->id)->whereKeyNot($order->id)->whereIn('status', OrderStatus::onTheRoad())->exists(),
+        ];
     }
 
     private function isFresh(Driver $driver, Carbon $now, int $minutes): bool

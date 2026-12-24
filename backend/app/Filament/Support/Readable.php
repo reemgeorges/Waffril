@@ -63,9 +63,14 @@ final class Readable
      * family (App\Support\Localization\Label). Anything else is shown as stored.
      */
     private const VALUE_FAMILIES = [
-        'policy' => 'plus_policy',
-        'reason' => 'cancellation_reason',
-        'reason_code' => 'cancellation_reason',
+        'policy' => ['plus_policy'],
+        'reason' => ['cancellation_reason', 'pause_reason'],
+        'reason_code' => ['cancellation_reason'],
+        // 2026-12-26 (phase 6)
+        'method' => ['confirmation_method'],
+        'mode' => ['processing_mode'],
+        'role' => ['store_role'],
+        'permissions' => ['store_permission'],
     ];
 
     /**
@@ -83,8 +88,10 @@ final class Readable
             ->reject(fn ($value) => $value === null || $value === '' || is_array($value))
             ->map(function ($value, $key) {
                 $leaf = Str::afterLast((string) $key, '.');
+                // 2026-12-26: list entries ("branch_ids.0", "branches.12") are named after their list.
+                $list = ctype_digit($leaf) && str_contains((string) $key, '.') ? Str::afterLast(Str::beforeLast((string) $key, '.'), '.') : null;
 
-                return self::propertyLabel($leaf).': '.self::propertyValue($leaf, $value);
+                return self::propertyLabel($list ?? $leaf).($list !== null && is_bool($value) ? ' #'.$leaf : '').': '.self::propertyValue($list ?? $leaf, $value);
             })
             ->take(6)->implode(' · ');
     }
@@ -109,11 +116,14 @@ final class Readable
         if (is_numeric($value)) {
             return Fields::formatDecimal($value);
         }
-        if (isset(self::VALUE_FAMILIES[$key]) && preg_match('/^[a-z_]+$/', $value)) {
+        if (isset(self::VALUE_FAMILIES[$key]) && preg_match('/^[a-z_.]+$/', $value)) {
             // Panel wording (admin.*), not the app vocabulary (api_labels).
-            $translationKey = sprintf(Label::FAMILIES[self::VALUE_FAMILIES[$key]], $value);
-
-            return Lang::has($translationKey) ? __($translationKey) : $value;
+            foreach (self::VALUE_FAMILIES[$key] as $family) {
+                $translationKey = sprintf(Label::FAMILIES[$family], $value);
+                if (Lang::has($translationKey)) {
+                    return __($translationKey);
+                }
+            }
         }
 
         return $value;

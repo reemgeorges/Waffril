@@ -73,7 +73,7 @@ class Dashboard extends BaseDashboard
             'date' => $now->isoFormat($locale === 'ar' ? 'dddd، D MMMM YYYY' : 'dddd, D MMMM YYYY'),
             'chips' => $canOrders ? [
                 ['tone' => 'transit', 'label' => __('admin.dashboard.active_deliveries'), 'count' => Order::query()->whereIn('status', OrderStatus::active())->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'on_the_road'])],
-                ['tone' => 'warning', 'label' => __('admin.dashboard.pending_orders'), 'count' => Order::query()->where('status', OrderStatus::Pending->value)->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'pending'])],
+                ['tone' => 'warning', 'label' => __('admin.dashboard.pending_orders'), 'count' => Order::query()->awaitingReview()->count(), 'url' => OrderResource::getUrl('index', ['tab' => 'pending'])],
             ] : [],
             'shortcuts' => $shortcuts,
         ]);

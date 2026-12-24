@@ -32,8 +32,10 @@ class ListOrders extends ListRecords
     {
         $count = fn (callable $scope) => $scope(Order::query())->count() ?: null;
 
-        $pending = fn (Builder $query) => $query->where('status', OrderStatus::Pending->value);
-        $urgent = fn (Builder $query) => $query->where('status', OrderStatus::Pending->value)->whereNotNull('urgent_at');
+        // Phase 6 (2026-12-26): an approved order still waits as `pending` for its store; it left this queue.
+        $pending = fn (Builder $query) => $query->awaitingReview();
+        $urgent = fn (Builder $query) => $query->awaitingReview()->whereNotNull('urgent_at');
+        $withStore = fn (Builder $query) => $query->where('status', OrderStatus::Pending->value)->whereHas('fulfilment');
         $needsDriver = fn (Builder $query) => $query->where('status', OrderStatus::Accepted->value)->whereNull('driver_id');
         $onTheRoad = fn (Builder $query) => $query->whereIn('status', OrderStatus::onTheRoad());
 
@@ -52,6 +54,14 @@ class ListOrders extends ListRecords
                 ->icon('heroicon-o-exclamation-triangle')
                 ->badge($urgentCount)->badgeColor('danger')
                 ->modifyQueryUsing(fn (Builder $query) => $urgent($query)->reorder()->orderBy('urgent_at'));
+        }
+
+        $withStoreCount = $count($withStore);
+        if ($withStoreCount) {
+            $tabs['with_store'] = Tab::make(__('fulfilment.admin.tab_with_store'))
+                ->icon('heroicon-o-building-storefront')
+                ->badge($withStoreCount)->badgeColor('info')
+                ->modifyQueryUsing(fn (Builder $query) => $withStore($query)->reorder()->orderBy('created_at'));
         }
 
         // Dispatch B4 queue, unchanged.

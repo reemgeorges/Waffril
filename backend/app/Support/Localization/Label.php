@@ -39,6 +39,12 @@ final class Label
         // 2026-12-20: driver trips.
         'trip_phase' => 'admin.trips.phase.%s',
         'trip_settlement' => 'admin.trips.settlement.%s',
+        // 2026-12-26 (phase 6): store application and preparation.
+        'store_role' => 'fulfilment.roles.%s',
+        'confirmation_method' => 'fulfilment.methods.%s',
+        'processing_mode' => 'fulfilment.modes.%s',
+        'pause_reason' => 'fulfilment.pause_reasons.%s',
+        'store_permission' => 'fulfilment.permissions.%s',
     ];
 
     public static function of(string $family, ?string $value): ?string

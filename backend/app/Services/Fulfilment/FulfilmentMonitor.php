@@ -152,6 +152,9 @@ class FulfilmentMonitor
                     }
                 }
             }
+            if ($this->tracksDriver($f, $order, $now)) {
+                $times[] = ($f->dispatch_estimated_at ?? $order->assigned_at ?? $now)->copy()->addMinutes(self::ADVICE_REFRESH_MINUTES);
+            }
             if ($assigned) {
                 $times[] = $f->store_arrived_at === null ? $this->driverLateAt($f, $order) : $f->store_arrived_at->copy()->addMinutes($f->threshold('driver_waiting_minutes'));
             }
@@ -287,15 +290,27 @@ class FulfilmentMonitor
 
     private function adviceIsDue(OrderFulfilment $f, Order $order): bool
     {
-        return $f->state === FulfilmentState::Preparing && $order->status === OrderStatus::Accepted
-            && now()->lt($this->unassignedAlertAt($f))
-            && now()->gte(($f->dispatch_estimated_at ?? $f->confirmed_at)->copy()->addMinutes(self::ADVICE_REFRESH_MINUTES));
+        $since = match (true) {
+            $f->state === FulfilmentState::Preparing && $order->status === OrderStatus::Accepted && now()->lt($this->unassignedAlertAt($f)) => $f->dispatch_estimated_at ?? $f->confirmed_at,
+            $this->tracksDriver($f, $order, now()) => $f->dispatch_estimated_at ?? $order->assigned_at,
+            default => null,
+        };
+
+        return $since !== null && now()->gte($since->copy()->addMinutes(self::ADVICE_REFRESH_MINUTES));
+    }
+
+    /** The assigned driver's arrival time at the store is kept fresh until the arrival (at most an hour past "late"). */
+    private function tracksDriver(OrderFulfilment $f, Order $order, Carbon $now): bool
+    {
+        return $f->state->isConfirmed() && $f->state->isOpen() && $order->status === OrderStatus::Assigned && $f->store_arrived_at === null
+            && PlatformSettings::get('fulfilment.smart_dispatch') && $now->lt($this->driverLateAt($f, $order)->addHour());
     }
 
     /** Road advice is computed by a queued job after the commit, never while rows are locked. */
     public function queueAdvice(OrderFulfilment $f, Order $order): void
     {
-        if ($f->state !== FulfilmentState::Preparing || $order->status !== OrderStatus::Accepted || ! PlatformSettings::get('fulfilment.smart_dispatch')) {
+        $needsDriver = $f->state === FulfilmentState::Preparing && $order->status === OrderStatus::Accepted && PlatformSettings::get('fulfilment.smart_dispatch');
+        if (! $needsDriver && ! $this->tracksDriver($f, $order, now())) {
             return;
         }
         $orderId = (int) $order->id;
@@ -308,13 +323,14 @@ class FulfilmentMonitor
         });
     }
 
-    /** Result of RefreshDispatchEstimate; dropped when the estimate changed or a driver was assigned meanwhile. */
-    public function storeDispatchEstimate(int $orderId, int $revision, ?Carbon $dispatchAt, array $estimate): void
+    /** Result of RefreshDispatchEstimate; dropped when the order, its estimate or its driver changed meanwhile. */
+    public function storeDispatchEstimate(int $orderId, int $revision, ?int $driverId, ?Carbon $dispatchAt, array $estimate): void
     {
-        DB::transaction(function () use ($orderId, $revision, $dispatchAt, $estimate) {
+        DB::transaction(function () use ($orderId, $revision, $driverId, $dispatchAt, $estimate) {
             $order = Order::query()->lockForUpdate()->find($orderId);
             $f = OrderFulfilment::query()->where('order_id', $orderId)->lockForUpdate()->first();
-            if ($order === null || $f === null || (int) $f->revision !== $revision || $order->status !== OrderStatus::Accepted || $f->state !== FulfilmentState::Preparing) {
+            if ($order === null || $f === null || (int) $f->revision !== $revision
+                || ($order->driver_id !== null ? (int) $order->driver_id : null) !== $driverId || ! $f->state->isOpen()) {
                 return;
             }
             $f->forceFill(['recommended_dispatch_at' => $dispatchAt, 'dispatch_estimate' => $estimate, 'dispatch_estimated_at' => now()]);

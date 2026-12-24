@@ -1636,6 +1636,7 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'method' => 'How it was confirmed',
         'store_app_enabled' => 'Store Application',
         'default_preparation_minutes' => 'Default preparation time (minutes)',
         'branches' => 'Branches',

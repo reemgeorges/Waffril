@@ -69,6 +69,8 @@ class RoutePlanner
         return $route;
     }
 
+    private const TIMES_DOWN = 'waffrli:route:times-down';
+
     /**
      * 2026-12-26 (phase 6) — road travel time from several places to ONE
      * destination with a single provider request (OSRM `table`). Used only for
@@ -101,6 +103,11 @@ class RoutePlanner
             return $result;
         }
 
+        // A router that just failed is not asked again for a moment (advice is rendered in dialogs).
+        if (Cache::has(self::TIMES_DOWN)) {
+            return null;
+        }
+
         // Destination first, then the origins: durations come back as one column.
         $coords = implode(';', array_map(fn (array $p) => sprintf('%.6F,%.6F', $p[1], $p[0]), [$dest, ...array_values($missing)]));
         try {
@@ -111,11 +118,13 @@ class RoutePlanner
             $rows = $response->successful() && $response->json('code') === 'Ok' ? $response->json('durations') : null;
             if (! is_array($rows) || count($rows) !== count($missing)) {
                 Log::warning('routing.failed', ['service' => 'table', 'status' => $response->status(), 'code' => $response->json('code')]);
+                Cache::put(self::TIMES_DOWN, true, 30);
 
                 return null;
             }
         } catch (\Throwable $e) {
             Log::warning('routing.failed', ['service' => 'table', 'error' => class_basename($e)]);
+            Cache::put(self::TIMES_DOWN, true, 30);
 
             return null;
         }
