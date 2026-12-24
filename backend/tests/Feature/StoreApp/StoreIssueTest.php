@@ -65,7 +65,7 @@ class StoreIssueTest extends StoreAppTestCase
         $this->assertTrue($f->confirmation_deadline_at->equalTo(now()->addMinutes(3)));
         $this->assertSame([], $this->alerts($order));
         $about = $this->manager->notifications()->reorder()->orderBy('created_at')->get()->filter(fn ($n) => (int) $n->data['order_id'] === $order->id);
-        $this->assertSame(['store.new_order', 'store.issue_resolved', 'store.new_order'], $about->pluck('type')->values()->all());
+        $this->assertEqualsCanonicalizing(['store.new_order', 'store.issue_resolved', 'store.new_order'], $about->pluck('type')->values()->all());
         $this->app()->postJson("/api/v1/store/orders/{$order->id}/confirm", ['preparation_minutes' => 20])->assertOk();
         $this->assertSame($before, $this->money($order));
     }

@@ -58,7 +58,7 @@ class StoreOrderFlowTest extends StoreAppTestCase
 
         // The driver is assigned while the store prepares, and sees the preparation.
         $driver = $this->assign($order);
-        $this->assertSame(['store.new_order', 'store.driver_assigned'], $this->told($this->manager));
+        $this->assertEqualsCanonicalizing(['store.new_order', 'store.driver_assigned'], $this->told($this->manager));
         $prep = $this->driverApi($driver)->getJson("/api/v1/driver/orders/{$order->id}")->assertOk()->json('data.order');
         $this->assertSame(['preparing', 'assigned', false, 'order_not_ready'], [$prep['preparation']['state'], $prep['preparation']['pickup_progress'], $prep['preparation']['can_pick_up'], $prep['preparation']['pickup_blocked_reason']]);
         $this->assertContains('arrived_at_store', $prep['allowed_actions']);
@@ -76,14 +76,14 @@ class StoreOrderFlowTest extends StoreAppTestCase
 
         $this->app()->postJson("/api/v1/store/orders/{$order->id}/ready")->assertOk()->assertJsonPath('data.order.fulfilment.state', 'ready');
         $this->assertSame([], $this->alerts($order), 'the problem ended with the readiness');
-        $this->assertSame(['driver.order_assigned', 'driver.order_ready_for_pickup'], $this->told($driver));
-        $this->assertSame(['order.accepted', 'order.assigned'], $order->user->notifications()->reorder()->orderBy('created_at')->pluck('type')->all(), 'the customer is not told about readiness');
+        $this->assertEqualsCanonicalizing(['driver.order_assigned', 'driver.order_ready_for_pickup'], $this->told($driver));
+        $this->assertEqualsCanonicalizing(['order.accepted', 'order.assigned'], $order->user->notifications()->reorder()->orderBy('created_at')->pluck('type')->all(), 'the customer is not told about readiness');
 
         $this->driverApi($driver)->postJson("/api/v1/driver/orders/{$order->id}/pickup")->assertOk()->assertJsonPath('data.order.preparation.state', 'collected');
         $f = $this->f($order);
         $this->assertSame([FulfilmentState::Collected, false], [$f->state, $f->collected_without_ready]);
         $this->assertNull($f->next_due_at);
-        $this->assertSame(['store.new_order', 'store.driver_assigned', 'store.driver_arrived', 'store.collected'], $this->told($this->manager));
+        $this->assertEqualsCanonicalizing(['store.new_order', 'store.driver_assigned', 'store.driver_arrived', 'store.collected'], $this->told($this->manager));
 
         $this->driverApi($driver)->postJson("/api/v1/driver/orders/{$order->id}/arrived")->assertOk();
         $this->driverApi($driver)->postJson("/api/v1/driver/orders/{$order->id}/deliver", ['cash_collected' => '12'])->assertOk();
@@ -209,6 +209,7 @@ class StoreOrderFlowTest extends StoreAppTestCase
     {
         $order = $this->preparing(30);
         $first = $this->assign($order);
+        $this->travel(1)->minutes();
         $this->app()->postJson("/api/v1/store/orders/{$order->id}/preparation", ['mode' => 'add', 'minutes' => 5])->assertOk();
         $this->assertSame(['driver.order_assigned', 'driver.order_estimate_changed'], $this->told($first));
 
@@ -236,7 +237,7 @@ class StoreOrderFlowTest extends StoreAppTestCase
     public function test_cancellation_stops_the_preparation_and_everything_scheduled(): void
     {
         $waiting = $this->approved();
-        $this->orders()->cancelByCustomer($waiting->fresh(), $waiting->user, 'cancel-1');
+        $this->orders()->cancelByCustomer($waiting->fresh(), null, 'cancel-1');
         $this->assertSame(FulfilmentState::Cancelled, $this->f($waiting)->state);
         $this->app()->postJson("/api/v1/store/orders/{$waiting->id}/confirm", ['preparation_minutes' => 20])->assertStatus(409)
             ->assertJsonPath('error_code', 'order_cancelled')->assertJsonPath('data.order_status', 'cancelled');

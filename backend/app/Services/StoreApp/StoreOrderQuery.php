@@ -86,7 +86,9 @@ class StoreOrderQuery
     /** @param array{status?: ?string, search?: ?string, from?: ?string, to?: ?string} $filters */
     public function paginate(array $branchIds, array $filters, int $perPage): LengthAwarePaginator
     {
-        $group = $filters['status'] ?? 'active';
+        // Without a status: the work in progress, or everything when the employee looks for an order or a day.
+        $looking = filled($filters['search'] ?? null) || filled($filters['from'] ?? null) || filled($filters['to'] ?? null);
+        $group = $filters['status'] ?? ($looking ? 'all' : 'active');
         $timezone = PlatformSettings::timezone();
         $query = self::group($this->base($branchIds), $group, now())
             ->when($filters['search'] ?? null, fn (Builder $q, string $term) => $q->where('orders.order_number', 'like', '%'.addcslashes(trim($term, " #\t"), '%_\\').'%'))

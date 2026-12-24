@@ -119,6 +119,18 @@ class BranchPauseService
         return BranchPause::query()->where('open_branch_marker', $branch->id)->first();
     }
 
+    /**
+     * Closed only by the store's own pause, and that pause began after $moment:
+     * an order placed earlier is an existing order and can still be approved.
+     * An administrator's closure has no pause, so it keeps blocking approvals.
+     */
+    public function startedAfter(Branch $branch, ?Carbon $moment): bool
+    {
+        $pause = $moment !== null ? $this->open($branch) : null;
+
+        return $pause !== null && $pause->started_at->gte($moment);
+    }
+
     private function end(BranchPause $pause, string $byType, ?int $byId): void
     {
         $pause->forceFill(['open_branch_marker' => null, 'ended_at' => Carbon::now(), 'ended_by_type' => $byType, 'ended_by_id' => $byId])->save();

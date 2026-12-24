@@ -1,0 +1,291 @@
+<?php
+
+namespace Tests\Feature\StoreApp;
+
+use App\Enums\OrderStatus;
+use App\Models\Admin;
+use App\Models\Branch;
+use App\Models\City;
+use App\Models\OperationalAlert;
+use App\Models\Order;
+use App\Models\OrderFulfilment;
+use App\Models\OrderFulfilmentEvent;
+use App\Models\OrderStatusHistory;
+use App\Models\Store;
+use App\Models\StoreAccount;
+use App\Services\Fulfilment\FulfilmentService;
+use App\Services\Order\OrderAdminService;
+use Database\Seeders\AdminAccessSeeder;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\WaffrliFixtures;
+use Tests\TestCase;
+
+/**
+ * WAFFRLI (2026-12-26, phase 6) — REAL concurrency on MySQL: separate PHP
+ * processes confirm, change, finish, cancel and collect the same order at
+ * the same instant. Whoever wins, the order has one consistent history.
+ *
+ * Runs only against the ISOLATED waffrli_test database; skipped elsewhere:
+ *
+ *   DB_CONNECTION=mysql DB_DATABASE=waffrli_test php artisan test --group mysql
+ */
+#[Group('mysql')]
+class FulfilmentConcurrencyTest extends TestCase
+{
+    use DatabaseMigrations {
+        runDatabaseMigrations as migrateIsolatedDatabase;
+    }
+    use WaffrliFixtures;
+
+    private Admin $admin;
+
+    private City $city;
+
+    private Store $store;
+
+    private Branch $branch;
+
+    private StoreAccount $a;
+
+    private StoreAccount $b;
+
+    public function runDatabaseMigrations(): void
+    {
+        if (config('database.default') === 'mysql' && config('database.connections.mysql.database') === 'waffrli_test') {
+            $this->migrateIsolatedDatabase();
+        }
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (DB::connection()->getDriverName() !== 'mysql' || DB::connection()->getDatabaseName() !== 'waffrli_test') {
+            $this->markTestSkipped('NOT RUN: requires the isolated MySQL 8 test database waffrli_test.');
+        }
+        (new AdminAccessSeeder)->run();
+        $this->admin = Admin::factory()->create(['is_active' => true]);
+        $this->admin->assignRole(Admin::SUPER_ADMIN_ROLE);
+        $this->city = $this->city();
+        $this->store = $this->store();
+        $this->store->forceFill(['store_app_enabled' => true])->save();
+        $this->branch = $this->branch($this->store, $this->city);
+        $this->branch->forceFill(['store_app_enabled' => true])->save();
+        [$this->a, $this->b] = [$this->account(), $this->account()];
+    }
+
+    /** The migration refuses to roll back once a store has confirmed orders; this isolated database is emptied of them first. */
+    protected function tearDown(): void
+    {
+        if (DB::connection()->getDatabaseName() === 'waffrli_test') {
+            DB::table('order_status_histories')->where('actor_type', 'store')->update(['actor_type' => 'system']);
+        }
+        parent::tearDown();
+    }
+
+    private function account(): StoreAccount
+    {
+        $account = new StoreAccount;
+        $account->forceFill(['store_id' => $this->store->id, 'username' => 'u-'.Str::lower(Str::random(8)), 'name' => 'Employee', 'role' => 'manager', 'language' => 'en',
+            'password' => 'race-password-1', 'must_change_password' => false, 'all_branches' => true, 'is_active' => true])->save();
+
+        return $account;
+    }
+
+    private function placed(): Order
+    {
+        return $this->order($this->customer(), $this->branch, '10');
+    }
+
+    private function approved(bool $pastDeadline = false): Order
+    {
+        $order = app(OrderAdminService::class)->accept($this->placed(), $this->admin);
+        if ($pastDeadline) {
+            OrderFulfilment::query()->where('order_id', $order->id)->update(['confirmation_deadline_at' => now()->subSeconds(5), 'reminded_at' => now()->subMinute(), 'next_due_at' => now()->subSeconds(5)]);
+        }
+
+        return $order;
+    }
+
+    private function preparing(): Order
+    {
+        $order = $this->approved();
+        app(FulfilmentService::class)->confirmByStore($this->a, $order->id, 20, null);
+
+        return $order->fresh();
+    }
+
+    /**
+     * Every competitor is its own PHP process; all are released at the same instant.
+     *
+     * @param  list<array{0: string, 1: int, 2: int}>  $tasks  [action[:argument], order id, actor id]
+     * @return list<array<string, mixed>>
+     */
+    private function race(array $tasks): array
+    {
+        $startAt = sprintf('%.6F', microtime(true) + 1.2 + 0.25 * count($tasks));
+        $processes = [];
+        foreach ($tasks as [$task, $orderId, $actorId]) {
+            $pipes = [];
+            $process = proc_open([PHP_BINARY, base_path('tests/Support/Concurrency/fulfilment_race_worker.php'), $task, (string) $orderId, (string) $actorId, $startAt],
+                [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path());
+            $this->assertIsResource($process);
+            $processes[] = [$process, $pipes];
+        }
+        $results = [];
+        foreach ($processes as [$process, $pipes]) {
+            $out = stream_get_contents($pipes[1]);
+            $err = stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            proc_close($process);
+            $result = json_decode(trim((string) collect(explode("\n", trim((string) $out)))->last()), true);
+            $this->assertIsArray($result, "Worker output was not JSON: {$out} {$err}");
+            $this->assertArrayNotHasKey('error', $result, 'Unexpected worker failure: '.($result['error'] ?? ''));
+            $results[] = $result;
+        }
+        $this->assertLessThan(collect($results)->min('finished'), collect($results)->max('started'), 'The workers did not overlap.');
+
+        return $results;
+    }
+
+    private function f(Order $order): OrderFulfilment
+    {
+        return OrderFulfilment::query()->where('order_id', $order->id)->sole();
+    }
+
+    private function events(Order $order, string $type): int
+    {
+        return OrderFulfilmentEvent::query()->where('order_id', $order->id)->where('type', $type)->count();
+    }
+
+    private function moves(Order $order, OrderStatus $to): int
+    {
+        return OrderStatusHistory::query()->where('order_id', $order->id)->where('to_status', $to->value)->count();
+    }
+
+    /** @param list<array<string, mixed>> $results */
+    private function winners(array $results, ?string $action = null): int
+    {
+        return collect($results)->where('ok', true)->when($action, fn ($c) => $c->where('action', $action))->count();
+    }
+
+    /** Money and stock records of an order: nothing in this file may ever add one. */
+    private function ledger(Order $order): array
+    {
+        return [
+            'order' => $order->fresh()->only(['subtotal', 'grand_total', 'delivery_fee', 'items_discount_total', 'store_payable_amount', 'store_payable_syp']),
+            'payments' => $order->payments()->count(),
+            'driver_fees' => DB::table('driver_trips')->count(),
+        ];
+    }
+
+    public function test_approval_and_confirmation_happen_exactly_once(): void
+    {
+        // Three administrators' clicks on "Accept" (or one, retried by a slow browser).
+        $order = $this->placed();
+        $ledger = $this->ledger($order);
+        $results = $this->race(array_fill(0, 3, ['approve', $order->id, $this->admin->id]));
+        $this->assertSame(1, $this->winners($results), json_encode($results));
+        $this->assertSame(1, $this->events($order, 'approved'));
+        $this->assertSame(1, $this->a->notifications()->count());
+
+        // Two employees on two devices, with different times: one answer counts.
+        $results = $this->race([['confirm:20', $order->id, $this->a->id], ['confirm:35', $order->id, $this->b->id], ['confirm:20', $order->id, $this->a->id], ['confirm:35', $order->id, $this->b->id]]);
+        $f = $this->f($order);
+        $this->assertSame(1, $this->events($order, 'confirmed'));
+        $this->assertSame(1, $this->moves($order, OrderStatus::Accepted));
+        $this->assertSame((int) $f->confirmed_by_id === (int) $this->a->id ? 20 : 35, (int) $f->original_prep_minutes);
+        $this->assertSame(2, $this->winners($results), 'the winner and its own retry');
+        $this->assertSame([409], collect($results)->where('ok', false)->pluck('status')->unique()->values()->all());
+
+        // After the deadline the store and an administrator answer together.
+        $late = $this->approved(pastDeadline: true);
+        $results = $this->race([['confirm:20', $late->id, $this->a->id], ['admin_confirm:30', $late->id, $this->admin->id], ['sweep', $late->id, $this->admin->id], ['sweep', $late->id, $this->admin->id]]);
+        $this->assertSame(1, $this->winners($results, 'confirm') + $this->winners($results, 'admin_confirm'), json_encode($results));
+        $this->assertSame(1, $this->events($late, 'confirmed'));
+        $this->assertSame(1, $this->moves($late, OrderStatus::Accepted));
+        $this->assertSame(0, OperationalAlert::query()->where('order_id', $late->id)->where('type', 'confirmation_timeout')->whereNull('resolved_at')->count());
+
+        // Several schedulers meet the same deadline.
+        $silent = $this->approved(pastDeadline: true);
+        $this->race(array_fill(0, 4, ['sweep', $silent->id, $this->admin->id]));
+        $this->assertSame(1, $this->events($silent, 'confirmation_timeout'));
+        $this->assertSame(1, OperationalAlert::query()->where('order_id', $silent->id)->count());
+        $this->assertSame(1, $this->a->notifications()->where('data->order_id', $silent->id)->where('type', 'store.confirmation_deadline_exceeded')->count());
+        $this->assertSame($ledger, $this->ledger($order));
+    }
+
+    public function test_opposite_decisions_leave_one_consistent_outcome(): void
+    {
+        // Confirm against reject.
+        $order = $this->approved();
+        $results = $this->race([['confirm:20', $order->id, $this->a->id], ['reject', $order->id, $this->b->id]]);
+        $this->assertSame(1, $this->winners($results), json_encode($results));
+        $confirmed = $this->winners($results, 'confirm') === 1;
+        $this->assertSame($confirmed ? 'preparing' : 'issue', $this->f($order)->state->value);
+        $this->assertSame($confirmed ? OrderStatus::Accepted : OrderStatus::Pending, $order->fresh()->status);
+
+        // Confirm against cancel: the cancellation always stands, never a cancelled order in preparation.
+        $order = $this->approved();
+        $this->race([['confirm:20', $order->id, $this->a->id], ['cancel', $order->id, $this->admin->id], ['confirm:20', $order->id, $this->b->id]]);
+        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
+        $f = $this->f($order);
+        $this->assertSame(['cancelled', null], [$f->state->value, $f->next_due_at]);
+        $this->assertSame(1, $this->moves($order, OrderStatus::Cancelled));
+
+        // Two changes based on the same revision: the second one is told to look again.
+        $order = $this->preparing();
+        $ready = $this->f($order)->current_ready_at;
+        $results = $this->race([['extend:5', $order->id, $this->a->id], ['extend:10', $order->id, $this->b->id]]);
+        $this->assertSame(1, $this->winners($results), json_encode($results));
+        $this->assertSame(409, collect($results)->firstWhere('ok', false)['status']);
+        $this->assertContains((int) $ready->diffInMinutes($this->f($order)->current_ready_at), [5, 10]);
+        $this->assertSame(1, (int) $this->f($order)->estimate_changes);
+
+        // A driver is assigned while the time changes: both facts are kept.
+        $driver = $this->driver($this->city);
+        $this->race([['extend:5', $order->id, $this->a->id], ["assign:{$driver->id}", $order->id, $this->admin->id]]);
+        $this->assertSame([OrderStatus::Assigned, 2, $driver->id], [$order->fresh()->status, (int) $this->f($order)->estimate_changes, (int) $order->fresh()->driver_id]);
+    }
+
+    public function test_ready_pickup_and_cancel_never_contradict_each_other(): void
+    {
+        $order = $this->preparing();
+        $driver = $this->driver($this->city);
+        app(OrderAdminService::class)->assignDriver($order, $driver, $this->admin);
+        $results = $this->race([['ready', $order->id, $this->a->id], ['pickup', $order->id, $driver->id], ['ready', $order->id, $this->b->id]]);
+        $this->assertSame(2, $this->winners($results, 'ready'), json_encode($results));
+        $this->assertSame(1, $this->events($order, 'ready'));
+        $f = $this->f($order);
+        $pickup = collect($results)->firstWhere('action', 'pickup');
+        if ($pickup['ok']) {
+            $this->assertSame(['collected', OrderStatus::PickedUp], [$f->state->value, $order->fresh()->status]);
+        } else {
+            $this->assertSame([409, 'order_not_ready'], [$pickup['status'], $pickup['code']]);
+            $this->assertSame(['ready', OrderStatus::Assigned], [$f->state->value, $order->fresh()->status]);
+        }
+        $this->assertNotNull($f->ready_at, 'collected only after it was ready');
+
+        // The driver taps "Collected" twice while an administrator cancels.
+        $order = $this->preparing();
+        $second = $this->driver($this->city);
+        app(OrderAdminService::class)->assignDriver($order, $second, $this->admin);
+        app(FulfilmentService::class)->markReadyByStore($this->a, $order->id, null);
+        $this->race([['pickup', $order->id, $second->id], ['pickup', $order->id, $second->id], ['cancel', $order->id, $this->admin->id]]);
+        $order->refresh();
+        $this->assertLessThanOrEqual(1, $this->moves($order, OrderStatus::PickedUp));
+        $this->assertSame($order->status === OrderStatus::Cancelled ? 'cancelled' : 'collected', $this->f($order)->state->value);
+        $this->assertSame(0, OrderFulfilment::query()->where('order_id', $order->id)->whereNotNull('next_due_at')->count());
+
+        // A provisioning form sent four times makes one account.
+        $before = StoreAccount::query()->count();
+        $key = (string) Str::uuid();
+        $results = $this->race(array_fill(0, 4, ['provision:'.$key, $this->store->id, $this->admin->id]));
+        $this->assertSame($before + 1, StoreAccount::query()->count());
+        $this->assertCount(1, collect($results)->pluck('result')->unique());
+        $this->artisan('waffrli:fulfilment-reconcile')->assertSuccessful();
+    }
+}

@@ -24,6 +24,7 @@ use App\Services\Driver\DriverRecommendationService;
 use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Plus\PlusService;
 use App\Services\Realtime\Notify;
+use App\Services\StoreApp\BranchPauseService;
 use App\Services\Wallet\WalletLedger;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Money\Money;
@@ -57,6 +58,7 @@ class OrderAdminService
         protected BranchHoursService $hours,
         protected DriverRecommendationService $recommendations,
         protected PlusService $plus,
+        protected BranchPauseService $pauses,
     ) {}
 
     protected function authorize(Admin $admin, string $permission): void
@@ -108,7 +110,7 @@ class OrderAdminService
 
             $branch = $order->branch;
             $at = $order->isScheduled() ? $order->scheduled_for : now();
-            if (! $branch || ! $this->hours->isOpenAt($branch, $at) || (! $order->isScheduled() && ! $branch->is_accepting_orders)) {
+            if (! $branch || ! $this->hours->isOpenAt($branch, $at) || (! $order->isScheduled() && ! $branch->is_accepting_orders && ! $this->pauses->startedAfter($branch, $order->created_at))) {
                 throw new BusinessRuleException(__('admin.errors.branch_closed'), errorCode: 'store_closed');
             }
 

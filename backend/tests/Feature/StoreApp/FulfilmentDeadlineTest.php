@@ -7,11 +7,14 @@ use App\Enums\OrderStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\AdminAuditLog;
 use App\Models\OperationalAlert;
+use App\Models\Order;
 use App\Models\OrderFulfilment;
 use App\Services\Fulfilment\FulfilmentMonitor;
 use App\Services\Fulfilment\FulfilmentService;
-use App\Services\Platform\PlatformSettingsService;
 use App\Services\StoreApp\StoreAccountService;
+use App\Services\StoreApp\StoreAppAccess;
+use Illuminate\Support\Carbon;
+use RuntimeException;
 
 /** WAFFRLI (2026-12-26, phase 6) — server deadlines, alerts, and the administrators' intervention. */
 class FulfilmentDeadlineTest extends StoreAppTestCase
@@ -22,11 +25,6 @@ class FulfilmentDeadlineTest extends StoreAppTestCase
     }
 
     /** @param array<string, mixed> $values */
-    private function settings(array $values): void
-    {
-        app(PlatformSettingsService::class)->save($values, $this->admin);
-    }
-
     private function refused(callable $action): BusinessRuleException
     {
         try {
@@ -286,10 +284,24 @@ class FulfilmentDeadlineTest extends StoreAppTestCase
     {
         $bad = $this->approved();
         $good = $this->approved();
-        OrderFulfilment::query()->where('order_id', $bad->id)->update(['policy' => '{"broken"']);
         $this->travel(4)->minutes();
-        $result = app(FulfilmentMonitor::class)->sweep();
+        $monitor = new class(app(StoreAppAccess::class), $bad->id) extends FulfilmentMonitor
+        {
+            public function __construct(StoreAppAccess $access, private int $bad)
+            {
+                parent::__construct($access);
+            }
+
+            public function evaluate(OrderFulfilment $f, Order $order, ?Carbon $now = null): void
+            {
+                $order->id === $this->bad ? throw new RuntimeException('cannot be read') : parent::evaluate($f, $order, $now);
+            }
+        };
+        $this->assertSame(['processed' => 1, 'failed' => 1], $monitor->sweep());
         $this->assertSame(['confirmation_timeout'], $this->alerts($good));
-        $this->assertSame(2, array_sum($result));
+        $this->assertTrue($this->f($bad)->next_due_at->equalTo(now()->addMinute()), 'tried again a minute later');
+        $this->travel(1)->minutes();
+        $this->sweep();
+        $this->assertSame(['confirmation_timeout'], $this->alerts($bad));
     }
 }

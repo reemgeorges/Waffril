@@ -12,6 +12,7 @@ use App\Models\Store;
 use App\Models\StoreAccount;
 use App\Services\Fulfilment\FulfilmentMonitor;
 use App\Services\Order\OrderAdminService;
+use App\Services\Platform\PlatformSettingsService;
 use App\Support\Broadcasting\RecordingBroadcaster;
 use Illuminate\Support\Str;
 use Tests\Feature\Admin\AdminPanelTestCase;
@@ -126,6 +127,12 @@ abstract class StoreAppTestCase extends AdminPanelTestCase
     protected function f(Order $order): OrderFulfilment
     {
         return OrderFulfilment::query()->where('order_id', $order->id)->firstOrFail();
+    }
+
+    /** @param array<string, mixed> $values platform settings, saved like the dashboard does */
+    protected function settings(array $values): void
+    {
+        app(PlatformSettingsService::class)->save($values, $this->admin);
     }
 
     protected function sweep(): array
