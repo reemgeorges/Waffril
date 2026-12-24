@@ -59,6 +59,22 @@ test.describe('public shell', () => {
     await expect(page.getByText('لم تُنشر الشروط بعد')).toBeVisible();
   });
 
+  test('privacy policy and account deletion pages are public and accessible', async ({ page, unexpected }) => {
+    void unexpected;
+    await page.goto('/privacy-policy');
+    await expect(page.getByRole('heading', { name: 'سياسة الخصوصية', level: 1 })).toBeVisible();
+    await expect(page.getByText('لم تُنشر سياسة الخصوصية بعد')).toBeVisible();
+    await axe(page);
+    await page.goto('/delete-account');
+    await expect(page.getByRole('heading', { name: 'حذف الحساب', level: 1 })).toBeVisible();
+    // Deletion needs the phone one-time code: an anonymous visitor is sent to sign in first.
+    await expect(page.getByRole('link', { name: 'سجّل الدخول للمتابعة' })).toHaveAttribute(
+      'href',
+      '/login?next=%2Fdelete-account',
+    );
+    await axe(page);
+  });
+
   test('protected sections redirect to login', async ({ page, unexpected }) => {
     void unexpected;
     for (const path of ['/orders', '/cart', '/account', '/categories']) {
@@ -94,6 +110,11 @@ test('layout has no horizontal scroll while the web font is still loading', asyn
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     await noHorizontalScroll(page);
+    // The narrowest phones too, so the result does not depend on how wide this machine's fallback font is.
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: viewport.height });
+    await noHorizontalScroll(page);
+    await page.setViewportSize(viewport);
   }
 });
 

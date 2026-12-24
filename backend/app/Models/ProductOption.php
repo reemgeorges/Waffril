@@ -12,6 +12,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class ProductOption extends BaseModel
 {
+    /**
+     * 2026-12-24 (phase 5): the platform ceiling for one option's quantity on a line (admin form, cart API,
+     * checkout). Each option's own max_quantity (1..MAX_QUANTITY) is the authoritative limit.
+     */
+    public const MAX_QUANTITY = 50;
+
     protected $fillable = [
         'option_group_id' => 'option_group_id',
         'product_id' => 'product_id',

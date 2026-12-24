@@ -3,6 +3,7 @@
 namespace App\Services\Customer;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\Cart;
 use App\Models\CartItem;
@@ -30,7 +31,7 @@ class CartService
 
     public function carts(User $user)
     {
-        return Cart::query()->where('user_id', $user->id)->with(['branch.store', 'items.branchProduct.product', 'items.options.group', 'packages.package.items.product'])->orderByDesc('updated_at')->get()
+        return Cart::query()->where('user_id', $user->id)->with(['branch.store', 'items.branchProduct.product', 'items.options.group', 'packages'])->orderByDesc('updated_at')->get()
             ->map(fn (Cart $cart) => $this->present($user, $cart))->values();
     }
 
@@ -51,7 +52,7 @@ class CartService
         $bp = BranchProduct::query()->where('branch_id', $branch->id)->where('product_id', $productId)
             ->with(['product.optionGroups.options', 'options'])->first();
         if (! $bp || ! $bp->is_available || ! $bp->product?->is_active) {
-            throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422);
+            throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422, errorCode: 'item_unavailable');
         }
         $this->pricing->resolveOptions($bp, $options);
 
@@ -77,17 +78,20 @@ class CartService
     public function addPackage(User $user, int $branchId, int $packageId, int $quantity, ?string $notes): array
     {
         $branch = $this->catalog->branchInCity($user, $branchId);
-        $package = StorePackage::query()->with(['items.product', 'branches'])->find($packageId);
         $packages = app(StorePackageService::class);
-        if (! $package || $packages->unavailableReason($package, $branch, $quantity) !== null) {
-            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
+        $package = $packages->package($branch, $packageId);
+        if (! $package || $package->trashed()) {
+            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
         }
 
-        $cart = DB::transaction(function () use ($user, $branch, $package, $quantity, $notes) {
+        $cart = DB::transaction(function () use ($user, $branch, $package, $packages, $quantity, $notes) {
             $cart = Cart::query()->firstOrCreate(['user_id' => $user->id, 'branch_id' => $branch->id]);
             $line = CartPackage::query()->where('cart_id', $cart->id)->where('store_package_id', $package->id)->lockForUpdate()->first();
+            // 2026-12-24 (phase 5): the RESULTING cart quantity must be orderable now (stock included);
+            // a refusal leaves the cart unchanged. Stock is still reserved only at checkout.
+            $this->assertPackageOrderable($packages, $package, $branch, ($line?->quantity ?? 0) + $quantity);
             if ($line) {
-                $line->update(['quantity' => min(99, $line->quantity + $quantity), 'notes' => $notes ?? $line->notes]);
+                $line->update(['quantity' => $line->quantity + $quantity, 'notes' => $notes ?? $line->notes]);
             } else {
                 CartPackage::query()->create(['cart_id' => $cart->id, 'store_package_id' => $package->id, 'quantity' => $quantity, 'notes' => $notes]);
             }
@@ -110,11 +114,41 @@ class CartService
         if ($quantity === 0) {
             $line->delete();
         } else {
+            // 2026-12-24 (phase 5): refuse a quantity the package cannot serve now (the line keeps its quantity).
+            $packages = app(StorePackageService::class);
+            $package = $packages->package($cart->branch, (int) $line->store_package_id);
+            if (! $package || $package->trashed()) {
+                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
+            }
+            $this->assertPackageOrderable($packages, $package, $cart->branch, $quantity);
             $line->update(['quantity' => $quantity] + ($notes !== null ? ['notes' => $notes] : []));
         }
         $cart->touch();
 
         return $this->present($user, $cart->fresh());
+    }
+
+    /**
+     * 2026-12-24 (phase 5): a package quantity the customer may keep in the cart: at most 99 per line, the
+     * package orderable at the branch, and — when the branch tracks its stock — no more than the units
+     * left (422 insufficient_stock with the count). Packages share no stock with products: only the
+     * package's own branch stock exists; components are checked for availability.
+     */
+    protected function assertPackageOrderable(StorePackageService $packages, StorePackage $package, Branch $branch, int $quantity): void
+    {
+        if ($quantity > 99) {
+            throw new BusinessRuleException(__('validation.between.numeric', ['attribute' => 'quantity', 'min' => 1, 'max' => 99]), 422, errorCode: 'quantity_limit');
+        }
+        $reason = $packages->unavailableReason($package, $branch, $quantity);
+        if ($reason === 'out_of_stock') {
+            $left = (int) ($packages->branchRow($package, $branch)?->stock_quantity ?? 0);
+            throw new BusinessRuleException($left > 0
+                ? __('messages.customer.insufficient_stock', ['count' => $left])
+                : __('messages.customer.package_unavailable'), 422, errorCode: 'insufficient_stock');
+        }
+        if ($reason !== null) {
+            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
+        }
     }
 
     public function updateItem(User $user, int|string $itemId, int $quantity, ?string $notes): array
@@ -142,7 +176,7 @@ class CartService
     /** Cart with lines and a live server-side price preview (never trusted at checkout: re-priced there). */
     public function present(User $user, Cart $cart): array
     {
-        $cart->loadMissing(['branch.store', 'items.branchProduct.product', 'items.options.group', 'packages.package.items.product']);
+        $cart->loadMissing(['branch.store', 'items.branchProduct.product', 'items.options.group', 'packages']);
         $lines = $cart->items->map(fn ($i) => [
             'branch_product_id' => $i->branch_product_id, 'quantity' => $i->quantity,
             'options' => $i->options->mapWithKeys(fn ($o) => [$o->id => (int) $o->pivot->quantity])->all(), 'notes' => $i->notes,
@@ -151,6 +185,12 @@ class CartService
         $packageLines = $cart->packages->sortBy('id')->values();
         foreach ($packageLines as $p) {
             $lines[] = ['store_package_id' => $p->store_package_id, 'quantity' => $p->quantity, 'notes' => $p->notes];
+        }
+        // Phase 5: one resolver for this cart's preview (every pricing pass and the package lines below);
+        // packages, components and options are loaded in bulk once. Checkout re-prices from fresh reads.
+        $resolver = app(StorePackageService::class);
+        if ($packageLines->isNotEmpty()) {
+            $resolver->prime($cart->branch, $packageLines->pluck('store_package_id')->map(fn ($id) => (int) $id)->all());
         }
 
         $preview = null;
@@ -167,7 +207,7 @@ class CartService
                 // available. Pricing is read-only: nothing is consumed or
                 // reserved; the cycle is locked and the delivery consumed only
                 // when the order is placed (CheckoutService).
-                $priced = $this->pricing->price($user, $cart->branch, $lines, $currency, $address, true);
+                $priced = $this->pricing->price($user, $cart->branch, $lines, $currency, $address, true, $resolver);
                 // Displayed denomination (new SYP), converted once here.
                 $fmt = fn ($v) => Denomination::presentString(Money::roundTo($v, $currency->decimals), $currency);
                 $delivery = fn (array $p) => [
@@ -195,7 +235,7 @@ class CartService
                 $pricedItems = $priced['items'];
                 if ($priced['free_delivery_applied']) {
                     $preview['with_free_delivery'] = ['delivery_fee' => $fmt($priced['delivery_fee']), 'total' => $fmt($priced['total'])];
-                    $preview['without_free_delivery'] = $delivery($this->pricing->price($user, $cart->branch, $lines, $currency, $address, false));
+                    $preview['without_free_delivery'] = $delivery($this->pricing->price($user, $cart->branch, $lines, $currency, $address, false, $resolver));
                 }
             } catch (Throwable $e) {
                 $issue = $e->getMessage();
@@ -216,7 +256,7 @@ class CartService
 
                 return [
                     'id' => $i->id, 'product_id' => $i->branchProduct->product_id, 'name' => $i->branchProduct->product->name,
-                    'image_url' => $this->catalog->url($i->branchProduct->product->image), 'quantity' => $i->quantity, 'notes' => $i->notes,
+                    'image_url' => $this->catalog->url($i->branchProduct->product->image), 'image_thumb_url' => $this->catalog->url($i->branchProduct->product->image_thumb), 'quantity' => $i->quantity, 'notes' => $i->notes,
                     'is_available' => (bool) $i->branchProduct->is_available && (bool) $i->branchProduct->product->is_active,
                     'options' => $i->options->map(fn ($o) => ['id' => $o->id, 'name' => $o->name, 'group' => $o->group?->name, 'quantity' => (int) $o->pivot->quantity,
                         'unit_price_delta' => $money($optionPrices[$o->id]['unit_price_delta'] ?? null),
@@ -232,17 +272,17 @@ class CartService
                 ];
             })->values(),
             // 2026-12-23 (additive): package lines, each one item at the package price with its contents.
-            'packages' => $packageLines->map(function (CartPackage $p, $index) use ($pricedItems, $fmt, $preview, $cart) {
+            'packages' => $packageLines->map(function (CartPackage $p, $index) use ($pricedItems, $fmt, $preview, $cart, $resolver) {
                 $line = $pricedItems[$cart->items->count() + $index] ?? null;
                 $money = fn ($v) => $line && $fmt ? $fmt($v) : null;
-                $package = $p->package;
-                $reason = $package ? app(StorePackageService::class)->unavailableReason($package, $cart->branch, $p->quantity) : 'inactive';
+                $package = $resolver->package($cart->branch, (int) $p->store_package_id);
+                $reason = $package ? $resolver->unavailableReason($package, $cart->branch, $p->quantity) : 'inactive';
 
                 return [
                     'id' => $p->id, 'package_id' => $p->store_package_id, 'name' => $package?->name,
-                    'image_url' => $this->catalog->url($package?->image), 'quantity' => $p->quantity, 'notes' => $p->notes,
+                    'image_url' => $this->catalog->url($package?->image), 'image_thumb_url' => $this->catalog->url($package?->image_thumb), 'quantity' => $p->quantity, 'notes' => $p->notes,
                     'is_available' => $reason === null, 'unavailable_reason' => $reason,
-                    'contents' => $package ? app(CustomerPackageService::class)->contents($package) : [],
+                    'contents' => $package ? $resolver->contents($package) : [],
                     'currency' => $line ? ($preview['currency'] ?? null) : null,
                     'unit_price' => $money($line['unit_price'] ?? null),
                     'line_total' => $money($line['line_total'] ?? null),

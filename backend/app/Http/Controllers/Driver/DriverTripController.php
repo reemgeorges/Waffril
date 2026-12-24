@@ -43,8 +43,11 @@ class DriverTripController extends Controller
     public function history(Request $request)
     {
         return $this->run(function () use ($request) {
+            // 2026-12-24 (phase 5): optional ?include_cancelled=1 adds cancelled trips; the default stays completed only.
+            $request->validate(['include_cancelled' => ['nullable', 'boolean']]);
+            $statuses = $request->boolean('include_cancelled') ? [DriverTrip::STATUS_COMPLETED, DriverTrip::STATUS_CANCELLED] : [DriverTrip::STATUS_COMPLETED];
             $page = DriverTrip::query()->where('driver_id', $request->user('driver')->id)
-                ->whereIn('status', [DriverTrip::STATUS_COMPLETED])
+                ->whereIn('status', $statuses)
                 ->orderByDesc('id')->paginate(min(max((int) $request->query('per_page', 20), 1), 50));
 
             return [

@@ -60,7 +60,7 @@ export async function mockBackend(page: Page, opts: { authenticated?: boolean } 
         }),
       });
     }
-    if (url.pathname === '/api/v1/customer/content/terms') {
+    if (url.pathname === '/api/v1/customer/content/terms' || url.pathname === '/api/v1/customer/content/privacy') {
       return route.fulfill({
         status: 404,
         json: { data: null, status: false, error: 'Not found', statusCode: 404 },

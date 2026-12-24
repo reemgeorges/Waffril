@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Enums\OrderStatus;
 use App\Services\Customer\CustomerOrderService;
 use App\Support\Localization\Label;
 use Illuminate\Http\Request;
@@ -15,7 +16,22 @@ class CustomerOrderController extends CustomerController
     {
         return $this->respond(function () use ($request) {
             $scope = in_array($request->query('scope'), ['current', 'previous'], true) ? $request->query('scope') : 'all';
-            $page = $this->orders->list($this->customer($request), $scope, $this->perPage($request));
+            // 2026-12-24 (phase 5): optional filters, applied before pagination. status: one value or a
+            // comma-separated list of order statuses; from / to: inclusive calendar days (Y-m-d) in the
+            // platform timezone. Requests without them behave exactly as before.
+            $filters = $request->validate([
+                'status' => ['nullable', 'string', 'max:200', function (string $attribute, mixed $value, \Closure $fail) {
+                    $allowed = array_map(fn ($s) => $s->value, OrderStatus::cases());
+                    foreach (explode(',', (string) $value) as $status) {
+                        if (! in_array(trim($status), $allowed, true)) {
+                            $fail(__('validation.in', ['attribute' => 'status']));
+                        }
+                    }
+                }],
+                'from' => ['nullable', 'date_format:Y-m-d'],
+                'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            ]);
+            $page = $this->orders->list($this->customer($request), $scope, $this->perPage($request), $filters);
 
             return $this->paginated($page, 'orders', fn ($o) => $this->orders->present($o, false));
         });

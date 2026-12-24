@@ -29,3 +29,7 @@ tests {
     expect(b.statusCode).to.equal(res.getStatus());
   });
 }
+
+docs {
+  2026-12-24 (phase 5): optional filters, applied before pagination: status (one value or a comma-separated list of pending, accepted, assigned, picked_up, driver_arrived, delivered, cancelled), from and to (Y-m-d, inclusive calendar days in the platform timezone Asia/Damascus; to ≥ from). Invalid values → 422 with errors. Requests without them behave exactly as before. Example: GET orders?scope=previous&status=delivered,cancelled&from=2026-12-01&to=2026-12-31
+}

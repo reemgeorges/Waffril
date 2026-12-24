@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\ProductOption;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Customer\CartService;
 use App\Services\Customer\CustomerOrderService;
@@ -38,7 +39,9 @@ class CustomerCartController extends CustomerController
                 'quantity' => ['required', 'integer', 'between:1,99'],
                 'options' => ['nullable', 'array', 'max:30'],
                 'options.*.id' => ['required', 'integer'],
-                'options.*.quantity' => ['nullable', 'integer', 'between:1,20'],
+                // 2026-12-24 (phase 5): one rule with the dashboard — up to ProductOption::MAX_QUANTITY (50) here,
+                // and each option's own max_quantity at pricing/checkout (OrderPricingService::resolveOptions).
+                'options.*.quantity' => ['nullable', 'integer', 'between:1,'.ProductOption::MAX_QUANTITY],
                 'notes' => ['nullable', 'string', 'max:255'],
             ]);
             $options = collect($data['options'] ?? [])->mapWithKeys(fn ($o) => [(int) $o['id'] => (int) ($o['quantity'] ?? 1)])->all();

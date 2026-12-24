@@ -48,6 +48,8 @@ class AdminAlerts
         'order.driver_arrived' => ['orders.view', 'heroicon-o-map-pin', 'info'],
         'order.delivered' => ['orders.view', 'heroicon-o-check-circle', 'success'],
         'order.cancelled_by_customer' => ['orders.view', 'heroicon-o-x-circle', 'danger'],
+        // 2026-12-24 (phase 5): an order step succeeded but its driver-trip bookkeeping failed.
+        'trip.inconsistent' => ['orders.assign', 'heroicon-o-exclamation-triangle', 'danger'],
     ];
 
     /** Translation group of an alert type: admin.alerts.order_placed etc. */

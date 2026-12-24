@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/shared/api/errors';
 import { Img } from '@/shared/ui/kit';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
-import { type MediaCredit, useFaqs, useMediaCredits, useTerms } from './api';
+import { type MediaCredit, useFaqs, useMediaCredits, usePrivacy, useTerms } from './api';
 
 function errorMessage(error: unknown, t: (k: string) => string): string {
   if (isApiError(error) && error.kind === 'network') return t('errorNetwork');
@@ -36,6 +36,27 @@ export function TermsPage() {
       ) : null}
       {query.isSuccess && query.data === null ? (
         <EmptyState title={t('contentTermsEmptyTitle')} body={t('contentEmptyBody')} />
+      ) : null}
+      {query.data ? <div className="card mt-6 whitespace-pre-line p-6 leading-relaxed">{query.data.body}</div> : null}
+    </article>
+  );
+}
+
+/** 2026-12-24 (phase 5): the published privacy policy (admin-managed content page `privacy`). */
+export function PrivacyPolicyPage() {
+  const { t } = useTranslation();
+  const query = usePrivacy();
+  return (
+    <article aria-labelledby="page-title" className="mx-auto max-w-3xl">
+      <h1 id="page-title" className="text-2xl font-bold">
+        {query.data?.title ?? t('privacyTitle')}
+      </h1>
+      {query.isPending ? <Loading /> : null}
+      {query.isError ? (
+        <ErrorState message={errorMessage(query.error, t)} onRetry={() => void query.refetch()} />
+      ) : null}
+      {query.isSuccess && query.data === null ? (
+        <EmptyState title={t('privacyEmptyTitle')} body={t('contentEmptyBody')} />
       ) : null}
       {query.data ? <div className="card mt-6 whitespace-pre-line p-6 leading-relaxed">{query.data.body}</div> : null}
     </article>

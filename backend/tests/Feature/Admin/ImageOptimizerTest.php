@@ -156,7 +156,10 @@ class ImageOptimizerTest extends AdminPanelTestCase
         $first = $product->fresh()->image;
         $this->assertStringEndsWith('.webp', $first);
         $this->assertSame([1600, 800, 'image/webp'], $this->dimensions($first));
-        $this->assertCount(1, Storage::disk('public')->allFiles('products'), 'Only the optimized file is kept.');
+        $files = collect(Storage::disk('public')->allFiles('products'));
+        $this->assertCount(1, $files->reject(fn ($f) => str_contains($f, '/thumbs/')), 'Only the optimized file is kept.');
+        // 2026-12-24 (phase 5): plus its ~400 px list-card thumbnail.
+        $this->assertSame([$product->fresh()->image_thumb], $files->filter(fn ($f) => str_contains($f, '/thumbs/'))->values()->all());
 
         // Replacing the image: the new optimized file is saved and the model's file
         // cleanup (BaseModel) removes the previous one.

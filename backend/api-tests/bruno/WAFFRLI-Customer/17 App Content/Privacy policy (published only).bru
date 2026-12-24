@@ -1,0 +1,28 @@
+meta {
+  name: Privacy policy (published only)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/api/v1/customer/content/privacy
+  body: none
+  auth: none
+}
+
+tests {
+  test("published privacy policy, or 404 while none is published", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 404]);
+    if (res.getStatus() === 200) { expect(res.getBody().data.page).to.include.all.keys("key", "title", "body", "version", "published_at"); }
+  });
+
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}
+
+docs {
+  2026-12-24 (phase 5) — public: the published privacy policy (admin-managed content page `privacy`, same shape as the terms). Drafts are never returned (404 until published). Shown on the website at /privacy-policy (the URL for Google Play). Send Accept-Language: ar or en.
+}

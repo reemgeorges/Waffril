@@ -519,6 +519,7 @@ return [
         'section_work' => 'Work area and vehicle',
     ],
     'errors' => [
+        'trip_assignment_failed' => 'The driver could not be assigned because their trip could not be updated. Nothing was changed; try again.',
         'invalid_discount' => 'The PLUS discount must be between 0 and 100.',
         'no_active_plus_plan' => 'There is no active PLUS plan to attach the store discount to.',
         'dispatch_direct_assignment_disabled' => 'Delivery offers are on: send a delivery offer instead (drivers must accept). Use emergency assignment only if necessary.',
@@ -1349,6 +1350,7 @@ return [
         'open' => 'Open',
         'order_placed' => ['title' => 'New order', 'body' => 'Order :reference was placed.'],
         'order_cancellation_requested' => ['title' => 'Cancellation request', 'body' => 'The customer asked to cancel :reference.'],
+        'trip_inconsistent' => ['title' => 'Driver trip needs attention', 'body' => 'The order :reference moved on, but its driver trip could not be updated. Check the trip (php artisan waffrli:trips-reconcile).'],
         'order_problem_reported' => ['title' => 'Delivery problem reported', 'body' => 'A driver reported a problem on :reference.'],
         'order_no_driver_available' => ['title' => 'Order waiting for a driver', 'body' => 'No driver is available for :reference. Assign one manually or wait for automatic retry.'],
         'plus_request_submitted' => ['title' => 'New PLUS request', 'body' => 'PLUS request :reference is waiting for review.'],
@@ -1833,6 +1835,7 @@ return [
         'both_languages_required' => 'Enter the text in Arabic and English.',
         'keys' => [
             'terms' => 'Terms & Conditions',
+            'privacy' => 'Privacy policy',
         ],
     ],
     // UX overhaul (2026-11-12): names used by related-list buttons and dialogs.

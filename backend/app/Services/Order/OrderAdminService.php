@@ -94,7 +94,7 @@ class OrderAdminService
             $branch = $order->branch;
             $at = $order->isScheduled() ? $order->scheduled_for : now();
             if (! $branch || ! $this->hours->isOpenAt($branch, $at) || (! $order->isScheduled() && ! $branch->is_accepting_orders)) {
-                throw new BusinessRuleException(__('admin.errors.branch_closed'));
+                throw new BusinessRuleException(__('admin.errors.branch_closed'), errorCode: 'store_closed');
             }
 
             foreach ($order->items()->with('options')->get() as $item) {

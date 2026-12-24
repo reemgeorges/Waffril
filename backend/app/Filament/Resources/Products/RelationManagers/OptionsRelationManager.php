@@ -6,6 +6,7 @@ use App\Filament\Concerns\TranslatedRelationLabels;
 use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
+use App\Models\ProductOption;
 use App\Models\ProductOptionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -49,7 +50,7 @@ class OptionsRelationManager extends RelationManager
                 ->options(fn () => ProductOptionGroup::where('product_id', $this->getOwnerRecord()->id)->get()->mapWithKeys(fn ($g) => [$g->id => $g->name])),
             Fields::translatable('name'),
             Grid::make(2)->schema([
-                TextInput::make('max_quantity')->label(__('admin.fields.max_quantity'))->integer()->minValue(1)->maxValue(50)->default(1)->required(),
+                TextInput::make('max_quantity')->label(__('admin.fields.max_quantity'))->integer()->minValue(1)->maxValue(ProductOption::MAX_QUANTITY)->default(1)->required(),
                 TextInput::make('sort_order')->label(__('admin.fields.sort_order'))->integer()->minValue(0)->default(0),
             ]),
             Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true),

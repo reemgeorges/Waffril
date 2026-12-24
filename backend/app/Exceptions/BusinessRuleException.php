@@ -17,8 +17,11 @@ class BusinessRuleException extends RuntimeException
      * @param  ?int  $retryAfter  seconds until a retry can succeed (429 answers): sent as `retry_after` in the
      *                            envelope and as the Retry-After HTTP header
      * @param  ?string  $retryAfterSource  where the wait comes from (see PhoneOtpService::SOURCE_*)
+     * @param  ?string  $errorCode  2026-12-24 (phase 5): stable machine-readable reason (snake_case), sent as
+     *                              the optional `error_code` key next to the unchanged envelope; clients never
+     *                              need to parse the localized `error` text
      */
-    public function __construct(string $message, protected int $status = 422, public readonly ?int $retryAfter = null, public readonly ?string $retryAfterSource = null)
+    public function __construct(string $message, protected int $status = 422, public readonly ?int $retryAfter = null, public readonly ?string $retryAfterSource = null, public readonly ?string $errorCode = null)
     {
         parent::__construct($message);
     }

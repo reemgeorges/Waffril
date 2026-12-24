@@ -31,3 +31,7 @@ tests {
     expect(res.getBody().data.orders.map(o => String(o.id))).to.include(bru.getVar("order_id"));
   });
 }
+
+docs {
+  2026-12-24 (phase 5): accepts the same optional status / from / to filters as the history list (see that request).
+}

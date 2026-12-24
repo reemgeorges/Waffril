@@ -3,7 +3,6 @@
 namespace App\Services\Customer;
 
 use App\Exceptions\BusinessRuleException;
-use App\Models\ProductOption;
 use App\Models\StorePackage;
 use App\Models\User;
 use App\Services\Catalog\StorePackageService;
@@ -51,6 +50,7 @@ class CustomerPackageService
             'kind' => 'package',
             'name' => $package->name,
             'image_url' => $this->catalog->url($package->image),
+            'image_thumb_url' => $this->catalog->url($package->image_thumb),
             'price' => $this->catalog->present($price, $user),
             'is_available' => $reason === null,
             'unavailable_reason' => $reason,
@@ -59,18 +59,9 @@ class CustomerPackageService
         ];
     }
 
-    /** @return list<array{product_id: int, name: mixed, quantity: int, is_free: bool, options: list<array{id: int, name: mixed, quantity: int}>}> */
+    /** What a package contains (delegates to the operation-scoped StorePackageService: no query per package). */
     public function contents(StorePackage $package): array
     {
-        $package->loadMissing('items.product');
-        $optionNames = ProductOption::query()->whereIn('id', $package->items->flatMap(fn ($i) => array_keys($i->optionMap()))->all())->get()->keyBy('id');
-
-        return $package->items->map(fn ($item) => [
-            'product_id' => $item->product_id,
-            'name' => $item->product?->name,
-            'quantity' => $item->quantity,
-            'is_free' => (bool) $item->is_free,
-            'options' => collect($item->optionMap())->map(fn ($qty, $id) => ['id' => (int) $id, 'name' => $optionNames->get($id)?->name, 'quantity' => (int) $qty])->values()->all(),
-        ])->values()->all();
+        return $this->packages->contents($package);
     }
 }

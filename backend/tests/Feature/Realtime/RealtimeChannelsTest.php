@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Order\OrderAdminService;
 use App\Support\Broadcasting\RecordingBroadcaster;
 use Database\Seeders\Demo\DemoPeopleSeeder;
+use Illuminate\Support\Str;
 use Tests\Feature\Customer\CustomerTestCase;
 
 /**
@@ -139,17 +140,18 @@ class RealtimeChannelsTest extends CustomerTestCase
         $this->flushHeaders()->postJson('/broadcasting/auth', ['socket_id' => self::SOCKET, 'channel_name' => 'private-admin.orders'])->assertStatus(401);
     }
 
-    public function test_gps_reaches_only_current_deliveries_and_the_admin_map(): void
+    public function test_gps_reaches_only_the_admin_map_never_customers(): void
     {
         [$driver, $token] = $this->driverToken(1);
         $order = Order::where('order_number', 'DEMO-0031')->firstOrFail();
 
+        // 2026-12-24 (phase 5, permanent business decision): customers never receive live driver coordinates.
         $this->api($token)->postJson('/api/v1/driver/location', ['lat' => 33.51, 'lng' => 36.29])->assertOk();
-        $sent = RecordingBroadcaster::on("private-order.{$order->id}", 'driver.location');
-        $this->assertCount(1, $sent);
-        $this->assertSame(['driver_id' => $driver->id, 'lat' => 33.51, 'lng' => 36.29], array_intersect_key($sent[0]['payload'], array_flip(['driver_id', 'lat', 'lng'])));
-        $this->assertCount(1, RecordingBroadcaster::on('private-admin.drivers-map', 'driver.location'));
-        $this->assertSame([], RecordingBroadcaster::on("private-user.{$order->user_id}", 'driver.location'), 'GPS only on the order channel.');
+        $admin = RecordingBroadcaster::on('private-admin.drivers-map', 'driver.location');
+        $this->assertCount(1, $admin);
+        $this->assertSame(['driver_id' => $driver->id, 'lat' => 33.51, 'lng' => 36.29], array_intersect_key($admin[0]['payload'], array_flip(['driver_id', 'lat', 'lng'])));
+        $this->assertSame([], RecordingBroadcaster::on("private-order.{$order->id}", 'driver.location'), 'No GPS on the customer order channel.');
+        $this->assertSame([], RecordingBroadcaster::on("private-user.{$order->user_id}", 'driver.location'), 'No GPS on the customer user channel.');
 
         // Status change announced to customer, driver(s) and operations; the
         // previous driver learns it lost the delivery.
@@ -167,6 +169,53 @@ class RealtimeChannelsTest extends CustomerTestCase
         RecordingBroadcaster::reset();
         $this->api($token)->postJson('/api/v1/driver/location', ['lat' => 33.52, 'lng' => 36.3])->assertStatus(409);
         $this->assertSame([], RecordingBroadcaster::$sent);
+    }
+
+    public function test_no_location_path_reaches_customers_even_after_reconnecting_and_trips_still_count_distance(): void
+    {
+        [$driver, $driverToken] = $this->driverToken(1);
+        $order = Order::where('order_number', 'DEMO-0031')->firstOrFail();   // assigned to driver 1
+        $owner = User::findOrFail($order->user_id);
+        $customerToken = $this->loginCustomer($owner);
+        $sample = fn (float $lat) => ['lat' => $lat, 'lng' => 36.29, 'accuracy_m' => 5, 'sample_id' => (string) Str::uuid(),
+            'recorded_at' => now()->utc()->format('Y-m-d\TH:i:s.v\Z')];
+
+        // Legacy plain fix and validated movement samples (both publish paths).
+        RecordingBroadcaster::reset();
+        $this->api($driverToken)->postJson('/api/v1/driver/location', ['lat' => 33.51, 'lng' => 36.29])->assertOk();
+        $this->travel(15)->seconds();
+        $this->api($driverToken)->postJson('/api/v1/driver/location', $sample(33.512))->assertOk();
+        $this->travel(15)->seconds();
+        $moved = $this->api($driverToken)->postJson('/api/v1/driver/location', $sample(33.513))->assertOk();
+        $this->assertGreaterThan(0, (int) $moved->json('data.tracking.distance_m'), 'Trip distance still increases.');
+
+        $this->assertGreaterThanOrEqual(2, count(RecordingBroadcaster::on('private-admin.drivers-map', 'driver.location')), 'Administrators still see the driver.');
+        $customerChannels = ["private-order.{$order->id}", "private-user.{$owner->id}"];
+        $this->assertNotEmpty(RecordingBroadcaster::$sent);
+        foreach (RecordingBroadcaster::$sent as $event) {
+            if (array_intersect($event['channels'], $customerChannels) !== []) {
+                $this->assertNotSame('driver.location', $event['event'], 'A customer channel received driver.location.');
+                $this->assertArrayNotHasKey('lat', $event['payload']);
+            }
+        }
+        foreach ($customerChannels as $channel) {
+            $this->assertSame([], RecordingBroadcaster::on($channel, 'driver.location'), $channel);
+        }
+
+        // The customer reconnects (re-authorizes the order channel): status events yes, GPS still no.
+        $this->authorizeChannel('/api/v1/customer/broadcasting/auth', $customerToken, "private-order.{$order->id}")->assertOk();
+        RecordingBroadcaster::reset();
+        $this->travel(15)->seconds();
+        $this->api($driverToken)->postJson('/api/v1/driver/location', $sample(33.514))->assertOk();
+        $this->assertSame([], RecordingBroadcaster::on("private-order.{$order->id}", 'driver.location'));
+        $this->assertCount(1, RecordingBroadcaster::on('private-admin.drivers-map', 'driver.location'));
+
+        app(OrderAdminService::class)->markPickedUp($order->fresh(), $driver);
+        $this->assertCount(1, RecordingBroadcaster::on("private-order.{$order->id}", 'order.status_changed'), 'Customers still receive status changes.');
+
+        // The customer's order payload carries no driver coordinates.
+        $payload = $this->api($customerToken)->getJson("/api/v1/customer/orders/{$order->id}")->assertOk()->json('data.order.driver');
+        $this->assertSame([], array_intersect(array_keys((array) $payload), ['lat', 'lng', 'last_lat', 'last_lng', 'location']));
     }
 
     public function test_new_orders_and_cancellation_requests_alert_operations(): void

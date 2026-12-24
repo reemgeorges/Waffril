@@ -519,6 +519,7 @@ return [
         'section_work' => 'مكان العمل والمركبة',
     ],
     'errors' => [
+        'trip_assignment_failed' => 'تعذّر تعيين السائق لأن رحلته لم تُحدَّث. لم يتغيّر شيء؛ حاول مرة أخرى.',
         'invalid_discount' => 'يجب أن تكون نسبة خصم بلس بين 0 و100.',
         'no_active_plus_plan' => 'لا توجد خطة بلس فعّالة لربط خصم المتجر بها.',
         'dispatch_direct_assignment_disabled' => 'عروض التوصيل مفعّلة: أرسل عرض توصيل بدلاً من ذلك (يجب أن يقبل السائق). استخدم الإسناد الطارئ عند الضرورة فقط.',
@@ -1349,6 +1350,7 @@ return [
         'open' => 'فتح',
         'order_placed' => ['title' => 'طلب جديد', 'body' => 'تم إنشاء الطلب :reference.'],
         'order_cancellation_requested' => ['title' => 'طلب إلغاء', 'body' => 'طلب العميل إلغاء :reference.'],
+        'trip_inconsistent' => ['title' => 'رحلة سائق تحتاج مراجعة', 'body' => 'تقدّم الطلب :reference لكن تعذّر تحديث رحلة السائق. راجع الرحلة (php artisan waffrli:trips-reconcile).'],
         'order_problem_reported' => ['title' => 'مشكلة في التوصيل', 'body' => 'أبلغ سائق عن مشكلة في :reference.'],
         'order_no_driver_available' => ['title' => 'طلب بانتظار سائق', 'body' => 'لا يوجد سائق متاح للطلب :reference. أسنده يدوياً أو انتظر إعادة المحاولة التلقائية.'],
         'plus_request_submitted' => ['title' => 'طلب بلس جديد', 'body' => 'طلب بلس :reference بانتظار المراجعة.'],
@@ -1833,6 +1835,7 @@ return [
         'both_languages_required' => 'اكتب النص بالعربية والإنجليزية.',
         'keys' => [
             'terms' => 'الشروط والأحكام',
+            'privacy' => 'سياسة الخصوصية',
         ],
     ],
     // UX overhaul (2026-11-12): names used by related-list buttons and dialogs.

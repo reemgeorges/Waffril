@@ -11,6 +11,7 @@ use App\Models\AdminAuditLog;
 use App\Models\City;
 use App\Models\Driver;
 use App\Models\DriverTrip;
+use App\Models\DriverTripOrder;
 use App\Models\Order;
 use App\Services\Driver\DriverMovementService;
 use App\Services\Driver\DriverRecommendationService;
@@ -551,5 +552,122 @@ class DriverTripTest extends AdminPanelTestCase
         } catch (BusinessRuleException) {
             $this->addToAssertionCount(1);
         }
+    }
+
+    /* 2026-12-24 (phase 5): trip consistency, fix validation, notification trip_id, history filter. */
+
+    protected function failingTrips(): void
+    {
+        $this->mock(DriverTripService::class, fn ($mock) => $mock->shouldReceive('onTransition')->andThrow(new \RuntimeException('trip storage failed')));
+    }
+
+    public function test_an_assignment_is_refused_when_its_trip_cannot_be_created(): void
+    {
+        $order = $this->order($this->customer(), $this->branch($this->store(), $this->cityModel), '9');
+        $orders = app(OrderAdminService::class);
+        $orders->accept($order, $this->superAdmin());
+        $this->failingTrips();
+
+        try {
+            app(OrderAdminService::class)->assignDriver($order->fresh(), $this->driverModel, $this->superAdmin());
+            $this->fail('The assignment must not survive a failed trip association.');
+        } catch (BusinessRuleException $e) {
+            $this->assertSame('trip_assignment_failed', $e->errorCode);
+            $this->assertSame(409, $e->getStatus());
+        }
+        $fresh = $order->fresh();
+        $this->assertSame(OrderStatus::Accepted, $fresh->status, 'Rolled back: still waiting for a driver.');
+        $this->assertNull($fresh->driver_id);
+        $this->assertSame(0, DriverTrip::query()->count());
+        $this->assertSame(0, DriverTripOrder::query()->count());
+        $this->assertFalse(DB::table('order_status_histories')->where('order_id', $order->id)->where('to_status', 'assigned')->exists());
+    }
+
+    public function test_a_failure_after_assignment_never_blocks_the_customer_and_alerts_admins(): void
+    {
+        $order = $this->assignedOrder();
+        $this->assertTrue(app(DriverTripService::class)->isLinked($order));
+        $this->failingTrips();
+
+        app(OrderAdminService::class)->markPickedUp($order->fresh(), $this->driverModel);
+        $this->assertSame(OrderStatus::PickedUp, $order->fresh()->status, 'The delivery goes on.');
+        $alert = DB::table('notifications')->where('data', 'like', '%trip.inconsistent%')->first();
+        $this->assertNotNull($alert, 'Administrators are alerted.');
+    }
+
+    public function test_the_reconciliation_command_reports_and_reattaches_only_active_orders(): void
+    {
+        $active = $this->assignedOrder();
+        DriverTripOrder::query()->where('order_id', $active->id)->delete();   // simulate a lost link
+        $this->assertFalse(app(DriverTripService::class)->isLinked($active->fresh()));
+
+        $this->artisan('waffrli:trips-reconcile')->expectsOutputToContain('Active orders without an open trip link: 1')
+            ->expectsOutputToContain('Report only')->assertSuccessful();
+        $this->assertFalse(app(DriverTripService::class)->isLinked($active->fresh()), 'Report only changes nothing.');
+
+        $before = DriverTrip::query()->get(['id', 'actual_distance_m', 'payable_distance_m', 'total_amount'])->toArray();
+        $this->artisan('waffrli:trips-reconcile', ['--apply' => true])->expectsOutputToContain('Re-attached 1 active order')->assertSuccessful();
+        $this->assertTrue(app(DriverTripService::class)->isLinked($active->fresh()));
+        $this->assertSame($before, DriverTrip::query()->whereIn('id', array_column($before, 'id'))->get(['id', 'actual_distance_m', 'payable_distance_m', 'total_amount'])->toArray(), 'No distance or earnings rewritten.');
+        $this->assertSame(1, DriverTrip::query()->whereIn('status', DriverTrip::OPEN_STATUSES)->where('driver_id', $this->driverModel->id)->count(), 'Still one open trip per driver.');
+    }
+
+    public function test_arrival_refuses_mocked_or_stale_fixes_but_keeps_the_no_fix_review_path(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $this->deliveredTrip();
+        $token = $this->token();
+        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk();
+
+        $atOffice = ['lat' => 33.5001, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()];
+        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', $atOffice + ['is_mocked' => true])
+            ->assertStatus(422)->assertJsonPath('error_code', 'location_mocked_location');
+        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', ['recorded_at' => now()->subMinutes(10)->toIso8601String()] + $atOffice)
+            ->assertStatus(422)->assertJsonPath('error_code', 'location_stale_fix');
+        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', ['accuracy_m' => 400] + $atOffice)
+            ->assertStatus(422)->assertJsonPath('error_code', 'location_inaccurate_fix');
+        $this->assertSame(DriverTrip::STATUS_RETURNING, DriverTrip::query()->sole()->status);
+
+        // No usable fix at all (weak GPS): still accepted, recorded without a distance for review.
+        $this->travel(10)->minutes();
+        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office')->assertOk()->assertJsonPath('data.trip.completion', 'returned_to_office');
+        $trip = DriverTrip::query()->sole();
+        $this->assertNull($trip->return_arrival_distance_m);
+        $this->assertSame(2346, $trip->return_locked_distance_m, 'The locked return is unchanged.');
+    }
+
+    public function test_finishing_ignores_a_mocked_fix_and_never_credits_fabricated_distance(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $this->deliveredTrip();
+        $token = $this->token();
+        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk();
+        $this->withToken($token)->postJson('/api/v1/driver/trip/finish', ['lat' => 34.9, 'lng' => 37.9, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String(), 'is_mocked' => true])
+            ->assertOk()->assertJsonPath('data.trip.completion', 'return_locked');
+        $trip = DriverTrip::query()->sole();
+        $this->assertNotContains(34.9, array_map(fn ($s) => (float) ($s['lat'] ?? 0), $trip->stops), 'The simulated position is never stored.');
+        $this->assertSame(2568, $trip->payable_distance_m, 'Delivery 222 m + locked return 2346 m, unchanged.');
+    }
+
+    public function test_trip_notifications_carry_trip_id_and_cancelled_trips_are_opt_in(): void
+    {
+        $this->deliveredTrip();
+        $trip = DriverTrip::query()->sole();
+        app(DriverTripService::class)->requestReturn($trip, $this->superAdmin());
+        // An older notification without trip_id stays readable.
+        DB::table('notifications')->insert(['id' => (string) Str::uuid(), 'type' => 'driver.order_assigned', 'notifiable_type' => $this->driverModel->getMorphClass(),
+            'notifiable_id' => $this->driverModel->id, 'data' => json_encode(['event' => 'driver.order_assigned', 'message' => 'Old']), 'created_at' => now()->subDay(), 'updated_at' => now()->subDay()]);
+
+        $token = $this->token();
+        $items = collect($this->withToken($token)->getJson('/api/v1/driver/notifications')->assertOk()->json('data.notifications'));
+        $returnRequest = $items->firstWhere('event', 'driver.trip_return_requested');
+        $this->assertSame($trip->id, $returnRequest['trip_id']);
+        $this->assertNull($items->firstWhere('event', 'driver.order_assigned')['trip_id']);
+
+        DriverTrip::query()->whereKey($trip->id)->update(['status' => DriverTrip::STATUS_CANCELLED, 'completion' => 'no_orders', 'completed_at' => now()]);
+        $this->assertSame(0, $this->withToken($token)->getJson('/api/v1/driver/trips')->assertOk()->json('data.pagination.total'), 'Default unchanged: completed only.');
+        $this->assertSame(1, $this->withToken($token)->getJson('/api/v1/driver/trips?include_cancelled=1')->assertOk()->json('data.pagination.total'));
     }
 }

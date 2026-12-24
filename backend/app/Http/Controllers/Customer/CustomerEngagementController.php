@@ -31,7 +31,7 @@ class CustomerEngagementController extends CustomerController
             $products = $user->favoriteProducts()->where('is_active', true)->with(['store', 'categories'])->orderByPivot('created_at', 'desc')->get();
 
             return ['favorites' => $products->map(fn (Product $p) => [
-                'id' => $p->id, 'name' => $p->name, 'image_url' => $this->catalog->url($p->image),
+                'id' => $p->id, 'name' => $p->name, 'image_url' => $this->catalog->url($p->image), 'image_thumb_url' => $this->catalog->url($p->image_thumb),
                 'store' => ['id' => $p->store->id, 'name' => $p->store->name],
             ])->values()];
         });

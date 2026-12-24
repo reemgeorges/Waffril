@@ -160,6 +160,42 @@ All additive; older apps keep working. Details: `docs/waffrli/eight-features-202
   (`product_id` is `null` on a package line).
 * **Never exposed to customers**: restaurant discount, restaurant payable, platform retained amount.
 
+## Phase 5 additions (2026-12-24)
+
+All additive; existing requests and fields are unchanged. Mobile details and real examples:
+`WAFFRLI_PHASE_5_MOBILE_HANDOFF.md` (repository root).
+
+* **Performance** — `GET branches/{branch}/packages` and `GET carts` use a fixed number of queries
+  (21 and 25 on the benchmark fixtures, whatever the number of packages or package lines).
+* **Thumbnails** — `image_thumb_url` next to `image_url` (products, packages, product and store
+  categories, offers, favorites, cart lines) and `logo_thumb_url` next to `logo_url` (stores):
+  ~400 px WebP, absolute URL, `null` when none exists yet.
+* **Offer metadata** — product cards' `offer` adds `discount_type` (`percent` | `fixed`) and
+  `discount_value` (percent: decimal string such as `"10"`; fixed: price object in the display
+  currency), the same types as `GET offers` — which keeps its four decimals (`"10.0000"`), so parse
+  the value as a decimal, never compare strings.
+* **Package stock** — `POST cart/packages` / `PATCH cart/packages/{line}` check the resulting
+  quantity: `422` with `error_code: insufficient_stock` (message states how many are left),
+  `package_unavailable`, or `quantity_limit` (> 99). The cart is unchanged on refusal; stock is
+  still reserved only at checkout.
+* **Option quantities** — one rule: up to `50` per option on a line (`ProductOption::MAX_QUANTITY`,
+  same as the dashboard) and never above the option's own `max_quantity` (422
+  `error_code: option_invalid`).
+* **Error codes** — business refusals add an optional `error_code` (stable snake_case) beside the
+  unchanged envelope: `price_changed`, `package_unavailable`, `insufficient_stock`,
+  `quantity_limit`, `store_closed`, `store_not_accepting`, `ordering_blocked`, `ordering_paused`,
+  `delivery_not_covered`, `below_min_order`, `item_unavailable`, `option_invalid`,
+  `option_selection_rule`, `not_in_your_city`, `cart_empty`, `checkout_conflict`,
+  `plus_benefit_unavailable`, `orders_in_progress` (account deletion), `account_pending_deletion`,
+  `account_closed`, `account_suspended`. HTTP status codes and localized `error` texts are unchanged.
+* **Addresses** — `PUT addresses/{address}` is an alias of `PATCH` (same partial update).
+* **Order history** — `GET orders` accepts optional `status` (one or comma-separated),
+  `from` / `to` (`Y-m-d`, inclusive, Asia/Damascus); filtered before pagination.
+* **Privacy** — public `GET content/privacy` (published admin page; 404 until published); website
+  `/privacy-policy` and `/delete-account`.
+* **GPS privacy** — customers never receive `driver.location` events (order channels carry order
+  events only).
+
 ## Endpoint inventory
 
 Generated from `php artisan route:list --path=api/v1/customer` (63 routes). "token" = `auth:user` + `guard.identity:user` + `customer.active` + `throttle:customer-api`.

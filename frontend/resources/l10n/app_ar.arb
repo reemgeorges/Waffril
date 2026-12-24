@@ -769,5 +769,21 @@
   "packageFreeItem": "مجاناً",
   "packageUnavailable": "هذه الباقة غير متاحة حالياً",
   "packageAdded": "تمت إضافة الباقة إلى السلة",
-  "packageTitle": "باقة"
+  "packageTitle": "باقة",
+  "privacyTitle": "سياسة الخصوصية",
+  "privacyEmptyTitle": "لم تُنشر سياسة الخصوصية بعد",
+  "deleteAccountTitle": "حذف الحساب",
+  "deleteAccountIntro": "يمكنك حذف حسابك في وفرلي من هنا دون التطبيق. لحماية حسابك تؤكد أولاً أنك صاحبه برمز يُرسل إلى هاتفك.",
+  "deleteAccountWhatHappens": "ماذا يحدث عند حذف حسابك",
+  "deleteAccountPointDeactivated": "يُعطَّل حسابك فوراً ويُسجَّل خروجك من جميع الأجهزة.",
+  "deleteAccountPointRecovery": "يمكنك استعادته خلال 30 يوماً بتسجيل الدخول مجدداً برقم الهاتف نفسه.",
+  "deleteAccountPointDeleted": "تُحذف سلالك فوراً. وبعد مرور 30 يوماً يُغلق الحساب نهائياً ويمكن لفريقنا إزالة بياناتك الشخصية منه.",
+  "deleteAccountPointKept": "تُحفظ الطلبات والمدفوعات والمبالغ المستردة وسجلات المحفظة لأغراض المحاسبة، ولا تعود تدل عليك بعد إزالة بياناتك الشخصية.",
+  "deleteAccountPointWallet": "لا يمكنك حذف حسابك أثناء وجود طلب قيد التنفيذ. وإن بقي رصيد في محفظتك فتواصل مع الدعم: لا تُزال البيانات الشخصية إلا بعد تسويته.",
+  "deleteAccountSignInFirst": "سجّل الدخول برقم هاتفك للمتابعة. سنرسل لك رمزاً لمرة واحدة.",
+  "deleteAccountSignIn": "سجّل الدخول للمتابعة",
+  "deleteAccountConfirmLabel": "أفهم أن حسابي سيُعطَّل ولا يمكن استعادته إلا خلال 30 يوماً.",
+  "deleteAccountButton": "احذف حسابي",
+  "deleteAccountDone": "تم استلام طلب حذف حسابك.",
+  "deleteAccountRecoverUntil": "يمكنك استعادته بتسجيل الدخول مجدداً حتى {date}."
 }

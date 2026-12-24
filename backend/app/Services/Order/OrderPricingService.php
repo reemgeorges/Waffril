@@ -61,10 +61,10 @@ class OrderPricingService
      * @param  list<array{branch_product_id: int, quantity: int, options?: array<int|string, int>, notes?: ?string}>  $lines  options: product_option_id => quantity
      * @return array<string, mixed>
      */
-    public function price(User $user, Branch $branch, array $lines, Currency $currency, ?UserAddress $address, bool $wantFreeDelivery): array
+    public function price(User $user, Branch $branch, array $lines, Currency $currency, ?UserAddress $address, bool $wantFreeDelivery, ?StorePackageService $packages = null): array
     {
         if ($lines === []) {
-            throw new BusinessRuleException(__('messages.customer.cart_empty'), 422);
+            throw new BusinessRuleException(__('messages.customer.cart_empty'), 422, errorCode: 'cart_empty');
         }
 
         $default = Currency::query()->default()->firstOrFail();
@@ -78,10 +78,18 @@ class OrderPricingService
         $items = [];
         $subtotal = BigDecimal::zero();
         $store = $branch->store;
+        // Phase 5: package lines share one operation-scoped resolver (bulk-loaded; the caller may
+        // pass its own so several pricing passes over the same cart reuse it). Checkout passes none:
+        // every order is priced from fresh reads.
+        $packageIds = array_values(array_filter(array_map(fn ($l) => isset($l['store_package_id']) ? (int) $l['store_package_id'] : null, $lines)));
+        if ($packageIds !== []) {
+            $packages ??= app(StorePackageService::class);
+            $packages->prime($branch, $packageIds);
+        }
         foreach ($lines as $line) {
             // 2026-12-23: a package line — one item at the package price (StorePackageService).
             if (isset($line['store_package_id'])) {
-                $item = app(StorePackageService::class)->priceLine($branch, $line, $currency, $convert);
+                $item = $packages->priceLine($branch, $line, $currency, $convert);
                 $subtotal = $subtotal->plus($item['line_subtotal']);
                 $items[] = $item;
 
@@ -90,7 +98,7 @@ class OrderPricingService
             $bp = $branchProducts->get($line['branch_product_id']);
             $product = $bp?->product;
             if (! $bp || ! $bp->is_available || ! $product || ! $product->is_active || $product->trashed()) {
-                throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422);
+                throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422, errorCode: 'item_unavailable');
             }
             $quantity = (int) $line['quantity'];
             if ($quantity < 1 || $quantity > 99) {
@@ -256,7 +264,7 @@ class OrderPricingService
             $branchOption = $branchOptions->get((int) $optionId);
             if (! $option || ! $option->is_active || $option->trashed() || ! $branchOption || ! $branchOption->is_available
                 || $qty < 1 || $qty > max(1, (int) $option->max_quantity)) {
-                throw new BusinessRuleException(__('messages.customer.option_invalid'), 422);
+                throw new BusinessRuleException(__('messages.customer.option_invalid'), 422, errorCode: 'option_invalid');
             }
             $resolved[] = [$option->setRelation('group', $groups->firstWhere('id', $option->option_group_id)), $branchOption, $qty];
         }
@@ -266,7 +274,7 @@ class OrderPricingService
             if ($count < $group->min_select || $count > $group->max_select) {
                 throw new BusinessRuleException(__('messages.customer.option_selection_rule', [
                     'min' => $group->min_select, 'max' => $group->max_select, 'group' => $group->name,
-                ]), 422);
+                ]), 422, errorCode: 'option_selection_rule');
             }
         }
 

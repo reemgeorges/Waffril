@@ -109,7 +109,7 @@ class CheckoutService
     public function placeOrder(User $user, Branch $branch, array $lines, array $data): Order
     {
         if (! PlatformSettings::get('orders.accepting_new')) {
-            throw new BusinessRuleException(PlatformSettings::text('maintenance.message') ?? __('messages.customer.ordering_paused'), 409);
+            throw new BusinessRuleException(PlatformSettings::text('maintenance.message') ?? __('messages.customer.ordering_paused'), 409, errorCode: 'ordering_paused');
         }
 
         // 2026-12-20: a customer blocked from ordering (by account or phone) places no new order.
@@ -122,7 +122,7 @@ class CheckoutService
 
         $address = $this->address($user, $data['address_id'] ?? null);
         if ($address->city_id !== $branch->city_id || ! $branch->is_active || ! $branch->store?->is_active) {
-            throw new BusinessRuleException(__('messages.customer.not_in_your_city'), 422);
+            throw new BusinessRuleException(__('messages.customer.not_in_your_city'), 422, errorCode: 'not_in_your_city');
         }
 
         $currency = $this->currency($user, $data['currency_id'] ?? null);
@@ -135,10 +135,10 @@ class CheckoutService
         // default when one is available; an explicit false keeps it off.
         $priced = $this->pricing->price($user, $branch, $lines, $currency, $address, (bool) ($data['use_free_delivery'] ?? true));
         if (! $priced['delivery_covered']) {
-            throw new BusinessRuleException(__('messages.customer.delivery_not_covered'), 422);
+            throw new BusinessRuleException(__('messages.customer.delivery_not_covered'), 422, errorCode: 'delivery_not_covered');
         }
         if (! $priced['meets_min_order']) {
-            throw new BusinessRuleException(__('messages.customer.below_min_order', ['amount' => Denomination::presentString($priced['min_order_amount'], $currency).' '.$currency->code]), 422);
+            throw new BusinessRuleException(__('messages.customer.below_min_order', ['amount' => Denomination::presentString($priced['min_order_amount'], $currency).' '.$currency->code]), 422, errorCode: 'below_min_order');
         }
         // 2026-12-23: cart revalidation — prices follow live store exchange rates; when the app
         // sends the total it showed (expected_total, displayed denomination) and the server's
@@ -148,12 +148,12 @@ class CheckoutService
             if ($expected === null || ! $expected->isEqualTo($priced['total'])) {
                 throw new BusinessRuleException(__('messages.customer.price_changed', [
                     'total' => Denomination::presentString($priced['total'], $currency).' '.$currency->code,
-                ]), 409);
+                ]), 409, errorCode: 'price_changed');
             }
         }
 
         if ($priced['free_delivery_applied'] && ! $this->plus->consumeFreeDelivery($priced['plus_cycle'])) {
-            throw new BusinessRuleException(__('messages.customer.plus_request_invalid'), 409);
+            throw new BusinessRuleException(__('messages.customer.plus_request_invalid'), 409, errorCode: 'plus_benefit_unavailable');
         }
 
         $total = $priced['total'];
@@ -260,7 +260,7 @@ class CheckoutService
                 }
             }
         }
-        throw new BusinessRuleException(__('messages.customer.checkout_conflict'), 409);
+        throw new BusinessRuleException(__('messages.customer.checkout_conflict'), 409, errorCode: 'checkout_conflict');
     }
 
     /** Characters of the random part: no 0/O, 1/I/L, so it can be read out on the phone. */
@@ -311,10 +311,10 @@ class CheckoutService
     {
         if ($scheduledFor === null) {
             if (! $branch->is_accepting_orders) {
-                throw new BusinessRuleException(__('messages.customer.branch_not_accepting'), 422);
+                throw new BusinessRuleException(__('messages.customer.branch_not_accepting'), 422, errorCode: 'store_not_accepting');
             }
             if (! $this->hours->isOpenAt($branch, now())) {
-                throw new BusinessRuleException(__('messages.customer.branch_closed'), 422);
+                throw new BusinessRuleException(__('messages.customer.branch_closed'), 422, errorCode: 'store_closed');
             }
 
             return null;
@@ -327,7 +327,7 @@ class CheckoutService
             throw new BusinessRuleException(__('messages.customer.schedule_invalid', ['from' => $from->toIso8601String(), 'to' => $to->toIso8601String()]), 422);
         }
         if (! $this->hours->isOpenAt($branch, $at)) {
-            throw new BusinessRuleException(__('messages.customer.branch_closed'), 422);
+            throw new BusinessRuleException(__('messages.customer.branch_closed'), 422, errorCode: 'store_closed');
         }
 
         return $at;

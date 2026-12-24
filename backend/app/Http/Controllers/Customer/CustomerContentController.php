@@ -24,20 +24,29 @@ class CustomerContentController extends CustomerController
 {
     public function terms()
     {
-        return $this->respond(function () {
-            $page = ContentPage::query()->where('key', ContentPage::TERMS)->where('is_published', true)->first();
-            if (! $page) {
-                throw new BusinessRuleException(__('messages.customer.content_not_published'), 404);
-            }
+        return $this->respond(fn () => ['page' => $this->published(ContentPage::TERMS)]);
+    }
 
-            return ['page' => [
-                'key' => $page->key,
-                'title' => $page->title,
-                'body' => $page->body,
-                'version' => $page->version,
-                'published_at' => $page->published_at?->toIso8601String(),
-            ]];
-        });
+    /** 2026-12-24 (phase 5): the published privacy policy (public; drafts are never exposed). */
+    public function privacy()
+    {
+        return $this->respond(fn () => ['page' => $this->published(ContentPage::PRIVACY)]);
+    }
+
+    protected function published(string $key): array
+    {
+        $page = ContentPage::query()->where('key', $key)->where('is_published', true)->first();
+        if (! $page) {
+            throw new BusinessRuleException(__('messages.customer.content_not_published'), 404);
+        }
+
+        return [
+            'key' => $page->key,
+            'title' => $page->title,
+            'body' => $page->body,
+            'version' => $page->version,
+            'published_at' => $page->published_at?->toIso8601String(),
+        ];
     }
 
     public function faqs()

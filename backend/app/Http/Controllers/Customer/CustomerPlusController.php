@@ -154,7 +154,7 @@ class CustomerPlusController extends CustomerController
                 'custom' => true,
             };
             if (! $valid) {
-                throw new BusinessRuleException(__('messages.customer.plus_request_invalid'), 422);
+                throw new BusinessRuleException(__('messages.customer.plus_request_invalid'), 422, errorCode: 'plus_benefit_unavailable');
             }
 
             try {

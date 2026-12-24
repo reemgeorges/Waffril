@@ -3810,6 +3810,50 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - customer-api
+    put:
+      tags:
+        - Customer
+      operationId: customer.addressesAddress.put
+      summary: 'Customeraddresscontroller Update'
+      description: |-
+        Requires a `user` token.
+        Throttle: `customer-api`.
+        Handler: `Customer\CustomerAddressController@update`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: address
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          customerToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
   '/api/v1/customer/addresses/{address}/default':
     post:
       tags:
@@ -5912,6 +5956,33 @@ paths:
         Public (no token).
         Throttle: `customer-content`.
         Handler: `Customer\CustomerContentController@mediaCredits`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-content
+  /api/v1/customer/content/privacy:
+    get:
+      tags:
+        - Customer
+      operationId: customer.contentPrivacy.get
+      summary: 'Customercontentcontroller Privacy'
+      description: |-
+        Public (no token).
+        Throttle: `customer-content`.
+        Handler: `Customer\CustomerContentController@privacy`.
       parameters:
         -
           $ref: '#/components/parameters/AcceptLanguage'

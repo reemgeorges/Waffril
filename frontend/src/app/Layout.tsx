@@ -186,7 +186,7 @@ export function Layout() {
       </main>
 
       <footer className="border-t border-line bg-surface px-4 pt-6 pb-24 text-center text-sm text-muted lg:pb-6">
-        <nav aria-label={t('footerNavigation')} className="mb-2 flex justify-center gap-4">
+        <nav aria-label={t('footerNavigation')} className="mb-2 flex flex-wrap justify-center gap-x-4 gap-y-2">
           <Link to="/terms" className="underline-offset-4 hover:underline">
             {t('contentTermsTitle')}
           </Link>
@@ -195,6 +195,12 @@ export function Layout() {
           </Link>
           <Link to="/credits" className="underline-offset-4 hover:underline">
             {t('creditsTitle')}
+          </Link>
+          <Link to="/privacy-policy" className="underline-offset-4 hover:underline">
+            {t('privacyTitle')}
+          </Link>
+          <Link to="/delete-account" className="underline-offset-4 hover:underline">
+            {t('deleteAccountTitle')}
           </Link>
         </nav>
         {t('footerRights', { year: new Date().getFullYear() })}

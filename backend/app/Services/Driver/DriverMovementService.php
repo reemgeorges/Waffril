@@ -100,6 +100,8 @@ final class DriverMovementService
                 // Do not move the live pin backwards if a legacy client sent a newer update.
                 if ($driver->last_location_at === null || $driver->last_location_at->lte($at)) {
                     Driver::query()->whereKey($driver->id)->update(['last_lat' => $lat, 'last_lng' => $lng, 'last_location_at' => $at, 'updated_at' => $now]);
+                    // Admin driver map ONLY (2026-12-24: customers never receive driver coordinates;
+                    // the order ids are event context, never broadcast channels).
                     $trackable = $orders->filter(fn (Order $order) => ChannelAccess::orderIsTrackable($order, $driver))->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
                     if ($orders->isNotEmpty()) {
                         Realtime::publish(new DriverLocationUpdated((int) $driver->id, $trackable, $lat, $lng, $at->toIso8601String()));

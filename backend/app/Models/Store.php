@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasImageThumbnails;
 use App\Services\Plus\StorePlusDiscounts;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Store extends BaseModel
 {
+    use HasImageThumbnails;
+
     protected $fillable = [
         'name' => 'name',
         'slug' => 'slug',
@@ -30,6 +33,9 @@ class Store extends BaseModel
     protected $translatable = ['name', 'description'];
 
     protected array $fileAttributes = ['logo' => 'single'];
+
+    /** 2026-12-24 (phase 5): list-card thumbnail of the logo (HasImageThumbnails). */
+    protected array $thumbnails = ['logo' => 'logo_thumb'];
 
     protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer', 'usd_to_syp_rate' => 'decimal:12', 'restaurant_discount_percent' => 'decimal:2'];
 

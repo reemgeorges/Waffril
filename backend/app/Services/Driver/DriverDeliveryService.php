@@ -104,7 +104,7 @@ class DriverDeliveryService
     {
         $order = $this->ownOrder($driver, $orderId);
         if ($order->status === OrderStatus::Delivered) {
-            throw new BusinessRuleException(__('messages.driver.already_delivered'), 409);
+            throw new BusinessRuleException(__('messages.driver.already_delivered'), 409, errorCode: 'already_delivered');
         }
 
         $currency = $order->currency;
@@ -145,7 +145,7 @@ class DriverDeliveryService
             }
             // A concurrent second "deliver" loses the race inside the lock: report it as a duplicate.
             if ($e instanceof BusinessRuleException && $order->fresh()->status === OrderStatus::Delivered) {
-                throw new BusinessRuleException(__('messages.driver.already_delivered'), 409);
+                throw new BusinessRuleException(__('messages.driver.already_delivered'), 409, errorCode: 'already_delivered');
             }
             throw $e;
         }
@@ -190,9 +190,9 @@ class DriverDeliveryService
             'updated_at' => $at,
         ]);
 
-        // WAFFRLI (2026-11-03): live position to the customers of the orders
-        // this driver is delivering RIGHT NOW (re-checked at send time) and
-        // to the admin driver map. Not stored as history.
+        // Live position to the admin driver map ONLY (2026-12-24: customers never
+        // receive driver coordinates; the current order ids travel as event
+        // context and are never used as broadcast channels). Not stored as history.
         $trackable = $orders->filter(fn (Order $order) => ChannelAccess::orderIsTrackable($order, $driver))->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         Realtime::publish(new DriverLocationUpdated((int) $driver->id, $trackable, round($lat, 7), round($lng, 7), $at->toIso8601String()));
 
