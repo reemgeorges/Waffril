@@ -93,6 +93,30 @@ class DriverTripService
         };
     }
 
+    /**
+     * 2026-12-24 (phase 5): re-attach an ACTIVE order (assigned / picked up / arrived) that has no open
+     * trip link, for `waffrli:trips-reconcile --apply`. Never touches delivered, cancelled or settled data.
+     */
+    public function reattach(Order $order): bool
+    {
+        return DB::transaction(function () use ($order) {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            if ($order->driver_id === null || ! in_array($order->status, OrderStatus::onTheRoadCases(), true) || $this->isLinked($order)) {
+                return false;
+            }
+            $this->attach($order, (int) $order->driver_id);
+
+            return true;
+        });
+    }
+
+    /** Whether the order has an open link to an open trip of its current driver. */
+    public function isLinked(Order $order): bool
+    {
+        return DriverTripOrder::query()->where('order_id', $order->id)->whereNull('detached_at')
+            ->whereHas('trip', fn ($q) => $q->where('driver_id', $order->driver_id)->whereIn('status', DriverTrip::OPEN_STATUSES))->exists();
+    }
+
     protected function attach(Order $order, int $driverId): void
     {
         Driver::query()->whereKey($driverId)->lockForUpdate()->first();
@@ -352,7 +376,7 @@ class DriverTripService
             if ($trip === null || $trip->status !== DriverTrip::STATUS_RETURNING) {
                 throw new BusinessRuleException(__('messages.driver.trip.not_returning'), 409);
             }
-            $point = $this->fixOrLast($driver, $fix);
+            $point = $this->fixOrLast($driver, $fix, strict: true);
             $distance = $point !== null && $trip->office_lat !== null
                 ? (int) round(RoutePlanner::haversine([$point['lat'], $point['lng']], [$trip->office_lat, $trip->office_lng])) : null;
             $radius = max(50, (int) (DriverPayPolicy::office()['arrival_radius_m'] ?? 300));
@@ -776,14 +800,54 @@ class DriverTripService
         return $point;
     }
 
-    /** A valid fix sent with the request, else the driver's recent last position. */
-    protected function fixOrLast(Driver $driver, array $fix): ?array
+    /**
+     * A valid fix sent with the request, else the driver's recent last (server-validated) position.
+     *
+     * 2026-12-24 (phase 5): a sent fix is used only when it is not mocked, has valid coordinates, an
+     * accuracy within 100 m and a recorded_at inside the freshness window (the same window as the last
+     * position; at most 30 s in the future). $strict (arrival at the office): a sent fix that fails
+     * those rules is refused (422 with the reason) instead of being replaced by another position. No fix
+     * at all stays allowed: the step is recorded without a position for administrative review.
+     */
+    protected function fixOrLast(Driver $driver, array $fix, bool $strict = false): ?array
     {
-        $point = DriverNavigationService::point($fix['lat'] ?? null, $fix['lng'] ?? null);
-        if ($point !== null && (float) ($fix['accuracy_m'] ?? 0) <= 100) {
-            return $point + ['accuracy_m' => (float) ($fix['accuracy_m'] ?? 0)];
+        $window = max(30, (int) config('waffrli.routing.max_fix_age_seconds', 30) * 4);
+        if (array_key_exists('lat', $fix) && $fix['lat'] !== null) {
+            $problem = $this->fixProblem($fix, $window);
+            if ($problem === null) {
+                return DriverNavigationService::point($fix['lat'], $fix['lng'] ?? null) + ['accuracy_m' => (float) ($fix['accuracy_m'] ?? 0)];
+            }
+            if ($strict) {
+                throw new BusinessRuleException(__('messages.driver.trip.arrival_location_invalid', ['reason' => __('messages.driver.trip.location_reasons.'.$problem)]), 422, errorCode: 'location_'.$problem);
+            }
         }
 
-        return $this->recentFix(Driver::query()->findOrFail($driver->id), max(30, (int) config('waffrli.routing.max_fix_age_seconds', 30) * 4));
+        return $this->recentFix(Driver::query()->findOrFail($driver->id), $window);
+    }
+
+    /** Why a sent fix cannot be used (null = usable): mocked_location | invalid_coordinates | inaccurate_fix | stale_fix. */
+    protected function fixProblem(array $fix, int $window): ?string
+    {
+        if (filter_var($fix['is_mocked'] ?? false, FILTER_VALIDATE_BOOL)) {
+            return 'mocked_location';
+        }
+        if (DriverNavigationService::point($fix['lat'] ?? null, $fix['lng'] ?? null) === null) {
+            return 'invalid_coordinates';
+        }
+        if ((float) ($fix['accuracy_m'] ?? 0) > 100) {
+            return 'inaccurate_fix';
+        }
+        if (filled($fix['recorded_at'] ?? null)) {
+            try {
+                $at = Carbon::parse((string) $fix['recorded_at']);
+            } catch (\Throwable) {
+                return 'stale_fix';
+            }
+            if ($at->lt(now()->subSeconds($window)) || $at->gt(now()->addSeconds(30))) {
+                return 'stale_fix';
+            }
+        }
+
+        return null;
     }
 }

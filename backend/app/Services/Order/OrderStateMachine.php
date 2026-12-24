@@ -12,9 +12,11 @@ use App\Notifications\CustomerOrderUpdate;
 use App\Services\Catalog\StorePackageService;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\DriverTripService;
+use App\Services\Notifications\AdminAlerts;
 use App\Services\Notifications\OrderLifecycleAlerts;
 use App\Services\Realtime\Notify;
 use App\Services\Realtime\Realtime;
+use Illuminate\Support\Facades\DB;
 
 /**
  * WAFFRLI (2026-10-31) — the single place where an order's status
@@ -52,6 +54,12 @@ class OrderStateMachine
         ?string $note = null,
         ?int $driverId = null,
     ): Order {
+        // 2026-12-24 (phase 5): atomic even for a caller without its own transaction (a savepoint when nested).
+        return DB::transaction(fn () => $this->apply($order, $to, $actorType, $actorId, $attributes, $note, $driverId));
+    }
+
+    protected function apply(Order $order, OrderStatus $to, string $actorType, ?int $actorId, array $attributes, ?string $note, ?int $driverId): Order
+    {
         $from = $order->status;
         $previousDriverId = $order->driver_id !== null ? (int) $order->driver_id : null;
 
@@ -107,12 +115,22 @@ class OrderStateMachine
 
         $order->refresh();
         // 2026-12-20: driver trips follow the order (attach, pickup, arrival, delivery,
-        // cancellation, reassignment) in this same transaction. A trip problem is
-        // reported but never blocks the order itself.
+        // cancellation, reassignment) in this same transaction.
+        // 2026-12-24 (phase 5): the trip work runs in its own savepoint, so a failure never leaves a
+        // half-written trip. An ASSIGNMENT (or reassignment) whose trip association fails is refused —
+        // the whole transition rolls back and the order keeps its previous state — so no order is ever
+        // assigned without a trip (no missing payable distance or earnings). Later steps (pickup,
+        // arrival, delivery, cancellation) are never blocked for the customer; their failure raises a
+        // `trip.inconsistent` admin alert (see `php artisan waffrli:trips-reconcile`).
         try {
-            app(DriverTripService::class)->onTransition($order, $from, $to, $previousDriverId);
+            DB::transaction(fn () => app(DriverTripService::class)->onTransition($order, $from, $to, $previousDriverId));
         } catch (\Throwable $e) {
             report($e);
+            $assigning = $to === OrderStatus::Assigned && $order->driver_id !== null && (int) $order->driver_id !== (int) $previousDriverId;
+            if ($assigning) {
+                throw new BusinessRuleException(__('admin.errors.trip_assignment_failed'), 409, errorCode: 'trip_assignment_failed');
+            }
+            AdminAlerts::send('trip.inconsistent', (int) $order->getKey(), $order->order_number, ['status' => $to->value], 'trip-inconsistent:'.$order->getKey().':'.$to->value);
         }
         // 2026-11-17: admin bell alerts for driver/customer lifecycle events
         // (sent after the commit, at most once per history row).

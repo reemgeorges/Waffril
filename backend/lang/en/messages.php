@@ -116,6 +116,7 @@ return [
             'no_office' => 'No office location is configured. Contact operations.',
             'not_at_office' => 'You are about :meters m from the office. Confirm when you arrive.',
             'closed' => 'This trip is already closed.',
+            'arrival_location_invalid' => 'Your position could not confirm the arrival at the office: :reason',
             'return_location_required' => 'Your current location is needed to start the return to the office: :reason',
             'location_reasons' => [
                 'no_recent_fix' => 'no recent GPS position. Turn on location and try again.',
