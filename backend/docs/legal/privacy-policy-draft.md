@@ -31,7 +31,7 @@ use short lines instead of tables, as below.
 | Sign-in | One active device per customer; a new sign-in ends the previous one. The website keeps a server session (7 days idle, 30 days at most) in a cookie the page's scripts cannot read, a security cookie, and the language and theme in the browser |
 | Customer location | Stored: only the pin of a saved address and its copy in the order. The map screen of an address is the only place the app reads the phone's location (while in use, one reading at a time). Its map centre goes to `POST cities/detect` before the address is saved; the server compares it with the city circles and stores nothing |
 | Store → customer data | In the store application: items, item notes and order notes with phone numbers removed. No name, phone, address, pin or amount |
-| Driver → customer data | During an active order: full name, phone, address, pin, notes, items, amount to collect. After the order: none of it |
+| Driver → customer data | During an active order: full name, phone, address, pin, delivery notes, items with their notes, amounts. After the order: only city and area, items with their notes, and amounts |
 | Customer → driver data | First name and vehicle type during an active order; never the driver's position |
 | Driver location | The app records during an open trip or active order, also in the background with a permanent notification, about every 12 s; one reading when arriving at the office. The server accepts positions only while available, on an order or on an open trip. Stored: last position, latest reading, meters per day and per order, trip start/end/stop points. No point-by-point track is stored |
 | Notifications | Firebase Cloud Messaging receives the device token, a short text and identifiers (order number); no address, phone or amount. Marketing texts are written by staff. A device token is switched off at sign-out, at sign-in on another device and when Google reports it invalid; the row stays until the account's data is removed (no time limit yet) |
@@ -68,7 +68,7 @@ We store what you order, amounts, discounts, the payment method (wallet or cash)
 You can rate an order and its driver and add a comment.
 
 **5. Delivery**
-The assigned driver sees your first and last name, phone number, address, map point and notes only until your order is finished. You see the driver's first name and vehicle type. The driver may take a photo as proof of delivery; only authorized staff can open it.
+The assigned driver sees your first and last name, phone number, address, map point and delivery notes only until your order is finished. Afterwards the driver's own record keeps the city and area, the items with their notes, and the amounts. You see the driver's first name and vehicle type. The driver may take a photo as proof of delivery; only authorized staff can open it.
 A store that uses our store app sees the items and your notes, without phone numbers. It does not see your name, phone number or address.
 
 **6. Drivers**
@@ -146,7 +146,7 @@ We publish every change on this page with a new version number and date.
 يمكنك تقييم الطلب والسائق وإضافة تعليق.
 
 **5. التوصيل**
-يرى السائق المكلّف اسمك الأول والأخير ورقم هاتفك وعنوانك ونقطة الخريطة وملاحظاتك إلى أن ينتهي طلبك فقط. وترى أنت اسم السائق الأول ونوع مركبته. قد يلتقط السائق صورة لإثبات التسليم، ولا يفتحها إلا الموظفون المخوّلون.
+يرى السائق المكلّف اسمك الأول والأخير ورقم هاتفك وعنوانك ونقطة الخريطة وملاحظات التوصيل إلى أن ينتهي طلبك فقط. بعد ذلك يبقى في سجل السائق المدينة والمنطقة والأصناف مع ملاحظاتها والمبالغ. وترى أنت اسم السائق الأول ونوع مركبته. قد يلتقط السائق صورة لإثبات التسليم، ولا يفتحها إلا الموظفون المخوّلون.
 المتجر الذي يستخدم تطبيق المتجر لدينا يرى الأصناف وملاحظاتك بعد إزالة أرقام الهواتف منها، ولا يرى اسمك ولا رقم هاتفك ولا عنوانك.
 
 **6. السائقون**
