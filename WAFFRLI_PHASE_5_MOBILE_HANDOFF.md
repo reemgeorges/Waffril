@@ -94,6 +94,11 @@ Arabic: `"تبقّى 3 فقط من هذه الباقة. اختر كمية أقل
 | `package_unavailable` | inactive, not at this branch, a component is unavailable, or no price | show `error`, refresh packages |
 | `quantity_limit` | more than 99 on one line (was silently capped) | cap the stepper at 99 |
 
+If the stock runs out after the cart was built, checkout answers 422 `package_unavailable` (or
+`insufficient_stock` if another customer takes the last ones at the same moment): re-read the cart.
+Retrying a checkout with the **same** `Idempotency-Key` still returns the original order, even when that
+order took the last package.
+
 `stock_left` on a package (`null` = not tracked) lets the stepper stop early. Only packages have
 stock; ordinary products have availability, not a count.
 
