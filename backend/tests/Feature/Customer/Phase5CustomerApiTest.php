@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\StorePackage;
 use App\Models\UserAddress;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -82,6 +83,36 @@ class Phase5CustomerApiTest extends CustomerTestCase
         $this->assertSame(1, (int) $package->branches()->value('stock_quantity'));
     }
 
+    /** The response of the first checkout was lost: the same key must return the same order, whatever changed since. */
+    public function test_a_replayed_package_checkout_returns_the_order_even_when_the_first_attempt_took_the_last_stock(): void
+    {
+        $user = $this->demoCustomer(6);
+        $token = $this->loginCustomer($user);
+        $package = $this->package(2);
+        $stock = fn () => $package->branches()->where('branch_id', $this->branch->id)->value('stock_quantity');
+        $cart = $this->api($token)->postJson('/api/v1/customer/cart/packages', ['branch_id' => $this->branch->id, 'package_id' => $package->id, 'quantity' => 2])
+            ->assertOk()->json('data.cart');
+        $this->assertSame([], $cart['items'], 'A package-only cart.');
+        $before = Order::query()->where('user_id', $user->id)->count();
+        $key = (string) Str::uuid();
+        $body = ['expected_total' => $cart['preview']['total']];
+        $send = fn () => $this->api($token)->withHeaders(['Idempotency-Key' => $key])->postJson("/api/v1/customer/carts/{$cart['id']}/checkout", $body);
+
+        $first = $send()->assertOk()->assertJsonPath('data.replayed', false)->json('data.order');
+        $this->assertSame(0, (int) $stock());
+
+        // Sold out, repriced and withdrawn before the retry.
+        $package->forceFill(['price_amount' => '99999', 'is_active' => false])->save();
+        foreach ([1, 2] as $retry) {
+            $again = $send()->assertOk()->assertJsonPath('data.replayed', true)->json('data.order');
+            $this->assertSame([$first['id'], $first['total']], [$again['id'], $again['total']]);
+        }
+        $this->assertSame(0, (int) $stock(), 'Reserved once.');
+        $this->assertSame($before + 1, Order::query()->where('user_id', $user->id)->count());
+        $order = Order::query()->with('payments')->findOrFail($first['id']);
+        $this->assertTrue(BigDecimal::of((string) $order->total)->isEqualTo($order->payments->reduce(fn ($sum, $p) => $sum->plus((string) $p->amount), BigDecimal::zero())), 'Charged once.');
+    }
+
     public function test_the_99_line_limit_is_explicit(): void
     {
         $token = $this->loginCustomer($this->demoCustomer(6));
@@ -139,6 +170,9 @@ class Phase5CustomerApiTest extends CustomerTestCase
             ->assertStatus(409);
         $this->assertSame(['data', 'status', 'error', 'statusCode', 'error_code'], array_keys($response->json()));
         $this->assertSame(['price_changed', 409, false], [$response->json('error_code'), $response->json('statusCode'), $response->json('status')]);
+
+        // Account deletion is refused while an order is in progress (existing rule, now with a code).
+        $this->api($token)->deleteJson('/api/v1/customer/me')->assertStatus(409)->assertJsonPath('error_code', 'orders_in_progress');
 
         // Errors without a code keep the exact previous envelope.
         $this->api($token)->getJson('/api/v1/customer/orders/999999')->assertNotFound()->assertJsonMissingPath('error_code');
