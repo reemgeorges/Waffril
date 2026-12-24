@@ -12,6 +12,7 @@ Cardinality: `}o--||` many-to-one (required FK), `}o--o|` many-to-one (nullable 
 ```mermaid
 erDiagram
     admin_audit_logs }o--o| admins : "admin_id"
+    app_versions }o--o| admins : "updated_by_admin_id"
     branch_hour_exceptions }o--|| branches : "branch_id"
     branch_hour_exceptions }o--|| admins : "created_by_admin_id"
     branch_opening_hours }o--|| branches : "branch_id"
@@ -29,6 +30,8 @@ erDiagram
     cart_item_options }o--|| product_options : "product_option_id"
     cart_items }o--|| branch_products : "branch_product_id"
     cart_items }o--|| carts : "cart_id"
+    cart_packages }o--|| carts : "cart_id"
+    cart_packages }o--|| store_packages : "store_package_id"
     carts }o--|| branches : "branch_id"
     carts }o--|| users : "user_id"
     categories }o--o| categories : "parent_id"
@@ -37,6 +40,9 @@ erDiagram
     currency_redenominations }o--|| currencies : "from_currency_id"
     currency_redenominations }o--|| admins : "requested_by_admin_id"
     currency_redenominations }o--|| currencies : "to_currency_id"
+    customer_order_blocks }o--o| admins : "blocked_by_admin_id"
+    customer_order_blocks }o--o| admins : "unblocked_by_admin_id"
+    customer_order_blocks }o--o| users : "user_id"
     delivery_areas }o--|| cities : "city_id"
     delivery_fee_rules }o--o| cities : "city_id"
     delivery_fee_rules }o--o| delivery_areas : "delivery_area_id"
@@ -57,6 +63,14 @@ erDiagram
     driver_ratings }o--o| admins : "hidden_by_admin_id"
     driver_ratings |o--|| orders : "order_id"
     driver_ratings }o--|| users : "user_id"
+    driver_trip_orders }o--|| driver_trips : "driver_trip_id"
+    driver_trip_orders }o--|| orders : "order_id"
+    driver_trips }o--o| admins : "approved_by_admin_id"
+    driver_trips }o--o| currencies : "currency_id"
+    driver_trips }o--|| drivers : "driver_id"
+    driver_trips }o--o| admins : "override_by_admin_id"
+    driver_trips }o--o| admins : "return_requested_by_admin_id"
+    driver_trips }o--o| admins : "settled_by_admin_id"
     drivers }o--|| cities : "city_id"
     error_events }o--o| admins : "resolved_by_admin_id"
     faqs }o--o| admins : "updated_by_admin_id"
@@ -86,7 +100,8 @@ erDiagram
     order_items }o--o| branch_products : "branch_product_id"
     order_items }o--o| offers : "offer_id"
     order_items }o--|| orders : "order_id"
-    order_items }o--|| products : "product_id"
+    order_items }o--o| products : "product_id"
+    order_items }o--o| store_packages : "store_package_id"
     order_payments }o--o| drivers : "collected_by_driver_id"
     order_payments }o--|| currencies : "currency_id"
     order_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
@@ -100,6 +115,12 @@ erDiagram
     order_refunds }o--o| order_cancellations : "order_cancellation_id"
     order_refunds }o--|| orders : "order_id"
     order_refunds }o--|| order_payments : "order_payment_id"
+    order_restaurant_payments }o--|| branches : "branch_id"
+    order_restaurant_payments }o--|| currencies : "currency_id"
+    order_restaurant_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
+    order_restaurant_payments }o--|| drivers : "driver_id"
+    order_restaurant_payments |o--|| orders : "order_id"
+    order_restaurant_payments }o--|| stores : "store_id"
     order_status_histories }o--o| drivers : "driver_id"
     order_status_histories }o--|| orders : "order_id"
     orders }o--o| admins : "accepted_by_admin_id"
@@ -149,6 +170,11 @@ erDiagram
     role_has_permissions }o--|| permissions : "permission_id"
     role_has_permissions }o--|| roles : "role_id"
     settings }o--o| admins : "updated_by_admin_id"
+    store_package_branches }o--|| branches : "branch_id"
+    store_package_branches }o--|| store_packages : "store_package_id"
+    store_package_items }o--|| products : "product_id"
+    store_package_items }o--|| store_packages : "store_package_id"
+    store_packages }o--|| stores : "store_id"
     store_store_category }o--|| store_categories : "store_category_id"
     store_store_category }o--|| stores : "store_id"
     user_addresses }o--|| cities : "city_id"
@@ -171,6 +197,7 @@ Polymorphic (no FK): `admin_audit_logs.auditable_type/_id`, `device_tokens.token
 
 ```mermaid
 erDiagram
+    branches }o--|| stores : "store_id"
     currencies }o--o| admins : "rate_updated_by_admin_id"
     currency_redenominations }o--|| currencies : "from_currency_id"
     currency_redenominations }o--|| admins : "requested_by_admin_id"
@@ -193,9 +220,16 @@ erDiagram
     order_refunds }o--o| order_cancellations : "order_cancellation_id"
     order_refunds }o--|| orders : "order_id"
     order_refunds }o--|| order_payments : "order_payment_id"
+    order_restaurant_payments }o--|| branches : "branch_id"
+    order_restaurant_payments }o--|| currencies : "currency_id"
+    order_restaurant_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
+    order_restaurant_payments }o--|| drivers : "driver_id"
+    order_restaurant_payments |o--|| orders : "order_id"
+    order_restaurant_payments }o--|| stores : "store_id"
     orders }o--o| admins : "accepted_by_admin_id"
     orders }o--o| admins : "assigned_by_admin_id"
     orders }o--|| currencies : "base_currency_id"
+    orders }o--|| branches : "branch_id"
     orders }o--|| currencies : "currency_id"
     orders }o--o| drivers : "driver_id"
     orders }o--|| users : "user_id"
@@ -216,6 +250,22 @@ erDiagram
         tinyint_1 is_active
         varchar_5 locale
         varchar_100 remember_token
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+    branches {
+        bigint id PK
+        bigint store_id FK
+        bigint city_id FK
+        json name
+        json address
+        decimal_10_7 lat
+        decimal_10_7 lng
+        varchar_16 phone
+        decimal_18_4 min_order_amount
+        tinyint_1 is_active
+        tinyint_1 is_accepting_orders
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
@@ -276,6 +326,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         decimal_18_4 written_off_amount
+        decimal_18_4 restaurant_paid_amount
+        decimal_18_4 reimbursed_amount
     }
     drivers {
         bigint id PK
@@ -347,6 +399,20 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    order_restaurant_payments {
+        bigint id PK
+        bigint order_id FK
+        bigint driver_id FK
+        bigint store_id FK
+        bigint branch_id FK
+        bigint currency_id FK
+        decimal_18_4 amount
+        char_36 operation_id
+        timestamp confirmed_at
+        bigint driver_cash_settlement_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
     orders {
         bigint id PK
         varchar_20 order_number
@@ -373,6 +439,16 @@ erDiagram
         decimal_18_4 offer_discount_total
         decimal_18_4 plus_discount_amount
         decimal_5_2 plus_discount_percent
+        decimal_7_4 restaurant_discount_percent
+        decimal_18_4 restaurant_discount_base
+        decimal_18_4 restaurant_discount_amount
+        decimal_18_4 restaurant_payable_amount
+        decimal_18_4 platform_retained_discount_amount
+        decimal_18_4 platform_subsidy_amount
+        varchar_64 platform_subsidy_reason
+        decimal_18_4 restaurant_funded_offer_amount
+        decimal_18_4 platform_funded_offer_amount
+        varchar_32 restaurant_terms_basis
         decimal_18_4 delivery_fee_original
         decimal_18_4 delivery_fee
         decimal_5_2 plus_delivery_discount_percent
@@ -394,6 +470,7 @@ erDiagram
         timestamp no_driver_alerted_at
         bigint assigned_via_offer_id FK
         timestamp picked_up_at
+        timestamp driver_arrived_at
         timestamp delivered_at
         varchar_255 delivery_photo_path
         timestamp created_at
@@ -408,6 +485,24 @@ erDiagram
         int sort_order
         timestamp created_at
         timestamp updated_at
+    }
+    stores {
+        bigint id PK
+        json name
+        varchar_120 slug
+        varchar_255 logo
+        varchar_255 logo_thumb
+        json description
+        varchar_16 contact_phone
+        varchar_16 contact_whatsapp
+        tinyint_1 is_active
+        decimal_5_2 plus_discount_percent
+        int sort_order
+        decimal_24_12 usd_to_syp_rate
+        decimal_5_2 restaurant_discount_percent
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
     users {
         bigint id PK
@@ -660,12 +755,15 @@ erDiagram
         json name
         varchar_120 slug
         varchar_255 logo
+        varchar_255 logo_thumb
         json description
         varchar_16 contact_phone
         varchar_16 contact_whatsapp
         tinyint_1 is_active
         decimal_5_2 plus_discount_percent
         int sort_order
+        decimal_24_12 usd_to_syp_rate
+        decimal_5_2 restaurant_discount_percent
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
@@ -766,6 +864,8 @@ erDiagram
     cart_item_options }o--|| product_options : "product_option_id"
     cart_items }o--|| branch_products : "branch_product_id"
     cart_items }o--|| carts : "cart_id"
+    cart_packages }o--|| carts : "cart_id"
+    cart_packages }o--|| store_packages : "store_package_id"
     carts }o--|| branches : "branch_id"
     carts }o--|| users : "user_id"
     categories }o--o| categories : "parent_id"
@@ -790,6 +890,14 @@ erDiagram
     driver_ratings }o--o| admins : "hidden_by_admin_id"
     driver_ratings |o--|| orders : "order_id"
     driver_ratings }o--|| users : "user_id"
+    driver_trip_orders }o--|| driver_trips : "driver_trip_id"
+    driver_trip_orders }o--|| orders : "order_id"
+    driver_trips }o--o| admins : "approved_by_admin_id"
+    driver_trips }o--o| currencies : "currency_id"
+    driver_trips }o--|| drivers : "driver_id"
+    driver_trips }o--o| admins : "override_by_admin_id"
+    driver_trips }o--o| admins : "return_requested_by_admin_id"
+    driver_trips }o--o| admins : "settled_by_admin_id"
     drivers }o--|| cities : "city_id"
     favorites }o--|| products : "product_id"
     favorites }o--|| users : "user_id"
@@ -808,7 +916,8 @@ erDiagram
     order_items }o--o| branch_products : "branch_product_id"
     order_items }o--o| offers : "offer_id"
     order_items }o--|| orders : "order_id"
-    order_items }o--|| products : "product_id"
+    order_items }o--o| products : "product_id"
+    order_items }o--o| store_packages : "store_package_id"
     order_payments }o--o| drivers : "collected_by_driver_id"
     order_payments }o--|| currencies : "currency_id"
     order_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
@@ -822,6 +931,12 @@ erDiagram
     order_refunds }o--o| order_cancellations : "order_cancellation_id"
     order_refunds }o--|| orders : "order_id"
     order_refunds }o--|| order_payments : "order_payment_id"
+    order_restaurant_payments }o--|| branches : "branch_id"
+    order_restaurant_payments }o--|| currencies : "currency_id"
+    order_restaurant_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
+    order_restaurant_payments }o--|| drivers : "driver_id"
+    order_restaurant_payments |o--|| orders : "order_id"
+    order_restaurant_payments }o--|| stores : "store_id"
     order_status_histories }o--o| drivers : "driver_id"
     order_status_histories }o--|| orders : "order_id"
     orders }o--o| admins : "accepted_by_admin_id"
@@ -851,6 +966,11 @@ erDiagram
     product_options }o--|| product_option_groups : "option_group_id"
     product_options }o--|| product_option_groups : "product_id"
     products }o--|| stores : "store_id"
+    store_package_branches }o--|| branches : "branch_id"
+    store_package_branches }o--|| store_packages : "store_package_id"
+    store_package_items }o--|| products : "product_id"
+    store_package_items }o--|| store_packages : "store_package_id"
+    store_packages }o--|| stores : "store_id"
     store_store_category }o--|| store_categories : "store_category_id"
     store_store_category }o--|| stores : "store_id"
     user_addresses }o--|| cities : "city_id"
@@ -896,6 +1016,8 @@ erDiagram
         bigint product_id FK
         bigint product_option_id FK
         decimal_18_4 price_delta
+        char_3 price_delta_currency
+        decimal_18_4 price_delta_amount
         tinyint_1 is_available
         timestamp created_at
         timestamp updated_at
@@ -906,6 +1028,8 @@ erDiagram
         bigint product_id FK
         bigint store_id FK
         decimal_18_4 price
+        char_3 price_currency
+        decimal_18_4 price_amount
         tinyint_1 is_available
         timestamp created_at
         timestamp updated_at
@@ -941,6 +1065,15 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    cart_packages {
+        bigint id PK
+        bigint cart_id FK
+        bigint store_package_id FK
+        smallint quantity
+        varchar_255 notes
+        timestamp created_at
+        timestamp updated_at
+    }
     carts {
         bigint id PK
         bigint user_id FK
@@ -952,6 +1085,7 @@ erDiagram
         bigint id PK
         varchar_120 slug
         varchar_255 image
+        varchar_255 image_thumb
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
@@ -1062,6 +1196,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         decimal_18_4 written_off_amount
+        decimal_18_4 restaurant_paid_amount
+        decimal_18_4 reimbursed_amount
     }
     driver_daily_distances {
         bigint id PK
@@ -1086,6 +1222,7 @@ erDiagram
         decimal_8_2 accuracy_m
         tinyint_1 usable
         json orders
+        json track
     }
     driver_order_distances {
         bigint id PK
@@ -1108,6 +1245,83 @@ erDiagram
         timestamp hidden_at
         varchar_255 hidden_reason
         bigint hidden_by_admin_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    driver_trip_orders {
+        bigint id PK
+        bigint driver_trip_id FK
+        bigint order_id FK
+        smallint sequence
+        timestamp attached_at
+        timestamp picked_up_at
+        timestamp arrived_at
+        timestamp delivered_at
+        timestamp detached_at
+        varchar_16 outcome
+        timestamp created_at
+        timestamp updated_at
+    }
+    driver_trips {
+        bigint id PK
+        bigint driver_id FK
+        varchar_16 status
+        varchar_24 start_source
+        decimal_10_7 start_lat
+        decimal_10_7 start_lng
+        timestamp started_at
+        varchar_191 office_name
+        decimal_10_7 office_lat
+        decimal_10_7 office_lng
+        tinyint_1 return_required
+        bigint return_requested_by_admin_id FK
+        timestamp return_requested_at
+        timestamp return_started_at
+        decimal_10_7 return_origin_lat
+        decimal_10_7 return_origin_lng
+        varchar_16 return_origin_source
+        timestamp return_origin_recorded_at
+        decimal_10_7 return_destination_lat
+        decimal_10_7 return_destination_lng
+        varchar_24 return_lock_status
+        int return_locked_distance_m
+        int return_locked_duration_s
+        varchar_16 return_lock_source
+        timestamp return_locked_at
+        smallint return_lock_attempts
+        int return_straight_line_m
+        json return_lock_history
+        timestamp returned_at
+        int return_arrival_distance_m
+        bigint override_by_admin_id FK
+        varchar_500 override_reason
+        varchar_32 completion
+        decimal_10_7 end_lat
+        decimal_10_7 end_lng
+        timestamp completed_at
+        int actual_distance_m
+        int return_actual_distance_m
+        int estimated_distance_m
+        int return_estimated_distance_m
+        varchar_16 estimate_source
+        int payable_distance_m
+        varchar_16 distance_basis
+        int gps_segments
+        json stops
+        json segments
+        bigint currency_id FK
+        json pay_policy
+        json earnings_breakdown
+        decimal_18_4 earnings_amount
+        decimal_18_4 adjustment_amount
+        varchar_500 adjustment_reason
+        decimal_18_4 total_amount
+        varchar_16 settlement_status
+        bigint approved_by_admin_id FK
+        timestamp approved_at
+        bigint settled_by_admin_id FK
+        timestamp settled_at
+        varchar_191 settlement_reference
         timestamp created_at
         timestamp updated_at
     }
@@ -1144,6 +1358,7 @@ erDiagram
         json name
         varchar_10 discount_type
         decimal_18_4 discount_value
+        varchar_16 funded_by
         timestamp starts_at
         timestamp ends_at
         tinyint_1 is_active
@@ -1190,12 +1405,14 @@ erDiagram
         tinyint quantity
         decimal_18_4 unit_price_delta
         decimal_18_4 total_price_delta
+        json price_snapshot
     }
     order_items {
         bigint id PK
         bigint order_id FK
         bigint product_id FK
         bigint branch_product_id FK
+        bigint store_package_id FK
         json product_name
         varchar_255 product_image
         decimal_18_4 base_unit_price
@@ -1207,7 +1424,12 @@ erDiagram
         decimal_18_4 offer_discount_amount
         varchar_10 offer_discount_type
         decimal_7_4 offer_discount_percent
+        varchar_16 offer_funded_by
         decimal_18_4 line_total
+        json price_snapshot
+        json package_snapshot
+        int package_stock_deducted
+        timestamp package_stock_released_at
         varchar_255 notes
         timestamp created_at
     }
@@ -1257,6 +1479,20 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    order_restaurant_payments {
+        bigint id PK
+        bigint order_id FK
+        bigint driver_id FK
+        bigint store_id FK
+        bigint branch_id FK
+        bigint currency_id FK
+        decimal_18_4 amount
+        char_36 operation_id
+        timestamp confirmed_at
+        bigint driver_cash_settlement_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
     order_status_histories {
         bigint id PK
         bigint order_id FK
@@ -1294,6 +1530,16 @@ erDiagram
         decimal_18_4 offer_discount_total
         decimal_18_4 plus_discount_amount
         decimal_5_2 plus_discount_percent
+        decimal_7_4 restaurant_discount_percent
+        decimal_18_4 restaurant_discount_base
+        decimal_18_4 restaurant_discount_amount
+        decimal_18_4 restaurant_payable_amount
+        decimal_18_4 platform_retained_discount_amount
+        decimal_18_4 platform_subsidy_amount
+        varchar_64 platform_subsidy_reason
+        decimal_18_4 restaurant_funded_offer_amount
+        decimal_18_4 platform_funded_offer_amount
+        varchar_32 restaurant_terms_basis
         decimal_18_4 delivery_fee_original
         decimal_18_4 delivery_fee
         decimal_5_2 plus_delivery_discount_percent
@@ -1315,6 +1561,7 @@ erDiagram
         timestamp no_driver_alerted_at
         bigint assigned_via_offer_id FK
         timestamp picked_up_at
+        timestamp driver_arrived_at
         timestamp delivered_at
         varchar_255 delivery_photo_path
         timestamp created_at
@@ -1405,6 +1652,7 @@ erDiagram
         json name
         json description
         varchar_255 image
+        varchar_255 image_thumb
         tinyint_1 is_active
         tinyint_1 is_featured
         int featured_sort_order
@@ -1417,8 +1665,44 @@ erDiagram
         json name
         varchar_120 slug
         varchar_255 image
+        varchar_255 image_thumb
         int sort_order
         tinyint_1 is_active
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+    store_package_branches {
+        bigint id PK
+        bigint store_package_id FK
+        bigint branch_id FK
+        tinyint_1 is_available
+        int stock_quantity
+        timestamp created_at
+        timestamp updated_at
+    }
+    store_package_items {
+        bigint id PK
+        bigint store_package_id FK
+        bigint product_id FK
+        smallint quantity
+        tinyint_1 is_free
+        json options
+        int sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    store_packages {
+        bigint id PK
+        bigint store_id FK
+        json name
+        json description
+        varchar_255 image
+        varchar_255 image_thumb
+        char_3 price_currency
+        decimal_18_4 price_amount
+        tinyint_1 is_active
+        int sort_order
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
@@ -1432,12 +1716,15 @@ erDiagram
         json name
         varchar_120 slug
         varchar_255 logo
+        varchar_255 logo_thumb
         json description
         varchar_16 contact_phone
         varchar_16 contact_whatsapp
         tinyint_1 is_active
         decimal_5_2 plus_discount_percent
         int sort_order
+        decimal_24_12 usd_to_syp_rate
+        decimal_5_2 restaurant_discount_percent
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at

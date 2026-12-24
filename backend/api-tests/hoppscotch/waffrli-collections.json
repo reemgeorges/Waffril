@@ -3157,7 +3157,7 @@
       },
       "requestVariables": [],
       "responses": {},
-      "description": "2026-12-23 — the store packages (bundles) offered at a branch: active packages listed for this branch. Each: {id, kind: \"package\", name, image_url, price {amount, currency, display} (SYP for customers: USD price × the store's own rate, or SYP), is_available, unavailable_reason (inactive | not_at_branch | out_of_stock | unpriceable | component_unavailable | null), stock_left (null = not tracked), contents [{product_id, name, quantity, is_free, options [{id, name, quantity}]}]}. Sold as ONE item at the package price; public offers never apply to it. Internal restaurant terms are never included.\n\nRoute: `GET /api/v1/customer/branches/{branch}/packages`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Store packages.bru`."
+      "description": "2026-12-23 — the store packages (bundles) offered at a branch: active packages listed for this branch. Each: {id, kind: \"package\", name, image_url, price {amount, currency, display} (SYP for customers: USD price × the store's own rate, or SYP), is_available, unavailable_reason (inactive | not_at_branch | unpriceable | component_unavailable | null), stock_left (always null: packages are unlimited), contents [{product_id, name, quantity, is_free, options [{id, name, quantity}]}]}. Sold as ONE item at the package price; public offers never apply to it. Internal restaurant terms are never included.\n\nRoute: `GET /api/v1/customer/branches/{branch}/packages`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Store packages.bru`."
      },
      {
       "v": "17",
@@ -4597,7 +4597,7 @@
       },
       "requestVariables": [],
       "responses": {},
-      "description": "2026-12-23 — add a store package to the branch's cart (one line per package; adding again sums the quantity, max 99). 422 when the package cannot be ordered (inactive, not at this branch, not enough stock, a component unavailable, or a USD price without a store rate). The cart response adds `packages` [{id, package_id, name, image_url, quantity, notes, is_available, unavailable_reason, contents, currency, unit_price, line_total}] next to `items`; preview totals include them. Body: branch_id, package_id, quantity (1..99), notes (optional, max 255).\n\nRoute: `POST /api/v1/customer/cart/packages`. Same request in Bruno: `WAFFRLI-Customer/09 Carts/Add package.bru`."
+      "description": "2026-12-23 — add a store package to the branch's cart (one line per package; adding again sums the quantity, max 99). 422 when the package cannot be ordered (inactive, not at this branch, a component unavailable, or a USD price without a store rate). The cart response adds `packages` [{id, package_id, name, image_url, quantity, notes, is_available, unavailable_reason, contents, currency, unit_price, line_total}] next to `items`; preview totals include them. Body: branch_id, package_id, quantity (1..99), notes (optional, max 255).\n\nRoute: `POST /api/v1/customer/cart/packages`. Same request in Bruno: `WAFFRLI-Customer/09 Carts/Add package.bru`."
      },
      {
       "v": "17",
@@ -4822,7 +4822,7 @@
         "body": "{\n  \"data\": null,\n  \"status\": false,\n  \"error\": \"The Idempotency-Key (uuid) field is required.\",\n  \"statusCode\": 422\n}"
        }
       },
-      "description": "The server prices the order itself: client-sent totals (`total` here) are ignored. 2026-12-23 — optional `expected_total` (string, displayed denomination): the total the app showed; when the server's total differs (e.g. a store changed its USD rate or a price changed), nothing is ordered and the answer is 409 with the new total in the message — reload the cart (GET carts/{cart}) and ask the customer to confirm again. Package lines in the cart are checked out with the product lines (stock reserved; restored on cancellation).\n\nRoute: `POST /api/v1/customer/carts/{cart}/checkout`. Same request in Bruno: `WAFFRLI-Customer/10 Checkout/Checkout - client totals are ignored.bru`."
+      "description": "The server prices the order itself: client-sent totals (`total` here) are ignored. 2026-12-23 — optional `expected_total` (string, displayed denomination): the total the app showed; when the server's total differs (e.g. a store changed its USD rate or a price changed), nothing is ordered and the answer is 409 with the new total in the message — reload the cart (GET carts/{cart}) and ask the customer to confirm again. Package lines in the cart are checked out with the product lines.\n\nRoute: `POST /api/v1/customer/carts/{cart}/checkout`. Same request in Bruno: `WAFFRLI-Customer/10 Checkout/Checkout - client totals are ignored.bru`."
      },
      {
       "v": "17",

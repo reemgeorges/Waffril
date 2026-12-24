@@ -1,4 +1,5 @@
 erDiagram
+    branches }o--|| stores : "store_id"
     currencies }o--o| admins : "rate_updated_by_admin_id"
     currency_redenominations }o--|| currencies : "from_currency_id"
     currency_redenominations }o--|| admins : "requested_by_admin_id"
@@ -21,9 +22,16 @@ erDiagram
     order_refunds }o--o| order_cancellations : "order_cancellation_id"
     order_refunds }o--|| orders : "order_id"
     order_refunds }o--|| order_payments : "order_payment_id"
+    order_restaurant_payments }o--|| branches : "branch_id"
+    order_restaurant_payments }o--|| currencies : "currency_id"
+    order_restaurant_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
+    order_restaurant_payments }o--|| drivers : "driver_id"
+    order_restaurant_payments |o--|| orders : "order_id"
+    order_restaurant_payments }o--|| stores : "store_id"
     orders }o--o| admins : "accepted_by_admin_id"
     orders }o--o| admins : "assigned_by_admin_id"
     orders }o--|| currencies : "base_currency_id"
+    orders }o--|| branches : "branch_id"
     orders }o--|| currencies : "currency_id"
     orders }o--o| drivers : "driver_id"
     orders }o--|| users : "user_id"
@@ -44,6 +52,22 @@ erDiagram
         tinyint_1 is_active
         varchar_5 locale
         varchar_100 remember_token
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
+    branches {
+        bigint id PK
+        bigint store_id FK
+        bigint city_id FK
+        json name
+        json address
+        decimal_10_7 lat
+        decimal_10_7 lng
+        varchar_16 phone
+        decimal_18_4 min_order_amount
+        tinyint_1 is_active
+        tinyint_1 is_accepting_orders
         timestamp created_at
         timestamp updated_at
         timestamp deleted_at
@@ -104,6 +128,8 @@ erDiagram
         timestamp created_at
         timestamp updated_at
         decimal_18_4 written_off_amount
+        decimal_18_4 restaurant_paid_amount
+        decimal_18_4 reimbursed_amount
     }
     drivers {
         bigint id PK
@@ -175,6 +201,20 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    order_restaurant_payments {
+        bigint id PK
+        bigint order_id FK
+        bigint driver_id FK
+        bigint store_id FK
+        bigint branch_id FK
+        bigint currency_id FK
+        decimal_18_4 amount
+        char_36 operation_id
+        timestamp confirmed_at
+        bigint driver_cash_settlement_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
     orders {
         bigint id PK
         varchar_20 order_number
@@ -201,6 +241,16 @@ erDiagram
         decimal_18_4 offer_discount_total
         decimal_18_4 plus_discount_amount
         decimal_5_2 plus_discount_percent
+        decimal_7_4 restaurant_discount_percent
+        decimal_18_4 restaurant_discount_base
+        decimal_18_4 restaurant_discount_amount
+        decimal_18_4 restaurant_payable_amount
+        decimal_18_4 platform_retained_discount_amount
+        decimal_18_4 platform_subsidy_amount
+        varchar_64 platform_subsidy_reason
+        decimal_18_4 restaurant_funded_offer_amount
+        decimal_18_4 platform_funded_offer_amount
+        varchar_32 restaurant_terms_basis
         decimal_18_4 delivery_fee_original
         decimal_18_4 delivery_fee
         decimal_5_2 plus_delivery_discount_percent
@@ -222,6 +272,7 @@ erDiagram
         timestamp no_driver_alerted_at
         bigint assigned_via_offer_id FK
         timestamp picked_up_at
+        timestamp driver_arrived_at
         timestamp delivered_at
         varchar_255 delivery_photo_path
         timestamp created_at
@@ -236,6 +287,24 @@ erDiagram
         int sort_order
         timestamp created_at
         timestamp updated_at
+    }
+    stores {
+        bigint id PK
+        json name
+        varchar_120 slug
+        varchar_255 logo
+        varchar_255 logo_thumb
+        json description
+        varchar_16 contact_phone
+        varchar_16 contact_whatsapp
+        tinyint_1 is_active
+        decimal_5_2 plus_discount_percent
+        int sort_order
+        decimal_24_12 usd_to_syp_rate
+        decimal_5_2 restaurant_discount_percent
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
     users {
         bigint id PK
