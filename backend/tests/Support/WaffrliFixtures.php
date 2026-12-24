@@ -270,6 +270,12 @@ trait WaffrliFixtures
         $package->branches()->create(['branch_id' => $branch->id, 'is_available' => true]);
         StartupAdvertisement::create(['image' => 'advertisements/full-dataset.webp', 'destination_type' => StartupAdvertisement::TYPE_STORE, 'destination_id' => $store->id, 'is_active' => true, 'priority' => 0]);
 
+        // 2026-12-26: a store application account (the accepted order above already has its fulfilment row).
+        DB::table('store_accounts')->insert([
+            'store_id' => $store->id, 'username' => 'full-dataset', 'name' => 'Full dataset', 'role' => 'manager', 'password' => bcrypt(Str::random(16)),
+            'created_by_admin_id' => $admin->id, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
         // Catalog taxonomies and a stored (never sent) admin notification.
         $storeCategory = StoreCategory::create(['name' => ['en' => 'Restaurants', 'ar' => 'مطاعم'], 'slug' => 'restaurants']);
         $store->categories()->attach($storeCategory->id);

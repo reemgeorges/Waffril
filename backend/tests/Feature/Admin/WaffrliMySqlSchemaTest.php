@@ -186,6 +186,12 @@ class WaffrliMySqlSchemaTest extends AdminPanelTestCase
             'chk_spi_quantity' => ['store_package_items', ['quantity' => 0]],
             'chk_cart_packages_quantity' => ['cart_packages', ['quantity' => 100]],
             'chk_order_items_line_kind' => ['order_items', ['product_id' => null, 'store_package_id' => null, 'package_snapshot' => null]],
+            // 2026-12-26: store application accounts and order fulfilment.
+            'chk_store_accounts_role' => ['store_accounts', ['role' => 'owner']],
+            'chk_of_mode' => ['order_fulfilments', ['processing_mode' => 'robot'], ['state' => 'preparing']],
+            'chk_of_state' => ['order_fulfilments', ['state' => 'lost'], ['state' => 'preparing']],
+            'chk_of_confirmed' => ['order_fulfilments', ['confirmed_at' => null], ['state' => 'preparing']],
+            'chk_of_ready' => ['order_fulfilments', ['state' => 'ready', 'ready_at' => null], ['state' => 'preparing']],
         ];
 
         $database = DB::connection()->getDatabaseName();
