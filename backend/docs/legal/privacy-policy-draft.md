@@ -57,11 +57,14 @@ We do not sell personal data.
 * Account data is kept while your account is active.
 * Orders, payments, refunds and wallet records are kept for accounting [TO CONFIRM: period required
   by law].
-* When you delete your account (below), it is deactivated immediately and can be recovered for
-  30 days by signing in again with your phone number. After that period, personal data can be
-  anonymized; financial records are kept without your identity. An account with a non-zero wallet
-  balance, an open order or pending cash cannot be anonymized until that is settled.
-  [TO CONFIRM: when anonymization is carried out after the 30 days.]
+* You can request deletion when you have no order in progress. The account is deactivated
+  immediately and can be recovered for 30 days with your phone number and a one-time code. After
+  that it is closed and cannot be recovered.
+* Personal data is then removed (anonymized) from the closed account; financial records are kept
+  without your identity. This is not done while a wallet balance, pending cash or a cancellation
+  request is unsettled. [TO CONFIRM: within how many days after closure. Today an administrator
+  performs this step manually in the dashboard; nothing runs automatically, so a commitment here
+  needs either a procedure or an approved scheduled job.]
 
 **Your choices and rights**
 
@@ -111,9 +114,11 @@ We do not sell personal data.
 
 * تُحفظ بيانات الحساب ما دام الحساب فعّالاً.
 * تُحفظ الطلبات والمدفوعات والمبالغ المستردة وسجلات المحفظة لأغراض المحاسبة [يُستكمل: المدة النظامية].
-* عند حذف حسابك (أدناه) يُعطَّل فوراً ويمكن استعادته خلال 30 يوماً بتسجيل الدخول برقم هاتفك. بعد هذه
-  المدة يمكن إخفاء هوية البيانات الشخصية مع الاحتفاظ بالسجلات المالية دون هويتك. لا يمكن إخفاء هوية حساب
-  فيه رصيد محفظة غير صفري أو طلب مفتوح أو نقد معلّق حتى تتم تسويته. [يُستكمل: موعد إخفاء الهوية بعد الـ30 يوماً.]
+* يمكنك طلب الحذف عندما لا يكون لديك طلب قيد التنفيذ. يُعطَّل الحساب فوراً ويمكن استعادته خلال 30 يوماً
+  برقم هاتفك ورمز لمرة واحدة، وبعدها يُغلق ولا يمكن استعادته.
+* ثم تُزال بياناتك الشخصية من الحساب المغلق مع الاحتفاظ بالسجلات المالية دون هويتك. لا يتم ذلك ما دام هناك
+  رصيد محفظة أو نقد معلّق أو طلب إلغاء غير مسوّى. [يُستكمل: خلال كم يوماً من الإغلاق. حالياً ينفّذ مدير هذه
+  الخطوة يدوياً من لوحة التحكم ولا يوجد إجراء تلقائي، فأي التزام هنا يحتاج إجراءً متبعاً أو مهمة مجدولة معتمدة.]
 
 **خياراتك وحقوقك**
 

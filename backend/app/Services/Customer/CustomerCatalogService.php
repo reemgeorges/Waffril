@@ -381,7 +381,7 @@ class CustomerCatalogService
             'categories' => $product->categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'price' => $this->present($priceable ? $price : null, $user),
             'offer' => $best ? ['id' => $best->id, 'name' => $best->name, 'price_after_offer' => $this->present($price->minus($bestDiscount), $user),
-                // 2026-12-24 (phase 5, additive): the offer itself, same shape as GET offers —
+                // 2026-12-24 (phase 5, additive): the offer itself, same types as GET offers —
                 // discount_type "percent" | "fixed"; discount_value: percent → string (e.g. "10"),
                 // fixed → price object in the customer's display currency.
                 'discount_type' => $best->discount_type,

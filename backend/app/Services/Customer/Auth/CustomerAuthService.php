@@ -141,7 +141,7 @@ class CustomerAuthService
         });
 
         if ($user->isSuspended()) {
-            throw new BusinessRuleException(__('messages.customer.account_suspended'), 403);
+            throw new BusinessRuleException(__('messages.customer.account_suspended'), 403, errorCode: 'account_suspended');
         }
 
         return ['token' => $this->issueToken($user, $device), 'user' => $user->fresh()];
@@ -152,7 +152,7 @@ class CustomerAuthService
     {
         $open = $user->orders()->whereNotIn('status', [OrderStatus::Delivered->value, OrderStatus::Cancelled->value])->exists();
         if ($open) {
-            throw new BusinessRuleException(__('messages.customer.deletion_blocked_open_orders'), 409);
+            throw new BusinessRuleException(__('messages.customer.deletion_blocked_open_orders'), 409, errorCode: 'orders_in_progress');
         }
 
         return app(CustomerAccountService::class)->requestDeletion($user);
@@ -163,10 +163,11 @@ class CustomerAuthService
         if ($user->trashed()) {
             throw new BusinessRuleException($user->anonymized_at === null && $user->recovery_until?->isFuture()
                 ? __('messages.customer.account_pending_deletion', ['until' => $user->recovery_until->toDateString()])
-                : __('messages.customer.account_closed'), 409);
+                : __('messages.customer.account_closed'), 409,
+                errorCode: $user->anonymized_at === null && $user->recovery_until?->isFuture() ? 'account_pending_deletion' : 'account_closed');
         }
         if ($user->isSuspended() || ! $user->is_active) {
-            throw new BusinessRuleException(__('messages.customer.account_suspended'), 403);
+            throw new BusinessRuleException(__('messages.customer.account_suspended'), 403, errorCode: 'account_suspended');
         }
     }
 
