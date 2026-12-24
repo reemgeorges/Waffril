@@ -68,7 +68,7 @@ We store what you order, amounts, discounts, the payment method (wallet or cash)
 You can rate an order and its driver and add a comment.
 
 **5. Delivery**
-The assigned driver sees your name, phone number, address, map point and notes only until your order is finished. You see the driver's first name and vehicle type. The driver may take a photo as proof of delivery; only authorized staff can open it.
+The assigned driver sees your first and last name, phone number, address, map point and notes only until your order is finished. You see the driver's first name and vehicle type. The driver may take a photo as proof of delivery; only authorized staff can open it.
 A store that uses our store app sees the items and your notes, without phone numbers. It does not see your name, phone number or address.
 
 **6. Drivers**
@@ -146,7 +146,7 @@ We publish every change on this page with a new version number and date.
 يمكنك تقييم الطلب والسائق وإضافة تعليق.
 
 **5. التوصيل**
-يرى السائق المكلّف اسمك ورقم هاتفك وعنوانك ونقطة الخريطة وملاحظاتك إلى أن ينتهي طلبك فقط. وترى أنت اسم السائق الأول ونوع مركبته. قد يلتقط السائق صورة لإثبات التسليم، ولا يفتحها إلا الموظفون المخوّلون.
+يرى السائق المكلّف اسمك الأول والأخير ورقم هاتفك وعنوانك ونقطة الخريطة وملاحظاتك إلى أن ينتهي طلبك فقط. وترى أنت اسم السائق الأول ونوع مركبته. قد يلتقط السائق صورة لإثبات التسليم، ولا يفتحها إلا الموظفون المخوّلون.
 المتجر الذي يستخدم تطبيق المتجر لدينا يرى الأصناف وملاحظاتك بعد إزالة أرقام الهواتف منها، ولا يرى اسمك ولا رقم هاتفك ولا عنوانك.
 
 **6. السائقون**
