@@ -11,7 +11,7 @@ Placeholders: `[TO CONFIRM: …]` in English, `[يُستكمل: …]` in Arabic.
 | # | Needed from | What |
 |---|---|---|
 | 1 | Project owner | Legal name, registration, address, contact for privacy requests |
-| 2 | Project owner | Which one-time-code provider is enabled in production (the code supports LightOTP and Twilio); hosting provider and country |
+| 2 | Project owner | The country of the server. Known from the server on 2026-12-24: hosting at Hostinger, one-time codes through LightOTP (WhatsApp) |
 | 3 | Project owner | How long financial records, rating comments, delivery photos, backups and driver records are kept |
 | 4 | Project owner | Approval of the automatic removal and its delay (`docs/waffrli/personal-data-cleanup.md`), and what happens to a wallet balance of a closed account |
 | 5 | Project owner | Minimum age, governing law and complaint authority, if the policy should name them |
@@ -80,12 +80,12 @@ While an order or trip is open, including the way back to the office, the driver
 If you allow them, we send order updates and offers to your device. We store a device token, the device type and a random number created for the app installation. The texts contain no phone number, address or amount. You can turn notifications off in your device settings.
 
 **8. Who processes data for us**
-- One-time codes by SMS or WhatsApp: [TO CONFIRM: provider]. It receives your phone number and the code.
+- One-time codes by WhatsApp: LightOTP. It receives your phone number and the code.
 - Notifications: Google Firebase Cloud Messaging. It receives the device token, an installation number, the app version, the device type, your IP address and the notification.
 - App stability: Google Firebase Crashlytics and Performance Monitoring. If the app crashes, or to measure its speed, they receive the technical error, installation numbers, device model, system version, memory use, network type, language, and the country derived from your IP address. We do not add your name, phone number, address, location or orders. Google keeps crash reports for 90 days. [TO CONFIRM: keep this paragraph only if both are enabled in the published versions.]
 - Maps: OpenStreetMap on the website and in the customer app, OpenFreeMap (through Cloudflare) in the driver app. They receive your IP address, the app or browser used and the map area you view.
 - Google Maps: only when a driver chooses to open it; it receives the destination.
-- Hosting: [TO CONFIRM: provider and country].
+- Hosting: Hostinger [TO CONFIRM: country of the server].
 We give data to authorities when the law requires it. We do not sell personal data, show advertising or use Google Analytics.
 
 **9. Our staff**
@@ -158,12 +158,12 @@ We publish every change on this page with a new version number and date.
 إن سمحت بها نرسل إلى جهازك تحديثات الطلب والعروض. نحفظ رمز الجهاز ونوعه ورقماً عشوائياً يُنشأ عند تثبيت التطبيق. لا تحوي النصوص رقم هاتف ولا عنواناً ولا مبلغاً. يمكنك إيقاف الإشعارات من إعدادات جهازك.
 
 **8. من يعالج البيانات لحسابنا**
-- رموز التحقق عبر الرسائل أو واتساب: [يُستكمل: المزوّد]. يتلقى رقم هاتفك والرمز.
+- رموز التحقق عبر واتساب: LightOTP. يتلقى رقم هاتفك والرمز.
 - الإشعارات: Google Firebase Cloud Messaging، وتتلقى رمز الجهاز ورقم التثبيت ونسخة التطبيق ونوع الجهاز وعنوان IP ونص الإشعار.
 - استقرار التطبيق: Google Firebase Crashlytics وPerformance Monitoring. عند تعطل التطبيق أو لقياس سرعته تتلقيان الخطأ التقني وأرقام التثبيت وطراز الجهاز ونسخة النظام واستخدام الذاكرة ونوع الشبكة واللغة والبلد المستنتج من عنوان IP. لا نضيف اسمك ولا رقم هاتفك ولا عنوانك ولا موقعك ولا طلباتك. تحتفظ Google بتقارير الأعطال 90 يوماً. [يُستكمل: تبقى هذه الفقرة فقط إذا كانت الخدمتان مفعّلتين في النسخ المنشورة.]
 - الخرائط: OpenStreetMap في الموقع الإلكتروني وتطبيق العميل، وOpenFreeMap (عبر Cloudflare) في تطبيق السائق. تتلقى عنوان IP الخاص بك ونوع التطبيق أو المتصفح ومنطقة الخريطة التي تعرضها.
 - خرائط Google: فقط عندما يختار السائق فتحها، وتتلقى الوجهة.
-- الاستضافة: [يُستكمل: المزوّد والبلد].
+- الاستضافة: Hostinger [يُستكمل: بلد الخادم].
 نقدّم البيانات إلى الجهات الرسمية عندما يفرض القانون ذلك. ولا نبيع البيانات الشخصية ولا نعرض إعلانات ولا نستخدم Google Analytics.
 
 **9. موظفونا**
