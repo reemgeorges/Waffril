@@ -40,7 +40,133 @@ use Illuminate\Support\Collection;
  */
 class StorePackageService
 {
+    /*
+     * 2026-12-24 (phase 5) — OPERATION-SCOPED lookups. One instance serves one
+     * request or one pricing operation (callers create it with app() and pass
+     * it along); nothing is shared across requests, customers or transactions,
+     * and checkout always builds its own instance (fresh reads).
+     */
+
+    /** @var array<int, array<int, BranchProduct>> branch id => product id => branch product (with product.optionGroups.options, options) */
+    protected array $branchProducts = [];
+
+    /** @var array<int, StorePackage> package id => package (items.product, branches of the primed branch) */
+    protected array $packages = [];
+
+    /** @var array<int, ProductOption> option id => option (names for contents) */
+    protected array $optionNames = [];
+
+    /** @var array<string, array|BusinessRuleException> "branch:package" => resolved components or the failure */
+    protected array $resolved = [];
+
     public function __construct(protected OrderPricingService $pricing) {}
+
+    /**
+     * Bulk-loads everything needed to evaluate and price the given packages
+     * at a branch: the packages (with items and the branch's availability
+     * row), every component's branch product with its option groups,
+     * options and branch options, and the option names — a fixed number of
+     * queries whatever the number of packages or components.
+     *
+     * @param  iterable<StorePackage>|list<int>  $packages
+     */
+    public function prime(Branch $branch, iterable $packages): static
+    {
+        $models = [];
+        $missing = [];
+        foreach ($packages as $package) {
+            if ($package instanceof StorePackage) {
+                $models[$package->id] = $package;
+            } else {
+                $missing[] = (int) $package;
+            }
+        }
+        $missing = array_values(array_diff($missing, array_keys($this->packages), array_keys($models)));
+        if ($missing !== []) {
+            foreach (StorePackage::withTrashed()->whereIn('id', $missing)->with($this->packageRelations($branch))->get() as $loaded) {
+                $models[$loaded->id] = $loaded;
+            }
+        }
+        $models = new \Illuminate\Database\Eloquent\Collection($models);
+        $models->loadMissing($this->packageRelations($branch));
+        foreach ($models as $id => $model) {
+            $this->packages[$id] = $model;
+        }
+
+        $productIds = $models->flatMap(fn (StorePackage $p) => $p->items->pluck('product_id'))->unique()
+            ->reject(fn ($id) => isset($this->branchProducts[$branch->id][(int) $id]))->values()->all();
+        if ($productIds !== []) {
+            $this->branchProducts[$branch->id] ??= [];
+            $rows = BranchProduct::query()->where('branch_id', $branch->id)->whereIn('product_id', $productIds)
+                ->with(['product.optionGroups.options', 'options'])->get();
+            foreach ($rows as $row) {
+                $this->branchProducts[$branch->id][(int) $row->product_id] = $row;
+            }
+        }
+
+        $optionIds = $models->flatMap(fn (StorePackage $p) => $p->items->flatMap(fn (StorePackageItem $i) => array_keys($i->optionMap())))
+            ->unique()->reject(fn ($id) => isset($this->optionNames[(int) $id]))->values()->all();
+        if ($optionIds !== []) {
+            foreach (ProductOption::query()->whereIn('id', $optionIds)->get() as $option) {
+                $this->optionNames[$option->id] = $option;
+            }
+        }
+
+        return $this;
+    }
+
+    /** The relations a primed package needs (items, and only this branch's availability row). */
+    protected function packageRelations(Branch $branch): array
+    {
+        return ['items.product', 'branches' => fn ($q) => $q->where('branch_id', $branch->id)];
+    }
+
+    /** A primed package (or loaded once on demand). */
+    public function package(Branch $branch, int $id): ?StorePackage
+    {
+        if (! array_key_exists($id, $this->packages)) {
+            $this->prime($branch, [$id]);
+        }
+
+        return $this->packages[$id] ?? null;
+    }
+
+    /** The branch product of a component (from the primed lookup; loaded once on demand). */
+    protected function branchProduct(Branch $branch, int $productId): ?BranchProduct
+    {
+        if (! isset($this->branchProducts[$branch->id]) || ! array_key_exists($productId, $this->branchProducts[$branch->id])) {
+            $this->branchProducts[$branch->id][$productId] = BranchProduct::query()->where('branch_id', $branch->id)->where('product_id', $productId)
+                ->with(['product.optionGroups.options', 'options'])->first();
+        }
+
+        return $this->branchProducts[$branch->id][$productId];
+    }
+
+    /**
+     * What a package contains, for the customer catalog and cart (names in
+     * the request language). Uses the primed option names: no query per package.
+     *
+     * @return list<array{product_id: int, name: mixed, quantity: int, is_free: bool, options: list<array{id: int, name: mixed, quantity: int}>}>
+     */
+    public function contents(StorePackage $package): array
+    {
+        $package->loadMissing('items.product');
+        $missing = $package->items->flatMap(fn (StorePackageItem $i) => array_keys($i->optionMap()))
+            ->reject(fn ($id) => isset($this->optionNames[(int) $id]))->unique()->values()->all();
+        if ($missing !== []) {
+            foreach (ProductOption::query()->whereIn('id', $missing)->get() as $option) {
+                $this->optionNames[$option->id] = $option;
+            }
+        }
+
+        return $package->items->map(fn (StorePackageItem $item) => [
+            'product_id' => $item->product_id,
+            'name' => $item->product?->name,
+            'quantity' => $item->quantity,
+            'is_free' => (bool) $item->is_free,
+            'options' => collect($item->optionMap())->map(fn ($qty, $id) => ['id' => (int) $id, 'name' => ($this->optionNames[(int) $id] ?? null)?->name, 'quantity' => (int) $qty])->values()->all(),
+        ])->values()->all();
+    }
 
     /** Admin-side validation of a package definition. @param list<array{product_id:int, quantity:int, options?:array}> $items */
     public function validateDefinition(int $storeId, array $items, ?string $priceCurrency, mixed $priceAmount): void
@@ -122,11 +248,31 @@ class StorePackageService
      */
     public function components(StorePackage $package, Branch $branch): array
     {
+        $key = $branch->id.':'.$package->id;
+        if (! array_key_exists($key, $this->resolved)) {
+            try {
+                $this->resolved[$key] = $this->resolveComponents($package, $branch);
+            } catch (BusinessRuleException $e) {
+                $this->resolved[$key] = $e;
+            }
+        }
+        if ($this->resolved[$key] instanceof BusinessRuleException) {
+            throw $this->resolved[$key];
+        }
+
+        return $this->resolved[$key];
+    }
+
+    /** One resolution per package and branch per operation, from the primed lookup (no query per component). */
+    protected function resolveComponents(StorePackage $package, Branch $branch): array
+    {
         $package->loadMissing('items.product');
+        if (! isset($this->branchProducts[$branch->id])) {
+            $this->prime($branch, [$package]);
+        }
         $resolved = [];
         foreach ($package->items as $item) {
-            $bp = BranchProduct::query()->where('branch_id', $branch->id)->where('product_id', $item->product_id)
-                ->with(['product.optionGroups.options', 'options'])->first();
+            $bp = $this->branchProduct($branch, (int) $item->product_id);
             $product = $bp?->product;
             if (! $bp || ! $bp->is_available || ! $product || ! $product->is_active || $product->trashed() || (int) $product->store_id !== (int) $package->store_id) {
                 throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
@@ -153,7 +299,7 @@ class StorePackageService
      */
     public function priceLine(Branch $branch, array $line, Currency $currency, callable $legacy): array
     {
-        $package = StorePackage::withTrashed()->with(['items.product', 'branches'])->find((int) $line['store_package_id']);
+        $package = $this->package($branch, (int) $line['store_package_id']);
         $quantity = (int) $line['quantity'];
         if ($quantity < 1 || $quantity > 99) {
             throw new BusinessRuleException(__('validation.between.numeric', ['attribute' => 'quantity', 'min' => 1, 'max' => 99]), 422);
@@ -237,9 +383,13 @@ class StorePackageService
     /** Packages offered at a branch (active, listed there), in display order. */
     public function forBranch(Branch $branch): Collection
     {
-        return StorePackage::query()->where('store_id', $branch->store_id)->where('is_active', true)
+        $packages = StorePackage::query()->where('store_id', $branch->store_id)->where('is_active', true)
             ->whereHas('branches', fn ($q) => $q->where('branch_id', $branch->id)->where('is_available', true))
-            ->with(['items.product', 'branches' => fn ($q) => $q->where('branch_id', $branch->id)])
+            ->with($this->packageRelations($branch))
             ->orderBy('sort_order')->orderBy('id')->get();
+        // Phase 5: every component and option of every listed package, in bulk.
+        $this->prime($branch, $packages);
+
+        return $packages;
     }
 }
