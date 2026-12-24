@@ -225,7 +225,7 @@ return [
         'mark_ready_app_help' => 'The store normally marks the order ready in its app. Write why you are doing it.',
         'resolve_issue' => 'Resolve problem',
         'resolve_issue_help' => 'The order continues exactly as it is. Products and amounts are not changed here.',
-        'reconfirm' => 'Resolve and ask the store again',
+        'reconfirm' => 'Ask the store again',
         'reconfirm_help' => 'The store is asked to confirm again with a full confirmation time. To confirm it yourself use "Confirm for the store"; to stop the order use "Cancel".',
         'agreed' => 'What was agreed',
         'take_over' => 'Take over from the store',

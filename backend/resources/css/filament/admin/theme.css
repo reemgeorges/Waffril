@@ -2580,6 +2580,37 @@ a > .wf-stat-link .fi-badge::after,
     font-weight: 600;
 }
 
+.wf-ops-cell__alert {
+    --tone: var(--wf-tone-warning);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wf-space-1);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: color-mix(in oklab, var(--tone) 78%, var(--wf-text));
+}
+
+.wf-ops-cell__alert[data-severity='urgent'] {
+    --tone: var(--wf-tone-danger);
+}
+
+.wf-ops-cell__alert svg {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+}
+
+/* The row's buttons wrap instead of pushing the table past the page edge. */
+.wf-ops-table .wf-ops-cell {
+    max-width: 15rem;
+}
+
+.wf-ops-table .fi-ta-actions {
+    flex-wrap: wrap;
+    max-width: 17rem;
+    margin-inline-start: auto;
+}
+
 .wf-clock {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
@@ -2702,15 +2733,15 @@ a > .wf-stat-link .fi-badge::after,
 }
 
 /* ---- Preparation reports (2026-12-26, phase 6) */
-.wf-rep {
-    display: grid;
-    gap: var(--wf-space-4);
-    align-items: start;
+.wf-rep > * {
+    break-inside: avoid;
+    margin-block-end: var(--wf-space-4);
 }
 
 @media (min-width: 80rem) {
     .wf-rep {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        columns: 2;
+        column-gap: var(--wf-space-4);
     }
 }
 
@@ -2720,4 +2751,8 @@ a > .wf-stat-link .fi-badge::after,
 
 .wf-rep .wf-ful__table .wf-num {
     white-space: nowrap;
+}
+
+.wf-rep__wide .wf-ful__table th {
+    white-space: normal;
 }

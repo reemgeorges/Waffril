@@ -18,7 +18,7 @@
     @endif
 
     <div class="wf-rep">
-        @foreach (['admin', 'store', 'driver', 'all'] as $owner)
+        @foreach (['store', 'admin', 'driver', 'all'] as $owner)
             <x-filament::section :heading="__('fulfilment.report.owners.'.$owner)" :description="__('fulfilment.report.owner_help.'.$owner)" data-testid="report-{{ $owner }}">
                 <div class="wf-ful__scroll">
                     <table class="wf-ful__table">
@@ -96,7 +96,7 @@
         </x-filament::section>
     </div>
 
-    <x-filament::section :heading="__('fulfilment.report.breakdown')" data-testid="report-breakdown">
+    <x-filament::section :heading="__('fulfilment.report.breakdown')" data-testid="report-breakdown" class="wf-rep__wide">
         <x-slot name="afterHeader">
             <div class="wf-ful__contacts">
                 @foreach (Report::DIMENSIONS as $dimension)

@@ -17,5 +17,5 @@
         @endforeach
     </nav>
 
-    {{ $this->table }}
+    <div class="wf-ops-table">{{ $this->table }}</div>
 </x-filament-panels::page>

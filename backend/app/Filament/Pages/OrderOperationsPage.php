@@ -18,8 +18,6 @@ use App\Services\Fulfilment\OperationsBoard;
 use App\Support\Auth\AdminPermissions;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
-use Filament\Support\Enums\FontWeight;
-use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
@@ -130,20 +128,10 @@ class OrderOperationsPage extends Page implements HasTable
             ->heading(fn () => __('fulfilment.admin.groups.'.$this->validGroup($this->group)))
             ->description(fn () => __('fulfilment.admin.group_help.'.$this->validGroup($this->group)))
             ->columns([
-                TextColumn::make('order_number')->label(__('admin.fields.order_number'))->searchable(['orders.order_number'])->weight(FontWeight::SemiBold)
-                    ->url(fn (Order $record) => OrderResource::getUrl('view', ['record' => $record]))
-                    ->description(fn (Order $record) => $record->status->label().' · '.$record->created_at?->diffForHumans(short: true)),
-                TextColumn::make('store_branch')->label(__('fulfilment.admin.store_branch'))
-                    ->state(fn (Order $record) => $record->branch?->store?->name)->description(fn (Order $record) => $record->branch?->name),
-                TextColumn::make('operational_state')->label(__('fulfilment.admin.operational_state'))->badge()
-                    ->state(fn (Order $record) => $record->fulfilment?->state->value ?? ($record->status === OrderStatus::Pending ? 'review' : 'untracked'))
-                    ->formatStateUsing(fn (string $state) => FulfilmentState::tryFrom($state)?->label() ?? __('fulfilment.admin.'.$state))
-                    ->color(fn (string $state) => FulfilmentState::tryFrom($state)?->color() ?? 'gray')
-                    ->description(fn (Order $record) => ($record->fulfilment ? __('fulfilment.modes.'.$record->fulfilment->processing_mode).' · ' : '')
-                        .__('fulfilment.admin.next_by', ['who' => __('fulfilment.actors.'.OperationsBoard::responsible($record))])),
+                ViewColumn::make('order_number')->label(__('admin.resources.order.singular'))->view('filament.operations.order')->searchable(['orders.order_number']),
+                ViewColumn::make('operational_state')->label(__('fulfilment.admin.operational_state'))->view('filament.operations.state'),
                 ViewColumn::make('timing')->label(__('fulfilment.admin.timing'))->view('filament.operations.timing'),
                 ViewColumn::make('driver_state')->label(__('admin.table.driver'))->view('filament.operations.driver'),
-                ViewColumn::make('alerts')->label(__('fulfilment.admin.alerts'))->view('filament.operations.alerts'),
             ])
             ->filters([
                 SelectFilter::make('store')->label(__('admin.resources.store.singular'))->searchable()
@@ -176,14 +164,14 @@ class OrderOperationsPage extends Page implements HasTable
                 DateRangeFilter::make('created_between', 'orders.created_at', __('admin.fields.created_at')),
             ])
             ->recordActions([
+                // At most two buttons per row: the decision, or the driver.
                 RowActions::primary($this->acceptAction()),
                 RowActions::primary($this->confirmOnBehalfAction()),
                 RowActions::primary($this->resolveIssueAction()),
-                RowActions::primary($this->markReadyAction()),
                 RowActions::primary($this->assignAction()),
-                RowActions::primary($this->sendOfferAction()),
                 RowActions::more([
                     Action::make('open')->label(__('admin.table.view_order'))->icon('heroicon-m-eye')->url(fn (Order $record) => OrderResource::getUrl('view', ['record' => $record])),
+                    $this->markReadyAction(), $this->sendOfferAction(),
                     $this->changeEstimateAction(), $this->adviceAction(),
                     $this->restartDispatchAction(), $this->withdrawOfferAction(), $this->forceAssignAction(), $this->unassignAction(),
                     $this->authorizePickupAction(), $this->takeOverAction(), $this->cancelAction(),

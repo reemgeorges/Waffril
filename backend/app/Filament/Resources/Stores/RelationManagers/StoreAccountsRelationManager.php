@@ -118,7 +118,7 @@ class StoreAccountsRelationManager extends RelationManager
                         ->visible(fn (StoreAccount $record) => (int) $record->tokens_count > 0)
                         ->action(fn (StoreAccount $record) => BusinessAction::run(fn ($admin) => $service()->revokeSessions($record, $admin))),
                     Action::make('suspend')->label(__('fulfilment.store_app.suspend'))->icon('heroicon-m-no-symbol')->color('danger')
-                        ->visible(fn (StoreAccount $record) => $record->isUsable())->modalDescription(__('fulfilment.store_app.suspend_help'))
+                        ->visible(fn (StoreAccount $record) => $record->isUsable())->modalDescription(__('fulfilment.store_app.suspend_help'))->modalSubmitActionLabel(__('fulfilment.store_app.suspend'))
                         ->schema([Textarea::make('reason')->label(__('fulfilment.admin.reason'))->required()->minLength(3)->maxLength(500)])
                         ->action(fn (StoreAccount $record, array $data) => BusinessAction::run(fn ($admin) => $service()->suspend($record, (string) $data['reason'], $admin))),
                     Action::make('reactivate')->label(__('fulfilment.store_app.reactivate'))->icon('heroicon-m-check-circle')->color('success')->requiresConfirmation()
