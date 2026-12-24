@@ -89,6 +89,21 @@ return [
         'whatsapp_fallback' => (bool) env('WAFFRLI_OTP_WHATSAPP_FALLBACK', true),
         'registration_token_ttl_minutes' => 15,
         'recovery_days' => 30,
+        /*
+         * Phase 6 (2026-12-24): automatic removal of the personal data of closed accounts after the
+         * recovery window (waffrli:anonymize-closed-accounts, daily). OFF until the project owner approves
+         * the retention policy: docs/waffrli/personal-data-cleanup.md. The preview works while it is off.
+         */
+        'personal_data_cleanup' => [
+            'enabled' => (bool) env('WAFFRLI_PERSONAL_DATA_CLEANUP_ENABLED', false),
+            // Extra days to wait after the 30-day recovery window has ended.
+            'delay_days' => (int) env('WAFFRLI_PERSONAL_DATA_CLEANUP_DELAY_DAYS', 0),
+            // Accounts per run.
+            'batch' => (int) env('WAFFRLI_PERSONAL_DATA_CLEANUP_BATCH', 50),
+            // Kept unless the owner decides otherwise.
+            'erase_rating_comments' => (bool) env('WAFFRLI_PERSONAL_DATA_ERASE_RATING_COMMENTS', false),
+            'erase_delivery_photos' => (bool) env('WAFFRLI_PERSONAL_DATA_ERASE_DELIVERY_PHOTOS', false),
+        ],
         // The legacy email/password /api/v1/user/* customer flow is replaced
         // by phone OTP (/api/v1/customer/*). It stays loadable only when this
         // is explicitly enabled (the legacy starter-kit test-suite does).

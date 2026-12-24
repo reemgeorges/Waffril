@@ -552,7 +552,8 @@ class DriverTripService
     {
         $locked = DB::transaction(function () use ($trip) {
             $locked = DriverTrip::query()->whereKey($trip->id)->lockForUpdate()->firstOrFail();
-            if (! $this->finalizable($locked, force: true)) {
+            // Phase 6: a trip whose customer points were erased (closed account) keeps its amounts as they are.
+            if (! $this->finalizable($locked, force: true) || collect($locked->stops ?? [])->contains('redacted', true)) {
                 throw new BusinessRuleException(__('admin.trips.not_recalculable'), 409);
             }
 
