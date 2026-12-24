@@ -11,7 +11,7 @@ Placeholders: `[TO CONFIRM: …]` in English, `[يُستكمل: …]` in Arabic.
 | # | Needed from | What |
 |---|---|---|
 | 1 | Project owner | Legal name, registration, address, contact for privacy requests |
-| 2 | Project owner | The country of the server. Known from the server on 2026-12-24: hosting at Hostinger, one-time codes through LightOTP (WhatsApp) |
+| 2 | Project owner | Nothing more to fill in, only a look at review. From the server on 2026-12-24: hosting at Hostinger in Germany (country from the server's network address), one-time codes through LightOTP (WhatsApp) |
 | 3 | Project owner | How long financial records, rating comments, delivery photos, backups and driver records are kept |
 | 4 | Project owner | Approval of the automatic removal and its delay (`docs/waffrli/personal-data-cleanup.md`), and what happens to a wallet balance of a closed account |
 | 5 | Project owner | Minimum age, governing law and complaint authority, if the policy should name them |
@@ -85,7 +85,7 @@ If you allow them, we send order updates and offers to your device. We store a d
 - App stability: Google Firebase Crashlytics and Performance Monitoring. If the app crashes, or to measure its speed, they receive the technical error, installation numbers, device model, system version, memory use, network type, language, and the country derived from your IP address. We do not add your name, phone number, address, location or orders. Google keeps crash reports for 90 days. [TO CONFIRM: keep this paragraph only if both are enabled in the published versions.]
 - Maps: OpenStreetMap on the website and in the customer app, OpenFreeMap (through Cloudflare) in the driver app. They receive your IP address, the app or browser used and the map area you view.
 - Google Maps: only when a driver chooses to open it; it receives the destination.
-- Hosting: Hostinger [TO CONFIRM: country of the server].
+- Hosting: Hostinger, on a server in Germany.
 We give data to authorities when the law requires it. We do not sell personal data, show advertising or use Google Analytics.
 
 **9. Our staff**
@@ -163,7 +163,7 @@ We publish every change on this page with a new version number and date.
 - استقرار التطبيق: Google Firebase Crashlytics وPerformance Monitoring. عند تعطل التطبيق أو لقياس سرعته تتلقيان الخطأ التقني وأرقام التثبيت وطراز الجهاز ونسخة النظام واستخدام الذاكرة ونوع الشبكة واللغة والبلد المستنتج من عنوان IP. لا نضيف اسمك ولا رقم هاتفك ولا عنوانك ولا موقعك ولا طلباتك. تحتفظ Google بتقارير الأعطال 90 يوماً. [يُستكمل: تبقى هذه الفقرة فقط إذا كانت الخدمتان مفعّلتين في النسخ المنشورة.]
 - الخرائط: OpenStreetMap في الموقع الإلكتروني وتطبيق العميل، وOpenFreeMap (عبر Cloudflare) في تطبيق السائق. تتلقى عنوان IP الخاص بك ونوع التطبيق أو المتصفح ومنطقة الخريطة التي تعرضها.
 - خرائط Google: فقط عندما يختار السائق فتحها، وتتلقى الوجهة.
-- الاستضافة: Hostinger [يُستكمل: بلد الخادم].
+- الاستضافة: Hostinger، على خادم في ألمانيا.
 نقدّم البيانات إلى الجهات الرسمية عندما يفرض القانون ذلك. ولا نبيع البيانات الشخصية ولا نعرض إعلانات ولا نستخدم Google Analytics.
 
 **9. موظفونا**
