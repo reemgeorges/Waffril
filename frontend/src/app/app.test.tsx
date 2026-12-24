@@ -81,6 +81,9 @@ describe('route protection', () => {
     const { router } = renderApp('/', 'en');
     await screen.findByRole('link', { name: /Notifications/ }); // session known: signed in
     await router.navigate('/faq');
+    // Wait for the FAQ page itself: the home page also has an (empty) alert, and on a busy machine it
+    // stays on screen for over a second while the navigation renders.
+    await screen.findByRole('heading', { level: 1, name: 'Frequently asked questions' }, { timeout: 4000 });
     await screen.findByRole('alert');
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
     await router.navigate('/login');
