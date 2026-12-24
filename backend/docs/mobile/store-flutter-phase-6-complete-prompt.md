@@ -99,7 +99,7 @@ Accounts are created by a WAFFRLI administrator, who hands over a PDF with the u
 `POST login`
 
 ```json
-{ "username": "shami-mazzeh", "password": "…", "device_id": "<stable random UUID of this installation>", "device_name": "Kitchen tablet", "platform": "android", "app_version": "1.0.0" }
+{ "username": "shami-mazzeh", "password": "…", "device_id": "<stable random UUID of this installation>", "device_name": "Kitchen tablet" }
 ```
 
 ```json
@@ -174,7 +174,7 @@ Actions all answer `{message, order}` with the complete new order: replace your 
 | Ready | `POST orders/{id}/ready` | `{"operation_id": "<uuid>"}` |
 
 - `reason` for reject and issue: `product_unavailable`, `package_component_unavailable`, `store_closed`, `kitchen_overloaded`, `cannot_fulfil_instructions`, `other` (needs a note). The two product reasons need `order_item_id`; for one part of a package send `component_index` = the `index` in `package_contents`. `note` has at most 500 characters.
-- `mode: "add"` adds minutes to the current expected time; `mode: "remaining"` means "ready in N minutes from now" (also to shorten). Always send the `revision` on the screen: an older one gives 409 `stale_revision`. A written `reason` (at least 5 characters) is required from `extension_reason_minutes` added minutes, or from the `extension_reason_from`-th change; ask for it before sending, and keep the input when the server answers 422 `reason_required`.
+- `mode: "add"` adds minutes to the current expected time; `mode: "remaining"` means "ready in N minutes from now" (also to shorten). Always send the `revision` on the screen: an older one gives 409 `stale_revision`. A written `reason` is required from `extension_reason_minutes` added minutes, or from the `extension_reason_from`-th change; ask for it before sending, and keep the input when the server answers 422 `reason_required`.
 - While `issue` is open the order cannot be marked ready (409 `issue_open`): show "WAFFRLI is handling this problem".
 
 `POST orders/38/confirm` answers (shortened):
@@ -199,7 +199,7 @@ Actions all answer `{message, order}` with the complete new order: replace your 
 
 ## 9. Notifications, push and sound
 
-`GET notifications?page=` → `{notifications: [{id, event, event_id, title, message, order_id, order_number, branch_id, read_at, created_at}], unread_count, pagination}`; `POST notifications/{id}/read`; `POST notifications/read` `{"ids": ["…"]}` or `{}` for all. Reading never confirms an order and never solves a problem, so the order stays highlighted until its state changes.
+`GET notifications?unread=1&page=` (without `unread`: all) → `{notifications: [{id, event, event_id, title, message, order_id, order_number, branch_id, read_at, created_at}], unread_count, pagination}`; `POST notifications/{id}/read`; `POST notifications/read` `{"ids": ["…"]}` or `{}` for all. Reading never confirms an order and never solves a problem, so the order stays highlighted until its state changes.
 
 Push registration after sign-in, on every token refresh and on start: `POST device-tokens` `{"token": "<fcm>", "platform": "android"|"ios", "device_id": "<same as login>", "device_name", "app_version"}`. Also `GET device-tokens`, `PATCH device-tokens/{id}`, `DELETE device-tokens/{id}`. Use the **same `device_id` as at sign-in**, so that ending a session also stops its notifications.
 

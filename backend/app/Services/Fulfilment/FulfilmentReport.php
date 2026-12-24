@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * and are never given one). A metric uses only the orders that have every
  * timestamp it needs, and says how many that was: a missing value is left
  * out, never counted as zero. Definitions: lang fulfilment.report.metrics.*
- * and docs/store-application/reports.md.
+ * and docs/waffrli/store-application.md (section 9).
  */
 class FulfilmentReport
 {

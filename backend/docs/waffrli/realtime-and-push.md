@@ -85,9 +85,10 @@ If an app *does* send an Origin header (some WebView-based apps send their schem
 |---|---|---|
 | `POST /api/v1/customer/broadcasting/auth` | Sanctum `user` token + `customer.active` | customer app |
 | `POST /api/v1/driver/broadcasting/auth` | Sanctum `driver` token + `driver.active` | driver app |
+| `POST /api/v1/store/broadcasting/auth` | Sanctum `store` token + `store.usable` | store app (phase 6) |
 | `POST /broadcasting/auth` | `admin_web` session (Filament) | admin panel |
 
-All three use `BroadcastAuthController`:
+All of them use `BroadcastAuthController`:
 
 - it validates `socket_id` and requires the `private-` prefix;
 - it answers **503** when no Pusher-protocol broadcaster is configured, because the `log` and `null` drivers would accept any channel;
@@ -102,6 +103,7 @@ Names are declared without the prefix. Clients subscribe to `private-…`, or wi
 | `private-user.{id}` | that customer, active (not suspended, deleted or anonymized) | — (own data only) |
 | `private-driver.{id}` | that driver, active | — |
 | `private-order.{id}` | its customer while pending, accepted, assigned or picked up; its **current** driver while assigned or picked up | order events only — never driver GPS (2026-12-24) |
+| `private-store-account.{id}` | that store account, usable, password changed, store application on (phase 6, 2026-12-26) | — (identifiers and times only) |
 | `private-admin.orders` | admin with `orders.view` | — (identifiers only) |
 | `private-admin.drivers-map` | admin with `drivers.track` | the map re-reads the DB with the viewer's permission |
 | `private-admin.{id}` | that admin, active | — |
@@ -123,6 +125,8 @@ Revocation:
 | `admin.operational` | `admin.orders` | type (`order.placed`, `order.cancellation_requested`, `order.problem_reported`, `plus.request_submitted`, and `order.dispatch_updated` for delivery-offer changes since B4, which only refreshes screens), id, reference |
 | `Illuminate\Notifications\Events\BroadcastNotificationCreated` | `user.{id}` / `driver.{id}` | the stored notification (event + identifiers + text) |
 | `database-notifications.sent` | `admin.{id}` | Filament bell refresh |
+| `store.order_changed`, `store.account_changed` | `store-account.{id}` of every account of that branch (phase 6) | kind, order id and number, branch, state, revision, deadline, expected time |
+| `order.preparation_changed` | `driver.{id}` of the assigned driver only (phase 6) | kind, order id and number, state, revision, expected and ready time |
 | `offer.created`, `offer.accepted`, `offer.withdrawn` | `driver.{id}` of the offered driver only (B2, 2026-11-10) | `event`, `offer_id`, `order_id`, `status` (at the change), `reason` (reject or cancel reason), `at`, and `offer` (the same privacy-limited `DriverOfferResource` as `GET /api/v1/driver/offers/{id}`, in the driver's language) |
 
 No payload carries addresses, phone numbers, notes or codes.

@@ -267,6 +267,13 @@ Generated from `php artisan route:list --path=api/v1/customer` (63 routes). "tok
 | GET | `/api/v1/customer/wallet` | token | customer-api |
 | GET | `/api/v1/customer/wallet/transactions` | token | customer-api |
 
+## Phase 6 (2026-12-26): store preparation
+
+No endpoint, field, status, event or notification of the customer API changed. For stores that use
+the Store Application, `pending → accepted` happens when the store confirms, so `pending` can last a
+few minutes longer. Preparation data is internal and never sent to customers
+(`tests/Feature/StoreApp/CustomerPrivacyTest`).
+
 ## Tests
 
 - `tests/Feature/Customer/*`:

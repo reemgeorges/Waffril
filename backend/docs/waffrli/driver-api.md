@@ -35,6 +35,7 @@ All routes except `login` require `Authorization: Bearer <driver token>`.
 | GET | `/orders/history?status=&per_page=` | own delivered and cancelled orders, no customer personal data |
 | GET | `/orders/{id}` | own order only (others → 404) |
 | POST | `/orders/{id}/pickup` | assigned → picked_up |
+| POST | `/orders/{id}/arrived-at-store` | the driver is at the restaurant, before pickup (phase 6, 2026-12-26); idempotent; the order status does not change |
 | POST | `/orders/{id}/arrived` | picked_up → driver_arrived («وصل السائق», 2026-12-20); idempotent; notifies the customer once |
 | POST | `/orders/{id}/deliver` | picked_up or driver_arrived → delivered; JSON or multipart `{cash_collected?, currency?, photo?}` |
 | POST | `/orders/{id}/problems` | `{type, note?}`; notifies operations admins and writes an audit entry |
@@ -317,3 +318,20 @@ with another number are not deleted: list them with
 * **GPS** — `driver.location` is broadcast to the admin map only. The reporting contract (about every
   12 s) is unchanged; see `driver-gps-reporting-recommendations.md`.
 
+## Phase 6 additions (2026-12-26): store preparation
+
+Everything is additive; trips, payments, cash, GPS and earnings are unchanged.
+Work order for the app: `docs/mobile/driver-flutter-phase-6-complete-prompt.md`.
+
+* **`preparation`** on orders (nullable): `state, state_label, revision, preparation_started_at,
+  expected_ready_at, is_overdue, ready_at, pickup_progress, pickup_progress_label,
+  arrived_at_store_at, can_pick_up, pickup_blocked_reason, server_time`; a short form on offers.
+* **`POST /orders/{id}/arrived-at-store`** and the action `arrived_at_store`. Not the same as
+  `/arrived`, which is the arrival at the customer.
+* **`POST /orders/{id}/pickup`** answers 409 `order_not_ready` while a store that uses the
+  application has not marked the order ready (setting `fulfilment.pickup_requires_ready`; an
+  administrator can authorize the pickup). Manual stores and older orders are never blocked.
+* Asking for the route to the store records "on the way" once per assignment.
+* Notifications `driver.order_estimate_changed`, `driver.order_ready_for_pickup`,
+  `driver.order_preparation_overdue`, `driver.order_pickup_authorized`; live event
+  `order.preparation_changed` on the driver's own channel.
