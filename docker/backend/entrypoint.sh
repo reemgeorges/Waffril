@@ -9,6 +9,14 @@ cd /var/www/html
 : "${FPM_MAX_CHILDREN:=16}"
 export FPM_MAX_CHILDREN
 
+# Every connected app is one open file in Reverb. Docker may start containers with a soft
+# limit of 1,024: raise it as far as the hard limit allows. Never lowers it.
+soft=$(ulimit -Sn); hard=$(ulimit -Hn); want=65536
+if [ "$soft" != "unlimited" ] && [ "$soft" -lt "$want" ]; then
+  if [ "$hard" != "unlimited" ] && [ "$hard" -lt "$want" ]; then want=$hard; fi
+  ulimit -Sn "$want" || true
+fi
+
 if [ -z "${APP_KEY:-}" ]; then
   echo "[waffrli] APP_KEY is not set; refusing to start (see .env.production.example)" >&2
   exit 1
