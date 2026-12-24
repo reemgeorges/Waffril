@@ -2,7 +2,7 @@
 
 You are working on the existing WAFFRLI **customer** Flutter app (Arabic RTL first, English LTR).
 
-> **No customer app change is mandatory for this backend release.** No endpoint, request, response field, status, event, notification or error code of the customer API was added, removed or changed. Your task is an **audit with regression tests**. Change code only where the audit proves that the app breaks one of the rules below, and report each such change. Do not add features, screens or fields.
+> **No customer app change is mandatory for this backend release.** No endpoint, request, response field, status, event or notification of the customer API was added, removed or changed. One optional error code is new (`delivery_address_required`, audit point 11); its HTTP status and text are as before. Your task is an **audit with regression tests**. Change code only where the audit proves that the app breaks one of the rules below, and report each such change. Do not add features, screens or fields.
 
 - API: `{API_BASE}/api/v1/customer/…`, for example `https://api.179-67-230-240.sslip.io/api/v1/customer/orders`. Headers `Accept: application/json`, `Accept-Language: ar|en`, `Authorization: Bearer <customer token>`. Envelope `{"data", "status", "error", "statusCode"}`, optional `error_code`.
 - Contract: `backend/docs/waffrli/openapi/waffrli-api.yaml`, Bruno collection `backend/api-tests/bruno/WAFFRLI-Customer`.
@@ -53,6 +53,7 @@ So the app must **not**:
 8. **Paused stores:** a store may pause new orders itself. The app sees what it sees today: `is_accepting_orders: false` on the branch, and checkout refuses with a message. It shows the message and keeps the cart. No reason or end time is available; do not promise one.
 9. **Unavailable products:** they can change more often now. A product or package that becomes unavailable while it is in the cart is handled as today (message, line marked, checkout blocked); an order already placed never changes.
 10. **Offline and resume:** the order screen reloads after reconnection and resume, and does not rely on the socket.
+11. **No delivery address:** browsing (409) and checkout (422) without an address now carry `error_code: "delivery_address_required"`. If the app recognizes this case by its text or by the status alone, switch to the code and open "Add address"; keep today's behaviour when the code is missing (older backend). Sign-in to a suspended account already carries `account_suspended` (403).
 
 ## 4. API used (unchanged)
 
@@ -106,11 +107,11 @@ Errors as today: 400 validation, 401 session ended, 403 ordering blocked, 404 no
 6. `accepted` → `picked_up` after a missed event.
 7. Unknown status, unknown event, extra unknown fields such as `"preparation": {}`: no crash **and nothing displayed**.
 8. A search of the code finds no `driver.location`, no driver marker and no `/store/` or `/driver/` requests.
-9. Branch paused between cart and checkout; product unavailable between cart and checkout.
+9. Branch paused between cart and checkout; product unavailable between cart and checkout; the only address deleted before checkout, with and without the code.
 10. Arabic and English, light and dark, for every status. All existing tests stay green without changes.
 
 Run 1–6 on a real Android phone and an iPhone against a **test** server, never with real orders.
 
 ## 7. Deliver
 
-A table with the 10 audit points (file and line, result, change or "no change needed"), the test results, screenshots of every status in both languages, and a clear final sentence: either "No code change was necessary" or the list of changes with the rule that required each one.
+A table with the 11 audit points (file and line, result, change or "no change needed"), the test results, screenshots of every status in both languages, and a clear final sentence: either "No code change was necessary" or the list of changes with the rule that required each one.
