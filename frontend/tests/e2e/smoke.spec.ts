@@ -62,7 +62,7 @@ test.describe('public shell', () => {
   test('privacy policy and account deletion pages are public and accessible', async ({ page, unexpected }) => {
     void unexpected;
     await page.goto('/privacy-policy');
-    await expect(page.getByRole('heading', { name: 'سياسة الخصوصية' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'سياسة الخصوصية', level: 1 })).toBeVisible();
     await expect(page.getByText('لم تُنشر سياسة الخصوصية بعد')).toBeVisible();
     await axe(page);
     await page.goto('/delete-account');
@@ -110,6 +110,11 @@ test('layout has no horizontal scroll while the web font is still loading', asyn
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', language);
     await noHorizontalScroll(page);
+    // The narrowest phones too, so the result does not depend on how wide this machine's fallback font is.
+    const viewport = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: viewport.height });
+    await noHorizontalScroll(page);
+    await page.setViewportSize(viewport);
   }
 });
 
