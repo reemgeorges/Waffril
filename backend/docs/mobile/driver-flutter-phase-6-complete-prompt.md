@@ -1,6 +1,6 @@
 # PROMPT — WAFFRLI Driver Flutter app: store preparation (Phase 6)
 
-You are working on the existing WAFFRLI **driver** Flutter app (Arabic RTL first, English LTR). Stores now confirm each order with a preparation time and mark it ready. Show this to the driver, add one action ("I'm at the store"), and handle a pickup that is refused because the food is not ready. **Everything else stays exactly as it is.** Use only the endpoints, fields, events and codes below; when something is missing, ask.
+You are working on the existing WAFFRLI **driver** Flutter app (Arabic RTL first, English LTR). Stores now confirm each order with a preparation time and mark it ready. Show this to the driver, add one action ("I'm at the store"), handle a pickup that is refused because the food is not ready, and show whether an arrival at the office was confirmed by GPS (section 10). **Everything else stays exactly as it is.** Use only the endpoints, fields, events and codes below; when something is missing, ask.
 
 - API: `{API_BASE}/api/v1/driver/…`, for example `https://api.179-67-230-240.sslip.io/api/v1/driver/orders/active`. Same token, headers (`Accept`, `Accept-Language: ar|en`, `Authorization: Bearer`), envelope `{"data", "status", "error", "statusCode"}` and limits as today. Refusals may carry `"error_code"`; show `error`, branch on the status and `error_code` only.
 - Before release: an order from `GET orders/active` must contain the key `preparation`. If the key is missing, the backend release is not deployed yet; the app must work in that case too (section 9).
@@ -13,6 +13,7 @@ You are working on the existing WAFFRLI **driver** Flutter app (Arabic RTL first
 | New nullable object `preparation` in orders and offers | Order statuses `assigned → picked_up → driver_arrived → delivered`, and `cancelled` |
 | New action `arrived_at_store` and its endpoint | `arrived` ("I'm at the **customer**"), after pickup |
 | `pickup` may answer 409 `order_not_ready` | Restaurant payment, cash collection, photo, settlements, earnings: no field, amount or rule changed |
+| Two new fields in `return` of a trip; codes `not_at_office` and `account_inactive` | All other trip fields and rules |
 | Four new notifications, one new live event | Trips, several orders in one trip, return to the office, locked return distance |
 | | GPS recording and sending, distances, offers and their countdown, navigation, availability, version check |
 
@@ -158,15 +159,41 @@ Keep `offset = server_time − device time at receipt` and count with it; the ph
 - Old app, new backend: keeps working. It shows the server's message when a pickup is refused as not ready.
 - Parse defensively: unknown states, events, actions and `kind` values are ignored, all fields nullable.
 
-## 10. Must not change (check by regression tests)
+## 10. Office arrival after a restart, and two codes
 
-Login and tokens; offers with countdown, accept, reject; several orders in one trip; navigation; GPS start and stop, interval, accuracy filter, mock detection, offline queue and order of the points; `POST location` and trip points; return to the office with `return_lock`; arrival at the office; finishing a trip; restaurant payment and the package contents check; cash amounts, currency and denomination strings (never calculated in the app); proof photo; settlements and earnings; the "arrived at the customer" notification; version check; privacy: customer phone and address only for active orders.
+Every trip (`GET trip`, `GET trips`, answers of the trip actions) has two new fields in `return`:
 
-## 11. Tests and acceptance
+```json
+"return": { "required": false, "requested_by_admin_at": null, "started_at": "2026-12-24T18:02:11+00:00",
+  "returned_at": "2026-12-24T18:20:40+00:00",
+  "arrival_verification": "gps_verified", "arrival_verification_label": "Confirmed by GPS" }
+```
 
-- Unit: parse `preparation` full, null, missing, with an unknown state; the offer short form; clock offset with a clock 1 hour wrong; duplicates by `event_id`; older `revision` ignored; button rules from `allowed_actions` and `can_pick_up`.
+| `arrival_verification` | Meaning | Show |
+|---|---|---|
+| `gps_verified` | a position inside the office radius confirmed the arrival | the label, positive |
+| `admin_review` | accepted without a usable position; an administrator reviews it | the label, neutral, never as an error |
+| `null` or missing | the driver never confirmed an arrival, or an older backend | nothing |
+
+- Confirming the arrival completes the trip, so afterwards `GET trip` answers `null`. After a restart read the value from the first item of `GET trips`. Do not store your own copy as the truth.
+- The value has no effect on distance or earnings. An unknown value is treated like `null`.
+
+| Code | HTTP | When | Do |
+|---|---|---|---|
+| `not_at_office` | 422 | `POST trip/arrived-office` with a position too far from the office | show `error`, keep the trip open, offer "Try again" with a fresh position; "Finish trip" stays available |
+| `account_inactive` | 403 | sign-in with the right password, account switched off | show `error` and how to reach WAFFRLI; no retry |
+
+The existing `location_*` codes for an unusable position are unchanged. Never send a request without a position to get around `not_at_office`: leave the position out only when the phone has none.
+
+## 11. Must not change (check by regression tests)
+
+Login and tokens; offers with countdown, accept, reject; several orders in one trip; navigation; GPS start and stop, interval, accuracy filter, mock detection, offline queue and order of the points; `POST location` and trip points; return to the office with `return_lock`; the rules for arriving at the office; finishing a trip; restaurant payment and the package contents check; cash amounts, currency and denomination strings (never calculated in the app); proof photo; settlements and earnings; the "arrived at the customer" notification; version check; privacy: customer phone and address only for active orders.
+
+## 12. Tests and acceptance
+
+- Unit: parse `preparation` full, null, missing, with an unknown state; the offer short form; clock offset with a clock 1 hour wrong; duplicates by `event_id`; older `revision` ignored; button rules from `allowed_actions` and `can_pick_up`; `arrival_verification` with both values, null, missing and unknown.
 - Widget: card and detail in all states, ar and en, light and dark, text at 200 %.
-- Integration (mock server with the examples above): offer with a ready time → accept → navigate → arrived at the store → 409 `order_not_ready` → ready arrives → pickup → deliver; extended time; pickup authorized while still preparing; reassignment while the sheet is open; cancelled while waiting; two orders with different states in one trip; lost answer after `arrived-at-store`; reconnect after 10 minutes; `preparation` null; old backend.
+- Integration (mock server with the examples above): offer with a ready time → accept → navigate → arrived at the store → 409 `order_not_ready` → ready arrives → pickup → deliver; extended time; pickup authorized while still preparing; reassignment while the sheet is open; cancelled while waiting; two orders with different states in one trip; lost answer after `arrived-at-store`; reconnect after 10 minutes; `preparation` null; old backend; office arrival confirmed by GPS, without a position and too far away, each followed by an app restart; sign-in to an inactive account.
 - On an Android 13+ phone and one iPhone, against a **test** server: push in foreground, background and after a cold start; the GPS recording of a complete trip gives the same distance with and without waiting at the store.
 - All existing tests stay green and unchanged.
 

@@ -637,6 +637,48 @@ class DriverTripTest extends AdminPanelTestCase
         $this->assertSame(2346, $trip->return_locked_distance_m, 'The locked return is unchanged.');
     }
 
+    public function test_the_arrival_verification_is_readable_after_an_app_restart(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $token = $this->token();
+        $atOffice = fn () => ['lat' => 33.5001, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()];
+
+        // Too far: a stable code, the trip stays open and nothing counts as verified.
+        $this->deliveredTrip();
+        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk()
+            ->assertJsonPath('data.trip.return.arrival_verification', null)->assertJsonPath('data.trip.return.arrival_verification_label', null);
+        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', ['lat' => 33.55] + $atOffice())
+            ->assertStatus(422)->assertJsonPath('error_code', 'not_at_office')->assertJsonPath('data', null);
+        $this->withToken($token)->getJson('/api/v1/driver/trip')->assertOk()
+            ->assertJsonPath('data.trip.status', 'returning')->assertJsonPath('data.trip.return.arrival_verification', null);
+
+        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', $atOffice())->assertOk()
+            ->assertJsonPath('data.trip.return.arrival_verification', 'gps_verified');
+
+        // A second trip confirmed without any position.
+        $this->travel(10)->minutes();
+        $this->deliver($this->assignedOrder());
+        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk();
+        $this->travel(10)->minutes();
+        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office')->assertOk()
+            ->assertJsonPath('data.trip.return.arrival_verification', 'admin_review');
+
+        // A third one ended without confirming an arrival.
+        $this->deliver($this->assignedOrder());
+        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk();
+        $this->withToken($token)->postJson('/api/v1/driver/trip/finish', $this->fix())->assertOk();
+
+        // After a restart the app has only the server's list; both languages carry the same values.
+        foreach (['ar', 'en'] as $locale) {
+            $returns = collect($this->withToken($token)->withHeaders(['Accept-Language' => $locale])->getJson('/api/v1/driver/trips')->assertOk()->json('data.trips'))
+                ->sortBy('id')->pluck('return');
+            $this->assertSame(['gps_verified', 'admin_review', null], $returns->pluck('arrival_verification')->all());
+            $this->assertSame([__('admin.trips.arrival_verification.gps_verified', [], $locale), __('admin.trips.arrival_verification.admin_review', [], $locale), null],
+                $returns->pluck('arrival_verification_label')->all());
+        }
+    }
+
     public function test_finishing_ignores_a_mocked_fix_and_never_credits_fabricated_distance(): void
     {
         $this->enablePay();

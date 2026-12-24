@@ -87,6 +87,34 @@ Machine-readable: `docs/waffrli/openapi/waffrli-api.yaml` and `mobile-api.yaml` 
 
 Without a code: 400 invalid input, 401 session ended, 429 too many requests (`Retry-After`).
 
+### Added after the store application: office arrival and three codes
+
+Additive only: no status, text or existing field changed, and no app has to change.
+
+| Code | HTTP | App | When | Suggested handling |
+|---|---|---|---|---|
+| `delivery_address_required` | 409 browsing, 422 checkout | customer | no default delivery address | open "Add address" |
+| `account_inactive` | 403 | driver | right password, account switched off | show `error`, contact WAFFRLI |
+| `not_at_office` | 422 | driver | `POST trip/arrived-office` with a position too far away | show `error`, keep the trip open, offer "Try again" |
+
+A suspended customer already gets `account_suspended` (403) at sign-in.
+
+Every driver trip has two new fields in `return`:
+
+```json
+"return": { "required": false, "requested_by_admin_at": null, "started_at": "2026-12-24T18:02:11+00:00",
+  "returned_at": "2026-12-24T18:20:40+00:00",
+  "arrival_verification": "gps_verified", "arrival_verification_label": "Confirmed by GPS" }
+```
+
+| `arrival_verification` | Meaning |
+|---|---|
+| `gps_verified` | a position inside the office radius confirmed the arrival |
+| `admin_review` | accepted without a usable position; an administrator reviews it |
+| `null` | the driver never confirmed an arrival (still under way, or the trip ended another way) |
+
+After a restart read it from the first item of `GET trips`: confirming the arrival completes the trip, so `GET trip` is `null` by then. Older trips have the value too. Treat a missing field (older backend) or an unknown value like `null`.
+
 ## 6. Live events (Reverb, Pusher protocol 7)
 
 | Channel | Event | Payload |

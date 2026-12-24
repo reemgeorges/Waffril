@@ -396,7 +396,7 @@ class DriverTripService
                 ? (int) round(RoutePlanner::haversine([$point['lat'], $point['lng']], [$trip->office_lat, $trip->office_lng])) : null;
             $radius = max(50, (int) (DriverPayPolicy::office()['arrival_radius_m'] ?? 300));
             if ($distance !== null && $distance > $radius + (int) ($point['accuracy_m'] ?? 0)) {
-                throw new BusinessRuleException(__('messages.driver.trip.not_at_office', ['meters' => $distance]), 422);
+                throw new BusinessRuleException(__('messages.driver.trip.not_at_office', ['meters' => $distance]), 422, errorCode: 'not_at_office');
             }
             $trip->forceFill(['returned_at' => now(), 'return_arrival_distance_m' => $distance]);
 

@@ -59,7 +59,7 @@ docker network ls --format '{{.Name}}' | grep backend
 ```
 
 ```bash
-docker run -d --name waffrli-osrm --restart unless-stopped --network waffrli-prod_backend -v /srv/waffrli/osrm:/data:ro ghcr.io/project-osrm/osrm-backend:v5.27.1 osrm-routed --algorithm mld /data/syria-latest.osrm
+docker run -d --name waffrli-osrm --restart unless-stopped --log-opt max-size=10m --log-opt max-file=3 --network waffrli-prod_backend -v /srv/waffrli/osrm:/data:ro ghcr.io/project-osrm/osrm-backend:v5.27.1 osrm-routed --verbosity WARNING --algorithm mld /data/syria-latest.osrm
 ```
 
 ### 3. Check it from the app container
@@ -94,6 +94,23 @@ cd /srv/waffrli/app && docker compose -f compose.prod.yaml --env-file .env.produ
 
 On the map, the route panel shows "Road route" with a distance and an ETA. If
 the router is down, it shows "Approximate straight line".
+
+### 5. Keep coordinates out of the router's log
+
+At its default log level `osrm-routed` writes every request, and the request
+contains the coordinates. `--verbosity WARNING` in step 2 stops that, and the
+two `--log-opt` settings cap the log at 30 MB. A container created without them
+(production, checked on 2026-12-24) must be recreated. Removing it also removes
+its old log; the map data in `/srv/waffrli/osrm` stays.
+
+Do it while no driver is on a trip: for a few seconds distances fall back to
+the straight line.
+
+```bash
+docker rm -f waffrli-osrm
+```
+
+Then run the `docker run` command of step 2 and the check of step 3.
 
 ## Alternative: a hosted OSRM-compatible API
 

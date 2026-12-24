@@ -146,6 +146,22 @@ class Phase5CustomerApiTest extends CustomerTestCase
         $this->api($token)->getJson('/api/v1/customer/orders/999999')->assertNotFound()->assertJsonMissingPath('error_code');
     }
 
+    public function test_a_missing_address_has_one_stable_code_when_browsing_and_at_checkout(): void
+    {
+        $user = $this->demoCustomer(6);
+        $token = $this->loginCustomer($user);
+        $cart = $this->api($token)->postJson('/api/v1/customer/cart/packages', ['branch_id' => $this->branch->id, 'package_id' => $this->package()->id, 'quantity' => 1])
+            ->assertOk()->json('data.cart');
+        $orders = Order::query()->where('user_id', $user->id)->count();
+        $user->addresses()->delete();
+
+        // The statuses stay as they were: 409 while browsing, 422 at checkout.
+        $this->api($token)->getJson('/api/v1/customer/branches')->assertStatus(409)->assertJsonPath('error_code', 'delivery_address_required');
+        $this->api($token)->withHeaders(['Idempotency-Key' => (string) Str::uuid()])->postJson("/api/v1/customer/carts/{$cart['id']}/checkout")
+            ->assertStatus(422)->assertJsonPath('error_code', 'delivery_address_required')->assertJsonPath('error', __('messages.customer.no_delivery_address'));
+        $this->assertSame($orders, Order::query()->where('user_id', $user->id)->count());
+    }
+
     public function test_addresses_update_with_put_or_patch(): void
     {
         $user = $this->demoCustomer(6);

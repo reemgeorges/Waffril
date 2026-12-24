@@ -1112,6 +1112,7 @@ return [
         ],
         'settlement' => ['not_applicable' => 'بلا أرباح', 'pending_review' => 'بانتظار المراجعة', 'approved' => 'معتمدة', 'settled' => 'مسدَّدة'],
         'start_source' => ['office' => 'المكتب', 'recorded_location' => 'موقع مسجَّل', 'unknown' => 'غير معروف'],
+        'arrival_verification' => ['gps_verified' => 'مؤكَّد بنظام GPS', 'admin_review' => 'مسجَّل دون GPS، للمراجعة الإدارية'],
         'completion' => [
             'return_locked' => 'اختار العودة (مسافة مثبتة، دون تأكيد الوصول)',
             'auto_closed' => 'أُغلقت تلقائياً (خمول)',

@@ -43,6 +43,12 @@ class DriverTrip extends BasePlatformModel
      */
     public const COMPLETION_RETURN_LOCKED = 'return_locked';
 
+    /** The driver's position confirmed the arrival at the office. */
+    public const ARRIVAL_GPS_VERIFIED = 'gps_verified';
+
+    /** Arrival accepted without a usable position: an administrator reviews it. */
+    public const ARRIVAL_ADMIN_REVIEW = 'admin_review';
+
     public const LOCK_LOCKED = 'locked';
 
     public const LOCK_PENDING = 'pending_routing';
@@ -104,6 +110,20 @@ class DriverTrip extends BasePlatformModel
     {
         return $this->return_started_at !== null && $this->return_lock_status === self::LOCK_LOCKED
             ? (int) $this->return_locked_distance_m : null;
+    }
+
+    /**
+     * How the confirmed arrival at the office was checked (null = the driver never confirmed an
+     * arrival). Read from the stored arrival: the distance is saved only when a position passed the
+     * radius check, so the answer is the same after an app restart and for older trips.
+     */
+    public function arrivalVerification(): ?string
+    {
+        return match (true) {
+            $this->returned_at === null => null,
+            $this->return_arrival_distance_m !== null => self::ARRIVAL_GPS_VERIFIED,
+            default => self::ARRIVAL_ADMIN_REVIEW,
+        };
     }
 
     public function isOpen(): bool

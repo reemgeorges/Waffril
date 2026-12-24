@@ -48,6 +48,9 @@ class DriverTripResource extends BasicResource
                 'requested_by_admin_at' => $trip->return_requested_at?->toIso8601String(),
                 'started_at' => $trip->return_started_at?->toIso8601String(),
                 'returned_at' => $trip->returned_at?->toIso8601String(),
+                // gps_verified | admin_review; null when the driver never confirmed the arrival.
+                'arrival_verification' => $trip->arrivalVerification(),
+                'arrival_verification_label' => Label::of('trip_arrival', $trip->arrivalVerification()),
             ],
             'current_destination' => $this->destination($trip, $phase, $open),
             'orders' => $trip->tripOrders->map(fn (DriverTripOrder $row) => [

@@ -104,7 +104,10 @@ class DriverApiTest extends TestCase
 
         $driver->forceFill(['is_active' => false])->save();
         $this->postJson('/api/v1/driver/login', ['phone' => $driver->phone, 'password' => self::PASSWORD])
-            ->assertStatus(403)->assertJsonPath('error', __('messages.driver.account_inactive'));
+            ->assertStatus(403)->assertJsonPath('error', __('messages.driver.account_inactive'))->assertJsonPath('error_code', 'account_inactive');
+        // A wrong password never reveals that the account is inactive.
+        $this->postJson('/api/v1/driver/login', ['phone' => $driver->phone, 'password' => 'wrong-password'])
+            ->assertStatus(401)->assertJsonMissingPath('error_code');
     }
 
     public function test_login_is_throttled(): void
