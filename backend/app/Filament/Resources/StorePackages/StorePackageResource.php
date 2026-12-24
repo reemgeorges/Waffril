@@ -105,14 +105,12 @@ class StorePackageResource extends AdminResource
                 ]),
             Section::make(__('admin.packages.section_branches'))->icon('heroicon-o-building-storefront')->columnSpanFull()
                 ->description(__('admin.packages.branches_help'))->schema([
-                    Repeater::make('branches')->relationship()->hiddenLabel()->defaultItems(0)->columns(3)
+                    Repeater::make('branches')->relationship()->hiddenLabel()->defaultItems(0)->columns(2)
                         ->addActionLabel(__('admin.packages.add_branch'))
                         ->schema([
                             Select::make('branch_id')->label(__('admin.fields.branch'))->required()->distinct()
                                 ->options(fn (Get $get) => Branch::query()->where('store_id', $get('../../store_id'))->get()->mapWithKeys(fn ($b) => [$b->id => $b->name])),
                             Toggle::make('is_available')->label(__('admin.fields.is_available'))->default(true)->inline(false),
-                            TextInput::make('stock_quantity')->label(__('admin.packages.stock'))->integer()->minValue(0)
-                                ->helperText(__('admin.packages.stock_help')),
                         ]),
                 ]),
         ]);

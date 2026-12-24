@@ -29,5 +29,5 @@ tests {
 }
 
 docs {
-  2026-12-23 — the store packages (bundles) offered at a branch: active packages listed for this branch. Each: {id, kind: "package", name, image_url, price {amount, currency, display} (SYP for customers: USD price × the store's own rate, or SYP), is_available, unavailable_reason (inactive | not_at_branch | out_of_stock | unpriceable | component_unavailable | null), stock_left (null = not tracked), contents [{product_id, name, quantity, is_free, options [{id, name, quantity}]}]}. Sold as ONE item at the package price; public offers never apply to it. Internal restaurant terms are never included.
+  2026-12-23 — the store packages (bundles) offered at a branch: active packages listed for this branch. Each: {id, kind: "package", name, image_url, price {amount, currency, display} (SYP for customers: USD price × the store's own rate, or SYP), is_available, unavailable_reason (inactive | not_at_branch | unpriceable | component_unavailable | null), stock_left (always null: packages are unlimited), contents [{product_id, name, quantity, is_free, options [{id, name, quantity}]}]}. Sold as ONE item at the package price; public offers never apply to it. Internal restaurant terms are never included.
 }

@@ -19,7 +19,6 @@ use App\Models\User;
 use App\Models\UserAddress;
 use App\Models\Wallet;
 use App\Services\Catalog\BranchHoursService;
-use App\Services\Catalog\StorePackageService;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Customer\CustomerOrderBlockService;
 use App\Services\Plus\PlusService;
@@ -170,8 +169,6 @@ class CheckoutService
                 OrderItemOption::create($option + ['order_item_id' => $orderItem->id]);
             }
         }
-        // 2026-12-23: package stock is reserved with the order (locked rows; restored on cancellation).
-        app(StorePackageService::class)->deductStock($order);
 
         OrderStatusHistory::create([
             'order_id' => $order->id, 'from_status' => null, 'to_status' => OrderStatus::Pending->value,

@@ -72,7 +72,7 @@ abstract class PerformanceTestCase extends CustomerTestCase
             foreach ($productIds as $n => $productId) {
                 $package->items()->create(['product_id' => $productId, 'quantity' => 1 + ($n % 2), 'is_free' => $n === 0, 'options' => $this->fixedOptions($productId)]);
             }
-            $package->branches()->create(['branch_id' => $this->branch->id, 'is_available' => true, 'stock_quantity' => 500]);
+            $package->branches()->create(['branch_id' => $this->branch->id, 'is_available' => true]);
             $ids[] = $package->id;
         }
 

@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * 2026-12-24 (phase 5) — customer API reliability: package stock checked on
+ * 2026-12-24 (phase 5) — customer API reliability: package quantity limit on
  * add/update (cart unchanged on refusal), one option-quantity rule, offer
  * metadata on product cards, machine-readable error codes, the address PUT
  * alias and order-history filters.
@@ -41,55 +41,24 @@ class Phase5CustomerApiTest extends CustomerTestCase
         return ProductOption::where('product_id', $this->wrap->id)->where('name->en', $en)->firstOrFail();
     }
 
-    protected function package(int $stock): StorePackage
+    protected function package(): StorePackage
     {
         $side = Product::query()->where('store_id', $this->branch->store_id)->where('id', '!=', $this->wrap->id)
             ->whereDoesntHave('optionGroups', fn ($q) => $q->where('is_active', true)->where('min_select', '>', 0))
             ->whereHas('branchProducts', fn ($q) => $q->where('branch_id', $this->branch->id)->where('is_available', true))->firstOrFail();
         $package = StorePackage::query()->create(['store_id' => $this->branch->store_id, 'name' => ['en' => 'Duo', 'ar' => 'ثنائي'], 'price_currency' => 'SYP', 'price_amount' => '20000', 'is_active' => true]);
         $package->items()->create(['product_id' => $side->id, 'quantity' => 2]);
-        $package->branches()->create(['branch_id' => $this->branch->id, 'is_available' => true, 'stock_quantity' => $stock]);
+        $package->branches()->create(['branch_id' => $this->branch->id, 'is_available' => true]);
 
         return $package;
     }
 
-    public function test_package_quantities_beyond_stock_are_refused_and_the_cart_is_kept(): void
-    {
-        $token = $this->loginCustomer($this->demoCustomer(6));
-        $package = $this->package(3);
-        $cart = $this->api($token)->postJson('/api/v1/customer/cart/packages', ['branch_id' => $this->branch->id, 'package_id' => $package->id, 'quantity' => 2])->assertOk()->json('data.cart');
-        $line = $cart['packages'][0];
-
-        // Adding 2 more would make 4 > 3 left.
-        $this->api($token)->postJson('/api/v1/customer/cart/packages', ['branch_id' => $this->branch->id, 'package_id' => $package->id, 'quantity' => 2])
-            ->assertStatus(422)->assertJsonPath('error_code', 'insufficient_stock')->assertJsonPath('status', false)
-            ->assertJsonPath('error', fn ($e) => str_contains($e, '3'));
-        $this->api($token)->patchJson("/api/v1/customer/cart/packages/{$line['id']}", ['quantity' => 4])
-            ->assertStatus(422)->assertJsonPath('error_code', 'insufficient_stock');
-        $kept = $this->api($token)->getJson("/api/v1/customer/carts/{$cart['id']}")->assertOk()->json('data.cart.packages.0');
-        $this->assertSame(2, $kept['quantity'], 'The previous valid cart is kept.');
-        $this->assertTrue($kept['is_available']);
-
-        $this->api($token)->patchJson("/api/v1/customer/cart/packages/{$line['id']}", ['quantity' => 3])->assertOk()->assertJsonPath('data.cart.packages.0.quantity', 3);
-
-        // Arabic message.
-        $this->api($token)->withHeaders(['Accept-Language' => 'ar'])->patchJson("/api/v1/customer/cart/packages/{$line['id']}", ['quantity' => 9])
-            ->assertStatus(422)->assertJsonPath('error', fn ($e) => str_contains($e, 'تبقّى'));
-
-        // Stock depleted after the cart was built: checkout refuses, nothing reserved.
-        $package->branches()->update(['stock_quantity' => 1]);
-        $this->api($token)->withHeaders(['Idempotency-Key' => (string) Str::uuid()])->postJson("/api/v1/customer/carts/{$cart['id']}/checkout")
-            ->assertStatus(422)->assertJsonPath('error_code', 'package_unavailable');
-        $this->assertSame(1, (int) $package->branches()->value('stock_quantity'));
-    }
-
     /** The response of the first checkout was lost: the same key must return the same order, whatever changed since. */
-    public function test_a_replayed_package_checkout_returns_the_order_even_when_the_first_attempt_took_the_last_stock(): void
+    public function test_a_replayed_package_checkout_returns_the_order_even_when_the_package_was_withdrawn_since(): void
     {
         $user = $this->demoCustomer(6);
         $token = $this->loginCustomer($user);
-        $package = $this->package(2);
-        $stock = fn () => $package->branches()->where('branch_id', $this->branch->id)->value('stock_quantity');
+        $package = $this->package();
         $cart = $this->api($token)->postJson('/api/v1/customer/cart/packages', ['branch_id' => $this->branch->id, 'package_id' => $package->id, 'quantity' => 2])
             ->assertOk()->json('data.cart');
         $this->assertSame([], $cart['items'], 'A package-only cart.');
@@ -99,15 +68,13 @@ class Phase5CustomerApiTest extends CustomerTestCase
         $send = fn () => $this->api($token)->withHeaders(['Idempotency-Key' => $key])->postJson("/api/v1/customer/carts/{$cart['id']}/checkout", $body);
 
         $first = $send()->assertOk()->assertJsonPath('data.replayed', false)->json('data.order');
-        $this->assertSame(0, (int) $stock());
 
-        // Sold out, repriced and withdrawn before the retry.
+        // Repriced and withdrawn before the retry.
         $package->forceFill(['price_amount' => '99999', 'is_active' => false])->save();
         foreach ([1, 2] as $retry) {
             $again = $send()->assertOk()->assertJsonPath('data.replayed', true)->json('data.order');
             $this->assertSame([$first['id'], $first['total']], [$again['id'], $again['total']]);
         }
-        $this->assertSame(0, (int) $stock(), 'Reserved once.');
         $this->assertSame($before + 1, Order::query()->where('user_id', $user->id)->count());
         $order = Order::query()->with('payments')->findOrFail($first['id']);
         $this->assertTrue(BigDecimal::of((string) $order->total)->isEqualTo($order->payments->reduce(fn ($sum, $p) => $sum->plus((string) $p->amount), BigDecimal::zero())), 'Charged once.');
@@ -116,10 +83,11 @@ class Phase5CustomerApiTest extends CustomerTestCase
     public function test_the_99_line_limit_is_explicit(): void
     {
         $token = $this->loginCustomer($this->demoCustomer(6));
-        $package = $this->package(500);
-        $this->api($token)->postJson('/api/v1/customer/cart/packages', ['branch_id' => $this->branch->id, 'package_id' => $package->id, 'quantity' => 98])->assertOk();
+        $package = $this->package();
+        $cart = $this->api($token)->postJson('/api/v1/customer/cart/packages', ['branch_id' => $this->branch->id, 'package_id' => $package->id, 'quantity' => 98])->assertOk()->json('data.cart');
         $this->api($token)->postJson('/api/v1/customer/cart/packages', ['branch_id' => $this->branch->id, 'package_id' => $package->id, 'quantity' => 2])
             ->assertStatus(422)->assertJsonPath('error_code', 'quantity_limit');
+        $this->assertSame(98, $this->api($token)->getJson("/api/v1/customer/carts/{$cart['id']}")->json('data.cart.packages.0.quantity'), 'The previous valid cart is kept.');
     }
 
     public function test_option_quantities_follow_one_rule_dashboard_api_and_checkout(): void

@@ -27,6 +27,7 @@ use App\Models\ProductOptionGroup;
 use App\Models\StartupAdvertisement;
 use App\Models\Store;
 use App\Models\StoreCategory;
+use App\Models\StorePackage;
 use App\Models\User;
 use App\Models\UserAddress;
 use App\Services\Driver\DriverCashSettlementService;
@@ -264,9 +265,9 @@ trait WaffrliFixtures
         ]);
         DB::table('driver_trip_orders')->insert(['driver_trip_id' => $tripId, 'order_id' => $offered->id, 'sequence' => 1, 'attached_at' => now()->subHour(), 'outcome' => 'reassigned', 'detached_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         // 2026-12-23: a store package (bundle) with one product and one branch.
-        $package = \App\Models\StorePackage::create(['store_id' => $store->id, 'name' => ['en' => 'Combo', 'ar' => 'باقة'], 'price_currency' => 'SYP', 'price_amount' => '5000', 'is_active' => true]);
+        $package = StorePackage::create(['store_id' => $store->id, 'name' => ['en' => 'Combo', 'ar' => 'باقة'], 'price_currency' => 'SYP', 'price_amount' => '5000', 'is_active' => true]);
         $package->items()->create(['product_id' => $product->id, 'quantity' => 2]);
-        $package->branches()->create(['branch_id' => $branch->id, 'is_available' => true, 'stock_quantity' => 10]);
+        $package->branches()->create(['branch_id' => $branch->id, 'is_available' => true]);
         StartupAdvertisement::create(['image' => 'advertisements/full-dataset.webp', 'destination_type' => StartupAdvertisement::TYPE_STORE, 'destination_id' => $store->id, 'is_active' => true, 'priority' => 0]);
 
         // Catalog taxonomies and a stored (never sent) admin notification.

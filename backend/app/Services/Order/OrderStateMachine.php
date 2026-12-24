@@ -9,7 +9,6 @@ use App\Models\Order;
 use App\Models\OrderCancellationRequest;
 use App\Models\OrderStatusHistory;
 use App\Notifications\CustomerOrderUpdate;
-use App\Services\Catalog\StorePackageService;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\DriverTripService;
 use App\Services\Notifications\AdminAlerts;
@@ -106,11 +105,6 @@ class OrderStateMachine
             OrderCancellationRequest::query()->where('order_id', $order->getKey())
                 ->where('status', OrderCancellationRequest::STATUS_PENDING)
                 ->update(['status' => OrderCancellationRequest::STATUS_REJECTED, 'resolved_at' => now(), 'updated_at' => now()]);
-        }
-
-        // 2026-12-23: a cancelled order gives its reserved package stock back (once).
-        if ($to === OrderStatus::Cancelled) {
-            app(StorePackageService::class)->releaseStock($order);
         }
 
         $order->refresh();

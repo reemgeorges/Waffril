@@ -141,12 +141,12 @@ Tables `store_packages`, `store_package_items`, `store_package_branches`, `cart_
 `App\Services\Catalog\StorePackageService`.
 
 * Dashboard → Stores → Packages: names/descriptions (ar/en), picture (WebP), price USD/SYP,
-  same-store products with quantity, free flag and fixed options, branches with availability and
-  optional stock. Same-store and option rules validated server-side; packages never nest.
-* Orderable only when active, listed and available at the branch, stock sufficient, price
+  same-store products with quantity, free flag and fixed options, branches with their
+  availability. Same-store and option rules validated server-side; packages never nest.
+* Orderable only when active, listed and available at the branch, price
   computable and every component available with its options.
 * One cart/order item at the package price; offers never apply on top; contents snapshotted.
-* Stock deducted at checkout (row lock), restored once on cancellation.
+* Always unlimited (2026-12-25): the stock columns remain in the database but are neither read nor written.
 * Website: store page "Packages" section, cart lines with contents, order details.
 
 ## 8. WebP image pipeline

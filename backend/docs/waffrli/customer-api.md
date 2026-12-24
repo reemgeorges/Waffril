@@ -174,15 +174,15 @@ All additive; existing requests and fields are unchanged. Mobile details and rea
   `discount_value` (percent: decimal string such as `"10"`; fixed: price object in the display
   currency), the same types as `GET offers` — which keeps its four decimals (`"10.0000"`), so parse
   the value as a decimal, never compare strings.
-* **Package stock** — `POST cart/packages` / `PATCH cart/packages/{line}` check the resulting
-  quantity: `422` with `error_code: insufficient_stock` (message states how many are left),
-  `package_unavailable`, or `quantity_limit` (> 99). The cart is unchanged on refusal; stock is
-  still reserved only at checkout.
+* **Package quantity** — packages are always unlimited (2026-12-25: no stock is read, reserved or
+  returned; `stock_left` is always `null`). `POST cart/packages` / `PATCH cart/packages/{line}` answer
+  `422` with `error_code: package_unavailable`, or `quantity_limit` (> 99 per cart line). The cart is
+  unchanged on refusal.
 * **Option quantities** — one rule: up to `50` per option on a line (`ProductOption::MAX_QUANTITY`,
   same as the dashboard) and never above the option's own `max_quantity` (422
   `error_code: option_invalid`).
 * **Error codes** — business refusals add an optional `error_code` (stable snake_case) beside the
-  unchanged envelope: `price_changed`, `package_unavailable`, `insufficient_stock`,
+  unchanged envelope: `price_changed`, `package_unavailable`,
   `quantity_limit`, `store_closed`, `store_not_accepting`, `ordering_blocked`, `ordering_paused`,
   `delivery_not_covered`, `below_min_order`, `item_unavailable`, `option_invalid`,
   `option_selection_rule`, `not_in_your_city`, `cart_empty`, `checkout_conflict`,

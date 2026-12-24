@@ -52,5 +52,5 @@ tests {
 }
 
 docs {
-  The server prices the order itself: client-sent totals (`total` here) are ignored. 2026-12-23 — optional `expected_total` (string, displayed denomination): the total the app showed; when the server's total differs (e.g. a store changed its USD rate or a price changed), nothing is ordered and the answer is 409 with the new total in the message — reload the cart (GET carts/{cart}) and ask the customer to confirm again. Package lines in the cart are checked out with the product lines (stock reserved; restored on cancellation).
+  The server prices the order itself: client-sent totals (`total` here) are ignored. 2026-12-23 — optional `expected_total` (string, displayed denomination): the total the app showed; when the server's total differs (e.g. a store changed its USD rate or a price changed), nothing is ordered and the answer is 409 with the new total in the message — reload the cart (GET carts/{cart}) and ask the customer to confirm again. Package lines in the cart are checked out with the product lines.
 }
