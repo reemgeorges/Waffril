@@ -11,9 +11,13 @@ use Illuminate\Foundation\Events\Dispatchable;
  * WAFFRLI (2026-11-03) — a driver's REAL reported position (POST
  * /api/v1/driver/location), never simulated and never stored as history.
  *
- * Sent to the order channels that were re-checked at send time
- * (ChannelAccess::orderIsTrackable: still this driver's, still assigned or
- * picked up) and to `admin.drivers-map` (admins with drivers.track).
+ * 2026-12-24 (phase 5, permanent business decision): customers never receive
+ * the driver's live coordinates. The position goes ONLY to
+ * `admin.drivers-map` (admins with drivers.track). The order channels
+ * (`private-order.{id}`) stay for order.status_changed and every other order
+ * event; they simply never carry `driver.location` any more. `$orderIds`
+ * (the driver's current deliveries) is server-side context only: never a
+ * broadcast channel and never part of the payload.
  */
 class DriverLocationUpdated implements ShouldBroadcast
 {
@@ -30,10 +34,7 @@ class DriverLocationUpdated implements ShouldBroadcast
 
     public function broadcastOn(): array
     {
-        $channels = array_map(fn (int $id) => new PrivateChannel('order.'.$id), $this->orderIds);
-        $channels[] = new PrivateChannel('admin.drivers-map');
-
-        return $channels;
+        return [new PrivateChannel('admin.drivers-map')];
     }
 
     public function broadcastAs(): string

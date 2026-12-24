@@ -73,10 +73,10 @@ If an app *does* send an Origin header (some WebView-based apps send their schem
 | auth endpoint | `POST {API}/api/v1/customer/broadcasting/auth` | `POST {API}/api/v1/driver/broadcasting/auth` |
 | auth headers | `Authorization: Bearer <customer token>`, `Accept: application/json` | `Authorization: Bearer <driver token>`, `Accept: application/json` |
 | channels | `private-user.{customerId}`, `private-order.{orderId}` | `private-driver.{driverId}`, `private-order.{orderId}` (while assigned or picked up) |
-| events | `order.status_changed`, `driver.location`, `Illuminate\Notifications\Events\BroadcastNotificationCreated` | `order.status_changed`, notifications |
+| events | `order.status_changed`, `Illuminate\Notifications\Events\BroadcastNotificationCreated` (**no `driver.location` since 2026-12-24**) | `order.status_changed`, notifications |
 
 - **Reconnect:** Pusher clients reconnect automatically. After a reconnect they must re-authorize every private channel, which the libraries do; this is verified as WS.3 in the E2E run.
-- **Leaving a channel:** when an `order.status_changed` payload has `tracking: false`, the app must unsubscribe from that `private-order.{id}`.
+- **Leaving a channel:** when an `order.status_changed` payload has `tracking: false`, the app must unsubscribe from that `private-order.{id}`. (`tracking` still means "this order channel is active"; it does not imply GPS — customers never receive driver coordinates.)
 - **Logout:** disconnect the socket. A revoked token can no longer authorize a channel.
 
 ### Channel authorization endpoints (one identity each)
@@ -101,7 +101,7 @@ Names are declared without the prefix. Clients subscribe to `private-…`, or wi
 |---|---|---|
 | `private-user.{id}` | that customer, active (not suspended, deleted or anonymized) | — (own data only) |
 | `private-driver.{id}` | that driver, active | — |
-| `private-order.{id}` | its customer while pending, accepted, assigned or picked up; its **current** driver while assigned or picked up | GPS goes only to orders still assigned to that driver and still in delivery |
+| `private-order.{id}` | its customer while pending, accepted, assigned or picked up; its **current** driver while assigned or picked up | order events only — never driver GPS (2026-12-24) |
 | `private-admin.orders` | admin with `orders.view` | — (identifiers only) |
 | `private-admin.drivers-map` | admin with `drivers.track` | the map re-reads the DB with the viewer's permission |
 | `private-admin.{id}` | that admin, active | — |
@@ -119,7 +119,7 @@ Revocation:
 | Event (`broadcastAs`) | Channels | Payload |
 |---|---|---|
 | `order.status_changed` | order, customer, current and previous driver, `admin.orders` | order id and number, from/to status, `driver_changed`, `tracking`, time |
-| `driver.location` | trackable `order.{id}` channels + `admin.drivers-map` | driver id, lat, lng, time (real reported position only; no history) |
+| `driver.location` | `admin.drivers-map` **only** (2026-12-24 permanent decision: customers never receive live driver coordinates) | driver id, lat, lng, time (real reported position only; no history) |
 | `admin.operational` | `admin.orders` | type (`order.placed`, `order.cancellation_requested`, `order.problem_reported`, `plus.request_submitted`, and `order.dispatch_updated` for delivery-offer changes since B4, which only refreshes screens), id, reference |
 | `Illuminate\Notifications\Events\BroadcastNotificationCreated` | `user.{id}` / `driver.{id}` | the stored notification (event + identifiers + text) |
 | `database-notifications.sent` | `admin.{id}` | Filament bell refresh |
@@ -234,3 +234,21 @@ php artisan serve
 5. Run `php artisan migrate` (additive: `marketing_broadcasts`, customer identity changes) on staging first, after a backup. Never run `migrate:fresh` on a shared database.
 6. Grant `notifications.marketing` (and `currencies.change_default`) only to the intended roles.
 7. Set `config:cache`, `route:cache` and `event:cache`. Note that `config/filament.php` reads env at cache time.
+
+## Driver GPS privacy (2026-12-24)
+
+* `App\Events\Realtime\DriverLocationUpdated` broadcasts only on `private-admin.drivers-map`
+  (admins with `drivers.track`). Both publish paths (`DriverDeliveryService::updateLocation`,
+  `DriverMovementService::record`) use it; no customer REST resource, stored notification or FCM
+  payload contains driver coordinates (the customer order payload's `driver` block is
+  `{first_name, vehicle_type}`).
+* `private-order.{id}` stays: customers keep receiving `order.status_changed` and every order
+  notification. Driver GPS reporting, trip distance, routes and earnings are unchanged.
+* Tests: `RealtimeChannelsTest::test_gps_reaches_only_the_admin_map_never_customers` and
+  `::test_no_location_path_reaches_customers_even_after_reconnecting_and_trips_still_count_distance`.
+* **Deployment:** broadcasts run on the queue. After deploying, restart the queue worker and Reverb
+  so no worker keeps the old event class in memory:
+  `docker compose -f compose.prod.yaml --env-file .env.production restart queue reverb`
+  (or `php artisan queue:restart`). Events already queued before the restart were serialized with
+  the old class and may still reach order channels once.
+
