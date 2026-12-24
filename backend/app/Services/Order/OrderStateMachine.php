@@ -60,7 +60,7 @@ class OrderStateMachine
             throw new BusinessRuleException(__('admin.errors.illegal_transition', [
                 'from' => $from->publicLabel(),
                 'to' => $to->publicLabel(),
-            ]));
+            ]), errorCode: 'illegal_transition');
         }
 
         // Delivery offers (dispatch B1, 2026-11-10): an order leaving

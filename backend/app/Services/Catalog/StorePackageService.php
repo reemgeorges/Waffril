@@ -275,17 +275,17 @@ class StorePackageService
             $bp = $this->branchProduct($branch, (int) $item->product_id);
             $product = $bp?->product;
             if (! $bp || ! $bp->is_available || ! $product || ! $product->is_active || $product->trashed() || (int) $product->store_id !== (int) $package->store_id) {
-                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
+                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
             }
             try {
                 $options = $this->pricing->resolveOptions($bp, $item->optionMap());
             } catch (BusinessRuleException) {
-                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
+                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
             }
             $resolved[] = ['item' => $item, 'branch_product' => $bp, 'options' => $options];
         }
         if ($resolved === []) {
-            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
+            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
         }
 
         return $resolved;
@@ -305,7 +305,7 @@ class StorePackageService
             throw new BusinessRuleException(__('validation.between.numeric', ['attribute' => 'quantity', 'min' => 1, 'max' => 99]), 422);
         }
         if (! $package || $this->unavailableReason($package, $branch, $quantity, checkStock: ! ($line['stock_reserved'] ?? false)) !== null) {
-            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
+            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
         }
         $components = $this->components($package, $branch);
         $store = $branch->store;
@@ -359,7 +359,7 @@ class StorePackageService
                 continue;   // untracked
             }
             if ($row->stock_quantity < $item->quantity) {
-                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
+                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'insufficient_stock');
             }
             $row->decrement('stock_quantity', $item->quantity);
             OrderItem::query()->whereKey($item->id)->update(['package_stock_deducted' => $item->quantity]);

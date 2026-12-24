@@ -104,7 +104,7 @@ class DriverDeliveryService
     {
         $order = $this->ownOrder($driver, $orderId);
         if ($order->status === OrderStatus::Delivered) {
-            throw new BusinessRuleException(__('messages.driver.already_delivered'), 409);
+            throw new BusinessRuleException(__('messages.driver.already_delivered'), 409, errorCode: 'already_delivered');
         }
 
         $currency = $order->currency;
@@ -145,7 +145,7 @@ class DriverDeliveryService
             }
             // A concurrent second "deliver" loses the race inside the lock: report it as a duplicate.
             if ($e instanceof BusinessRuleException && $order->fresh()->status === OrderStatus::Delivered) {
-                throw new BusinessRuleException(__('messages.driver.already_delivered'), 409);
+                throw new BusinessRuleException(__('messages.driver.already_delivered'), 409, errorCode: 'already_delivered');
             }
             throw $e;
         }

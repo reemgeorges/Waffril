@@ -39,26 +39,26 @@ class RestaurantPaymentService
             $order = Order::query()->whereKey($order->id)->lockForUpdate()->with(['currency', 'branch'])->firstOrFail();
             $existing = OrderRestaurantPayment::query()->where('order_id', $order->id)->first();
             if ($order->restaurant_payable_amount === null) {
-                throw new BusinessRuleException(__('messages.driver.restaurant_payment.not_applicable'), 409);
+                throw new BusinessRuleException(__('messages.driver.restaurant_payment.not_applicable'), 409, errorCode: 'restaurant_payment_not_applicable');
             }
             if ($currencyCode !== null && strtoupper($currencyCode) !== strtoupper((string) $order->currency->code)) {
-                throw new BusinessRuleException(__('messages.driver.restaurant_payment.currency_mismatch', ['currency' => $order->currency->code]), 422);
+                throw new BusinessRuleException(__('messages.driver.restaurant_payment.currency_mismatch', ['currency' => $order->currency->code]), 422, errorCode: 'restaurant_payment_currency_mismatch');
             }
             $expected = Money::of((string) $order->restaurant_payable_amount);
             if ($existing !== null) {
                 if (! Money::of((string) $existing->amount)->isEqualTo($storedAmount)) {
-                    throw new BusinessRuleException(__('messages.driver.restaurant_payment.already_confirmed'), 409);
+                    throw new BusinessRuleException(__('messages.driver.restaurant_payment.already_confirmed'), 409, errorCode: 'restaurant_payment_already_confirmed');
                 }
 
                 return ['payment' => $existing, 'replayed' => true];
             }
             if (! in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::DriverArrived], true)) {
-                throw new BusinessRuleException(__('messages.driver.restaurant_payment.not_allowed'), 409);
+                throw new BusinessRuleException(__('messages.driver.restaurant_payment.not_allowed'), 409, errorCode: 'restaurant_payment_not_allowed');
             }
             if (! $expected->isEqualTo($storedAmount)) {
                 throw new BusinessRuleException(__('messages.driver.restaurant_payment.amount_mismatch', [
                     'amount' => Denomination::presentString((string) $expected, $order->currency).' '.$order->currency->code,
-                ]), 422);
+                ]), 422, errorCode: 'restaurant_payment_amount_mismatch');
             }
 
             try {

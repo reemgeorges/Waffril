@@ -64,7 +64,7 @@ class OrderPricingService
     public function price(User $user, Branch $branch, array $lines, Currency $currency, ?UserAddress $address, bool $wantFreeDelivery, ?StorePackageService $packages = null): array
     {
         if ($lines === []) {
-            throw new BusinessRuleException(__('messages.customer.cart_empty'), 422);
+            throw new BusinessRuleException(__('messages.customer.cart_empty'), 422, errorCode: 'cart_empty');
         }
 
         $default = Currency::query()->default()->firstOrFail();
@@ -98,7 +98,7 @@ class OrderPricingService
             $bp = $branchProducts->get($line['branch_product_id']);
             $product = $bp?->product;
             if (! $bp || ! $bp->is_available || ! $product || ! $product->is_active || $product->trashed()) {
-                throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422);
+                throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422, errorCode: 'item_unavailable');
             }
             $quantity = (int) $line['quantity'];
             if ($quantity < 1 || $quantity > 99) {
@@ -264,7 +264,7 @@ class OrderPricingService
             $branchOption = $branchOptions->get((int) $optionId);
             if (! $option || ! $option->is_active || $option->trashed() || ! $branchOption || ! $branchOption->is_available
                 || $qty < 1 || $qty > max(1, (int) $option->max_quantity)) {
-                throw new BusinessRuleException(__('messages.customer.option_invalid'), 422);
+                throw new BusinessRuleException(__('messages.customer.option_invalid'), 422, errorCode: 'option_invalid');
             }
             $resolved[] = [$option->setRelation('group', $groups->firstWhere('id', $option->option_group_id)), $branchOption, $qty];
         }
@@ -274,7 +274,7 @@ class OrderPricingService
             if ($count < $group->min_select || $count > $group->max_select) {
                 throw new BusinessRuleException(__('messages.customer.option_selection_rule', [
                     'min' => $group->min_select, 'max' => $group->max_select, 'group' => $group->name,
-                ]), 422);
+                ]), 422, errorCode: 'option_selection_rule');
             }
         }
 

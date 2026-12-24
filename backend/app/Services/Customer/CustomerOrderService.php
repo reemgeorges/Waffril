@@ -12,6 +12,8 @@ use App\Services\Order\OrderAdminService;
 use App\Services\Order\OrderItemDiscount;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
+use App\Support\Settings\PlatformSettings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,14 +42,25 @@ class CustomerOrderService
         return $order;
     }
 
-    public function list(User $user, string $scope, int $perPage)
+    /**
+     * @param  array{status?: ?string, from?: ?string, to?: ?string}  $filters  2026-12-24 (phase 5): optional;
+     *                                                                          from/to are inclusive local days (platform timezone)
+     */
+    public function list(User $user, string $scope, int $perPage, array $filters = [])
     {
         $active = [OrderStatus::Pending->value, OrderStatus::Accepted->value, ...OrderStatus::onTheRoad()];
+        $tz = PlatformSettings::timezone();
+        $statuses = filled($filters['status'] ?? null) ? array_values(array_unique(array_map('trim', explode(',', (string) $filters['status'])))) : null;
+        $from = filled($filters['from'] ?? null) ? Carbon::createFromFormat('Y-m-d', $filters['from'], $tz)->startOfDay()->utc() : null;
+        $to = filled($filters['to'] ?? null) ? Carbon::createFromFormat('Y-m-d', $filters['to'], $tz)->addDay()->startOfDay()->utc() : null;
 
         return Order::query()->where('user_id', $user->id)
             ->when($scope === 'current', fn ($q) => $q->whereIn('status', $active))
             ->when($scope === 'previous', fn ($q) => $q->whereNotIn('status', $active))
-            ->with(self::WITH)->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage);
+            ->when($statuses !== null, fn ($q) => $q->whereIn('status', $statuses))
+            ->when($from !== null, fn ($q) => $q->where('created_at', '>=', $from))
+            ->when($to !== null, fn ($q) => $q->where('created_at', '<', $to))
+            ->with(self::WITH)->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
     }
 
     public function cancel(User $user, int|string $orderId, ?string $note): Order

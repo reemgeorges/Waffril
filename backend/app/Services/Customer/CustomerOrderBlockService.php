@@ -67,7 +67,7 @@ class CustomerOrderBlockService
     public function assertMayOrder(User $user): void
     {
         if ($this->isBlocked($user)) {
-            throw new BusinessRuleException(__('messages.customer.ordering_blocked'), 403);
+            throw new BusinessRuleException(__('messages.customer.ordering_blocked'), 403, errorCode: 'ordering_blocked');
         }
     }
 

@@ -3,6 +3,7 @@
 namespace App\Services\Customer;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\Cart;
 use App\Models\CartItem;
@@ -51,7 +52,7 @@ class CartService
         $bp = BranchProduct::query()->where('branch_id', $branch->id)->where('product_id', $productId)
             ->with(['product.optionGroups.options', 'options'])->first();
         if (! $bp || ! $bp->is_available || ! $bp->product?->is_active) {
-            throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422);
+            throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422, errorCode: 'item_unavailable');
         }
         $this->pricing->resolveOptions($bp, $options);
 
@@ -77,17 +78,20 @@ class CartService
     public function addPackage(User $user, int $branchId, int $packageId, int $quantity, ?string $notes): array
     {
         $branch = $this->catalog->branchInCity($user, $branchId);
-        $package = StorePackage::query()->with(['items.product', 'branches'])->find($packageId);
         $packages = app(StorePackageService::class);
-        if (! $package || $packages->unavailableReason($package, $branch, $quantity) !== null) {
-            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422);
+        $package = $packages->package($branch, $packageId);
+        if (! $package || $package->trashed()) {
+            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
         }
 
-        $cart = DB::transaction(function () use ($user, $branch, $package, $quantity, $notes) {
+        $cart = DB::transaction(function () use ($user, $branch, $package, $packages, $quantity, $notes) {
             $cart = Cart::query()->firstOrCreate(['user_id' => $user->id, 'branch_id' => $branch->id]);
             $line = CartPackage::query()->where('cart_id', $cart->id)->where('store_package_id', $package->id)->lockForUpdate()->first();
+            // 2026-12-24 (phase 5): the RESULTING cart quantity must be orderable now (stock included);
+            // a refusal leaves the cart unchanged. Stock is still reserved only at checkout.
+            $this->assertPackageOrderable($packages, $package, $branch, ($line?->quantity ?? 0) + $quantity);
             if ($line) {
-                $line->update(['quantity' => min(99, $line->quantity + $quantity), 'notes' => $notes ?? $line->notes]);
+                $line->update(['quantity' => $line->quantity + $quantity, 'notes' => $notes ?? $line->notes]);
             } else {
                 CartPackage::query()->create(['cart_id' => $cart->id, 'store_package_id' => $package->id, 'quantity' => $quantity, 'notes' => $notes]);
             }
@@ -110,11 +114,41 @@ class CartService
         if ($quantity === 0) {
             $line->delete();
         } else {
+            // 2026-12-24 (phase 5): refuse a quantity the package cannot serve now (the line keeps its quantity).
+            $packages = app(StorePackageService::class);
+            $package = $packages->package($cart->branch, (int) $line->store_package_id);
+            if (! $package || $package->trashed()) {
+                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
+            }
+            $this->assertPackageOrderable($packages, $package, $cart->branch, $quantity);
             $line->update(['quantity' => $quantity] + ($notes !== null ? ['notes' => $notes] : []));
         }
         $cart->touch();
 
         return $this->present($user, $cart->fresh());
+    }
+
+    /**
+     * 2026-12-24 (phase 5): a package quantity the customer may keep in the cart: at most 99 per line, the
+     * package orderable at the branch, and — when the branch tracks its stock — no more than the units
+     * left (422 insufficient_stock with the count). Packages share no stock with products: only the
+     * package's own branch stock exists; components are checked for availability.
+     */
+    protected function assertPackageOrderable(StorePackageService $packages, StorePackage $package, Branch $branch, int $quantity): void
+    {
+        if ($quantity > 99) {
+            throw new BusinessRuleException(__('validation.between.numeric', ['attribute' => 'quantity', 'min' => 1, 'max' => 99]), 422, errorCode: 'quantity_limit');
+        }
+        $reason = $packages->unavailableReason($package, $branch, $quantity);
+        if ($reason === 'out_of_stock') {
+            $left = (int) ($packages->branchRow($package, $branch)?->stock_quantity ?? 0);
+            throw new BusinessRuleException($left > 0
+                ? __('messages.customer.insufficient_stock', ['count' => $left])
+                : __('messages.customer.package_unavailable'), 422, errorCode: 'insufficient_stock');
+        }
+        if ($reason !== null) {
+            throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
+        }
     }
 
     public function updateItem(User $user, int|string $itemId, int $quantity, ?string $notes): array

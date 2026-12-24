@@ -215,6 +215,7 @@ return [
         'branch_closed' => 'The branch is closed at that time.',
         'branch_not_accepting' => 'The branch is not accepting orders right now.',
         'ordering_paused' => 'Ordering is temporarily paused.',
+        'insufficient_stock' => 'Only :count of this package are left. Choose a smaller quantity.',
         'package_unavailable' => 'This package is not available right now.',
         'price_changed' => 'Prices changed since you opened your cart. The new total is :total. Please review your cart and confirm again.',
         'ordering_blocked' => 'Your account cannot place new orders at the moment. Please contact customer support.',

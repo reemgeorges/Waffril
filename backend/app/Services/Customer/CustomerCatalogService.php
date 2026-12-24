@@ -101,7 +101,7 @@ class CustomerCatalogService
         $branch = $this->branchQuery($this->deliveryCity($user))->whereKey($branchId)
             ->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())->orderBy('starts_at')])->first();
         if (! $branch) {
-            throw new BusinessRuleException(__('messages.customer.not_in_your_city'), 404);
+            throw new BusinessRuleException(__('messages.customer.not_in_your_city'), 404, errorCode: 'not_in_your_city');
         }
 
         return $branch;
@@ -380,7 +380,13 @@ class CustomerCatalogService
             'image_thumb_url' => $this->url($product->image_thumb),
             'categories' => $product->categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'price' => $this->present($priceable ? $price : null, $user),
-            'offer' => $best ? ['id' => $best->id, 'name' => $best->name, 'price_after_offer' => $this->present($price->minus($bestDiscount), $user)] : null,
+            'offer' => $best ? ['id' => $best->id, 'name' => $best->name, 'price_after_offer' => $this->present($price->minus($bestDiscount), $user),
+                // 2026-12-24 (phase 5, additive): the offer itself, same shape as GET offers —
+                // discount_type "percent" | "fixed"; discount_value: percent → string (e.g. "10"),
+                // fixed → price object in the customer's display currency.
+                'discount_type' => $best->discount_type,
+                'discount_value' => $best->discount_type === 'percent' ? (string) BigDecimal::of((string) $best->discount_value)->stripTrailingZeros() : $this->price($best->discount_value, $user),
+            ] : null,
             // An item whose USD price has no store rate cannot be ordered (never an invented rate).
             'is_available' => (bool) $bp->is_available && $priceable,
             // true: open the product to pick the required options before adding it to a cart.

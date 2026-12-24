@@ -106,7 +106,11 @@ trait GeneralTrait
                 return response([
                     'data' => null, 'status' => false, 'error' => $e->getMessage(), 'statusCode' => $e->getStatus(),
                     'retry_after' => $wait, 'retry_after_source' => $e->retryAfterSource,
-                ], $e->getStatus())->header('Retry-After', (string) $wait);
+                ] + ($e->errorCode !== null ? ['error_code' => $e->errorCode] : []), $e->getStatus())->header('Retry-After', (string) $wait);
+            }
+            if ($e->errorCode !== null) {
+                // 2026-12-24 (phase 5): optional stable reason beside the unchanged envelope.
+                return response()->json(['data' => null, 'status' => false, 'error' => $e->getMessage(), 'statusCode' => $e->getStatus(), 'error_code' => $e->errorCode], $e->getStatus());
             }
 
             return $this->apiResponse(null, false, $e->getMessage(), $e->getStatus());

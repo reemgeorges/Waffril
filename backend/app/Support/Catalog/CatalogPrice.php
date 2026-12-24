@@ -82,7 +82,7 @@ final class CatalogPrice
         }
         $syp = self::sypStored($currency, $amount, $store);
         if ($syp === null) {
-            throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422);
+            throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422, errorCode: 'item_unavailable');
         }
         if (strtoupper((string) $target->code) === self::SYP) {
             return Money::roundTo($syp, $decimals);

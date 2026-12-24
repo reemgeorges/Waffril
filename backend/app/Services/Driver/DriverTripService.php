@@ -251,7 +251,7 @@ class DriverTripService
                 return $trip; // idempotent: same trip, same locked distance
             }
             if ($trip->openTripOrders()->exists()) {
-                throw new BusinessRuleException(__('messages.driver.trip.orders_open'), 409);
+                throw new BusinessRuleException(__('messages.driver.trip.orders_open'), 409, errorCode: 'orders_open');
             }
             if (DriverPayPolicy::office() === null && $trip->office_lat === null) {
                 throw new BusinessRuleException(__('messages.driver.trip.no_office'), 409);
@@ -263,7 +263,7 @@ class DriverTripService
             // The driver's current VALID position: the fix sent now, else the last reported one if recent.
             [$origin, $source, $problem] = app(DriverNavigationService::class)->origin(Driver::query()->findOrFail($driver->id), $fix);
             if ($origin === null) {
-                throw new BusinessRuleException(__('messages.driver.trip.return_location_required', ['reason' => __('messages.driver.trip.location_reasons.'.$problem)]), 422);
+                throw new BusinessRuleException(__('messages.driver.trip.return_location_required', ['reason' => __('messages.driver.trip.location_reasons.'.$problem)]), 422, errorCode: 'return_location_required');
             }
             $recordedAt = $source === 'device' ? Carbon::parse((string) $fix['recorded_at']) : Carbon::parse((string) Driver::query()->whereKey($driver->id)->value('last_location_at'));
             $trip->forceFill([
@@ -334,7 +334,7 @@ class DriverTripService
             }
             $trip = $this->decisionTrip($driver);
             if ($trip->return_required) {
-                throw new BusinessRuleException(__('messages.driver.trip.return_required'), 409);
+                throw new BusinessRuleException(__('messages.driver.trip.return_required'), 409, errorCode: 'return_required');
             }
             $end = $this->fixOrLast($driver, $fix);
 
@@ -376,10 +376,10 @@ class DriverTripService
             throw new BusinessRuleException(__('messages.driver.trip.none'), 404);
         }
         if ($trip->status !== DriverTrip::STATUS_ACTIVE) {
-            throw new BusinessRuleException(__('messages.driver.trip.already_returning'), 409);
+            throw new BusinessRuleException(__('messages.driver.trip.already_returning'), 409, errorCode: 'already_returning');
         }
         if ($trip->openTripOrders()->exists()) {
-            throw new BusinessRuleException(__('messages.driver.trip.orders_open'), 409);
+            throw new BusinessRuleException(__('messages.driver.trip.orders_open'), 409, errorCode: 'orders_open');
         }
 
         return $trip;
@@ -445,7 +445,7 @@ class DriverTripService
                 throw new BusinessRuleException(__('messages.driver.trip.closed'), 409);
             }
             if ($locked->openTripOrders()->exists()) {
-                throw new BusinessRuleException(__('messages.driver.trip.orders_open'), 409);
+                throw new BusinessRuleException(__('messages.driver.trip.orders_open'), 409, errorCode: 'orders_open');
             }
             $driver = Driver::query()->findOrFail($locked->driver_id);
             $locked->forceFill(['override_by_admin_id' => $admin->id, 'override_reason' => mb_substr($reason, 0, 500)]);
