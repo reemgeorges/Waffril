@@ -196,6 +196,12 @@ export function Layout() {
           <Link to="/credits" className="underline-offset-4 hover:underline">
             {t('creditsTitle')}
           </Link>
+          <Link to="/privacy-policy" className="underline-offset-4 hover:underline">
+            {t('privacyTitle')}
+          </Link>
+          <Link to="/delete-account" className="underline-offset-4 hover:underline">
+            {t('deleteAccountTitle')}
+          </Link>
         </nav>
         {t('footerRights', { year: new Date().getFullYear() })}
       </footer>

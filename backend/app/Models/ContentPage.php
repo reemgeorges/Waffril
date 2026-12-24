@@ -13,7 +13,10 @@ class ContentPage extends BaseModel
     public const TERMS = 'terms';
 
     /** Keys the app knows about (DB CHECK on MySQL). */
-    public const KEYS = [self::TERMS];
+    /** 2026-12-24 (phase 5): the public privacy policy (website /privacy-policy, Google Play). */
+    public const PRIVACY = 'privacy';
+
+    public const KEYS = [self::TERMS, self::PRIVACY];
 
     protected $fillable = ['key', 'title', 'body', 'is_published', 'published_at', 'version', 'updated_by_admin_id'];
 

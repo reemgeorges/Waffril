@@ -23,6 +23,22 @@ export const faqsSchema = z.object({
 export type Terms = z.infer<typeof termsSchema>['page'];
 export type Faq = z.infer<typeof faqsSchema>['faqs'][number];
 
+/** 2026-12-24 (phase 5): `GET content/privacy` (public). 404 = not published yet. Same shape as the terms. */
+export function usePrivacy() {
+  const { i18n } = useTranslation();
+  return useQuery({
+    queryKey: [PUBLIC_QUERY, 'content', 'privacy', i18n.language],
+    queryFn: async ({ signal }): Promise<Terms | null> => {
+      try {
+        return termsSchema.parse(await http.get('content/privacy', { signal })).page;
+      } catch (error) {
+        if (isApiError(error) && error.status === 404) return null;
+        throw error;
+      }
+    },
+  });
+}
+
 export function useTerms() {
   const { i18n } = useTranslation();
   return useQuery({

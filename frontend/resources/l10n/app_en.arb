@@ -1046,5 +1046,21 @@
   "packageFreeItem": "free",
   "packageUnavailable": "This package is not available right now",
   "packageAdded": "Package added to your cart",
-  "packageTitle": "Package"
+  "packageTitle": "Package",
+  "privacyTitle": "Privacy policy",
+  "privacyEmptyTitle": "The privacy policy has not been published yet",
+  "deleteAccountTitle": "Delete account",
+  "deleteAccountIntro": "You can delete your WAFFRLI account here without the app. To protect your account, you first confirm it is you with a code sent to your phone.",
+  "deleteAccountWhatHappens": "What happens when you delete your account",
+  "deleteAccountPointDeactivated": "Your account is deactivated immediately and you are signed out on every device.",
+  "deleteAccountPointRecovery": "For 30 days you can restore it by signing in again with the same phone number.",
+  "deleteAccountPointDeleted": "Your carts are deleted at once; after the recovery period your personal data can be anonymized.",
+  "deleteAccountPointKept": "Orders, payments and refunds are kept for accounting, without your identity once anonymized.",
+  "deleteAccountPointWallet": "An account with a wallet balance, an open order or pending cash is anonymized only once that is settled.",
+  "deleteAccountSignInFirst": "Sign in with your phone number to continue. We will send you a one-time code.",
+  "deleteAccountSignIn": "Sign in to continue",
+  "deleteAccountConfirmLabel": "I understand that my account will be deactivated and can only be restored within 30 days.",
+  "deleteAccountButton": "Delete my account",
+  "deleteAccountDone": "Your account deletion request was received.",
+  "deleteAccountRecoverUntil": "You can restore it by signing in again until {date}."
 }

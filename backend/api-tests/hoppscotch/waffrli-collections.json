@@ -2284,6 +2284,27 @@
        }
       },
       "description": "Route: `DELETE /api/v1/customer/addresses/{address}`. Same request in Bruno: `WAFFRLI-Customer/03 Addresses/Delete address again - not found.bru`."
+     },
+     {
+      "v": "17",
+      "name": "Update address with PUT",
+      "method": "PUT",
+      "endpoint": "<<base_url>>/api/v1/customer/addresses/<<address_id>>",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\n\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.include.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});\ntest(\"updated, or not found after the address was deleted\", function () {\n  expect([200, 404]).to.include(res.getStatus());\n});",
+      "auth": {
+       "authType": "inherit",
+       "authActive": true
+      },
+      "body": {
+       "contentType": "application/json",
+       "body": "{\n  \"label\": \"Bruno office (PUT)\",\n  \"address_line\": null\n}"
+      },
+      "requestVariables": [],
+      "responses": {},
+      "description": "2026-12-24 (phase 5): PUT alias of PATCH addresses/{address} — the same partial update and validation (only the fields sent change; address_line is optional and may be null). Existing apps using PATCH keep working.\n\nRoute: `PUT /api/v1/customer/addresses/{address}`. Same request in Bruno: `WAFFRLI-Customer/03 Addresses/Update address with PUT.bru`."
      }
     ],
     "auth": {
@@ -4955,7 +4976,7 @@
         "body": "{\n  \"data\": {\n    \"orders\": [\n      {\n        \"id\": 9,\n        \"order_number\": \"WF261115-U59EFU\",\n        \"status\": \"cancelled\",\n        \"status_label\": \"Cancelled\",\n        \"type\": \"immediate\",\n        \"type_label\": \"Immediate\",\n        \"scheduled_for\": null,\n        \"branch\": {\n          \"id\": 4,\n          \"name\": \"West Mazzeh branch\",\n          \"store\": {\n            \"id\": 2,\n            \"name\": \"Pizza Roma\"\n          }\n        },\n        \"currency\": {\n          \"code\": \"SYP\",\n          \"symbol\": \"ل.س\",\n          \"decimals\": 2,\n          \"denomination\": \"new\"\n        },\n        \"total\": \"732.89\",\n        \"created_at\": \"2026-11-15T15:29:41+00:00\",\n        \"can_cancel\": false,\n        \"can_request_cancellation\": false\n      },\n      {\n        \"id\": 8,\n        \"order_number\": \"WF261115-JU96J2\",\n        \"status\": \"pending\",\n        \"status_label\": \"Pending\",\n        \"type\": \"immediate\",\n        \"type_label\": \"Immediate\",\n        \"scheduled_for\": null,\n        \"branch\": {\n          \"id\": 1,\n          \"name\": \"Mazzeh branch\",\n          \"store\": {\n            \"id\": 1,\n            \"name\": \"Shami Grill\"\n          }\n        },\n        \"currency\": {\n          \"code\": \"SYP\",\n          \"symbol\": \"ل.س\",\n          \"decimals\": 2,\n          \"denomination\": \"new\"\n        },\n        \"total\": \"1207.19\",\n        \"created_at\": \"2026-11-15T15:29:40+00:00\",\n        \"can_cancel\": true,\n        \"can_request_cancellation\": false\n      }\n    ],\n    \"pagination\": {\n      \"current_page\": 1,\n      \"per_page\": 2,\n      \"total\": 2,\n      \"last_page\": 1\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        }
       },
-      "description": "Route: `GET /api/v1/customer/orders`. Same request in Bruno: `WAFFRLI-Customer/11 Orders/Current orders.bru`."
+      "description": "2026-12-24 (phase 5): accepts the same optional status / from / to filters as the history list (see that request).\n\nRoute: `GET /api/v1/customer/orders`. Same request in Bruno: `WAFFRLI-Customer/11 Orders/Current orders.bru`."
      },
      {
       "v": "17",
@@ -5297,7 +5318,7 @@
         "body": "{\n  \"data\": {\n    \"orders\": [\n      {\n        \"id\": 9,\n        \"order_number\": \"WF261115-U59EFU\",\n        \"status\": \"cancelled\",\n        \"status_label\": \"Cancelled\",\n        \"type\": \"immediate\",\n        \"type_label\": \"Immediate\",\n        \"scheduled_for\": null,\n        \"branch\": {\n          \"id\": 4,\n          \"name\": \"West Mazzeh branch\",\n          \"store\": {\n            \"id\": 2,\n            \"name\": \"Pizza Roma\"\n          }\n        },\n        \"currency\": {\n          \"code\": \"SYP\",\n          \"symbol\": \"ل.س\",\n          \"decimals\": 2,\n          \"denomination\": \"new\"\n        },\n        \"total\": \"732.89\",\n        \"created_at\": \"2026-11-15T15:29:41+00:00\",\n        \"can_cancel\": false,\n        \"can_request_cancellation\": false\n      },\n      {\n        \"id\": 8,\n        \"order_number\": \"WF261115-JU96J2\",\n        \"status\": \"pending\",\n        \"status_label\": \"Pending\",\n        \"type\": \"immediate\",\n        \"type_label\": \"Immediate\",\n        \"scheduled_for\": null,\n        \"branch\": {\n          \"id\": 1,\n          \"name\": \"Mazzeh branch\",\n          \"store\": {\n            \"id\": 1,\n            \"name\": \"Shami Grill\"\n          }\n        },\n        \"currency\": {\n          \"code\": \"SYP\",\n          \"symbol\": \"ل.س\",\n          \"decimals\": 2,\n          \"denomination\": \"new\"\n        },\n        \"total\": \"1207.19\",\n        \"created_at\": \"2026-11-15T15:29:40+00:00\",\n        \"can_cancel\": true,\n        \"can_request_cancellation\": false\n      }\n    ],\n    \"pagination\": {\n      \"current_page\": 1,\n      \"per_page\": 2,\n      \"total\": 2,\n      \"last_page\": 1\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        }
       },
-      "description": "Route: `GET /api/v1/customer/orders`. Same request in Bruno: `WAFFRLI-Customer/11 Orders/Previous orders (history).bru`."
+      "description": "2026-12-24 (phase 5): optional filters, applied before pagination: status (one value or a comma-separated list of pending, accepted, assigned, picked_up, driver_arrived, delivered, cancelled), from and to (Y-m-d, inclusive calendar days in the platform timezone Asia/Damascus; to ≥ from). Invalid values → 422 with errors. Requests without them behave exactly as before. Example: GET orders?scope=previous&status=delivered,cancelled&from=2026-12-01&to=2026-12-31\n\nRoute: `GET /api/v1/customer/orders`. Same request in Bruno: `WAFFRLI-Customer/11 Orders/Previous orders (history).bru`."
      }
     ],
     "auth": {
@@ -7444,6 +7465,27 @@
       "requestVariables": [],
       "responses": {},
       "description": "Public: author, licence and source of every imported catalogue photo (Wikimedia Commons attribution). Read-only.\n\nRoute: `GET /api/v1/customer/content/media-credits`. Same request in Bruno: `WAFFRLI-Customer/17 App Content/Photo credits (catalogue photos).bru`."
+     },
+     {
+      "v": "17",
+      "name": "Privacy policy (published only)",
+      "method": "GET",
+      "endpoint": "<<base_url>>/api/v1/customer/content/privacy",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\n\ntest(\"published privacy policy, or 404 while none is published\", function () {\n  expect(res.getStatus()).to.be.oneOf([200, 404]);\n  if (res.getStatus() === 200) { expect(res.getBody().data.page).to.include.all.keys(\"key\", \"title\", \"body\", \"version\", \"published_at\"); }\n});\n\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.include.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});",
+      "auth": {
+       "authType": "none",
+       "authActive": true
+      },
+      "body": {
+       "contentType": null,
+       "body": null
+      },
+      "requestVariables": [],
+      "responses": {},
+      "description": "2026-12-24 (phase 5) — public: the published privacy policy (admin-managed content page `privacy`, same shape as the terms). Drafts are never returned (404 until published). Shown on the website at /privacy-policy (the URL for Google Play). Send Accept-Language: ar or en.\n\nRoute: `GET /api/v1/customer/content/privacy`. Same request in Bruno: `WAFFRLI-Customer/17 App Content/Privacy policy (published only).bru`."
      }
     ],
     "auth": {
@@ -9821,7 +9863,7 @@
         "body": "{\n  \"data\": {\n    \"notifications\": [\n      {\n        \"id\": \"87fc89ab-f63d-45a3-818e-77bfcdb1044c\",\n        \"type\": \"driver.order_assigned\",\n        \"event\": \"assigned\",\n        \"order_id\": 31,\n        \"order_number\": \"DEMO-0031\",\n        \"message\": \"New delivery assigned: DEMO-0031\",\n        \"read_at\": null,\n        \"created_at\": \"2026-10-31T17:54:00+00:00\"\n      },\n      {\n        \"id\": \"3********ab483-767b-4340-97a4-8fa08af3072b\",\n        \"type\": \"driver.order_assigned\",\n        \"event\": \"assigned\",\n        \"order_id\": 8,\n        \"order_number\": \"DEMO-0008\",\n        \"message\": \"New delivery assigned: DEMO-0008\",\n        \"read_at\": null,\n        \"created_at\": \"2026-10-24T10:10:00+00:00\"\n      }\n    ],\n    \"unread_count\": 3,\n    \"pagination\": {\n      \"current_page\": 1,\n      \"per_page\": 20,\n      \"total\": 3,\n      \"last_page\": 1\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        }
       },
-      "description": "Route: `GET /api/v1/driver/notifications`. Same request in Bruno: `WAFFRLI-Driver/09 Notifications/List my notifications.bru`."
+      "description": "2026-12-24 (phase 5): each item has an optional trip_id (int|null) for trip notifications (driver.trip_return_requested, driver.trip_closed), read from the stored payload; older notifications and other events return null.\n\nRoute: `GET /api/v1/driver/notifications`. Same request in Bruno: `WAFFRLI-Driver/09 Notifications/List my notifications.bru`."
      },
      {
       "v": "17",
@@ -11518,7 +11560,7 @@
       },
       "requestVariables": [],
       "responses": {},
-      "description": "Completed trips, newest first, with distances, earnings (when enabled) and settlement_status (pending_review | approved | settled).\n\nRoute: `GET /api/v1/driver/trips`. Same request in Bruno: `WAFFRLI-Driver/14 Trips/Trip history.bru`."
+      "description": "Completed trips, newest first, with distances, earnings (when enabled) and settlement_status (pending_review | approved | settled).\n\n2026-12-24 (phase 5): optional include_cancelled=1 also lists cancelled trips (completion no_orders). The default (completed only) is unchanged.\n\nRoute: `GET /api/v1/driver/trips`. Same request in Bruno: `WAFFRLI-Driver/14 Trips/Trip history.bru`."
      },
      {
       "v": "17",

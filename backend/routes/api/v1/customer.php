@@ -50,6 +50,8 @@ Route::prefix('customer')->group(function () {
     // show the terms, throttled per IP. Drafts are never exposed.
     Route::middleware('throttle:customer-content')->group(function () {
         Route::get('content/terms', [CustomerContentController::class, 'terms']);
+        // 2026-12-24 (phase 5): the published privacy policy (website /privacy-policy).
+        Route::get('content/privacy', [CustomerContentController::class, 'privacy']);
         Route::get('content/faqs', [CustomerContentController::class, 'faqs']);
         Route::get('content/media-credits', [CustomerContentController::class, 'mediaCredits']);
     });

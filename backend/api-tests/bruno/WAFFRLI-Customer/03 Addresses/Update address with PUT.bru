@@ -1,0 +1,33 @@
+meta {
+  name: Update address with PUT
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{base_url}}/api/v1/customer/addresses/{{address_id}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "label": "Bruno office (PUT)",
+    "address_line": null
+  }
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("updated, or not found after the address was deleted", function () {
+    expect([200, 404]).to.include(res.getStatus());
+  });
+}
+
+docs {
+  2026-12-24 (phase 5): PUT alias of PATCH addresses/{address} — the same partial update and validation (only the fields sent change; address_line is optional and may be null). Existing apps using PATCH keep working.
+}

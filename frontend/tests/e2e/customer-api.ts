@@ -95,7 +95,7 @@ export async function mockCustomer(page: Page) {
         const found = orders[order[1] ?? ''];
         return found ? route.fulfill({ json: envelope(found) }) : route.fulfill({ status: 404, json: notFound });
       }
-      if (path === 'content/terms') return route.fulfill({ status: 404, json: notFound });
+      if (path === 'content/terms' || path === 'content/privacy') return route.fulfill({ status: 404, json: notFound });
       const match = GET.find(([re]) => re.test(path));
       if (match) return route.fulfill({ json: envelope(match[1]()) });
     } else if (request.method() === 'POST' && /^carts\/\d+\/checkout$/.test(path)) {

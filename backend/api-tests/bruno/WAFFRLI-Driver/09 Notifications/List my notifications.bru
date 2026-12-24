@@ -35,3 +35,7 @@ tests {
     expect(res.getBody().data.unread_count).to.be.a("number");
   });
 }
+
+docs {
+  2026-12-24 (phase 5): each item has an optional trip_id (int|null) for trip notifications (driver.trip_return_requested, driver.trip_closed), read from the stored payload; older notifications and other events return null.
+}

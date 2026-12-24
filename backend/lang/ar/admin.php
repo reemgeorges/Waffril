@@ -1835,6 +1835,7 @@ return [
         'both_languages_required' => 'اكتب النص بالعربية والإنجليزية.',
         'keys' => [
             'terms' => 'الشروط والأحكام',
+            'privacy' => 'سياسة الخصوصية',
         ],
     ],
     // UX overhaul (2026-11-12): names used by related-list buttons and dialogs.

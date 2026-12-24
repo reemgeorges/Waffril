@@ -1835,6 +1835,7 @@ return [
         'both_languages_required' => 'Enter the text in Arabic and English.',
         'keys' => [
             'terms' => 'Terms & Conditions',
+            'privacy' => 'Privacy policy',
         ],
     ],
     // UX overhaul (2026-11-12): names used by related-list buttons and dialogs.

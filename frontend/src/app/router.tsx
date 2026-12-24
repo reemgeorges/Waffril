@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { AccountPage, ProfilePage, SettingsPage } from '@/features/account/AccountPages';
+import { DeleteAccountPage } from '@/features/account/DeleteAccountPage';
 import { AddressesPage } from '@/features/addresses/AddressesPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { CartPage } from '@/features/cart/CartPage';
@@ -15,7 +16,7 @@ import {
   StoresPage,
 } from '@/features/catalog/pages';
 import { StorePage } from '@/features/catalog/StorePage';
-import { CreditsPage, FaqPage, TermsPage } from '@/features/content/ContentPages';
+import { CreditsPage, FaqPage, PrivacyPolicyPage, TermsPage } from '@/features/content/ContentPages';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { RatingPage } from '@/features/orders/RatingPage';
 import { TrackingPage } from '@/features/orders/TrackingPage';
@@ -40,7 +41,8 @@ const secured = (path: string, element: ReactNode): RouteObject => ({
 });
 
 /**
- * Public: landing, login, terms, FAQ, photo credits (E60/E61 are public).
+ * Public: landing, login, terms, FAQ, photo credits (E60/E61 are public), privacy policy and
+ * account deletion (2026-12-24; deletion itself requires the phone one-time code).
  * Everything else needs a session: there is no guest browsing (handoff 11).
  */
 export const routes: RouteObject[] = [
@@ -52,6 +54,9 @@ export const routes: RouteObject[] = [
       { path: 'terms', element: <TermsPage /> },
       { path: 'faq', element: <FaqPage /> },
       { path: 'credits', element: <CreditsPage /> },
+      // 2026-12-24 (phase 5): public pages required by Google Play.
+      { path: 'privacy-policy', element: <PrivacyPolicyPage /> },
+      { path: 'delete-account', element: <DeleteAccountPage /> },
       secured('categories', <CategoriesPage />),
       secured('stores', <StoresPage />),
       secured('stores/:branchId', <StorePage />),

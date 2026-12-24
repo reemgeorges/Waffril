@@ -126,4 +126,22 @@ class AppContentTest extends AdminPanelTestCase
         $faqs = $this->getJson('/api/v1/customer/content/faqs', ['Accept-Language' => 'en'])->assertOk()->json('data.faqs');
         $this->assertSame(['First', 'Second'], array_column($faqs, 'question'));
     }
+
+    public function test_the_privacy_policy_is_an_admin_managed_page_served_publicly_once_published(): void
+    {
+        $admin = $this->employee(['content.manage']);
+        $this->actingAsAdmin($admin);
+        $this->getJson('/api/v1/customer/content/privacy')->assertStatus(404)->assertJsonPath('status', false);
+
+        Livewire::test(CreateContentPage::class)
+            ->fillForm(['key' => 'privacy', 'title' => ['ar' => 'سياسة الخصوصية', 'en' => 'Privacy policy'], 'body' => ['ar' => 'نص الخصوصية.', 'en' => 'Privacy text.']])
+            ->call('create')->assertHasNoFormErrors();
+        $page = ContentPage::query()->where('key', 'privacy')->sole();
+        $this->getJson('/api/v1/customer/content/privacy')->assertStatus(404);   // draft: never exposed
+
+        app(ContentService::class)->savePage('privacy', ['title' => $page->getTranslations('title'), 'body' => $page->getTranslations('body'), 'is_published' => true], $admin, $page);
+        $this->withHeaders(['Accept-Language' => 'en'])->getJson('/api/v1/customer/content/privacy')->assertOk()
+            ->assertJsonPath('data.page.key', 'privacy')->assertJsonPath('data.page.body', 'Privacy text.')->assertJsonPath('data.page.version', 1);
+        $this->getJson('/api/v1/customer/content/terms')->assertStatus(404);   // the terms are independent
+    }
 }
