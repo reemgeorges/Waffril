@@ -61,16 +61,18 @@ class StoreApiOrdersTest extends StoreAppTestCase
         $order = $this->preparing();
         $driver = $this->assign($order);
         $order->forceFill(['customer_notes' => 'No onions. Call me on 0933 123 456 or +963933123456', 'delivery_address' => ['details' => 'Secret street 5', 'latitude' => 33.5, 'longitude' => 36.2]])->save();
+        $order->items()->firstOrFail()->forceFill(['notes' => 'Extra garlic, or call 0944-555-666'])->save();
         $customer = $order->user;
 
         foreach (["/api/v1/store/orders/{$order->id}", '/api/v1/store/orders', '/api/v1/store/dashboard', "/api/v1/store/orders/{$order->id}/timeline", '/api/v1/store/notifications'] as $url) {
             $body = $this->app()->getJson($url)->assertOk()->getContent();
-            foreach (['Secret street', $customer->phone, $customer->name, $driver->phone, '0933', '963933123456', 'grand_total', 'commission', 'payable', 'last_lat', 'unit_price', 'driver_fee', $this->admin->email] as $secret) {
+            foreach (['Secret street', $customer->phone, $customer->name, $driver->phone, '0933', '963933123456', '0944-555-666', 'grand_total', 'commission', 'payable', 'last_lat', 'unit_price', 'driver_fee', $this->admin->email] as $secret) {
                 $this->assertStringNotContainsString((string) $secret, $body, "{$secret} in {$url}");
             }
         }
         $detail = $this->app()->getJson("/api/v1/store/orders/{$order->id}")->json('data.order');
         $this->assertStringContainsString('No onions', $detail['customer_notes'], 'preparation notes stay');
+        $this->assertStringContainsString('Extra garlic', collect($detail['items'])->pluck('notes')->implode(' '), 'notes on an item stay too');
         $this->assertSame(['first_name', 'vehicle_type'], array_slice(array_keys($detail['pickup']['driver']), 0, 2));
     }
 

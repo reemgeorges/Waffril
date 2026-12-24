@@ -172,7 +172,7 @@ final class FulfilmentPresenter
             'kind' => $item->isPackage() ? 'package' : 'product',
             'name' => self::text($item->product_name),
             'quantity' => (int) $item->quantity,
-            'notes' => $item->notes,
+            'notes' => self::withoutPhoneNumbers($item->notes),
             'options' => $item->options->map(fn ($o) => ['group' => self::text($o->group_name), 'option' => self::text($o->option_name), 'quantity' => (int) $o->quantity])->values()->all(),
             'package_contents' => $item->isPackage() ? collect($item->package_snapshot['contents'] ?? [])->values()->map(fn ($c, $i) => [
                 'index' => $i,
