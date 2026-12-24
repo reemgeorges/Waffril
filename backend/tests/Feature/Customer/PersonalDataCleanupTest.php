@@ -77,7 +77,7 @@ class PersonalDataCleanupTest extends AdminPanelTestCase
             ['order_id' => $order->id, 'to_status' => 'pending', 'actor_type' => 'customer', 'actor_id' => $user->id, 'note' => self::SECRET, 'created_at' => now()],
             ['order_id' => $order->id, 'to_status' => 'accepted', 'actor_type' => 'admin', 'actor_id' => 1, 'note' => 'staff note', 'created_at' => now()],
         ]);
-        PlusRequest::create(['user_id' => $user->id, 'type' => 'activation', 'customer_note' => self::SECRET, 'source' => 'customer', 'status' => 'pending']);
+        PlusRequest::create(['user_id' => $user->id, 'type' => PlusRequest::TYPE_CUSTOM, 'customer_note' => self::SECRET, 'source' => 'customer', 'status' => 'pending']);
         DB::table('order_ratings')->insert(['order_id' => $order->id, 'user_id' => $user->id, 'rating' => 5, 'comment' => self::SECRET, 'created_at' => now(), 'updated_at' => now()]);
         DB::table('favorites')->insert(['user_id' => $user->id, 'product_id' => $order->items()->value('product_id'), 'created_at' => now()]);
         DB::table('carts')->insert(['user_id' => $user->id, 'branch_id' => $this->branch->id, 'created_at' => now(), 'updated_at' => now()]);
