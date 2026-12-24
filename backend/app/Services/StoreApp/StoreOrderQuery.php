@@ -68,7 +68,7 @@ class StoreOrderQuery
             'active' => $query->whereIn($state, $open),
             'new' => $query->where($state, FulfilmentState::AwaitingStore->value),
             // What needs somebody in the store now: past the deadline, late, or the driver is waiting.
-            'attention' => $query->where(fn (Builder $q) => $q
+            'attention' => $query->whereIn($state, $open)->where(fn (Builder $q) => $q
                 ->where(fn (Builder $w) => $w->where($state, FulfilmentState::AwaitingStore->value)->where('order_fulfilments.confirmation_deadline_at', '<=', $now))
                 ->orWhere($overdue)
                 ->orWhere(fn (Builder $w) => $w->whereIn($state, [FulfilmentState::Preparing->value, FulfilmentState::Ready->value])->whereNotNull('order_fulfilments.store_arrived_at'))
