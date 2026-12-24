@@ -136,3 +136,13 @@ changed).
 * Dashboard: Driver trips table column "Locked return", trip view → lock status, locked distance, origin,
   straight-line reference.
 
+
+## Finalization safety (2026-12-24, phase 6)
+
+* Earnings are computed outside any lock (routing can take seconds) and written under the trip's row lock
+  only if the trip is still open to it: once, or by "recalculate" before approval. A trip approved or
+  settled meanwhile is left unchanged and "recalculate" answers 409.
+* The five-minute scheduler also finishes trips completed in the last 24 hours whose earnings were never
+  written (process stopped in between). Older trips are never touched automatically; use "recalculate".
+* A return whose road distance could not be locked (routing down) still pays no return until
+  "recalculate" succeeds.
