@@ -1639,6 +1639,8 @@ return [
         'method' => 'طريقة التأكيد',
         'store_app_enabled' => 'تطبيق المتجر',
         'default_preparation_minutes' => 'وقت التحضير الافتراضي (دقائق)',
+        'minutes' => 'الدقائق',
+        'branch_id' => 'رقم الفرع',
         'branches' => 'الفروع',
         'username' => 'اسم المستخدم',
         'permissions' => 'الصلاحيات',

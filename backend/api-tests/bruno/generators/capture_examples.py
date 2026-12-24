@@ -11,7 +11,7 @@ reports do not contain; without it the file holds only the given reports.
 Writes docs/waffrli/openapi/examples.json, which `php artisan waffrli:openapi`
 merges into the OpenAPI document. Every example is a REAL exchange with the
 API (demo data only). Secrets are redacted: tokens, passwords, OTP codes and
-socket signatures never reach the file. Long lists are cut to 2 items.
+socket signatures never reach the file. Lists of rows are cut to 2 items.
 """
 import json, os, re, sys
 from urllib.parse import urlsplit, parse_qsl
@@ -51,13 +51,15 @@ def clean(value, key='', depth=0):
                 out[k] = clean(v, k, depth + 1)
         return out
     if isinstance(value, list):
-        return [clean(v, key, depth + 1) for v in value[:2]]
+        # Rows are cut to 2; short lists of plain values (actions, minutes) stay complete.
+        keep = 12 if value and not any(isinstance(v, (dict, list)) for v in value) else 2
+        return [clean(v, key, depth + 1) for v in value[:keep]]
     if isinstance(value, str):
         if value == '********':  # Bruno masks process.env values in its report
             return MASKED.get(key, '<from .env>')
         if re.fullmatch(r'\d+\|[A-Za-z0-9]{20,}', value) or re.fullmatch(r'bruno-fake-fcm-[0-9a-f]+(-rotated)?', value):
             return REDACT
-        value = re.sub(r'https?://localhost:\d+', 'http://localhost:8080', value)
+        value = re.sub(r'https?://(?:localhost|127\.0\.0\.1):\d+', 'http://localhost:8080', value)
         return value[:300]
     return value
 

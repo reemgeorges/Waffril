@@ -1639,6 +1639,8 @@ return [
         'method' => 'How it was confirmed',
         'store_app_enabled' => 'Store Application',
         'default_preparation_minutes' => 'Default preparation time (minutes)',
+        'minutes' => 'Minutes',
+        'branch_id' => 'Branch no.',
         'branches' => 'Branches',
         'username' => 'Username',
         'permissions' => 'Permissions',

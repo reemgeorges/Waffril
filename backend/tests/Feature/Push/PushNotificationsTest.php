@@ -286,4 +286,34 @@ class PushNotificationsTest extends CustomerTestCase
             });
         }
     }
+
+    /** 2026-12-26: a store must hear a new order; other messages keep exactly their previous format. */
+    public function test_only_messages_with_an_alert_carry_a_channel_and_a_sound(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['fcm.googleapis.com/*' => Http::response(['name' => 'projects/demo-project/messages/1'])]);
+        $transport = new class extends FcmHttpV1Transport
+        {
+            protected function credentials(): array
+            {
+                return ['project_id' => 'demo-project'];
+            }
+
+            protected function accessToken(array $credentials): string
+            {
+                return 'test-access-token';
+            }
+        };
+        $message = ['title' => 'T', 'body' => 'B', 'data' => ['order_id' => '5']];
+        $transport->send('plain', $message);
+        $transport->send('urgent', $message + ['alert' => ['channel' => 'store_orders_urgent', 'sound' => 'store_new_order']]);
+        $transport->send('normal', $message + ['alert' => ['channel' => 'store_updates', 'sound' => 'default']]);
+
+        $sent = Http::recorded()->map(fn (array $pair) => $pair[0]['message'])->keyBy('token');
+        $this->assertSame(['priority' => 'HIGH'], $sent['plain']['android']);
+        $this->assertSame(['headers' => ['apns-priority' => '10']], $sent['plain']['apns']);
+        $this->assertSame(['channel_id' => 'store_orders_urgent', 'sound' => 'store_new_order'], $sent['urgent']['android']['notification']);
+        $this->assertSame('store_new_order.caf', $sent['urgent']['apns']['payload']['aps']['sound']);
+        $this->assertSame('default', $sent['normal']['apns']['payload']['aps']['sound']);
+    }
 }

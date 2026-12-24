@@ -76,13 +76,21 @@ class FcmHttpV1Transport implements PushTransport
             $android['ttl'] = max(0, (int) now()->diffInSeconds($expiresAt, false)).'s';
             $apns['apns-expiration'] = (string) $expiresAt->getTimestamp();
         }
+        $apnsConfig = ['headers' => $apns];
+        // 2026-12-26 (phase 6): messages that must be heard (Store Application). The Android channel is
+        // created by the app; without it, or without the sound file, the phone uses its default.
+        if (isset($message['alert'])) {
+            $android['notification'] = ['channel_id' => $message['alert']['channel'], 'sound' => $message['alert']['sound']];
+            $sound = $message['alert']['sound'];
+            $apnsConfig['payload'] = ['aps' => ['sound' => $sound === 'default' ? 'default' : $sound.'.caf']];
+        }
         $payload = [
             'message' => [
                 'token' => $token,
                 'notification' => ['title' => $message['title'], 'body' => $message['body']],
                 'data' => array_map('strval', $message['data']),
                 'android' => $android,
-                'apns' => ['headers' => $apns],
+                'apns' => $apnsConfig,
             ],
         ];
         if ($validateOnly) {

@@ -202,6 +202,7 @@ class StoreNotificationMatrixTest extends StoreAppTestCase
         $driver = $this->assign($order);
         $this->driverApi($driver)->postJson("/api/v1/driver/orders/{$order->id}/arrived-at-store")->assertOk();
         $this->assertSame(['store.new_order', 'store.driver_arrived'], $this->pushed($token));
+        $this->assertSame(['channel' => 'store_orders_urgent', 'sound' => 'store_new_order'], FakePushTransport::$sent[0]['message']['alert'], 'a new order is heard');
         $this->assertContains('store.driver_assigned', $this->told($this->manager), 'still in the list');
     }
 

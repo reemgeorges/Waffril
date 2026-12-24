@@ -46,6 +46,9 @@ class StoreOrderUpdate extends AppNotification
     /** An employee may switch off push and sound for these; every other kind is an essential alert. */
     public const OPTIONAL = ['driver_assigned', 'driver_reassigned', 'driver_unassigned', 'collected', 'ready_by_admin'];
 
+    /** The employee has to act now: the loud channel of the app. The first three play the order sound. */
+    private const URGENT = ['new_order', 'confirmation_reminder', 'confirmation_deadline_exceeded', 'cancelled', 'driver_arrived', 'preparation_overdue'];
+
     /** A push older than this helps nobody. */
     private const TTL_MINUTES = 30;
 
@@ -101,6 +104,10 @@ class StoreOrderUpdate extends AppNotification
             'expires_at' => Carbon::now()->addMinutes(self::TTL_MINUTES)->toIso8601String(),
             'relevant_while' => ['order_id' => (int) $this->order->id, 'states' => self::KINDS[$this->kind] ?? null],
             'even_when_online' => true,
+            'alert' => [
+                'channel' => in_array($this->kind, self::URGENT, true) ? 'store_orders_urgent' : 'store_updates',
+                'sound' => in_array($this->kind, array_slice(self::URGENT, 0, 3), true) ? 'store_new_order' : 'default',
+            ],
         ];
     }
 }

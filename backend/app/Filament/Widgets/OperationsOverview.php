@@ -57,15 +57,15 @@ class OperationsOverview extends Widget
         $items = [];
 
         if (AdminPermissions::currentAllows('orders.view')) {
-            // Phase 6 (2026-12-26): orders with an unresolved urgent problem (store, driver or pickup).
-            $items[] = self::item('order_intervention', __('fulfilment.admin.groups.intervention'), app(OperationsBoard::class)->group('intervention')->count(), 'danger',
-                'heroicon-o-bell-alert', __('fulfilment.admin.group_help.intervention'), OrderOperationsPage::getUrl(['group' => 'intervention']));
-
             $pending = Order::query()->awaitingReview();
             $oldest = (clone $pending)->min('created_at');
             $items[] = self::item('pending_orders', __('admin.dashboard.pending_orders'), (clone $pending)->count(), 'warning', 'heroicon-o-inbox-arrow-down',
                 $oldest ? __('admin.dashboard.oldest_waiting', ['time' => Carbon::parse($oldest)->locale(app()->getLocale())->diffForHumans(syntax: Carbon::DIFF_ABSOLUTE)]) : null,
                 OrderResource::getUrl('index', ['tab' => 'pending']));
+
+            // Phase 6 (2026-12-26): orders with an unresolved urgent problem (store, driver or pickup).
+            $items[] = self::item('order_intervention', __('fulfilment.admin.groups.intervention'), app(OperationsBoard::class)->group('intervention')->count(), 'danger',
+                'heroicon-o-bell-alert', __('fulfilment.admin.group_help.intervention'), OrderOperationsPage::getUrl(['group' => 'intervention']));
 
             $items[] = self::item('urgent_orders', __('admin.dashboard.urgent_orders'),
                 Order::query()->awaitingReview()->whereNotNull('urgent_at')->count(), 'danger', 'heroicon-o-exclamation-triangle',

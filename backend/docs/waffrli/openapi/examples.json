@@ -2838,8 +2838,8 @@
      "data": {
       "orders": [
        {
-        "id": 42,
-        "order_number": "WF2V89F7",
+        "id": 45,
+        "order_number": "WFBUH6YY",
         "status": "assigned",
         "status_label": "Driver assigned",
         "type": "immediate",
@@ -2920,9 +2920,9 @@
          "cash_collected": "0.00"
         },
         "timeline": {
-         "created_at": "2026-12-24T20:00:50+00:00",
-         "accepted_at": "2026-12-24T20:01:11+00:00",
-         "assigned_at": "2026-12-24T20:01:11+00:00",
+         "created_at": "2026-12-24T20:03:09+00:00",
+         "accepted_at": "2026-12-24T20:03:25+00:00",
+         "assigned_at": "2026-12-24T20:03:25+00:00",
          "picked_up_at": null,
          "driver_arrived_at": null,
          "delivered_at": null
@@ -2931,8 +2931,8 @@
          "state": "preparing",
          "state_label": "Preparing",
          "revision": 2,
-         "preparation_started_at": "2026-12-24T20:01:11+00:00",
-         "expected_ready_at": "2026-12-24T20:21:11+00:00",
+         "preparation_started_at": "2026-12-24T20:03:25+00:00",
+         "expected_ready_at": "2026-12-24T20:23:25+00:00",
          "is_overdue": false,
          "ready_at": null,
          "pickup_progress": "assigned",
@@ -2940,12 +2940,13 @@
          "arrived_at_store_at": null,
          "can_pick_up": false,
          "pickup_blocked_reason": "order_not_ready",
-         "server_time": "2026-12-24T20:01:18+00:00"
+         "server_time": "2026-12-24T20:03:28+00:00"
         },
         "has_delivery_photo": false,
         "allowed_actions": [
          "pickup",
-         "arrived_at_store"
+         "arrived_at_store",
+         "report_problem"
         ]
        }
       ]
@@ -3143,8 +3144,8 @@
     "value": {
      "data": {
       "order": {
-       "id": 42,
-       "order_number": "WF2V89F7",
+       "id": 45,
+       "order_number": "WFBUH6YY",
        "status": "assigned",
        "status_label": "Driver assigned",
        "type": "immediate",
@@ -3225,9 +3226,9 @@
         "cash_collected": "0.00"
        },
        "timeline": {
-        "created_at": "2026-12-24T20:00:50+00:00",
-        "accepted_at": "2026-12-24T20:01:11+00:00",
-        "assigned_at": "2026-12-24T20:01:11+00:00",
+        "created_at": "2026-12-24T20:03:09+00:00",
+        "accepted_at": "2026-12-24T20:03:25+00:00",
+        "assigned_at": "2026-12-24T20:03:25+00:00",
         "picked_up_at": null,
         "driver_arrived_at": null,
         "delivered_at": null
@@ -3236,8 +3237,8 @@
         "state": "preparing",
         "state_label": "Preparing",
         "revision": 2,
-        "preparation_started_at": "2026-12-24T20:01:11+00:00",
-        "expected_ready_at": "2026-12-24T20:21:11+00:00",
+        "preparation_started_at": "2026-12-24T20:03:25+00:00",
+        "expected_ready_at": "2026-12-24T20:23:25+00:00",
         "is_overdue": false,
         "ready_at": null,
         "pickup_progress": "assigned",
@@ -3245,12 +3246,13 @@
         "arrived_at_store_at": null,
         "can_pick_up": false,
         "pickup_blocked_reason": "order_not_ready",
-        "server_time": "2026-12-24T20:01:18+00:00"
+        "server_time": "2026-12-24T20:03:28+00:00"
        },
        "has_delivery_photo": false,
        "allowed_actions": [
         "pickup",
-        "arrived_at_store"
+        "arrived_at_store",
+        "report_problem"
        ]
       }
      },
@@ -3400,8 +3402,8 @@
        {
         "id": 1,
         "name": "Chicken shawarma wrap",
-        "image_url": "http://127.0.0.1:8099/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
-        "image_thumb_url": "http://127.0.0.1:8099/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+        "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+        "image_thumb_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
         "categories": [
          "Grills",
          "Sandwiches"
@@ -3411,8 +3413,8 @@
        {
         "id": 2,
         "name": "Mixed grill platter",
-        "image_url": "http://127.0.0.1:8099/storage/demo/products/demo-shami-grill-mixed-grill.svg",
-        "image_thumb_url": "http://127.0.0.1:8099/storage/demo/products/demo-shami-grill-mixed-grill.svg",
+        "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-mixed-grill.svg",
+        "image_thumb_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-mixed-grill.svg",
         "categories": [
          "Food",
          "Grills"
@@ -3454,30 +3456,30 @@
     "value": {
      "data": {
       "counters": {
-       "new": 4,
+       "new": 3,
        "deadline_passed": 0,
-       "preparing": 2,
+       "preparing": 3,
        "overdue": 0,
-       "ready": 1,
-       "rejected": 0,
+       "ready": 2,
+       "rejected": 1,
        "driver_waiting": 0,
-       "attention": 1
+       "attention": 2
       },
       "today": {
-       "received": 7,
-       "confirmed_by_store": 3,
+       "received": 10,
+       "confirmed_by_store": 6,
        "confirmed_by_admin": 0,
-       "collected": 0,
+       "collected": 1,
        "cancelled": 0
       },
       "new_orders": [
        {
-        "id": 38,
-        "order_number": "WFEC2CSJ",
+        "id": 41,
+        "order_number": "WF7UQGRB",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
-        "created_at": "2026-12-24T20:00:35+00:00",
+        "created_at": "2026-12-24T20:00:49+00:00",
         "branch": {
          "id": 1,
          "name": "Mazzeh branch"
@@ -3488,8 +3490,8 @@
          "state_label": "Awaiting store confirmation",
          "revision": 1,
          "managed_by": "store",
-         "requested_at": "2026-12-24T20:00:35+00:00",
-         "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+         "requested_at": "2026-12-24T20:00:50+00:00",
+         "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
          "deadline_passed": false,
          "confirmed_at": null,
          "confirmed_by": null,
@@ -3515,8 +3517,56 @@
          "confirm",
          "reject"
         ],
-        "server_time": "2026-12-24T20:00:53+00:00"
+        "server_time": "2026-12-24T20:03:13+00:00"
        },
+       {
+        "id": 44,
+        "order_number": "WFDKWT32",
+        "type": "immediate",
+        "type_label": "Immediate",
+        "scheduled_for": null,
+        "created_at": "2026-12-24T20:03:09+00:00",
+        "branch": {
+         "id": 1,
+         "name": "Mazzeh branch"
+        },
+        "items_count": 3,
+        "fulfilment": {
+         "state": "awaiting_store",
+         "state_label": "Awaiting store confirmation",
+         "revision": 1,
+         "managed_by": "store",
+         "requested_at": "2026-12-24T20:03:10+00:00",
+         "confirmation_deadline_at": "2026-12-24T20:06:10+00:00",
+         "deadline_passed": false,
+         "confirmed_at": null,
+         "confirmed_by": null,
+         "preparation_started_at": null,
+         "original_preparation_minutes": null,
+         "original_ready_at": null,
+         "expected_ready_at": null,
+         "estimate_changes": 0,
+         "is_overdue": false,
+         "ready_at": null,
+         "collected_at": null,
+         "cancelled_at": null
+        },
+        "pickup": {
+         "progress": "unassigned",
+         "progress_label": "No driver yet",
+         "driver": null,
+         "assigned_at": null,
+         "arrived_at_store_at": null
+        },
+        "issue": null,
+        "allowed_actions": [
+         "confirm",
+         "reject"
+        ],
+        "server_time": "2026-12-24T20:03:13+00:00"
+       }
+      ],
+      "attention": [
        {
         "id": 39,
         "order_number": "WFR7WCSP",
@@ -3530,9 +3580,9 @@
         },
         "items_count": 1,
         "fulfilment": {
-         "state": "awaiting_store",
-         "state_label": "Awaiting store confirmation",
-         "revision": 1,
+         "state": "issue",
+         "state_label": "Rejected by the store",
+         "revision": 2,
          "managed_by": "store",
          "requested_at": "2026-12-24T20:00:35+00:00",
          "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
@@ -3556,15 +3606,20 @@
          "assigned_at": null,
          "arrived_at_store_at": null
         },
-        "issue": null,
-        "allowed_actions": [
-         "confirm",
-         "reject"
-        ],
-        "server_time": "2026-12-24T20:00:53+00:00"
-       }
-      ],
-      "attention": [
+        "issue": {
+         "id": 2,
+         "kind": "rejection",
+         "reason": "product_unavailable",
+         "reason_label": "Product unavailable",
+         "note": "Out of bread today",
+         "order_item_id": 61,
+         "component_index": null,
+         "affected": "Chicken shawarma wrap",
+         "reported_at": "2026-12-24T20:00:54+00:00"
+        },
+        "allowed_actions": [],
+        "server_time": "2026-12-24T20:03:13+00:00"
+       },
        {
         "id": 40,
         "order_number": "WFWQUJ9D",
@@ -3618,7 +3673,7 @@
         "allowed_actions": [
          "change_estimate"
         ],
-        "server_time": "2026-12-24T20:00:53+00:00"
+        "server_time": "2026-12-24T20:03:13+00:00"
        }
       ],
       "branches": [
@@ -3649,20 +3704,26 @@
        "confirmation_deadline_minutes": 3,
        "quick_minutes": [
         5,
-        10
+        10,
+        15,
+        20,
+        30,
+        45,
+        60
        ],
        "quick_extensions": [
         5,
-        10
+        10,
+        15
        ],
        "min_preparation_minutes": 1,
        "max_preparation_minutes": 180,
        "extension_reason_minutes": 15,
        "extension_reason_from": 3
       },
-      "unread_notifications": 3,
+      "unread_notifications": 6,
       "timezone": "Asia/Damascus",
-      "server_time": "2026-12-24T20:00:53+00:00"
+      "server_time": "2026-12-24T20:03:13+00:00"
      },
      "status": true,
      "error": null,
@@ -3681,14 +3742,14 @@
      "data": {
       "device_tokens": [
        {
-        "id": 2,
+        "id": 3,
         "platform": "android",
         "device_id": "bruno-device",
         "device_name": "Bruno",
-        "token_hint": "…e85db4",
+        "token_hint": "…fa8903",
         "is_active": true,
-        "last_seen_at": "2026-12-24T20:00:55+00:00",
-        "created_at": "2026-12-24T20:00:55+00:00"
+        "last_seen_at": "2026-12-24T20:03:18+00:00",
+        "created_at": "2026-12-24T20:03:18+00:00"
        }
       ]
      },
@@ -3717,7 +3778,10 @@
        "must_change_password": false,
        "permissions": [
         "orders.confirm",
-        "orders.estimate"
+        "orders.estimate",
+        "orders.ready",
+        "catalog.availability",
+        "branch.pause"
        ],
        "store": {
         "id": 1,
@@ -3733,7 +3797,10 @@
        "notifications": {
         "optional": [
          "driver_assigned",
-         "driver_reassigned"
+         "driver_reassigned",
+         "driver_unassigned",
+         "collected",
+         "ready_by_admin"
         ],
         "muted": [
          "collected"
@@ -3768,35 +3835,35 @@
      "data": {
       "notifications": [
        {
-        "id": "13e41dc1-24b2-5cc7-9beb-d6edcf565eae",
+        "id": "abb3d5e1-f01c-5f49-9b11-a81292afbe95",
         "event": "store.new_order",
-        "event_id": "dc3dea29-6782-5343-be35-2f4fae4bedf0",
-        "title": "New order WF7UQGRB",
+        "event_id": "b7eaba23-35fb-576f-a4ac-cad9c9104082",
+        "title": "New order WFDKWT32",
         "message": "Confirm it within 3 minutes and choose the preparation time.",
-        "order_id": 41,
-        "order_number": "WF7UQGRB",
+        "order_id": 44,
+        "order_number": "WFDKWT32",
         "branch_id": 1,
         "read_at": null,
-        "created_at": "2026-12-24T20:00:50+00:00"
+        "created_at": "2026-12-24T20:03:10+00:00"
        },
        {
-        "id": "ea4ee4b7-dbeb-5063-a514-19af8b6f5670",
+        "id": "f277c29d-5bae-5eeb-bddc-1cd1bed685b1",
         "event": "store.new_order",
-        "event_id": "808e8c05-eba8-5fcd-9974-b12cbfde2cf0",
-        "title": "New order WF2V89F7",
+        "event_id": "4dea59c2-2ebc-5bb7-adc1-b2b888d79580",
+        "title": "New order WFBUH6YY",
         "message": "Confirm it within 3 minutes and choose the preparation time.",
-        "order_id": 42,
-        "order_number": "WF2V89F7",
+        "order_id": 45,
+        "order_number": "WFBUH6YY",
         "branch_id": 1,
         "read_at": null,
-        "created_at": "2026-12-24T20:00:50+00:00"
+        "created_at": "2026-12-24T20:03:10+00:00"
        }
       ],
-      "unread_count": 3,
+      "unread_count": 6,
       "pagination": {
        "current_page": 1,
        "per_page": 20,
-       "total": 7,
+       "total": 13,
        "last_page": 1
       }
      },
@@ -3817,12 +3884,12 @@
      "data": {
       "orders": [
        {
-        "id": 38,
-        "order_number": "WFEC2CSJ",
+        "id": 41,
+        "order_number": "WF7UQGRB",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
-        "created_at": "2026-12-24T20:00:35+00:00",
+        "created_at": "2026-12-24T20:00:49+00:00",
         "branch": {
          "id": 1,
          "name": "Mazzeh branch"
@@ -3833,8 +3900,8 @@
          "state_label": "Awaiting store confirmation",
          "revision": 1,
          "managed_by": "store",
-         "requested_at": "2026-12-24T20:00:35+00:00",
-         "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+         "requested_at": "2026-12-24T20:00:50+00:00",
+         "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
          "deadline_passed": false,
          "confirmed_at": null,
          "confirmed_by": null,
@@ -3860,27 +3927,27 @@
          "confirm",
          "reject"
         ],
-        "server_time": "2026-12-24T20:00:53+00:00"
+        "server_time": "2026-12-24T20:03:14+00:00"
        },
        {
-        "id": 39,
-        "order_number": "WFR7WCSP",
+        "id": 44,
+        "order_number": "WFDKWT32",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
-        "created_at": "2026-12-24T20:00:35+00:00",
+        "created_at": "2026-12-24T20:03:09+00:00",
         "branch": {
          "id": 1,
          "name": "Mazzeh branch"
         },
-        "items_count": 1,
+        "items_count": 3,
         "fulfilment": {
          "state": "awaiting_store",
          "state_label": "Awaiting store confirmation",
          "revision": 1,
          "managed_by": "store",
-         "requested_at": "2026-12-24T20:00:35+00:00",
-         "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+         "requested_at": "2026-12-24T20:03:10+00:00",
+         "confirmation_deadline_at": "2026-12-24T20:06:10+00:00",
          "deadline_passed": false,
          "confirmed_at": null,
          "confirmed_by": null,
@@ -3906,16 +3973,16 @@
          "confirm",
          "reject"
         ],
-        "server_time": "2026-12-24T20:00:53+00:00"
+        "server_time": "2026-12-24T20:03:14+00:00"
        }
       ],
       "pagination": {
        "current_page": 1,
        "per_page": 20,
-       "total": 4,
+       "total": 3,
        "last_page": 1
       },
-      "server_time": "2026-12-24T20:00:53+00:00"
+      "server_time": "2026-12-24T20:03:14+00:00"
      },
      "status": true,
      "error": null,
@@ -3945,12 +4012,12 @@
     "value": {
      "data": {
       "order": {
-       "id": 38,
-       "order_number": "WFEC2CSJ",
+       "id": 41,
+       "order_number": "WF7UQGRB",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
-       "created_at": "2026-12-24T20:00:35+00:00",
+       "created_at": "2026-12-24T20:00:49+00:00",
        "branch": {
         "id": 1,
         "name": "Mazzeh branch"
@@ -3961,8 +4028,8 @@
         "state_label": "Awaiting store confirmation",
         "revision": 1,
         "managed_by": "store",
-        "requested_at": "2026-12-24T20:00:35+00:00",
-        "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+        "requested_at": "2026-12-24T20:00:50+00:00",
+        "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
         "deadline_passed": false,
         "confirmed_at": null,
         "confirmed_by": null,
@@ -3988,11 +4055,11 @@
         "confirm",
         "reject"
        ],
-       "server_time": "2026-12-24T20:00:53+00:00",
+       "server_time": "2026-12-24T20:03:14+00:00",
        "customer_notes": null,
        "items": [
         {
-         "id": 59,
+         "id": 63,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
@@ -4012,7 +4079,7 @@
          "package_contents": null
         },
         {
-         "id": 60,
+         "id": 64,
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
@@ -4053,11 +4120,17 @@
         "default_minutes": 20,
         "quick_minutes": [
          5,
-         10
+         10,
+         15,
+         20,
+         30,
+         45,
+         60
         ],
         "quick_extensions": [
          5,
-         10
+         10,
+         15
         ],
         "min_minutes": 1,
         "max_minutes": 180
@@ -4091,7 +4164,7 @@
      "data": {
       "timeline": [
        {
-        "id": 108,
+        "id": 119,
         "type": "approved",
         "type_label": "Approved by an administrator",
         "state": "awaiting_store",
@@ -4099,10 +4172,10 @@
         "expected_ready_at": null,
         "previous_ready_at": null,
         "reason": null,
-        "at": "2026-12-24T20:00:35+00:00"
+        "at": "2026-12-24T20:00:50+00:00"
        },
        {
-        "id": 109,
+        "id": 120,
         "type": "confirmation_requested",
         "type_label": "Confirmation requested from the store",
         "state": "awaiting_store",
@@ -4110,10 +4183,10 @@
         "expected_ready_at": null,
         "previous_ready_at": null,
         "reason": null,
-        "at": "2026-12-24T20:00:35+00:00"
+        "at": "2026-12-24T20:00:50+00:00"
        }
       ],
-      "server_time": "2026-12-24T20:00:53+00:00"
+      "server_time": "2026-12-24T20:03:14+00:00"
      },
      "status": true,
      "error": null,
@@ -4132,17 +4205,17 @@
      "data": {
       "sessions": [
        {
-        "id": 11,
+        "id": 16,
         "device_name": "Bruno",
         "is_current": true,
-        "signed_in_at": "2026-12-24T20:00:52+00:00",
-        "last_used_at": "2026-12-24T20:00:52+00:00"
+        "signed_in_at": "2026-12-24T20:03:12+00:00",
+        "last_used_at": "2026-12-24T20:03:13+00:00"
        },
        {
-        "id": 10,
+        "id": 15,
         "device_name": "Second tablet",
         "is_current": false,
-        "signed_in_at": "2026-12-24T20:00:52+00:00",
+        "signed_in_at": "2026-12-24T20:03:12+00:00",
         "last_used_at": null
        }
       ]
@@ -4563,8 +4636,8 @@
       "product": {
        "id": 1,
        "name": "Chicken shawarma wrap",
-       "image_url": "http://127.0.0.1:8099/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
-       "image_thumb_url": "http://127.0.0.1:8099/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+       "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+       "image_thumb_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
        "categories": [
         "Grills",
         "Sandwiches"
@@ -4601,14 +4674,14 @@
      "data": {
       "message": "Device updated.",
       "device_token": {
-       "id": 2,
+       "id": 3,
        "platform": "android",
        "device_id": "bruno-device",
        "device_name": "Bruno",
        "token_hint": "…otated",
        "is_active": true,
-       "last_seen_at": "2026-12-24T20:00:55+00:00",
-       "created_at": "2026-12-24T20:00:55+00:00"
+       "last_seen_at": "2026-12-24T20:03:18+00:00",
+       "created_at": "2026-12-24T20:03:18+00:00"
       }
      },
      "status": true,
@@ -4639,7 +4712,10 @@
        "must_change_password": false,
        "permissions": [
         "orders.confirm",
-        "orders.estimate"
+        "orders.estimate",
+        "orders.ready",
+        "catalog.availability",
+        "branch.pause"
        ],
        "store": {
         "id": 1,
@@ -4655,7 +4731,10 @@
        "notifications": {
         "optional": [
          "driver_assigned",
-         "driver_reassigned"
+         "driver_reassigned",
+         "driver_unassigned",
+         "collected",
+         "ready_by_admin"
         ],
         "muted": [
          "collected"
@@ -6879,8 +6958,8 @@
         "can_go_offline": false,
         "active_orders": [
          {
-          "id": 42,
-          "order_number": "WF2V89F7",
+          "id": 45,
+          "order_number": "WFBUH6YY",
           "status_label": "Driver assigned",
           "status": "assigned"
          }
@@ -6988,8 +7067,8 @@
      "data": {
       "message": "Arrival at the store recorded.",
       "order": {
-       "id": 42,
-       "order_number": "WF2V89F7",
+       "id": 45,
+       "order_number": "WFBUH6YY",
        "status": "assigned",
        "status_label": "Driver assigned",
        "type": "immediate",
@@ -7070,9 +7149,9 @@
         "cash_collected": "0.00"
        },
        "timeline": {
-        "created_at": "2026-12-24T20:00:50+00:00",
-        "accepted_at": "2026-12-24T20:01:11+00:00",
-        "assigned_at": "2026-12-24T20:01:11+00:00",
+        "created_at": "2026-12-24T20:03:09+00:00",
+        "accepted_at": "2026-12-24T20:03:25+00:00",
+        "assigned_at": "2026-12-24T20:03:25+00:00",
         "picked_up_at": null,
         "driver_arrived_at": null,
         "delivered_at": null
@@ -7081,16 +7160,16 @@
         "state": "preparing",
         "state_label": "Preparing",
         "revision": 2,
-        "preparation_started_at": "2026-12-24T20:01:11+00:00",
-        "expected_ready_at": "2026-12-24T20:21:11+00:00",
+        "preparation_started_at": "2026-12-24T20:03:25+00:00",
+        "expected_ready_at": "2026-12-24T20:23:25+00:00",
         "is_overdue": false,
         "ready_at": null,
         "pickup_progress": "arrived_at_store",
         "pickup_progress_label": "Driver at the store",
-        "arrived_at_store_at": "2026-12-24T20:01:18+00:00",
+        "arrived_at_store_at": "2026-12-24T20:03:28+00:00",
         "can_pick_up": false,
         "pickup_blocked_reason": "order_not_ready",
-        "server_time": "2026-12-24T20:01:18+00:00"
+        "server_time": "2026-12-24T20:03:28+00:00"
        },
        "has_delivery_photo": false,
        "allowed_actions": [
@@ -7223,8 +7302,8 @@
      "data": {
       "message": "Order picked up.",
       "order": {
-       "id": 42,
-       "order_number": "WF2V89F7",
+       "id": 45,
+       "order_number": "WFBUH6YY",
        "status": "picked_up",
        "status_label": "Picked up",
        "type": "immediate",
@@ -7301,10 +7380,10 @@
         "cash_collected": "0.00"
        },
        "timeline": {
-        "created_at": "2026-12-24T20:00:50+00:00",
-        "accepted_at": "2026-12-24T20:01:11+00:00",
-        "assigned_at": "2026-12-24T20:01:11+00:00",
-        "picked_up_at": "2026-12-24T20:01:20+00:00",
+        "created_at": "2026-12-24T20:03:09+00:00",
+        "accepted_at": "2026-12-24T20:03:25+00:00",
+        "assigned_at": "2026-12-24T20:03:25+00:00",
+        "picked_up_at": "2026-12-24T20:03:31+00:00",
         "driver_arrived_at": null,
         "delivered_at": null
        },
@@ -7312,21 +7391,22 @@
         "state": "collected",
         "state_label": "Collected",
         "revision": 4,
-        "preparation_started_at": "2026-12-24T20:01:11+00:00",
-        "expected_ready_at": "2026-12-24T20:21:11+00:00",
+        "preparation_started_at": "2026-12-24T20:03:25+00:00",
+        "expected_ready_at": "2026-12-24T20:23:25+00:00",
         "is_overdue": false,
-        "ready_at": "2026-12-24T20:01:18+00:00",
+        "ready_at": "2026-12-24T20:03:29+00:00",
         "pickup_progress": "collected",
         "pickup_progress_label": "Collected by the driver",
-        "arrived_at_store_at": "2026-12-24T20:01:18+00:00",
+        "arrived_at_store_at": "2026-12-24T20:03:28+00:00",
         "can_pick_up": false,
         "pickup_blocked_reason": null,
-        "server_time": "2026-12-24T20:01:20+00:00"
+        "server_time": "2026-12-24T20:03:31+00:00"
        },
        "has_delivery_photo": false,
        "allowed_actions": [
         "arrived",
-        "deliver"
+        "deliver",
+        "report_problem"
        ]
       }
      },
@@ -7348,30 +7428,30 @@
     "summary": "Pick up order",
     "value": {
      "data": {
-      "order_id": 42,
-      "order_number": "WF2V89F7",
+      "order_id": 45,
+      "order_number": "WFBUH6YY",
       "order_status": "assigned",
       "fulfilment": {
        "state": "preparing",
        "state_label": "Preparing",
        "revision": 2,
        "managed_by": "store",
-       "requested_at": "2026-12-24T20:00:50+00:00",
-       "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
+       "requested_at": "2026-12-24T20:03:10+00:00",
+       "confirmation_deadline_at": "2026-12-24T20:06:10+00:00",
        "deadline_passed": false,
-       "confirmed_at": "2026-12-24T20:01:11+00:00",
+       "confirmed_at": "2026-12-24T20:03:25+00:00",
        "confirmed_by": "store",
-       "preparation_started_at": "2026-12-24T20:01:11+00:00",
+       "preparation_started_at": "2026-12-24T20:03:25+00:00",
        "original_preparation_minutes": 20,
-       "original_ready_at": "2026-12-24T20:21:11+00:00",
-       "expected_ready_at": "2026-12-24T20:21:11+00:00",
+       "original_ready_at": "2026-12-24T20:23:25+00:00",
+       "expected_ready_at": "2026-12-24T20:23:25+00:00",
        "estimate_changes": 0,
        "is_overdue": false,
        "ready_at": null,
        "collected_at": null,
        "cancelled_at": null
       },
-      "server_time": "2026-12-24T20:01:18+00:00"
+      "server_time": "2026-12-24T20:03:28+00:00"
      },
      "status": false,
      "error": "The store has not marked this order ready yet. Wait at the store or contact operations.",
@@ -7424,7 +7504,7 @@
  "POST /api/v1/store/branches/{branch}/pause": {
   "responses": {
    "200": {
-    "summary": "Pause new orders for ******** minutes",
+    "summary": "Pause new orders for 30 minutes",
     "value": {
      "data": {
       "message": "The branch stopped accepting new orders.",
@@ -7439,8 +7519,8 @@
         "reason": "busy",
         "reason_label": "Very busy",
         "note": null,
-        "started_at": "2026-12-24T20:00:54+00:00",
-        "ends_at": "2026-12-24T20:********:54+00:00"
+        "started_at": "2026-12-24T20:03:17+00:00",
+        "ends_at": "2026-12-24T20:33:17+00:00"
        },
        "default_preparation_minutes": 20,
        "opening_hours": [
@@ -7463,7 +7543,10 @@
     }
    }
   },
-  "request": null,
+  "request": {
+   "reason": "busy",
+   "minutes": 30
+  },
   "query": null
  },
  "POST /api/v1/store/branches/{branch}/resume": {
@@ -7537,14 +7620,14 @@
      "data": {
       "message": "Device registered for notifications.",
       "device_token": {
-       "id": 2,
+       "id": 3,
        "platform": "android",
        "device_id": "bruno-device",
        "device_name": "Bruno",
-       "token_hint": "…e85db4",
+       "token_hint": "…fa8903",
        "is_active": true,
-       "last_seen_at": "2026-12-24T20:00:55+00:00",
-       "created_at": "2026-12-24T20:00:55+00:00"
+       "last_seen_at": "2026-12-24T20:03:18+00:00",
+       "created_at": "2026-12-24T20:03:18+00:00"
       }
      },
      "status": true,
@@ -7591,7 +7674,10 @@
        "must_change_password": false,
        "permissions": [
         "orders.confirm",
-        "orders.estimate"
+        "orders.estimate",
+        "orders.ready",
+        "catalog.availability",
+        "branch.pause"
        ],
        "store": {
         "id": 1,
@@ -7607,7 +7693,10 @@
        "notifications": {
         "optional": [
          "driver_assigned",
-         "driver_reassigned"
+         "driver_reassigned",
+         "driver_unassigned",
+         "collected",
+         "ready_by_admin"
         ],
         "muted": [
          "collected"
@@ -7655,8 +7744,8 @@
     "summary": "Mark all as read",
     "value": {
      "data": {
-      "message": "2 notifications marked as read.",
-      "marked": 2
+      "message": "5 notifications marked as read.",
+      "marked": 5
      },
      "status": true,
      "error": null,
@@ -7675,16 +7764,16 @@
      "data": {
       "message": "Marked as read.",
       "notification": {
-       "id": "13e41dc1-24b2-5cc7-9beb-d6edcf565eae",
+       "id": "abb3d5e1-f01c-5f49-9b11-a81292afbe95",
        "event": "store.new_order",
-       "event_id": "dc3dea29-6782-5343-be35-2f4fae4bedf0",
-       "title": "New order WF7UQGRB",
+       "event_id": "b7eaba23-35fb-576f-a4ac-cad9c9104082",
+       "title": "New order WFDKWT32",
        "message": "Confirm it within 3 minutes and choose the preparation time.",
-       "order_id": 41,
-       "order_number": "WF7UQGRB",
+       "order_id": 44,
+       "order_number": "WFDKWT32",
        "branch_id": 1,
-       "read_at": "2026-12-24T20:00:55+00:00",
-       "created_at": "2026-12-24T20:00:50+00:00"
+       "read_at": "2026-12-24T20:03:18+00:00",
+       "created_at": "2026-12-24T20:03:10+00:00"
       }
      },
      "status": true,
@@ -7713,12 +7802,12 @@
      "data": {
       "message": "Order confirmed. Preparation started.",
       "order": {
-       "id": 38,
-       "order_number": "WFEC2CSJ",
+       "id": 41,
+       "order_number": "WF7UQGRB",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
-       "created_at": "2026-12-24T20:00:35+00:00",
+       "created_at": "2026-12-24T20:00:49+00:00",
        "branch": {
         "id": 1,
         "name": "Mazzeh branch"
@@ -7729,15 +7818,15 @@
         "state_label": "Preparing",
         "revision": 2,
         "managed_by": "store",
-        "requested_at": "2026-12-24T20:00:35+00:00",
-        "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+        "requested_at": "2026-12-24T20:00:50+00:00",
+        "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
         "deadline_passed": false,
-        "confirmed_at": "2026-12-24T20:00:53+00:00",
+        "confirmed_at": "2026-12-24T20:03:15+00:00",
         "confirmed_by": "store",
-        "preparation_started_at": "2026-12-24T20:00:53+00:00",
+        "preparation_started_at": "2026-12-24T20:03:15+00:00",
         "original_preparation_minutes": 20,
-        "original_ready_at": "2026-12-24T20:20:53+00:00",
-        "expected_ready_at": "2026-12-24T20:20:53+00:00",
+        "original_ready_at": "2026-12-24T20:23:15+00:00",
+        "expected_ready_at": "2026-12-24T20:23:15+00:00",
         "estimate_changes": 0,
         "is_overdue": false,
         "ready_at": null,
@@ -7754,13 +7843,14 @@
        "issue": null,
        "allowed_actions": [
         "ready",
-        "change_estimate"
+        "change_estimate",
+        "report_issue"
        ],
-       "server_time": "2026-12-24T20:00:53+00:00",
+       "server_time": "2026-12-24T20:03:15+00:00",
        "customer_notes": null,
        "items": [
         {
-         "id": 59,
+         "id": 63,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
@@ -7780,7 +7870,7 @@
          "package_contents": null
         },
         {
-         "id": 60,
+         "id": 64,
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
@@ -7821,11 +7911,17 @@
         "default_minutes": 20,
         "quick_minutes": [
          5,
-         10
+         10,
+         15,
+         20,
+         30,
+         45,
+         60
         ],
         "quick_extensions": [
          5,
-         10
+         10,
+         15
         ],
         "min_minutes": 1,
         "max_minutes": 180
@@ -7840,7 +7936,7 @@
   },
   "request": {
    "preparation_minutes": 20,
-   "operation_id": "3ee61498-6950-4cd2-9410-024a725373d6"
+   "operation_id": "6e475ae0-44b6-467f-9cd8-622e292c6e61"
   },
   "query": null
  },
@@ -7904,7 +8000,7 @@
        "allowed_actions": [
         "change_estimate"
        ],
-       "server_time": "2026-12-24T20:00:54+00:00",
+       "server_time": "2026-12-24T20:03:16+00:00",
        "customer_notes": null,
        "items": [
         {
@@ -7932,11 +8028,17 @@
         "default_minutes": 20,
         "quick_minutes": [
          5,
-         10
+         10,
+         15,
+         20,
+         30,
+         45,
+         60
         ],
         "quick_extensions": [
          5,
-         10
+         10,
+         15
         ],
         "min_minutes": 1,
         "max_minutes": 180
@@ -7963,12 +8065,12 @@
      "data": {
       "message": "Preparation time updated.",
       "order": {
-       "id": 38,
-       "order_number": "WFEC2CSJ",
+       "id": 41,
+       "order_number": "WF7UQGRB",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
-       "created_at": "2026-12-24T20:00:35+00:00",
+       "created_at": "2026-12-24T20:00:49+00:00",
        "branch": {
         "id": 1,
         "name": "Mazzeh branch"
@@ -7979,15 +8081,15 @@
         "state_label": "Preparing",
         "revision": 3,
         "managed_by": "store",
-        "requested_at": "2026-12-24T20:00:35+00:00",
-        "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+        "requested_at": "2026-12-24T20:00:50+00:00",
+        "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
         "deadline_passed": false,
-        "confirmed_at": "2026-12-24T20:00:53+00:00",
+        "confirmed_at": "2026-12-24T20:03:15+00:00",
         "confirmed_by": "store",
-        "preparation_started_at": "2026-12-24T20:00:53+00:00",
+        "preparation_started_at": "2026-12-24T20:03:15+00:00",
         "original_preparation_minutes": 20,
-        "original_ready_at": "2026-12-24T20:20:53+00:00",
-        "expected_ready_at": "2026-12-24T20:25:53+00:00",
+        "original_ready_at": "2026-12-24T20:23:15+00:00",
+        "expected_ready_at": "2026-12-24T20:28:15+00:00",
         "estimate_changes": 1,
         "is_overdue": false,
         "ready_at": null,
@@ -8004,13 +8106,14 @@
        "issue": null,
        "allowed_actions": [
         "ready",
-        "change_estimate"
+        "change_estimate",
+        "report_issue"
        ],
-       "server_time": "2026-12-24T20:00:54+00:00",
+       "server_time": "2026-12-24T20:03:15+00:00",
        "customer_notes": null,
        "items": [
         {
-         "id": 59,
+         "id": 63,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
@@ -8030,7 +8133,7 @@
          "package_contents": null
         },
         {
-         "id": 60,
+         "id": 64,
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
@@ -8071,11 +8174,17 @@
         "default_minutes": 20,
         "quick_minutes": [
          5,
-         10
+         10,
+         15,
+         20,
+         30,
+         45,
+         60
         ],
         "quick_extensions": [
          5,
-         10
+         10,
+         15
         ],
         "min_minutes": 1,
         "max_minutes": 180
@@ -8091,30 +8200,30 @@
     "summary": "Change from an old screen (conflict)",
     "value": {
      "data": {
-      "order_id": 38,
-      "order_number": "WFEC2CSJ",
+      "order_id": 41,
+      "order_number": "WF7UQGRB",
       "order_status": "accepted",
       "fulfilment": {
        "state": "preparing",
        "state_label": "Preparing",
        "revision": 3,
        "managed_by": "store",
-       "requested_at": "2026-12-24T20:00:35+00:00",
-       "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+       "requested_at": "2026-12-24T20:00:50+00:00",
+       "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
        "deadline_passed": false,
-       "confirmed_at": "2026-12-24T20:00:53+00:00",
+       "confirmed_at": "2026-12-24T20:03:15+00:00",
        "confirmed_by": "store",
-       "preparation_started_at": "2026-12-24T20:00:53+00:00",
+       "preparation_started_at": "2026-12-24T20:03:15+00:00",
        "original_preparation_minutes": 20,
-       "original_ready_at": "2026-12-24T20:20:53+00:00",
-       "expected_ready_at": "2026-12-24T20:25:53+00:00",
+       "original_ready_at": "2026-12-24T20:23:15+00:00",
+       "expected_ready_at": "2026-12-24T20:28:15+00:00",
        "estimate_changes": 1,
        "is_overdue": false,
        "ready_at": null,
        "collected_at": null,
        "cancelled_at": null
       },
-      "server_time": "2026-12-24T20:00:54+00:00"
+      "server_time": "2026-12-24T20:03:16+00:00"
      },
      "status": false,
      "error": "The order changed meanwhile. Check the current time and try again.",
@@ -8139,12 +8248,12 @@
      "data": {
       "message": "The order is ready for pickup.",
       "order": {
-       "id": 38,
-       "order_number": "WFEC2CSJ",
+       "id": 41,
+       "order_number": "WF7UQGRB",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
-       "created_at": "2026-12-24T20:00:35+00:00",
+       "created_at": "2026-12-24T20:00:49+00:00",
        "branch": {
         "id": 1,
         "name": "Mazzeh branch"
@@ -8155,18 +8264,18 @@
         "state_label": "Ready for pickup",
         "revision": 4,
         "managed_by": "store",
-        "requested_at": "2026-12-24T20:00:35+00:00",
-        "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+        "requested_at": "2026-12-24T20:00:50+00:00",
+        "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
         "deadline_passed": false,
-        "confirmed_at": "2026-12-24T20:00:53+00:00",
+        "confirmed_at": "2026-12-24T20:03:15+00:00",
         "confirmed_by": "store",
-        "preparation_started_at": "2026-12-24T20:00:53+00:00",
+        "preparation_started_at": "2026-12-24T20:03:15+00:00",
         "original_preparation_minutes": 20,
-        "original_ready_at": "2026-12-24T20:20:53+00:00",
-        "expected_ready_at": "2026-12-24T20:25:53+00:00",
+        "original_ready_at": "2026-12-24T20:23:15+00:00",
+        "expected_ready_at": "2026-12-24T20:28:15+00:00",
         "estimate_changes": 1,
         "is_overdue": false,
-        "ready_at": "2026-12-24T20:00:54+00:00",
+        "ready_at": "2026-12-24T20:03:16+00:00",
         "collected_at": null,
         "cancelled_at": null
        },
@@ -8181,11 +8290,11 @@
        "allowed_actions": [
         "report_issue"
        ],
-       "server_time": "2026-12-24T20:00:54+00:00",
+       "server_time": "2026-12-24T20:03:16+00:00",
        "customer_notes": null,
        "items": [
         {
-         "id": 59,
+         "id": 63,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
@@ -8205,7 +8314,7 @@
          "package_contents": null
         },
         {
-         "id": 60,
+         "id": 64,
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
@@ -8246,11 +8355,17 @@
         "default_minutes": 20,
         "quick_minutes": [
          5,
-         10
+         10,
+         15,
+         20,
+         30,
+         45,
+         60
         ],
         "quick_extensions": [
          5,
-         10
+         10,
+         15
         ],
         "min_minutes": 1,
         "max_minutes": 180
@@ -8274,24 +8389,24 @@
      "data": {
       "message": "The rejection was sent to WAFFRLI operations.",
       "order": {
-       "id": 39,
-       "order_number": "WFR7WCSP",
+       "id": 44,
+       "order_number": "WFDKWT32",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
-       "created_at": "2026-12-24T20:00:35+00:00",
+       "created_at": "2026-12-24T20:03:09+00:00",
        "branch": {
         "id": 1,
         "name": "Mazzeh branch"
        },
-       "items_count": 1,
+       "items_count": 3,
        "fulfilment": {
         "state": "issue",
         "state_label": "Rejected by the store",
         "revision": 2,
         "managed_by": "store",
-        "requested_at": "2026-12-24T20:00:35+00:00",
-        "confirmation_deadline_at": "2026-12-24T20:03:35+00:00",
+        "requested_at": "2026-12-24T20:03:10+00:00",
+        "confirmation_deadline_at": "2026-12-24T20:06:10+00:00",
         "deadline_passed": false,
         "confirmed_at": null,
         "confirmed_by": null,
@@ -8313,26 +8428,26 @@
         "arrived_at_store_at": null
        },
        "issue": {
-        "id": 2,
+        "id": 3,
         "kind": "rejection",
         "reason": "product_unavailable",
         "reason_label": "Product unavailable",
         "note": "Out of bread today",
-        "order_item_id": 61,
+        "order_item_id": 67,
         "component_index": null,
         "affected": "Chicken shawarma wrap",
-        "reported_at": "2026-12-24T20:00:54+00:00"
+        "reported_at": "2026-12-24T20:03:16+00:00"
        },
        "allowed_actions": [],
-       "server_time": "2026-12-24T20:00:54+00:00",
+       "server_time": "2026-12-24T20:03:16+00:00",
        "customer_notes": null,
        "items": [
         {
-         "id": 61,
+         "id": 67,
          "kind": "product",
          "name": "Chicken shawarma wrap",
-         "quantity": 1,
-         "notes": null,
+         "quantity": 2,
+         "notes": "No onions, please",
          "options": [
           {
            "group": "Bread",
@@ -8346,17 +8461,60 @@
           }
          ],
          "package_contents": null
+        },
+        {
+         "id": 68,
+         "kind": "package",
+         "name": "Family box",
+         "quantity": 1,
+         "notes": null,
+         "options": [],
+         "package_contents": [
+          {
+           "index": 0,
+           "name": "Kebab plate",
+           "quantity": 1,
+           "total_quantity": 1,
+           "is_free": true,
+           "options": []
+          },
+          {
+           "index": 1,
+           "name": "Chicken shawarma wrap",
+           "quantity": 2,
+           "total_quantity": 2,
+           "is_free": false,
+           "options": [
+            {
+             "group": "Bread",
+             "option": "Saj bread",
+             "quantity": 1
+            },
+            {
+             "group": "Extras",
+             "option": "Garlic sauce",
+             "quantity": 1
+            }
+           ]
+          }
+         ]
         }
        ],
        "preparation_options": {
         "default_minutes": 20,
         "quick_minutes": [
          5,
-         10
+         10,
+         15,
+         20,
+         30,
+         45,
+         60
         ],
         "quick_extensions": [
          5,
-         10
+         10,
+         15
         ],
         "min_minutes": 1,
         "max_minutes": 180
@@ -8371,7 +8529,7 @@
   },
   "request": {
    "reason": "product_unavailable",
-   "order_item_id": 61,
+   "order_item_id": 67,
    "note": "Out of bread today"
   },
   "query": null
