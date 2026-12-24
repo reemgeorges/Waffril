@@ -50,6 +50,7 @@ class CustomerPackageService
             'kind' => 'package',
             'name' => $package->name,
             'image_url' => $this->catalog->url($package->image),
+            'image_thumb_url' => $this->catalog->url($package->image_thumb),
             'price' => $this->catalog->present($price, $user),
             'is_available' => $reason === null,
             'unavailable_reason' => $reason,

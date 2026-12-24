@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasImageThumbnails;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class StorePackage extends BaseModel
 {
+    use HasImageThumbnails;
+
     protected $table = 'store_packages';
 
     protected $fillable = [
@@ -27,6 +30,9 @@ class StorePackage extends BaseModel
     protected $translatable = ['name', 'description'];
 
     protected array $fileAttributes = ['image' => 'single'];
+
+    /** 2026-12-24 (phase 5): list-card thumbnail of the image (HasImageThumbnails). */
+    protected array $thumbnails = ['image' => 'image_thumb'];
 
     protected $casts = [
         'price_amount' => 'decimal:4',

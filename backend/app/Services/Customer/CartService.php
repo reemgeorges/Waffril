@@ -222,7 +222,7 @@ class CartService
 
                 return [
                     'id' => $i->id, 'product_id' => $i->branchProduct->product_id, 'name' => $i->branchProduct->product->name,
-                    'image_url' => $this->catalog->url($i->branchProduct->product->image), 'quantity' => $i->quantity, 'notes' => $i->notes,
+                    'image_url' => $this->catalog->url($i->branchProduct->product->image), 'image_thumb_url' => $this->catalog->url($i->branchProduct->product->image_thumb), 'quantity' => $i->quantity, 'notes' => $i->notes,
                     'is_available' => (bool) $i->branchProduct->is_available && (bool) $i->branchProduct->product->is_active,
                     'options' => $i->options->map(fn ($o) => ['id' => $o->id, 'name' => $o->name, 'group' => $o->group?->name, 'quantity' => (int) $o->pivot->quantity,
                         'unit_price_delta' => $money($optionPrices[$o->id]['unit_price_delta'] ?? null),
@@ -246,7 +246,7 @@ class CartService
 
                 return [
                     'id' => $p->id, 'package_id' => $p->store_package_id, 'name' => $package?->name,
-                    'image_url' => $this->catalog->url($package?->image), 'quantity' => $p->quantity, 'notes' => $p->notes,
+                    'image_url' => $this->catalog->url($package?->image), 'image_thumb_url' => $this->catalog->url($package?->image_thumb), 'quantity' => $p->quantity, 'notes' => $p->notes,
                     'is_available' => $reason === null, 'unavailable_reason' => $reason,
                     'contents' => $package ? $resolver->contents($package) : [],
                     'currency' => $line ? ($preview['currency'] ?? null) : null,

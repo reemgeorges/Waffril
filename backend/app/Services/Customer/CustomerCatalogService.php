@@ -110,7 +110,7 @@ class CustomerCatalogService
     public function storeCategories(): Collection
     {
         return StoreCategory::query()->where('is_active', true)->orderBy('sort_order')->get()
-            ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'slug' => $c->slug, 'image_url' => $this->url($c->image)]);
+            ->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'slug' => $c->slug, 'image_url' => $this->url($c->image), 'image_thumb_url' => $this->url($c->image_thumb)]);
     }
 
     public function productCategories(): Collection
@@ -118,7 +118,7 @@ class CustomerCatalogService
         $all = Category::query()->where('is_active', true)->orderBy('sort_order')->get();
         $node = function ($category) use (&$node, $all) {
             return [
-                'id' => $category->id, 'name' => $category->name, 'slug' => $category->slug, 'image_url' => $this->url($category->image),
+                'id' => $category->id, 'name' => $category->name, 'slug' => $category->slug, 'image_url' => $this->url($category->image), 'image_thumb_url' => $this->url($category->image_thumb),
                 'children' => $all->where('parent_id', $category->id)->map($node)->values(),
             ];
         };
@@ -154,7 +154,7 @@ class CustomerCatalogService
             'address' => $branch->address,
             'lat' => (float) $branch->lat, 'lng' => (float) $branch->lng,
             'store' => [
-                'id' => $branch->store->id, 'name' => $branch->store->name, 'logo_url' => $this->url($branch->store->logo),
+                'id' => $branch->store->id, 'name' => $branch->store->name, 'logo_url' => $this->url($branch->store->logo), 'logo_thumb_url' => $this->url($branch->store->logo_thumb),
                 // PLUS members' discount at this store (null = none); a PLUS-only benefit.
                 'plus_discount_percent' => $branch->store->plusDiscountPercentText(),
                 'categories' => $branch->store->categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
@@ -283,7 +283,7 @@ class CustomerCatalogService
                     'id' => $bp->branch->id, 'name' => $bp->branch->name,
                     'is_open_now' => $this->hours->isOpenAt($bp->branch, now()),
                     'is_accepting_orders' => (bool) $bp->branch->is_accepting_orders,
-                    'store' => ['id' => $bp->branch->store->id, 'name' => $bp->branch->store->name, 'logo_url' => $this->url($bp->branch->store->logo)],
+                    'store' => ['id' => $bp->branch->store->id, 'name' => $bp->branch->store->name, 'logo_url' => $this->url($bp->branch->store->logo), 'logo_thumb_url' => $this->url($bp->branch->store->logo_thumb)],
                 ],
             ]));
 
@@ -305,7 +305,7 @@ class CustomerCatalogService
                 'starts_at' => $o->starts_at->toIso8601String(), 'ends_at' => $o->ends_at?->toIso8601String(),
                 'store' => ['id' => $o->store->id, 'name' => $o->store->name],
                 'branch' => $o->branch ? ['id' => $o->branch->id, 'name' => $o->branch->name] : null,
-                'product' => $o->product ? ['id' => $o->product->id, 'name' => $o->product->name, 'image_url' => $this->url($o->product->image)] : null,
+                'product' => $o->product ? ['id' => $o->product->id, 'name' => $o->product->name, 'image_url' => $this->url($o->product->image), 'image_thumb_url' => $this->url($o->product->image_thumb)] : null,
             ])->values();
     }
 
@@ -376,6 +376,8 @@ class CustomerCatalogService
             'branch_product_id' => $bp->id,
             'name' => $product->name,
             'image_url' => $this->url($product->image),
+            // 2026-12-24 (phase 5): ~400 px WebP for list cards; null when none exists yet.
+            'image_thumb_url' => $this->url($product->image_thumb),
             'categories' => $product->categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
             'price' => $this->present($priceable ? $price : null, $user),
             'offer' => $best ? ['id' => $best->id, 'name' => $best->name, 'price_after_offer' => $this->present($price->minus($bestDiscount), $user)] : null,

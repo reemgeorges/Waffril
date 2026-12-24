@@ -36,6 +36,8 @@ class ImageOptimizer
         'package' => [1600, 1600],
         'avatar' => [512, 512],
         'default' => [1920, 1920],
+        // 2026-12-24 (phase 5): list-card thumbnails (~400 px wide; tall images capped).
+        'thumbnail' => [400, 1200],
     ];
 
     public static function supported(): bool
@@ -79,6 +81,56 @@ class ImageOptimizer
         }
 
         return $target;
+    }
+
+    /**
+     * 2026-12-24 (phase 5) — a ~400 px wide WebP thumbnail of a stored image,
+     * written next to it as `{dir}/thumbs/{name}-400.webp`. Returns the path
+     * to serve as the thumbnail:
+     *  - the new thumbnail file;
+     *  - the image itself when it is already small enough (WebP within the
+     *    thumbnail box) or a vector SVG — never re-encoded or upscaled;
+     *  - null when no thumbnail can be made (animated / non-image / missing
+     *    file / unsupported encoder / decode failure). Never throws.
+     */
+    public function thumbnail(string $disk, string $path): ?string
+    {
+        try {
+            $storage = Storage::disk($disk);
+            if (! $storage->exists($path)) {
+                return null;
+            }
+            $bytes = (string) $storage->get($path);
+            $kind = $this->detect($bytes);
+            if ($kind === 'svg') {
+                return $path;
+            }
+            if (in_array($kind, ['animated', 'other'], true)) {
+                return null;
+            }
+            [$maxW, $maxH] = self::PURPOSES['thumbnail'];
+            $info = @getimagesizefromstring($bytes);
+            if ($info !== false && $kind !== 'jpeg' && (int) $info[0] <= $maxW && (int) $info[1] <= $maxH) {
+                return $path;   // already thumbnail-sized: served as is
+            }
+            $result = $this->convert($bytes, 'thumbnail');
+            if ($result === null) {
+                return $kind === 'webp' ? $path : null;
+            }
+            $dir = trim(dirname($path), '.');
+            $target = ($dir !== '' ? $dir.'/' : '').'thumbs/'.pathinfo($path, PATHINFO_FILENAME).'-'.$maxW.'.webp';
+            if (! $storage->put($target, $result['bytes'], ['ContentType' => 'image/webp', 'mimetype' => 'image/webp'])) {
+                Log::warning('image.thumbnail_write_failed', ['path' => $path]);
+
+                return null;
+            }
+
+            return $target;
+        } catch (\Throwable $e) {
+            Log::warning('image.thumbnail_failed', ['path' => $path, 'error' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     /**
