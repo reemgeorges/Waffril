@@ -36,7 +36,7 @@ class DriverAccountService
             throw new BusinessRuleException(__('messages.driver.invalid_credentials'), 401);
         }
         if (! $driver->is_active) {
-            throw new BusinessRuleException(__('messages.driver.account_inactive'), 403);
+            throw new BusinessRuleException(__('messages.driver.account_inactive'), 403, errorCode: 'account_inactive');
         }
 
         $token = $driver->createToken(mb_substr($deviceName ?: 'driver-app', 0, 100), ['driver', '*'])->plainTextToken;

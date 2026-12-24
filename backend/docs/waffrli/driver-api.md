@@ -335,3 +335,13 @@ Work order for the app: `docs/mobile/driver-flutter-phase-6-complete-prompt.md`.
 * Notifications `driver.order_estimate_changed`, `driver.order_ready_for_pickup`,
   `driver.order_preparation_overdue`, `driver.order_pickup_authorized`; live event
   `order.preparation_changed` on the driver's own channel.
+
+## Office arrival status and error codes
+
+* **`return.arrival_verification`** on every trip (`GET /trip`, `GET /trips`, trip actions):
+  `gps_verified` (a position inside the office radius confirmed the arrival), `admin_review` (accepted
+  without a usable position), `null` (the driver never confirmed an arrival). With
+  `arrival_verification_label` in the request language. Read from the stored arrival, so it survives an
+  app restart; a completed trip is in `GET /trips`, not in `GET /trip`.
+* **`not_at_office`** (422) when the sent position is too far from the office; **`account_inactive`**
+  (403) when an inactive driver signs in with the right password. Statuses and texts are unchanged.

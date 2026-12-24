@@ -187,7 +187,8 @@ All additive; existing requests and fields are unchanged. Mobile details and rea
   `delivery_not_covered`, `below_min_order`, `item_unavailable`, `option_invalid`,
   `option_selection_rule`, `not_in_your_city`, `cart_empty`, `checkout_conflict`,
   `plus_benefit_unavailable`, `orders_in_progress` (account deletion), `account_pending_deletion`,
-  `account_closed`, `account_suspended`. HTTP status codes and localized `error` texts are unchanged.
+  `account_closed`, `account_suspended`, `delivery_address_required` (no default address: 409 while
+  browsing, 422 at checkout). HTTP status codes and localized `error` texts are unchanged.
 * **Addresses** — `PUT addresses/{address}` is an alias of `PATCH` (same partial update).
 * **Order history** — `GET orders` accepts optional `status` (one or comma-separated),
   `from` / `to` (`Y-m-d`, inclusive, Asia/Damascus); filtered before pagination.

@@ -39,6 +39,7 @@ final class Label
         // 2026-12-20: driver trips.
         'trip_phase' => 'admin.trips.phase.%s',
         'trip_settlement' => 'admin.trips.settlement.%s',
+        'trip_arrival' => 'admin.trips.arrival_verification.%s',
         // 2026-12-26 (phase 6): store application and preparation.
         'store_role' => 'fulfilment.roles.%s',
         'confirmation_method' => 'fulfilment.methods.%s',

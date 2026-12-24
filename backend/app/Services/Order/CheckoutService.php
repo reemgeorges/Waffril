@@ -288,7 +288,7 @@ class CheckoutService
             ? $user->addresses()->whereKey($addressId)->first()
             : $user->addresses()->where('is_default', true)->first();
         if (! $address) {
-            throw new BusinessRuleException(__('messages.customer.no_delivery_address'), 422);
+            throw new BusinessRuleException(__('messages.customer.no_delivery_address'), 422, errorCode: 'delivery_address_required');
         }
 
         return $address;

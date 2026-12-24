@@ -67,7 +67,8 @@ class ApiLocalizationTest extends CustomerTestCase
         $user->addresses()->delete();
         $token = $this->loginCustomer($user);
         foreach (['ar', 'en'] as $locale) {
-            $error = $this->as($locale, $token)->getJson('/api/v1/customer/branches')->assertStatus(409)->json('error');
+            $error = $this->as($locale, $token)->getJson('/api/v1/customer/branches')->assertStatus(409)
+                ->assertJsonPath('error_code', 'delivery_address_required')->json('error');
             $this->assertSame(__('messages.customer.no_delivery_address', [], $locale), $error);
 
             $this->app['auth']->forgetGuards();

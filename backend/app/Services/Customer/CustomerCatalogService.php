@@ -52,7 +52,7 @@ class CustomerCatalogService
     {
         $city = $user->addresses()->where('is_default', true)->with('city')->first()?->city;
         if (! $city || ! $city->is_active) {
-            throw new BusinessRuleException(__('messages.customer.no_delivery_address'), 409);
+            throw new BusinessRuleException(__('messages.customer.no_delivery_address'), 409, errorCode: 'delivery_address_required');
         }
 
         return $city;

@@ -1112,6 +1112,7 @@ return [
         ],
         'settlement' => ['not_applicable' => 'No earnings', 'pending_review' => 'Pending review', 'approved' => 'Approved', 'settled' => 'Settled'],
         'start_source' => ['office' => 'Office', 'recorded_location' => 'Recorded location', 'unknown' => 'Unknown'],
+        'arrival_verification' => ['gps_verified' => 'Confirmed by GPS', 'admin_review' => 'Recorded without GPS, for administrator review'],
         'completion' => [
             'return_locked' => 'Return chosen (locked distance, arrival not confirmed)',
             'auto_closed' => 'Closed automatically (idle)',
