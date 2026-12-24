@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Customer;
 
-use App\Enums\OrderStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\StorePackages\Pages\CreateStorePackage;
+use App\Filament\Resources\StorePackages\Pages\EditStorePackage;
 use App\Models\Admin;
 use App\Models\Branch;
 use App\Models\BranchProduct;
@@ -21,6 +21,7 @@ use App\Services\Driver\DriverCashSettlementService;
 use App\Services\Order\OrderAdminService;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
+use App\Support\Settings\PlatformSettings;
 use Database\Seeders\AdminAccessSeeder;
 use Database\Seeders\Demo\DemoPeopleSeeder;
 use Filament\Facades\Filament;
@@ -30,8 +31,8 @@ use Livewire\Livewire;
 /**
  * 2026-12-23 — store packages (bundles): same-store products with
  * quantities, free items and fixed options, sold as one item at the package
- * price, per-branch availability and stock (deducted at checkout, restored
- * on cancellation), contents snapshotted on the order.
+ * price, per-branch availability (never limited by a stock quantity),
+ * contents snapshotted on the order.
  */
 class StorePackageTest extends CustomerTestCase
 {
@@ -61,7 +62,7 @@ class StorePackageTest extends CustomerTestCase
         ]);
         $this->package->items()->create(['product_id' => $this->wrap->id, 'quantity' => 2, 'options' => [['id' => $this->option('Saj bread'), 'quantity' => 1], ['id' => $this->option('Garlic sauce'), 'quantity' => 1]]]);
         $this->package->items()->create(['product_id' => $this->side->id, 'quantity' => 1, 'is_free' => true]);
-        $this->package->branches()->create(['branch_id' => $this->branch->id, 'is_available' => true, 'stock_quantity' => 3]);
+        $this->package->branches()->create(['branch_id' => $this->branch->id, 'is_available' => true]);
     }
 
     protected function option(string $en): int
@@ -94,7 +95,7 @@ class StorePackageTest extends CustomerTestCase
         $token = $this->token();
         $list = $this->api($token)->getJson("/api/v1/customer/branches/{$this->branch->id}/packages")->assertOk()->json('data.packages');
         $this->assertCount(1, $list);
-        $this->assertSame(['id' => $this->package->id, 'kind' => 'package', 'price' => ['amount' => '500.00', 'currency' => 'SYP', 'display' => null], 'is_available' => true, 'stock_left' => 3],
+        $this->assertSame(['id' => $this->package->id, 'kind' => 'package', 'price' => ['amount' => '500.00', 'currency' => 'SYP', 'display' => null], 'is_available' => true, 'stock_left' => null],
             array_intersect_key($list[0], array_flip(['id', 'kind', 'price', 'is_available', 'stock_left'])));
         $this->assertSame([2, 1], array_column($list[0]['contents'], 'quantity'));
         $this->assertSame([false, true], array_column($list[0]['contents'], 'is_free'));
@@ -135,7 +136,6 @@ class StorePackageTest extends CustomerTestCase
         $this->assertSame([$this->wrap->id, $this->side->id], array_column($item->package_snapshot['contents'], 'product_id'));
         $this->assertSame(2, $item->package_snapshot['contents'][0]['quantity']);
         $this->assertTrue($item->package_snapshot['contents'][1]['is_free']);
-        $this->assertSame(1, $this->stock(), 'Stock 3 − 2.');
         // The restaurant split includes the package price (merchandise).
         $this->assertTrue(Money::of((string) $order->restaurant_discount_base)->isEqualTo('100000'));
 
@@ -150,24 +150,33 @@ class StorePackageTest extends CustomerTestCase
         $this->assertSame([$this->wrap->id, $this->side->id], array_column($item->fresh()->package_snapshot['contents'], 'product_id'));
     }
 
-    public function test_cancellation_restores_the_stock_exactly_once(): void
+    /** Owner decision (phase 6): packages are unlimited, whatever number an older form left in the database. */
+    public function test_packages_are_unlimited_and_never_deplete(): void
     {
         $token = $this->token();
-        $cart = $this->addToCart($token, 2)->assertOk()->json('data.cart');
-        $order = Order::query()->findOrFail($this->checkout($token, $cart['id'])->assertOk()->json('data.order.id'));
-        $this->assertSame(1, $this->stock());
-
-        $this->api($token)->postJson("/api/v1/customer/orders/{$order->id}/cancel")->assertOk();
-        $this->assertSame(OrderStatus::Cancelled, $order->fresh()->status);
-        $this->assertSame(3, $this->stock());
-        app(StorePackageService::class)->releaseStock($order->fresh());   // a retry
-        $this->assertSame(3, $this->stock(), 'Restored once.');
+        foreach ([null, 0, 1] as $stored) {
+            $this->package->branches()->update(['stock_quantity' => $stored]);
+            foreach ([1, 2, 3] as $attempt) {
+                $cart = $this->addToCart($token, 40)->assertOk()->json('data.cart');
+                $order = Order::query()->findOrFail($this->checkout($token, $cart['id'])->assertOk()->json('data.order.id'));
+                $this->assertSame(40, $order->items()->sole()->quantity);
+                $this->assertSame(0, (int) $order->items()->sole()->package_stock_deducted);
+                $listed = $this->api($token)->getJson("/api/v1/customer/branches/{$this->branch->id}/packages")->json('data.packages.0');
+                $this->assertSame([true, null, null], [$listed['is_available'], $listed['unavailable_reason'], $listed['stock_left']]);
+                $this->api($token)->postJson("/api/v1/customer/orders/{$order->id}/cancel")->assertOk();
+                $this->assertSame($stored, $this->stock(), 'The stored number is neither read nor changed.');
+            }
+        }
+        $this->package->branches()->update(['is_available' => false]);
+        $this->addToCart($token)->assertStatus(422)->assertJsonPath('error_code', 'package_unavailable');
+        $this->package->branches()->update(['is_available' => true]);
+        $this->package->update(['is_active' => false]);
+        $this->addToCart($token)->assertStatus(422)->assertJsonPath('error_code', 'package_unavailable');
     }
 
-    public function test_an_unavailable_component_or_missing_stock_blocks_the_package(): void
+    public function test_an_unavailable_component_blocks_the_package(): void
     {
         $token = $this->token();
-        $this->addToCart($token, 4)->assertStatus(422);   // only 3 left
         $cart = $this->addToCart($token, 1)->assertOk()->json('data.cart');
 
         BranchProduct::query()->where('branch_id', $this->branch->id)->where('product_id', $this->side->id)->update(['is_available' => false]);
@@ -176,7 +185,6 @@ class StorePackageTest extends CustomerTestCase
         $this->assertSame('component_unavailable', $listed['unavailable_reason']);
         $this->assertFalse($this->api($token)->getJson("/api/v1/customer/carts/{$cart['id']}")->json('data.cart.packages.0.is_available'));
         $this->checkout($token, $cart['id'])->assertStatus(422);
-        $this->assertSame(3, $this->stock(), 'Nothing reserved.');
 
         BranchProduct::query()->where('branch_id', $this->branch->id)->where('product_id', $this->side->id)->update(['is_available' => true]);
         $this->package->branches()->update(['is_available' => false]);
@@ -218,13 +226,22 @@ class StorePackageTest extends CustomerTestCase
                 'store_id' => $this->branch->store_id, 'is_active' => true,
                 'name' => ['ar' => 'باقة', 'en' => 'Combo'], 'price_currency' => 'SYP', 'price_amount' => '350.50',
                 'items' => [['product_id' => $this->side->id, 'quantity' => 2, 'is_free' => false, 'options' => []]],
-                'branches' => [['branch_id' => $this->branch->id, 'is_available' => true, 'stock_quantity' => 5]],
+                'branches' => [['branch_id' => $this->branch->id, 'is_available' => true]],
             ])
             ->call('create')->assertHasNoFormErrors();
         $created = StorePackage::query()->where('name->en', 'Combo')->sole();
         $this->assertSame(['SYP', '35050.0000'], [$created->price_currency, (string) $created->price_amount]);
         $this->assertSame([[$this->side->id, 2]], $created->items->map(fn ($i) => [$i->product_id, $i->quantity])->all());
-        $this->assertSame(5, $created->branches->sole()->stock_quantity);
+        $this->assertNull($created->branches->sole()->stock_quantity, 'Unlimited, never 0.');
+
+        // Editing keeps it unlimited, and leaves a number stored by the older form alone.
+        foreach ([null, 7] as $stored) {
+            $created->branches()->update(['stock_quantity' => $stored]);
+            Livewire::test(EditStorePackage::class, ['record' => $created->getKey()])->assertFormFieldDoesNotExist('branches.0.stock_quantity')
+                ->fillForm(['price_amount' => '400'])->call('save')->assertHasNoFormErrors();
+            $this->assertSame($stored, $created->branches()->sole()->stock_quantity);
+        }
+        $this->assertSame('40000.0000', (string) $created->fresh()->price_amount);
 
         $other = Product::query()->where('store_id', '!=', $this->branch->store_id)->firstOrFail();
         Livewire::test(CreateStorePackage::class)
@@ -278,7 +295,7 @@ class StorePackageTest extends CustomerTestCase
         $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/restaurant-payment", ['amount' => $present($order->restaurant_payable_amount)])->assertOk();
         $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/pickup")->assertOk();
         $this->withToken($driverToken)->postJson("/api/v1/driver/orders/{$order->id}/deliver", ['cash_collected' => $present($order->total)])->assertOk();
-        $settlement = app(DriverCashSettlementService::class)->prepare($driver, $syp, now(\App\Support\Settings\PlatformSettings::timezone())->toDateString(), $admin);
+        $settlement = app(DriverCashSettlementService::class)->prepare($driver, $syp, now(PlatformSettings::timezone())->toDateString(), $admin);
         $this->assertTrue(Money::of($settlement->remaining_amount)->isEqualTo(Money::of((string) $order->total)->minus((string) $order->restaurant_payable_amount)));
         $this->assertSame('0.0000', $settlement->reimbursement_due_amount);
     }

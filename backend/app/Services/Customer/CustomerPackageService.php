@@ -43,7 +43,6 @@ class CustomerPackageService
         $reason = $this->packages->unavailableReason($package, $branch);
         $price = CatalogPrice::priceable($package->price_currency, $branch->store)
             ? $this->catalog->displayAmount($package->price_currency, $package->price_amount, null, $branch->store, $user) : null;
-        $row = $this->packages->branchRow($package, $branch);
 
         return [
             'id' => $package->id,
@@ -54,7 +53,7 @@ class CustomerPackageService
             'price' => $this->catalog->present($price, $user),
             'is_available' => $reason === null,
             'unavailable_reason' => $reason,
-            'stock_left' => $row?->stock_quantity,
+            'stock_left' => null, // always unlimited; kept for older apps
             'contents' => $this->contents($package),
         ];
     }

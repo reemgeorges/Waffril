@@ -16,7 +16,7 @@ describe('parseEnvelope (handoff 04 §1.2)', () => {
 
   it('uses body.statusCode when HTTP is 200 and status is false', () => {
     const r = parseEnvelope(200, { data: null, status: false, error: 'مغلق', statusCode: 409 });
-    expect(r).toEqual({ ok: false, status: 409, message: 'مغلق', fieldErrors: null });
+    expect(r).toEqual({ ok: false, status: 409, message: 'مغلق', code: null, fieldErrors: null });
   });
 
   it.each([false, 0, '0'])('treats status %j as failure', (status) => {
@@ -29,7 +29,10 @@ describe('parseEnvelope (handoff 04 §1.2)', () => {
   });
 
   it('treats a non-JSON body as a failure', () => {
-    expect(parseEnvelope(200, null)).toEqual({ ok: false, status: 500, message: null, fieldErrors: null });
+    expect(parseEnvelope(409, { data: null, status: false, error: 'x', error_code: 'account_closed' })).toMatchObject({
+      code: 'account_closed',
+    });
+    expect(parseEnvelope(200, null)).toEqual({ ok: false, status: 500, message: null, code: null, fieldErrors: null });
     expect(parseEnvelope(502, null).ok).toBe(false);
   });
 });

@@ -21,6 +21,8 @@ export class ApiError extends Error {
     readonly fieldErrors: FieldErrors | null = null,
     /** Seconds from `Retry-After` on 429. */
     readonly retryAfter: number | null = null,
+    /** Optional stable `error_code` of the backend (2026-12-24). */
+    readonly code: string | null = null,
   ) {
     super(serverMessage ?? `API ${kind}${status ? ` (${status})` : ''}`);
   }

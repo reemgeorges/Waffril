@@ -7,8 +7,6 @@ use App\Models\Branch;
 use App\Models\BranchProduct;
 use App\Models\BranchProductOption;
 use App\Models\Currency;
-use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\Store;
@@ -215,9 +213,12 @@ class StorePackageService
 
     /**
      * Why the package cannot be ordered at the branch (null = it can).
-     * Reasons: inactive, not_at_branch, out_of_stock, unpriceable, component_unavailable.
+     * Reasons: inactive, not_at_branch, unpriceable, component_unavailable.
+     *
+     * Packages, like products, are never limited by a quantity in stock (owner decision, phase 6):
+     * `store_package_branches.stock_quantity` is kept in the database but neither read nor written.
      */
-    public function unavailableReason(StorePackage $package, Branch $branch, int $quantity = 1, bool $checkStock = true): ?string
+    public function unavailableReason(StorePackage $package, Branch $branch): ?string
     {
         if (! $package->is_active || $package->trashed() || (int) $package->store_id !== (int) $branch->store_id) {
             return 'inactive';
@@ -225,9 +226,6 @@ class StorePackageService
         $row = $this->branchRow($package, $branch);
         if (! $row || ! $row->is_available) {
             return 'not_at_branch';
-        }
-        if ($checkStock && $row->stock_quantity !== null && $row->stock_quantity < $quantity) {
-            return 'out_of_stock';
         }
         if (! CatalogPrice::priceable($package->price_currency, $branch->store)) {
             return 'unpriceable';
@@ -304,7 +302,7 @@ class StorePackageService
         if ($quantity < 1 || $quantity > 99) {
             throw new BusinessRuleException(__('validation.between.numeric', ['attribute' => 'quantity', 'min' => 1, 'max' => 99]), 422);
         }
-        if (! $package || $this->unavailableReason($package, $branch, $quantity, checkStock: ! ($line['stock_reserved'] ?? false)) !== null) {
+        if (! $package || $this->unavailableReason($package, $branch) !== null) {
             throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
         }
         $components = $this->components($package, $branch);
@@ -348,36 +346,6 @@ class StorePackageService
                 ], $c['options']),
             ], $components),
         ];
-    }
-
-    /** Deduct tracked stock for the order's package lines (inside the checkout transaction). */
-    public function deductStock(Order $order): void
-    {
-        foreach (OrderItem::query()->where('order_id', $order->id)->whereNotNull('store_package_id')->get() as $item) {
-            $row = StorePackageBranch::query()->where('store_package_id', $item->store_package_id)->where('branch_id', $order->branch_id)->lockForUpdate()->first();
-            if (! $row || $row->stock_quantity === null) {
-                continue;   // untracked
-            }
-            if ($row->stock_quantity < $item->quantity) {
-                throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'insufficient_stock');
-            }
-            $row->decrement('stock_quantity', $item->quantity);
-            OrderItem::query()->whereKey($item->id)->update(['package_stock_deducted' => $item->quantity]);
-        }
-    }
-
-    /** Restore the stock of a cancelled order's package lines, exactly once. */
-    public function releaseStock(Order $order): void
-    {
-        $items = OrderItem::query()->where('order_id', $order->id)->whereNotNull('store_package_id')
-            ->where('package_stock_deducted', '>', 0)->whereNull('package_stock_released_at')->lockForUpdate()->get();
-        foreach ($items as $item) {
-            $released = OrderItem::query()->whereKey($item->id)->whereNull('package_stock_released_at')->update(['package_stock_released_at' => now()]);
-            if ($released === 1) {
-                StorePackageBranch::query()->where('store_package_id', $item->store_package_id)->where('branch_id', $order->branch_id)
-                    ->whereNotNull('stock_quantity')->increment('stock_quantity', $item->package_stock_deducted);
-            }
-        }
     }
 
     /** Packages offered at a branch (active, listed there), in display order. */

@@ -98,10 +98,10 @@ class OrderAdminService
             }
 
             foreach ($order->items()->with('options')->get() as $item) {
-                // 2026-12-23: a package line — still orderable at the branch (stock was reserved at checkout).
+                // 2026-12-23: a package line — still orderable at the branch.
                 if ($item->store_package_id !== null) {
                     $package = StorePackage::withTrashed()->find($item->store_package_id);
-                    if (! $package || app(StorePackageService::class)->unavailableReason($package, $branch, $item->quantity, checkStock: false) !== null) {
+                    if (! $package || app(StorePackageService::class)->unavailableReason($package, $branch) !== null) {
                         throw new BusinessRuleException(__('admin.errors.item_unavailable_cancel_instead'));
                     }
 

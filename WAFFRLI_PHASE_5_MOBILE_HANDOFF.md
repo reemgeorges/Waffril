@@ -3,6 +3,11 @@
 For the Flutter customer and driver apps. Every JSON example is a real response captured from
 isolated tests on synthetic data (long objects trimmed with `…`).
 
+> **Update, phase 6 (2026-12-24).** Phase 5 was merged into `main` as `3f9fdf6`; the table below shows the state
+> when this file was written. By business decision packages have **unlimited quantity**: section 4 is
+> superseded. `insufficient_stock` is no longer sent and `stock_left` is always `null`; an app that already
+> handles them needs no change. Only the limit of 99 per cart line remains (`quantity_limit`).
+
 ## Status: implemented is not deployed
 
 | | State |
@@ -76,7 +81,7 @@ the price to display; do not recompute it.
 - Favorites carry no offer (unchanged). Cart and order lines keep their existing `offer` /
   `offer_discount` fields.
 
-## 4. Package stock in the cart
+## 4. Package stock in the cart (superseded: see the update above)
 
 `POST cart/packages` and `PATCH cart/packages/{line}` now check the quantity the line **would have**
 (existing plus added). A refusal leaves the cart exactly as it was. Nothing is reserved until

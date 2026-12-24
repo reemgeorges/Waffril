@@ -63,7 +63,7 @@ assigned → accepted when an admin unassigns the driver; assigned → assigned 
 
 | Field | Source | Notes |
 |---|---|---|
-| `actual_distance_m` | validated GPS segments (`DriverMovementService`: accuracy, staleness, duplicates, ordering, jumps, gaps) | added **once per segment** to the open trip, however many orders share it |
+| `actual_distance_m` | validated GPS segments (`DriverMovementService`, `MovementTracker`; rules and measured accuracy in [driver-gps-accuracy.md](driver-gps-accuracy.md)) | added **once per segment** to the open trip, however many orders share it |
 | `return_actual_distance_m` | the part driven while `returning` | **informational only since 2026-12-23** (never paid); reset to 0 when a new order interrupts the return |
 | `return_locked_distance_m` | **2026-12-23**: OSRM road distance from the driver's position at `POST trip/return` to the office, snapshotted once (`return_lock_status = locked`) | the paid return distance; later movement, detours and not arriving change nothing; `pending_routing` while OSRM is unavailable (retried by repeat calls, the 5-minute sweep, finalization and admin recalculation — never a straight line); voided (kept in `return_lock_history`) when a new order arrives during the return |
 | `estimated_distance_m` | road estimate (OSRM via `RoutePlanner`) of the visited stops in order: start/office → stores / customers in the real sequence → office or end | consecutive identical stops add nothing; computed when the trip is finalized; `estimate_source = straight_line` when OSRM is off (labelled approximate) |
@@ -136,3 +136,13 @@ changed).
 * Dashboard: Driver trips table column "Locked return", trip view → lock status, locked distance, origin,
   straight-line reference.
 
+
+## Finalization safety (2026-12-24, phase 6)
+
+* Earnings are computed outside any lock (routing can take seconds) and written under the trip's row lock
+  only if the trip is still open to it: once, or by "recalculate" before approval. A trip approved or
+  settled meanwhile is left unchanged and "recalculate" answers 409.
+* The five-minute scheduler also finishes trips completed in the last 24 hours whose earnings were never
+  written (process stopped in between). Older trips are never touched automatically; use "recalculate".
+* A return whose road distance could not be locked (routing down) still pays no return until
+  "recalculate" succeeds.

@@ -4,7 +4,6 @@ namespace Tests\Feature\Performance;
 
 use App\Models\BranchProduct;
 use App\Models\StorePackage;
-use Illuminate\Support\Facades\DB;
 
 /**
  * 2026-12-24 (phase 5) — database query budgets for the package endpoints.
@@ -80,10 +79,6 @@ class PackageQueryBudgetTest extends PerformanceTestCase
             'unavailable_component' => function () use ($two) {
                 $this->packages(20, $two);
                 BranchProduct::query()->where('branch_id', $this->branch->id)->where('product_id', $two[1])->update(['is_available' => false]);
-            },
-            'out_of_stock' => function () use ($two) {
-                $this->packages(20, $two);
-                DB::table('store_package_branches')->update(['stock_quantity' => 0]);
             },
         ] as $shape => $build) {
             StorePackage::query()->delete();

@@ -38,5 +38,5 @@ tests {
 }
 
 docs {
-  2026-12-23 — add a store package to the branch's cart (one line per package; adding again sums the quantity, max 99). 422 when the package cannot be ordered (inactive, not at this branch, not enough stock, a component unavailable, or a USD price without a store rate). The cart response adds `packages` [{id, package_id, name, image_url, quantity, notes, is_available, unavailable_reason, contents, currency, unit_price, line_total}] next to `items`; preview totals include them. Body: branch_id, package_id, quantity (1..99), notes (optional, max 255).
+  2026-12-23 — add a store package to the branch's cart (one line per package; adding again sums the quantity, max 99). 422 when the package cannot be ordered (inactive, not at this branch, a component unavailable, or a USD price without a store rate). The cart response adds `packages` [{id, package_id, name, image_url, quantity, notes, is_available, unavailable_reason, contents, currency, unit_price, line_total}] next to `items`; preview totals include them. Body: branch_id, package_id, quantity (1..99), notes (optional, max 255).
 }

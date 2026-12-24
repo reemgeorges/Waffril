@@ -91,7 +91,7 @@ export function createHttpClient(options: HttpClientOptions) {
     const retryAfterHeader = res.headers.get('retry-after');
     const retryAfter =
       retryAfterHeader && /^\d+$/.test(retryAfterHeader) ? Number.parseInt(retryAfterHeader, 10) : null;
-    throw new ApiError(kind, parsed.status, parsed.message, parsed.fieldErrors, retryAfter);
+    throw new ApiError(kind, parsed.status, parsed.message, parsed.fieldErrors, retryAfter, parsed.code);
   }
 
   return {

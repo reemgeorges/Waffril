@@ -129,16 +129,19 @@ class CustomerAuthService
             throw new BusinessRuleException(__('messages.customer.otp_invalid'), 422);
         }
 
-        $user = DB::transaction(function () use ($phone) {
-            $user = User::onlyTrashed()->where('phone', $phone)->lockForUpdate()->first();
-            if (! $user || $user->anonymized_at !== null || ! $user->recovery_until || $user->recovery_until->isPast()) {
+        // Phase 6: lock by primary key, the same order as the personal data cleanup (which then clears the
+        // phone): locking through the phone index let the two deadlock. Everything is checked again under the lock.
+        $userId = User::onlyTrashed()->where('phone', $phone)->value('id');
+        $user = DB::transaction(function () use ($phone, $userId) {
+            $user = $userId === null ? null : User::withTrashed()->whereKey($userId)->lockForUpdate()->first();
+            if (! $user || ! $user->trashed() || $user->phone !== $phone || $user->anonymized_at !== null || ! $user->recovery_until || $user->recovery_until->isPast()) {
                 throw new BusinessRuleException(__('messages.customer.recovery_not_available'), 409);
             }
             $user->restore();
             $user->forceFill(['recovery_until' => null])->save();
 
             return $user;
-        });
+        }, 3);
 
         if ($user->isSuspended()) {
             throw new BusinessRuleException(__('messages.customer.account_suspended'), 403, errorCode: 'account_suspended');

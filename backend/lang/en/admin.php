@@ -1215,10 +1215,8 @@ return [
         'options' => 'Options (fixed)',
         'is_free' => 'Free item',
         'section_branches' => 'Branches and stock',
-        'branches_help' => 'Where customers can order the package. Leave the stock empty for unlimited; a stock is reduced at checkout and restored when an order is cancelled.',
+        'branches_help' => 'Where customers can order the package. The quantity is always unlimited; turn a branch off to stop selling it there.',
         'add_branch' => 'Add a branch',
-        'stock' => 'Stock',
-        'stock_help' => 'Empty = unlimited.',
         'contents_count' => 'Items',
         'branches_count' => 'Branches',
         'errors' => [
@@ -1590,6 +1588,8 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'automatic' => 'Automatic',
+        'erased' => 'Records cleared of personal data',
         'funded_by' => 'Funded by',
         'price_currency' => 'Price currency',
         'price_amount' => 'Original price',

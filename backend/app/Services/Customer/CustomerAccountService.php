@@ -16,8 +16,8 @@ use App\Models\Wallet;
 use App\Services\Audit\AdminAudit;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Localization\Label;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * WAFFRLI (2026-10-31) — customer account state.
@@ -26,7 +26,9 @@ use Illuminate\Support\Str;
  *   revokes all API tokens and device tokens.
  * - requestDeletion: customer flow (future API) — soft delete with a
  *   30-day recovery window.
- * - anonymize: final, irreversible PII removal. Refused while ANY blocker
+ * - anonymize: final, irreversible PII removal (CustomerDataEraser), by an
+ *   admin or by the scheduled cleanup, which is off until the project owner
+ *   approves the retention policy. Refused while ANY blocker
  *   remains (recovery window, open orders, pending cash, open cancellation
  *   requests, or a NON-ZERO wallet balance). There is deliberately no
  *   mechanism here that clears, converts or confiscates wallet funds: how a
@@ -36,6 +38,8 @@ use Illuminate\Support\Str;
 class CustomerAccountService
 {
     public const RECOVERY_DAYS = 30;
+
+    public function __construct(protected CustomerDataEraser $eraser) {}
 
     public function suspend(User $user, Admin $admin, string $reason): User
     {
@@ -101,31 +105,51 @@ class CustomerAccountService
     /** @return list<string> translated reasons; empty when anonymization may proceed. */
     public function anonymizationBlockers(User $user): array
     {
-        $blockers = [];
+        return array_map(fn (string $code) => Label::text('admin.customers.blockers.'.$code,
+            $code === 'recovery_window' ? ['until' => $user->recovery_until->toDateTimeString()] : []), $this->anonymizationBlockerCodes($user));
+    }
 
-        if (! $user->trashed()) {
-            $blockers[] = Label::text('admin.customers.blockers.not_deleted');
-        }
-        if ($user->anonymized_at) {
-            $blockers[] = Label::text('admin.customers.blockers.already_anonymized');
-        }
-        if ($user->recovery_until && $user->recovery_until->isFuture()) {
-            $blockers[] = Label::text('admin.customers.blockers.recovery_window', ['until' => $user->recovery_until->toDateTimeString()]);
-        }
-        if (Order::query()->where('user_id', $user->id)->whereNotIn('status', [OrderStatus::Delivered->value, OrderStatus::Cancelled->value])->exists()) {
-            $blockers[] = Label::text('admin.customers.blockers.open_orders');
-        }
-        if (OrderPayment::query()->whereHas('order', fn ($q) => $q->where('user_id', $user->id))->where('status', OrderPayment::STATUS_PENDING)->exists()) {
-            $blockers[] = Label::text('admin.customers.blockers.pending_payments');
-        }
-        if (OrderCancellationRequest::query()->whereHas('order', fn ($q) => $q->where('user_id', $user->id))->where('status', OrderCancellationRequest::STATUS_PENDING)->exists()) {
-            $blockers[] = Label::text('admin.customers.blockers.open_cancellation_requests');
-        }
-        if (Wallet::query()->where('user_id', $user->id)->where('balance', '>', 0)->exists()) {
-            $blockers[] = Label::text('admin.customers.blockers.wallet_balance');
-        }
+    /** @return list<string> keys of admin.customers.blockers */
+    public function anonymizationBlockerCodes(User $user): array
+    {
+        $ofUser = fn ($q) => $q->where('user_id', $user->id);
 
-        return $blockers;
+        return array_keys(array_filter([
+            'not_deleted' => ! $user->trashed(),
+            'already_anonymized' => $user->anonymized_at !== null,
+            'recovery_window' => (bool) $user->recovery_until?->isFuture(),
+            'open_orders' => Order::query()->where('user_id', $user->id)->whereNotIn('status', [OrderStatus::Delivered->value, OrderStatus::Cancelled->value])->exists(),
+            'pending_payments' => OrderPayment::query()->whereHas('order', $ofUser)->where('status', OrderPayment::STATUS_PENDING)->exists(),
+            'open_cancellation_requests' => OrderCancellationRequest::query()->whereHas('order', $ofUser)->where('status', OrderCancellationRequest::STATUS_PENDING)->exists(),
+            'wallet_balance' => Wallet::query()->where('user_id', $user->id)->where('balance', '>', 0)->exists(),
+        ]));
+    }
+
+    /** Closed accounts whose recovery window ended at least $delayDays ago and that still hold personal data. */
+    public static function expiredAccounts(int $delayDays = 0): Builder
+    {
+        return User::onlyTrashed()->whereNull('anonymized_at')->whereNotNull('recovery_until')
+            ->where('recovery_until', '<=', now()->subDays(max(0, $delayDays)));
+    }
+
+    /**
+     * Phase 6: one account of the automatic cleanup (waffrli:anonymize-closed-accounts). Recovery locks the
+     * same users row, so exactly one of the two wins: a restored account is refused here, an anonymized one
+     * can no longer be restored. All or nothing; an interrupted run is simply repeated.
+     *
+     * @return array{blockers: list<string>, erased: array<string, int>}
+     */
+    public function anonymizeExpired(int $userId, int $delayDays = 0): array
+    {
+        return DB::transaction(function () use ($userId, $delayDays) {
+            $user = User::withTrashed()->lockForUpdate()->findOrFail($userId);
+            $blockers = $this->anonymizationBlockerCodes($user);
+            if ($blockers === [] && ! self::expiredAccounts($delayDays)->whereKey($userId)->exists()) {
+                $blockers = ['recovery_window'];
+            }
+
+            return ['blockers' => $blockers, 'erased' => $blockers === [] ? $this->erase($user, null) : []];
+        }, 3);
     }
 
     public function anonymize(User $user, Admin $admin): User
@@ -139,41 +163,24 @@ class CustomerAccountService
                 throw new BusinessRuleException(implode(' ', $blockers));
             }
 
-            $user->addresses()->withTrashed()->get()->each->forceDelete();
-            $user->favoriteProducts()->detach();
-            $user->carts()->delete();
-            $this->revokeAccess($user);
-
-            PlusRequest::query()->where('user_id', $user->id)->where('status', PlusRequest::STATUS_PENDING)
-                ->update(['status' => PlusRequest::STATUS_WITHDRAWN, 'reviewed_at' => now()]);
-            PlusMembership::query()->where('user_id', $user->id)->where('status', '!=', PlusMembership::STATUS_ENDED)
-                ->update(['status' => PlusMembership::STATUS_ENDED, 'ended_at' => now()]);
-
-            Order::query()->where('user_id', $user->id)->update([
-                'delivery_address' => json_encode(['redacted' => true]),
-                'delivery_lat' => null,
-                'delivery_lng' => null,
-                'customer_notes' => null,
-            ]);
-
-            $user->forceFill([
-                'name' => 'Deleted customer',
-                'first_name' => null,
-                'last_name' => null,
-                'email' => "deleted-{$user->id}@anonymized.invalid",
-                'email_verified_at' => null,
-                'phone' => null,
-                'prefix_phone' => null,
-                'phone_number' => null,
-                'social_id' => null,
-                'password' => Str::random(64),
-                'anonymized_at' => now(),
-            ])->save();
-
-            AdminAudit::log('customer.anonymized', $user, [], $admin);
+            $this->erase($user, $admin);
 
             return $user;
         });
+    }
+
+    /** Closes what is still open, then removes the personal data. Caller: transaction + users row lock. */
+    protected function erase(User $user, ?Admin $admin): array
+    {
+        PlusRequest::query()->where('user_id', $user->id)->where('status', PlusRequest::STATUS_PENDING)
+            ->update(['status' => PlusRequest::STATUS_WITHDRAWN, 'reviewed_at' => now()]);
+        PlusMembership::query()->where('user_id', $user->id)->where('status', '!=', PlusMembership::STATUS_ENDED)
+            ->update(['status' => PlusMembership::STATUS_ENDED, 'ended_at' => now()]);
+        $erased = $this->eraser->erase($user);
+        // Counts only: the audit entry must not bring back what was just removed.
+        AdminAudit::log('customer.anonymized', $user, ['automatic' => $admin === null, 'erased' => array_sum($erased)], $admin);
+
+        return $erased;
     }
 
     protected function revokeAccess(User $user): void

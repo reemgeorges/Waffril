@@ -129,24 +129,15 @@ class CartService
     }
 
     /**
-     * 2026-12-24 (phase 5): a package quantity the customer may keep in the cart: at most 99 per line, the
-     * package orderable at the branch, and — when the branch tracks its stock — no more than the units
-     * left (422 insufficient_stock with the count). Packages share no stock with products: only the
-     * package's own branch stock exists; components are checked for availability.
+     * A package quantity the customer may keep in the cart: at most 99 per line (an order limit, not a
+     * stock limit: packages are unlimited) and the package orderable at the branch.
      */
     protected function assertPackageOrderable(StorePackageService $packages, StorePackage $package, Branch $branch, int $quantity): void
     {
         if ($quantity > 99) {
             throw new BusinessRuleException(__('validation.between.numeric', ['attribute' => 'quantity', 'min' => 1, 'max' => 99]), 422, errorCode: 'quantity_limit');
         }
-        $reason = $packages->unavailableReason($package, $branch, $quantity);
-        if ($reason === 'out_of_stock') {
-            $left = (int) ($packages->branchRow($package, $branch)?->stock_quantity ?? 0);
-            throw new BusinessRuleException($left > 0
-                ? __('messages.customer.insufficient_stock', ['count' => $left])
-                : __('messages.customer.package_unavailable'), 422, errorCode: 'insufficient_stock');
-        }
-        if ($reason !== null) {
+        if ($packages->unavailableReason($package, $branch) !== null) {
             throw new BusinessRuleException(__('messages.customer.package_unavailable'), 422, errorCode: 'package_unavailable');
         }
     }

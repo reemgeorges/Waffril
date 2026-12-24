@@ -75,6 +75,34 @@ test.describe('public shell', () => {
     await axe(page);
   });
 
+  test('a published privacy policy with a long link never scrolls sideways', async ({ page, unexpected }) => {
+    void unexpected;
+    await page.route('**/api/v1/customer/content/privacy', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            page: {
+              title: 'سياسة الخصوصية',
+              body: `نص اختباري\n\nhttps://example.test/${'a'.repeat(120)}`,
+              version: 1,
+              updated_at: '2026-12-24T00:00:00Z',
+            },
+          },
+          status: true,
+          error: null,
+          statusCode: 200,
+        },
+      }),
+    );
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/privacy-policy');
+    await expect(page.getByText('نص اختباري')).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+    ).toBeLessThanOrEqual(0);
+    await axe(page);
+  });
+
   test('protected sections redirect to login', async ({ page, unexpected }) => {
     void unexpected;
     for (const path of ['/orders', '/cart', '/account', '/categories']) {

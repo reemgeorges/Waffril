@@ -237,14 +237,29 @@ class DriverTripService
      * GPS distance (DriverMovementService, under the driver's row lock).
      * ------------------------------------------------------------------ */
 
-    public function recordDistance(int $driverId, int $meters): void
+    /** Identifies the open trip and its current part (delivery / this return); null without an open trip. */
+    public function movementContext(int $driverId): ?string
     {
-        if ($meters <= 0) {
+        $trip = DB::table('driver_trips')->where('driver_id', $driverId)->whereIn('status', DriverTrip::OPEN_STATUSES)
+            ->orderByDesc('id')->first(['id', 'status', 'return_started_at']);
+
+        return $trip === null ? null : $trip->id.'|'.$trip->status.'|'.$trip->return_started_at;
+    }
+
+    /**
+     * Adds measured metres to the trip (and part) they were driven in, see movementContext(). A trip that
+     * was completed meanwhile is never changed; metres driven before a return started stay delivery distance.
+     */
+    public function recordDistance(int $driverId, int $meters, ?string $context): void
+    {
+        if ($meters <= 0 || $context === null) {
             return;
         }
-        DB::table('driver_trips')->where('driver_id', $driverId)->whereIn('status', DriverTrip::OPEN_STATUSES)->update([
+        [$tripId, , $returnStartedAt] = explode('|', $context);
+        $returning = $returnStartedAt !== '' && $this->movementContext($driverId) === $context;
+        DB::table('driver_trips')->where('id', (int) $tripId)->where('driver_id', $driverId)->whereIn('status', DriverTrip::OPEN_STATUSES)->update([
             'actual_distance_m' => DB::raw('actual_distance_m + '.$meters),
-            'return_actual_distance_m' => DB::raw("return_actual_distance_m + CASE WHEN status = 'returning' THEN {$meters} ELSE 0 END"),
+            'return_actual_distance_m' => DB::raw('return_actual_distance_m + '.($returning ? $meters : 0)),
             'gps_segments' => DB::raw('gps_segments + 1'),
             'updated_at' => now(),
         ]);
@@ -537,13 +552,17 @@ class DriverTripService
     {
         $locked = DB::transaction(function () use ($trip) {
             $locked = DriverTrip::query()->whereKey($trip->id)->lockForUpdate()->firstOrFail();
-            if ($locked->status !== DriverTrip::STATUS_COMPLETED || ! in_array($locked->settlement_status, [DriverTrip::SETTLEMENT_NA, DriverTrip::SETTLEMENT_PENDING], true)) {
+            // Phase 6: a trip whose customer points were erased (closed account) keeps its amounts as they are.
+            if (! $this->finalizable($locked, force: true) || collect($locked->stops ?? [])->contains('redacted', true)) {
                 throw new BusinessRuleException(__('admin.trips.not_recalculable'), 409);
             }
 
             return $locked;
         });
         $fresh = $this->finalize($locked, force: true);
+        if (! $this->finalizable($fresh, force: true)) {
+            throw new BusinessRuleException(__('admin.trips.not_recalculable'), 409); // approved or settled meanwhile: unchanged
+        }
         AdminAudit::log('trip.earnings_recalculated', $fresh, ['total' => $fresh->total_amount, 'payable_m' => $fresh->payable_distance_m], $admin);
 
         return $fresh;
@@ -570,10 +589,17 @@ class DriverTripService
      * Finalization: estimates, payable distance, earnings (after commit).
      * ------------------------------------------------------------------ */
 
+    /** Earnings are written once; a recalculation is possible only until an admin approved them. */
+    protected function finalizable(DriverTrip $trip, bool $force): bool
+    {
+        return $trip->status === DriverTrip::STATUS_COMPLETED
+            && ($force ? in_array($trip->settlement_status, [DriverTrip::SETTLEMENT_NA, DriverTrip::SETTLEMENT_PENDING], true) : $trip->pay_policy === null);
+    }
+
     public function finalize(DriverTrip $trip, bool $force = false): DriverTrip
     {
         $trip->refresh();
-        if ($trip->status !== DriverTrip::STATUS_COMPLETED || (! $force && $trip->pay_policy !== null)) {
+        if (! $this->finalizable($trip, $force)) {
             return $trip;
         }
 
@@ -620,7 +646,6 @@ class DriverTripService
             $subtotal = $base->plus($distance)->plus($deliveries);
             $minimum = Money::of((string) ($policy['minimum_per_trip'] ?? '0'));
             $earned = Money::roundTo($subtotal->isLessThan($minimum) ? $minimum : $subtotal, $decimals);
-            $adjustment = Money::of((string) ($trip->adjustment_amount ?? '0'));
 
             $values += [
                 'currency_id' => $policy['currency_id'],
@@ -639,16 +664,25 @@ class DriverTripService
                     'basis' => $basis,
                 ],
                 'earnings_amount' => Money::toStorage($earned),
-                'total_amount' => Money::toStorage($earned->plus($adjustment)),
                 'settlement_status' => DriverTrip::SETTLEMENT_PENDING,
             ];
         } else {
             $values += ['earnings_breakdown' => null, 'earnings_amount' => null, 'total_amount' => null, 'settlement_status' => DriverTrip::SETTLEMENT_NA];
         }
 
-        $trip->forceFill($values)->save();
+        // Phase 6: the estimate above may take seconds of routing. Write only if the trip is still open to it
+        // under its row lock, so a trip approved or settled meanwhile is never overwritten.
+        return DB::transaction(function () use ($trip, $values, $force) {
+            $locked = DriverTrip::query()->whereKey($trip->id)->lockForUpdate()->firstOrFail();
+            if ($this->finalizable($locked, $force)) {
+                if ($values['earnings_amount'] !== null) {
+                    $values['total_amount'] = Money::toStorage(Money::of($values['earnings_amount'])->plus((string) ($locked->adjustment_amount ?? '0')));
+                }
+                $locked->forceFill($values)->save();
+            }
 
-        return $trip->refresh();
+            return $locked->refresh();
+        });
     }
 
     /**
@@ -746,12 +780,18 @@ class DriverTripService
 
     /**
      * Scheduled every five minutes: retries pending return locks, completes
-     * returning trips past their return window and closes idle trips.
+     * returning trips past their return window, closes idle trips and
+     * finishes interrupted finalizations.
      */
     public function closeIdleTrips(): int
     {
         DriverTrip::query()->where('status', DriverTrip::STATUS_RETURNING)->where('return_lock_status', DriverTrip::LOCK_PENDING)
             ->orderBy('id')->each(fn (DriverTrip $trip) => $this->lockReturnDistance($trip));
+
+        // A process stopped between "completed" and its earnings: finish the job, for recent trips only.
+        DriverTrip::query()->where('status', DriverTrip::STATUS_COMPLETED)->whereNull('pay_policy')
+            ->whereBetween('completed_at', [now()->subDay(), now()->subMinutes(5)])
+            ->orderBy('id')->each(fn (DriverTrip $trip) => $this->finalize($trip));
 
         $closed = 0;
         $threshold = now()->subMinutes(min(self::autoCloseMinutes(), self::returnWindowMinutes()));
