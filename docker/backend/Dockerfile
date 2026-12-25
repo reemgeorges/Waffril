@@ -5,9 +5,10 @@
 #                 image runs php-fpm, the queue worker, the scheduler and Reverb.
 #   target "web": nginx serving backend/public and passing PHP to "app".
 #
-# Ubuntu 24.04's own PHP 8.3 packages are used (as in the dev image), so no
-# extension is compiled. No secrets are baked in: configuration comes from the
-# environment at runtime; config/route/view caches are built at container start.
+# Ubuntu 24.04's own PHP 8.3 packages are used (as in the dev image). The one
+# compiled extension is ext-uv, for Reverb (see the "uv" stage). No secrets are
+# baked in: configuration comes from the environment at runtime; config/route/view
+# caches are built at container start.
 
 ARG UBUNTU_VERSION=24.04
 ARG NODE_VERSION=22
@@ -23,7 +24,7 @@ RUN apt-get update \
     && update-ca-certificates \
     && apt-get install -y --no-install-recommends \
         php8.3-fpm php8.3-cli php8.3-mysql php8.3-bcmath php8.3-intl php8.3-gd php8.3-zip \
-        php8.3-mbstring php8.3-xml php8.3-curl php8.3-redis php8.3-opcache \
+        php8.3-mbstring php8.3-xml php8.3-curl php8.3-redis php8.3-opcache libuv1t64 \
     && rm -rf /var/lib/apt/lists/* \
     && ln -s /usr/sbin/php-fpm8.3 /usr/local/bin/php-fpm \
     && mkdir -p /var/www/html /run/php && chown -R www-data:www-data /var/www /run/php \
@@ -36,6 +37,19 @@ COPY docker/backend/php.ini /etc/php/8.3/fpm/conf.d/99-waffrli.ini
 COPY docker/backend/php.ini /etc/php/8.3/cli/conf.d/99-waffrli.ini
 COPY docker/backend/www.conf /etc/php/8.3/fpm/pool.d/www.conf
 WORKDIR /var/www/html
+
+# ---------------------------------------------------------------------- uv ---
+# 2026-12-24: without an event loop extension Reverb falls back to stream_select(),
+# which cannot watch file descriptors above 1,024: at about 1,000 connected apps it
+# exits and disconnects everyone (docs/performance/2000-user-capacity-audit.md).
+# ext-uv is the loop Reverb's documentation recommends; Ubuntu has no package for it.
+FROM php-base AS uv
+ADD --checksum=sha256:f220353c12ea5745283f4d901845f5c12708a7f40b2b08d0329cc9c50a756c7a \
+    https://github.com/amphp/ext-uv/archive/refs/tags/v0.3.0.tar.gz /tmp/ext-uv.tar.gz
+RUN apt-get update && apt-get install -y --no-install-recommends php8.3-dev libuv1-dev gcc make && rm -rf /var/lib/apt/lists/* \
+    && mkdir /tmp/ext-uv && tar -xzf /tmp/ext-uv.tar.gz -C /tmp/ext-uv --strip-components=1 \
+    && cd /tmp/ext-uv && phpize && ./configure && make -j"$(nproc)" \
+    && install -D -m 0644 modules/uv.so /out/uv.so
 
 # ------------------------------------------------------------------ vendor ---
 FROM php-base AS vendor
@@ -68,6 +82,11 @@ RUN npm run build && npm run build:admin-theme && rm -rf node_modules \
 FROM php-base AS app
 COPY --from=assets --chown=www-data:www-data /var/www/html /var/www/html
 COPY --chmod=0755 docker/backend/entrypoint.sh /usr/local/bin/waffrli-entrypoint
+# CLI only: Reverb needs it, PHP-FPM does not. Fail the build if Reverb would not use it.
+COPY --from=uv /out/uv.so /tmp/uv.so
+RUN mv /tmp/uv.so "$(php -r 'echo ini_get("extension_dir");')/uv.so" \
+    && echo 'extension=uv.so' > /etc/php/8.3/cli/conf.d/30-uv.ini \
+    && php -r 'require "vendor/autoload.php"; $loop = get_class(React\EventLoop\Loop::get()); echo $loop, PHP_EOL; exit($loop === "React\EventLoop\ExtUvLoop" ? 0 : 1);'
 RUN mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions \
         storage/framework/views storage/logs bootstrap/cache \
     && ln -sfn ../storage/app/public public/storage \
