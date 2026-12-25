@@ -1,0 +1,20 @@
+{
+  "skipToContent": "Skip to main content",
+  "mainNavigation": "Main navigation",
+  "toggleTheme": "Switch to {mode}",
+  "toggleLanguage": "Switch language to {language}",
+  "signIn": "Sign in",
+  "landingEyebrow": "Delivery to your door",
+  "landingCta": "Sign in to start ordering",
+  "landingFeatureStoresTitle": "Stores in your city",
+  "landingFeatureStoresBody": "Restaurants and shops that deliver to your address.",
+  "landingFeatureCartTitle": "Clear prices",
+  "landingFeatureCartBody": "Every total comes from WAFFRLI, the same as in the app.",
+  "landingFeatureTrackTitle": "Follow your order",
+  "landingFeatureTrackBody": "See your order's status from the store to your door.",
+  "placeholderTitle": "Coming soon",
+  "placeholderBody": "This part of the website is being built. You can use the WAFFRLI app in the meantime.",
+  "notFoundTitle": "Page not found",
+  "notFoundBody": "The page you're looking for doesn't exist or has moved.",
+  "footerRights": "© {year} WAFFRLI. All rights reserved."
+}

@@ -1,0 +1,1009 @@
+{
+  "@@locale": "en",
+  "appTitle": "WAFFRLI",
+  "launchTitle": "Everything you love… now closer",
+  "@launchTitle": {
+    "description": "Figma 68:20328 (launch title)."
+  },
+  "launchSubtitle": "Restaurants, shopping and money-saving offers\nwith easy, fast delivery to your door",
+  "@launchSubtitle": {
+    "description": "Figma 68:20329 (launch subtitle)."
+  },
+  "launchStart": "Get started",
+  "launchSkip": "Skip",
+  "navHome": "Home",
+  "navCategories": "Categories",
+  "navCart": "My cart",
+  "navOrders": "My orders",
+  "navAccount": "Account",
+  "preferencesTitle": "Preferences",
+  "languageLabel": "Language",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+  "themeLabel": "Appearance",
+  "themeLight": "Light mode",
+  "themeDark": "Dark mode",
+  "themeHelper": "Choose the look that suits you",
+  "languageHelper": "For the app and your notifications",
+  "languageArabicShort": "ع",
+  "languageEnglishShort": "En",
+  "accountEditProfile": "Edit profile",
+  "accountFavoritesSubtitle": "Your saved items",
+  "accountPlusShort": "PLUS",
+  "accountPlusSubtitle": "Exclusive perks",
+  "authEyebrow": "Your account in a few simple steps",
+  "@authEyebrow": {
+    "description": "Figma 68:18465."
+  },
+  "loginTitle": "Welcome to WAFFRLI",
+  "phoneHint": "Mobile number",
+  "loginHelper": "We'll send a verification code by SMS",
+  "loginSubmit": "Send verification code",
+  "phoneInvalid": "Enter a valid mobile number",
+  "countryPickerTitle": "Choose country",
+  "countryName": "{code, select, SY{Syria} LB{Lebanon} JO{Jordan} IQ{Iraq} SA{Saudi Arabia} AE{United Arab Emirates} TR{Türkiye} DE{Germany} US{United States} other{{code}}}",
+  "@countryName": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "otpTitle": "Confirm your phone",
+  "otpSentTo": "We sent a code to {phone}",
+  "@otpSentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "otpResendIn": "Resend in {time}",
+  "@otpResendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "otpResend": "Resend code",
+  "otpResent": "A new code was sent",
+  "otpSubmit": "Confirm code",
+  "otpIncomplete": "Enter the full code",
+  "otpExpired": "The code has expired. Request a new one.",
+  "changeNumber": "Change number",
+  "registerSubtitle": "Enter your name to finish setting up your account.",
+  "registerTitle": "Let's get to know you",
+  "firstNameHint": "First name",
+  "lastNameHint": "Last name",
+  "nameRequired": "First and last name are required",
+  "registerSubmit": "Save and continue",
+  "verifyAgain": "Verify your phone again",
+  "recoveryTitle": "Recover your account",
+  "recoverAction": "Recover account",
+  "cancel": "Cancel",
+  "sessionEnded": "Your session ended or you signed in on another device. Please sign in again.",
+  "errorNetwork": "Couldn't reach the server. Check your connection and try again.",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "logout": "Log out",
+  "logoutConfirmTitle": "Log out?",
+  "logoutConfirmBody": "You'll need a new verification code to sign in again.",
+  "retry": "Try again",
+  "save": "Save",
+  "confirm": "Confirm",
+  "delete": "Delete",
+  "fieldRequired": "Required",
+  "fieldOptional": "Optional",
+  "fieldRequiredError": "This field is required",
+  "accountSubtitle": "Manage your account and preferences",
+  "accountPlusMember": "WAFFRLI PLUS member",
+  "accountGreeting": "Hello, {name}",
+  "@accountGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountAddresses": "My saved addresses",
+  "settingsTitle": "Settings",
+  "profileTitle": "My profile",
+  "profileSubtitle": "Keep your details up to date",
+  "profileSaved": "Profile saved",
+  "profileNoChanges": "No changes to save",
+  "emailLabel": "Email",
+  "emailInvalid": "Enter a valid email address",
+  "emailVerifiedLabel": "Email verified",
+  "emailNotVerified": "Email not verified",
+  "emailVerifyAction": "Verify",
+  "emailCodeTitle": "Enter the code sent to your email",
+  "emailCodeHint": "Verification code",
+  "emailVerified": "Your email is verified",
+  "avatarChoose": "Choose a photo",
+  "avatarRemove": "Remove photo",
+  "avatarUpdated": "Photo updated",
+  "addressesTitle": "My addresses",
+  "addressesSubtitle": "Manage your saved delivery addresses",
+  "addressAdd": "+ Add a new address",
+  "addressesEmptyTitle": "No saved addresses yet",
+  "addressesEmptyBody": "Add your delivery address to start ordering.",
+  "addressSelected": "Selected address",
+  "addressUntitled": "Address",
+  "addressEdit": "Edit address",
+  "addressSetDefault": "Set as default address",
+  "addressAddTitle": "Add a new address",
+  "addressEditTitle": "Edit address",
+  "addressFormSubtitle": "Name the address so you find it quickly",
+  "addressFormHelper": "Required fields help the courier reach you.",
+  "addressTypeLabel": "Address type",
+  "addressTypeHome": "Home",
+  "addressTypeWork": "Work",
+  "addressTypeFamily": "Family",
+  "addressTypeCustom": "Custom name",
+  "addressNameLabel": "Address name",
+  "addressLocationLabel": "Location on the map",
+  "addressPickOnMap": "Pick the location on the map",
+  "addressLocationSet": "Location set · {city}",
+  "@addressLocationSet": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "addressLocationRequired": "Pick the delivery location on the map",
+  "addressLineLabel": "Area and street",
+  "addressLineHint": "e.g. Mazzeh, Al-Jalaa street",
+  "addressDetailsLabel": "More details",
+  "addressDetailsHint": "Building, floor, apartment, or directions for the courier",
+  "addressMakeDefault": "Make this my default address",
+  "addressSave": "Save address",
+  "addressSaved": "Address saved",
+  "addressDelete": "Delete address",
+  "addressDeleteTitle": "Delete this address?",
+  "addressDeleteBody": "This can't be undone. Orders that used it keep their own copy.",
+  "addressDeleted": "Address deleted",
+  "locationTitle": "Choose the delivery location",
+  "locationConfirm": "Confirm location",
+  "locationUseMine": "Use my current location",
+  "locationChecking": "Checking the area…",
+  "locationOutside": "We don't deliver to this area yet. Move the pin inside a service area.",
+  "locationInCity": "Delivery area: {city}",
+  "@locationInCity": {
+    "placeholders": {
+      "city": {
+        "type": "String"
+      }
+    }
+  },
+  "locationMoveMap": "Move the map to place the pin on your address",
+  "locationServiceOff": "Location is turned off on this device.",
+  "locationDenied": "Location permission was not granted. You can still move the map.",
+  "locationDeniedForever": "Location permission is blocked. Enable it in settings.",
+  "locationUnavailable": "Couldn't get your location. Try again or move the map.",
+  "locationFinding": "Finding your location…",
+  "mapAttribution": "© OpenStreetMap contributors",
+  "mapTilesFailed": "The map couldn't load.",
+  "openSettings": "Settings",
+  "openNow": "Open now",
+  "storeCardOpen": "Open",
+  "@storeCardOpen": {
+    "description": "Short open state on the Home suggested-store cards (the store page keeps openNow)."
+  },
+  "closedNow": "Closed",
+  "minOrder": "Min. order",
+  "unavailable": "Unavailable",
+  "view": "View",
+  "noAddressTitle": "Add a delivery address",
+  "noAddressBody": "Stores and prices depend on your delivery city. Add an address to start browsing.",
+  "homeNoAddressBody": "Add an address to discover nearby stores",
+  "addressNameHint": "e.g. Family house",
+  "homeAddressLabel": "Delivering to",
+  "homeNoAddress": "Set delivery location",
+  "searchHint": "What are you craving today?",
+  "plusTitle": "Save more on every order",
+  "plusBody": "Special discounts and free deliveries",
+  "plusCta": "Discover the perks",
+  "notifications": "Notifications",
+  "notificationsSubtitle": "Latest updates",
+  "notificationsMarkAllRead": "Mark all as read",
+  "notificationsEmptyTitle": "No notifications yet",
+  "notificationsEmptyBody": "Updates about your orders and offers will appear here.",
+  "notificationsToday": "Today",
+  "notificationsYesterday": "Yesterday",
+  "notificationsEmptyRecentBody": "Nothing from today or yesterday. New updates about your orders and offers will appear here.",
+  "notificationUnread": "Unread",
+  "notificationsUnreadCount": "{count, plural, =1{Notifications, 1 unread} other{Notifications, {count} unread}}",
+  "@notificationsUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsPermissionOff": "Notifications are turned off. Allow them to get order updates.",
+  "notificationsPermissionAllow": "Allow",
+  "pushChannelName": "Order updates and offers",
+  "pushChannelDescription": "Your order status and WAFFRLI offers",
+  "shopByCategory": "Shop by category",
+  "offersTitle": "Featured offers",
+  "homeDiscoverTitle": "Discover something new",
+  "homeMoreStoresTitle": "More stores to explore",
+  "homeExploreTitle": "Hungry for more?",
+  "homeExploreBody": "Browse every store and category in your city.",
+  "homeExploreStores": "All stores",
+  "homeExploreCategories": "Categories",
+  "categoriesMore": "More",
+  "categoriesNotSure": "Not sure what to choose?",
+  "categoriesExploreStores": "Explore Stores",
+  "seeAll": "See all",
+  "offerBadge": "Special offer",
+  "storesInCity": "Stores delivering to you",
+  "storesCount": "{count, plural, =0{No stores} =1{1 store} other{{count} stores}}",
+  "@storesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoriesEyebrow": "Everything you need",
+  "storesEyebrow": "More stores, more choice",
+  "storesTitle": "Discover stores",
+  "storesSearchHint": "Search for a store",
+  "allFilter": "All",
+  "storesEmptyTitle": "No stores here yet",
+  "storesEmptyBody": "There are no stores for this choice in your delivery city.",
+  "deliveryByArea": "Delivery fee by area",
+  "menuSections": "Menu sections",
+  "productsTitle": "Products",
+  "menuOtherItems": "Other items",
+  "menuItemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@menuItemCount": {
+    "description": "Number of products or cart items (store menu sections, view-cart bar).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productsEmptyTitle": "No products yet",
+  "productsEmptyBody": "This section has no products right now.",
+  "productTitle": "Product details",
+  "productEyebrow": "Made your way",
+  "basePrice": "Base price",
+  "productOptions": "Product options",
+  "noOptions": "No options for this product",
+  "optionRequired": "Required",
+  "optionChooseOne": "Choose one",
+  "optionChooseUpTo": "Choose up to {count}",
+  "@optionChooseUpTo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "totalPreview": "Total",
+  "searchTitle": "Search",
+  "searchMinChars": "Type at least 2 characters",
+  "searchEmptyTitle": "No results",
+  "searchEmptyBody": "Try another word or check the spelling.",
+  "searchStores": "Stores",
+  "searchProducts": "Products",
+  "favoritesTitle": "Favorites",
+  "favoritesSubtitle": "What you love, in one place",
+  "favoritesEmptyTitle": "No favorites yet",
+  "favoritesEmptyBody": "Tap the heart on any product to save it here.",
+  "favoriteAdd": "Add to favorites",
+  "favoriteRemove": "Remove from favorites",
+  "favoriteAdded": "Added to favorites",
+  "favoriteRemoved": "Removed from favorites",
+  "loadMoreFailed": "Couldn't load more",
+  "openingHours": "Opening hours",
+  "currencyLabel": "Display currency",
+  "currencyDefault": "Default ({code})",
+  "@currencyDefault": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "currencySaved": "Display currency updated",
+  "currencyHelper": "Prices are shown and orders are paid in this currency.",
+  "accountFavorites": "Favorites",
+  "offerPercent": "{percent}% off",
+  "@offerPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "listSeparator": ", ",
+  "@listSeparator": {
+    "description": "Joins short items such as an address label and its city."
+  },
+  "cartTitle": "My cart",
+  "cartEyebrowSingle": "{store} · {branch}",
+  "@cartEyebrowSingle": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      },
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "cartEyebrowMany": "{count} carts · each store is a separate order",
+  "@cartEyebrowMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartItemsCount": "{count, plural, =1{1 item in your cart} other{{count} items in your cart}}",
+  "@cartItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartRemove": "Remove",
+  "cartClear": "Clear",
+  "cartClearTitle": "Clear this cart?",
+  "cartClearBody": "All items from {store} will be removed.",
+  "@cartClearBody": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "cartUnavailableItem": "Unavailable now. Remove it to continue.",
+  "cartIncrease": "Increase quantity",
+  "cartDecrease": "Decrease quantity",
+  "orderSummary": "Order summary",
+  "summaryProducts": "Products",
+  "summaryDelivery": "Delivery fee",
+  "summaryDiscounts": "Discounts",
+  "summaryPlus": "PLUS savings",
+  "summaryPlusStore": "WAFFRLI PLUS store discount",
+  "@summaryPlusStore": {
+    "description": "PLUS store discount row, always shown; 0 when it does not apply (not a member, or no discount for the store)."
+  },
+  "cartGroupItems": "{count, plural, =1{1 product} other{{count} products}}",
+  "@cartGroupItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cartGroupShow": "Show {store} products",
+  "@cartGroupShow": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "cartGroupHide": "Hide {store} products",
+  "@cartGroupHide": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryExpectedTotal": "Expected total",
+  "cartCheckoutCta": "Continue to checkout",
+  "cartPricesNote": "Estimated with your default address. The final amount is confirmed when you place the order.",
+  "blockerUnavailable": "Remove the unavailable items to continue.",
+  "blockerNotCovered": "Your default address is outside this store's delivery area.",
+  "blockerMinOrder": "Your order is below this store's minimum.",
+  "blockerIssue": "This cart can't be priced right now.",
+  "cartEmptyTitle": "Your cart is empty",
+  "cartEmptyBody": "Explore our products, pick what you like, then add it to your cart to start your order.",
+  "cartBrowse": "Browse products",
+  "cartUpdateFailed": "Couldn't update the cart",
+  "addToCart": "Add to cart",
+  "addedToCart": "Added to your cart",
+  "viewCart": "View cart",
+  "quantity": "Quantity",
+  "itemNotesHint": "Note for the store (optional)",
+  "optionMissing": "Choose from {group}",
+  "@optionMissing": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "checkoutTitle": "Confirm order",
+  "checkoutEyebrow": "Review the details before sending",
+  "deliverTo": "Delivering to {label}",
+  "@deliverTo": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "changeAddress": "Change",
+  "checkoutAddressHint": "Delivery is priced for your default address. To deliver elsewhere, make that address the default.",
+  "checkoutNoAddress": "Add a delivery address first",
+  "paymentMethod": "Payment method",
+  "cashOnDelivery": "Cash on delivery",
+  "cashOnDeliveryBody": "Pay the driver when your order arrives",
+  "amountLabel": "Amount",
+  "walletPay": "Pay from wallet",
+  "walletBalance": "Balance: {balance}",
+  "@walletBalance": {
+    "placeholders": {
+      "balance": {
+        "type": "String"
+      }
+    }
+  },
+  "walletNoBalance": "No balance in {currency}. Your wallet is funded by refunds only.",
+  "@walletNoBalance": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "walletCovers": "Up to {amount} from your wallet, the rest in cash",
+  "@walletCovers": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "freeDelivery": "Use a free PLUS delivery",
+  "orderNotesHint": "Notes for the order (optional)",
+  "finalAmount": "Final amount",
+  "finalTotal": "Final total",
+  "placeOrder": "Place order",
+  "editCart": "Edit cart",
+  "checkoutServerNote": "The server confirms the final amount.",
+  "pricesChanged": "Prices were updated. Review the new total, then confirm again.",
+  "checkoutFailedTitle": "Couldn't place the order",
+  "checkoutFailedBody": "No order was created. Your cart and address are saved.",
+  "orderPlacedTitle": "Your order was received",
+  "orderPlacedBody": "It's waiting for the store to accept it.",
+  "orderAlreadyPlaced": "This order was already placed.",
+  "orderStatusTitle": "Order status",
+  "receiptTitle": "Order receipt",
+  "subtotalLabel": "Subtotal",
+  "deliveryLabel": "Delivery",
+  "discountsLabel": "Discounts",
+  "paymentLabel": "Payment",
+  "backHome": "Back to home",
+  "myOrders": "My orders",
+  "statusPending": "Placed",
+  "statusAccepted": "Accepted",
+  "statusAssigned": "Driver assigned",
+  "statusPickedUp": "With the driver",
+  "statusDelivered": "Delivered",
+  "lineOfferDiscount": "Offer discount {amount}",
+  "@lineOfferDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lineOfferDiscountPercent": "Offer discount {percent} ({amount})",
+  "@lineOfferDiscountPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lineAfterDiscount": "After discount {amount}",
+  "@lineAfterDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lineEquation": "{quantity} × {unit} = {total}",
+  "@lineEquation": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "checkoutRetrySafe": "The connection dropped. Retrying is safe: the order is never placed twice.",
+  "ordersTitle": "My orders",
+  "ordersEyebrow": "Follow your orders easily",
+  "tabActive": "Active",
+  "tabCompleted": "Completed",
+  "tabCancelled": "Cancelled",
+  "ordersEmptyActiveTitle": "No active orders",
+  "ordersEmptyCompletedTitle": "No completed orders yet",
+  "ordersEmptyCancelledTitle": "No cancelled orders",
+  "ordersEmptyBody": "Your orders will show up here.",
+  "orderDetailsCta": "Order details",
+  "detailsShort": "Details",
+  "orderDetailTitle": "Order details",
+  "orderStatusPending": "Waiting for the store",
+  "orderStatusAccepted": "Accepted by the store",
+  "orderStatusAssigned": "Driver assigned",
+  "statusDriverChanged": "Driver changed",
+  "orderStatusPickedUp": "On the way",
+  "orderStatusDelivered": "Delivered",
+  "orderStatusCancelled": "Cancelled",
+  "orderProgress": "Order progress",
+  "deliveryAddressTitle": "Delivery address",
+  "amountSummary": "Amount summary",
+  "freeDeliveryApplied": "Free delivery (PLUS)",
+  "refundsTitle": "Refunds",
+  "cancellationTitle": "Order cancelled",
+  "cancelOrder": "Cancel order",
+  "cancelOrderTitle": "Cancel this order?",
+  "cancelOrderBody": "You can cancel only until the store accepts the order.",
+  "cancelReasonHint": "Reason (optional)",
+  "keepOrder": "Keep order",
+  "orderCancelled": "Order cancelled",
+  "requestCancellation": "Request cancellation",
+  "requestCancellationTitle": "Request cancellation?",
+  "requestCancellationBody": "The store already accepted your order, so cancelling it needs approval.",
+  "cancellationRequested": "Cancellation request sent",
+  "cancellationRequestsTitle": "Cancellation requests",
+  "send": "Send",
+  "driverLine": "Driver: {name}",
+  "@driverLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduledFor": "Scheduled for {time}",
+  "@scheduledFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "orderItemsCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@orderItemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "refresh": "Refresh",
+  "orderNumberDate": "{number} · {date}",
+  "@orderNumberDate": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "trackOrder": "Track order",
+  "trackingTitle": "Track order {number}",
+  "@trackingTitle": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "trackingEyebrow": "Live order updates",
+  "liveConnected": "Live updates on",
+  "liveConnecting": "Connecting to live updates…",
+  "liveReconnecting": "Reconnecting… pull down to refresh",
+  "liveOff": "Live updates are off. Pull down to refresh.",
+  "lastUpdate": "Last update {time}",
+  "@lastUpdate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "waitingDriverLocation": "Waiting for the driver's location",
+  "driverLocationAt": "Driver location · {time}",
+  "@driverLocationAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trackingMapTitle": "Delivery map",
+  "yourAddress": "Your address",
+  "driverMarker": "Driver",
+  "trackingNoMapYet": "The map appears once a driver is on the way.",
+  "stepPendingBody": "The store will confirm your order",
+  "stepAcceptedBody": "The store accepted your order",
+  "stepAssignedBody": "A driver is heading to the store",
+  "stepPickedUpBody": "The driver is heading to your address",
+  "stepDeliveredBody": "Your order was delivered",
+  "stepLater": "Later",
+  "driverTitle": "Your driver",
+  "vehicleMotorcycle": "Motorcycle",
+  "vehicleCar": "Car",
+  "vehicleBicycle": "Bicycle",
+  "orderFinished": "This order is finished; live tracking has ended.",
+  "accountWallet": "My wallet",
+  "accountPlus": "WAFFRLI PLUS",
+  "walletTitle": "My wallet",
+  "walletSubtitle": "Your balance and payments",
+  "walletBalanceLabel": "Available balance",
+  "walletUseAtCheckout": "You can use it at checkout",
+  "walletFundingNote": "Your wallet is credited only by refunds and reversed payments; there is no manual top-up.",
+  "walletRatesTitle": "Exchange rates (display only)",
+  "walletTabTransactions": "Activity",
+  "walletTabPayments": "Payments",
+  "walletTabRefunds": "Refunds",
+  "walletEmptyTransactions": "No wallet activity yet",
+  "walletEmptyPayments": "No payments yet",
+  "walletEmptyRefunds": "No refunds yet",
+  "walletEmptyBody": "They will appear here as soon as there is activity.",
+  "walletOrderRef": "Order {order}",
+  "@walletOrderRef": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      }
+    }
+  },
+  "walletDirection": "Direction",
+  "walletAmount": "Amount",
+  "walletBalanceAfter": "Balance after",
+  "walletOrder": "Order",
+  "walletDate": "Date",
+  "walletMethod": "Payment method",
+  "walletStatus": "Status",
+  "walletCollected": "Collected",
+  "walletReversed": "Reversed",
+  "walletRefunded": "Refunded",
+  "walletPaidAt": "Paid at",
+  "plusScreenTitle": "WAFFRLI PLUS",
+  "plusScreenSubtitle": "A membership that saves on every order",
+  "plusApprovalNote": "Monthly perks after admin approval",
+  "plusUnavailableTitle": "PLUS is not available right now",
+  "plusUnavailableBody": "No plans are available right now. Please check back later.",
+  "plusIntroTitle": "Save on every order",
+  "plusPendingTitle": "Your request is under review",
+  "plusRejectedTitle": "Your request was not approved",
+  "plusActiveTitle": "Your membership is active",
+  "plusStoppedTitle": "Your membership is stopped",
+  "plusExpiredTitle": "Your membership has ended",
+  "plusDaysLeft": "Days left",
+  "plusDaysOf": "{value} days",
+  "@plusDaysOf": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusFreeDeliveriesLeft": "Free deliveries left",
+  "plusValidUntil": "Valid until",
+  "plusNextCycle": "Next cycle starts",
+  "plusPlanDuration": "Plan duration",
+  "plusDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@plusDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plusFreeDelivery": "Free delivery",
+  "plusFreeDeliveriesPerCycle": "{count, plural, =0{No free deliveries} =1{1 free delivery per cycle} other{{count} free deliveries per cycle}}",
+  "@plusFreeDeliveriesPerCycle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plusSubscription": "Subscription",
+  "plusByAdminApproval": "By admin approval",
+  "plusPriceOffApp": "{price} (paid outside the app after approval)",
+  "@plusPriceOffApp": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "plusRequestReviewNote": "Your request will be sent to the admins for review",
+  "plusSend": "Send",
+  "plusRequestSent": "Your request was sent for review",
+  "plusShowDiscounts": "View Plus discounts",
+  "plusSubmitRequest": "Request a membership",
+  "plusResubmit": "Request again",
+  "plusRenewRequest": "Request renewal",
+  "plusFollowRequest": "Track your request",
+  "plusRenewQuestion": "Request a renewal?",
+  "plusCancelQuestion": "Request to cancel your membership?",
+  "plusCancelRequest": "Request cancellation",
+  "plusMyRequests": "My PLUS requests",
+  "plusPendingRequestNote": "You have a pending request ({type}).",
+  "@plusPendingRequestNote": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "plusBenefitsTitle": "PLUS benefits",
+  "plusBenefitsSubtitle": "See how you benefit",
+  "plusBenefitFreeDeliveries": "Free deliveries with your plan",
+  "plusBenefitDiscounts": "Special discounts for members",
+  "plusBenefitDashboard": "See what you used and what is left",
+  "plusSubscribeNow": "Subscribe now",
+  "plusRequestTitle": "PLUS membership request",
+  "plusSendRequest": "Send request",
+  "plusCheckDuration": "Plan duration: {value}",
+  "@plusCheckDuration": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusCheckFreeDeliveries": "Allowance: {value}",
+  "@plusCheckFreeDeliveries": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusCheckDiscountsAfter": "Discounts apply after activation",
+  "plusRequestNotPossible": "This request is not possible right now.",
+  "plusDiscountsTitle": "PLUS discounts",
+  "plusDiscountsSubtitle": "Stores included",
+  "plusShowMembership": "View membership",
+  "plusNoDiscounts": "This plan has no store discounts",
+  "plusDiscountAtCheckout": "The discount shows at checkout under the offer terms",
+  "plusDiscountPercent": "{value} off",
+  "@plusDiscountPercent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusDiscountFixed": "{amount} off",
+  "@plusDiscountFixed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plusDiscountUpTo": "up to {amount}",
+  "@plusDiscountUpTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plusDiscountMinOrder": "min. order {amount}",
+  "@plusDiscountMinOrder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plusNoRequests": "You have not sent any request yet",
+  "suggestedStores": "Suggested stores",
+  "offersEmpty": "No offers right now. New offers will appear here.",
+  "onboard1Title": "Your favourite food, right here",
+  "onboard1Body": "From the restaurants you love\nstraight to your door, fast",
+  "onboard2Title": "Plenty of choice for you",
+  "onboard2Body": "Order what you like from restaurants,\ncafés and sweet shops",
+  "onboard3Title": "Easy and comfortable",
+  "onboard3Body": "Follow your order live\nuntil it reaches you",
+  "next": "Next",
+  "addPlus": "Add +",
+  "cartQuantityUpdated": "Quantity updated",
+  "cartLineRemoved": "Removed from your cart",
+  "plusStoreBadge": "PLUS -{percent}",
+  "@plusStoreBadge": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plusStoreBadgeSemantics": "{percent} off for PLUS members",
+  "@plusStoreBadgeSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plusBenefitFreeTitle": "{count, plural, =1{1 free delivery} other{{count} free deliveries}}",
+  "@plusBenefitFreeTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plusBenefitFreeBody": "In every subscription cycle",
+  "plusBenefitDeliveryTitle": "{percent} off delivery fees",
+  "@plusBenefitDeliveryTitle": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plusBenefitDeliveryBody": "After your free deliveries are used up",
+  "plusBenefitStoresTitle": "Exclusive store discounts",
+  "plusBenefitStoresBody": "Look for the PLUS badge on participating stores",
+  "plusFreeExhausted": "Your free deliveries are used up. Enjoy {percent} off delivery fees now.",
+  "@plusFreeExhausted": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plusFreeExhaustedNoDiscount": "Your free deliveries for this cycle are used up.",
+  "plusFreeDeliveriesRemaining": "{count, plural, =0{No free deliveries left} =1{1 free delivery left} other{{count} free deliveries left}}",
+  "@plusFreeDeliveriesRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plusWhatsappSubscribe": "Subscribe via WhatsApp",
+  "plusWhatsappContact": "Contact us on WhatsApp",
+  "plusWhatsappNote": "WhatsApp opens with a ready message. Opening it does not activate your membership: the admins activate it after confirming your subscription.",
+  "plusWhatsappUnavailable": "Subscribing via WhatsApp is not available right now.",
+  "plusWhatsappFailed": "Could not open WhatsApp.",
+  "summaryPlusPercent": "WAFFRLI PLUS store discount ({percent})",
+  "@summaryPlusPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryPlusFreeDelivery": "Free delivery with WAFFRLI PLUS",
+  "summaryPlusDeliveryDiscount": "WAFFRLI PLUS delivery discount",
+  "summaryPlusDeliveryDiscountPercent": "WAFFRLI PLUS delivery discount ({percent})",
+  "@summaryPlusDeliveryDiscountPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryDeliveryOriginal": "Original delivery fee",
+  "summaryDeliveryFinal": "Final delivery fee",
+  "plusDeliverySaved": "You saved on delivery",
+  "plusFreeDeliveriesLeftCount": "Free deliveries left: {count}",
+  "@plusFreeDeliveriesLeftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeDeliverTo": "Deliver to",
+  "startupLoading": "Loading WAFFRLI",
+  "startupErrorTitle": "Couldn't start the app",
+  "startupErrorBody": "Something went wrong while loading. Please try again.",
+  "contentTermsTitle": "Terms and Conditions",
+  "contentFaqTitle": "Frequently asked questions",
+  "contentTermsEmptyTitle": "The terms are not published yet",
+  "contentFaqEmptyTitle": "No questions published yet",
+  "contentEmptyBody": "Please check again later.",
+  "contentUpdatedOn": "Updated {date}",
+  "@contentUpdatedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSlidesLabel": "Promotions",
+  "homeSlideOpenStore": "Order now",
+  "homeSlidePosition": "Slide {index} of {count}",
+  "@homeSlidePosition": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "orderNumberCopy": "Copy order number",
+  "orderNumberCopied": "Order number copied",
+  "plusFreeDeliveriesByPlan": "Depends on your plan and is confirmed when your subscription is approved",
+  "plusFreeDeliveriesPlanShort": "Set by your plan",
+  "ratingScreenTitle": "Rate your experience",
+  "ratingDeliveredTitle": "Your order has been delivered!",
+  "ratingDeliveredSubtitle": "We hope you enjoyed your experience!",
+  "ratingInstructions": "Rate the order and the driver separately. You can skip either and come back to it later.",
+  "rateOrderTitle": "Rate Your Order",
+  "rateOrderSubtitle": "How was your overall order experience?",
+  "rateDriverTitle": "Rate Your Driver",
+  "rateDriverSubtitle": "How was your delivery experience?",
+  "ratingStar1": "Very Poor",
+  "ratingStar2": "Poor",
+  "ratingStar3": "Average",
+  "ratingStar4": "Good",
+  "ratingStar5": "Excellent",
+  "ratingPickStars": "Tap a star to rate",
+  "ratingStarSemantics": "{count} of 5 stars",
+  "@ratingStarSemantics": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingCommentHint": "Add a comment (optional)",
+  "ratingCommentTooLong": "The comment is too long (1000 characters at most).",
+  "ratingSubmitOrder": "Submit order rating",
+  "ratingSubmitDriver": "Submit driver rating",
+  "ratingSaveChanges": "Save changes",
+  "ratingSavedFeedback": "Thanks! Your rating was saved.",
+  "ratingSavedLabel": "Saved",
+  "ratingEdit": "Edit Rating",
+  "ratingCancelEdit": "Cancel",
+  "ratingDone": "Done",
+  "ratingLater": "Maybe Later",
+  "rateOrderAction": "Rate Order",
+  "rateDriverAction": "Rate Driver",
+  "ratingUnavailable": "Ratings aren't available right now.",
+  "ratingNotYetDelivered": "You can rate this order once it is delivered.",
+  "ratingsCardTitle": "Your ratings",
+  "ratingOrderLabel": "Order",
+  "ratingDriverLabel": "Driver",
+  "ratingNotRated": "Not rated yet",
+  "ratingDriverName": "Driver: {name}",
+  "@ratingDriverName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trackingRatePrompt": "Your order has arrived! How was it?",
+  "trackingRateAction": "Rate now"
+}

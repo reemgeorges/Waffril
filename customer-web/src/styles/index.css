@@ -1,0 +1,175 @@
+@import 'tailwindcss';
+
+/* Theme switch is driven by <html data-theme="light|dark"> (public/boot.js + ThemeProvider). */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Cairo (SIL OFL 1.1, resources/assets/fonts/cairo/OFL.txt), self-hosted. */
+@font-face {
+  font-family: 'Cairo';
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/cairo/Cairo-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Cairo';
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/cairo/Cairo-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Cairo';
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/cairo/Cairo-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Cairo';
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../resources/assets/fonts/cairo/Cairo-Bold.ttf') format('truetype');
+}
+
+/* Design tokens: handoff 06 §2.1 (AppColors), light and dark. */
+:root {
+  --wf-background: #f0f3ed;
+  --wf-surface: #ffffff;
+  --wf-hero: #053d2e;
+  --wf-on-hero: #ffffff;
+  --wf-primary: #075c3d;
+  --wf-on-primary: #ffffff;
+  --wf-accent: #147d4b;
+  --wf-gold: #d8ac55;
+  --wf-on-gold: #0a3d29;
+  --wf-text: #081c18;
+  --wf-text-muted: #65747a;
+  --wf-border: rgba(226, 234, 224, 0.95);
+  --wf-chip: #edf6ee;
+  --wf-nav-border: #dde8dd;
+  --wf-nav-inactive: #69756c;
+  --wf-nav-active: #147d4b;
+  --wf-error: #b3261e;
+}
+[data-theme='dark'] {
+  --wf-background: #26292d;
+  --wf-surface: #353a3f;
+  --wf-hero: #1f3a2f;
+  --wf-on-hero: #f2f3f1;
+  --wf-primary: #7dc29b;
+  --wf-on-primary: #13241b;
+  --wf-accent: #8ccba6;
+  --wf-gold: #e2be72;
+  --wf-on-gold: #2a2214;
+  --wf-text: #f2f3f1;
+  --wf-text-muted: #b8bec1;
+  --wf-border: #454b51;
+  --wf-chip: #34443c;
+  --wf-nav-border: #41464c;
+  --wf-nav-inactive: #a3aaae;
+  --wf-nav-active: #8ccba6;
+  --wf-error: #f2b8b5;
+}
+
+@theme inline {
+  --color-bg: var(--wf-background);
+  --color-surface: var(--wf-surface);
+  --color-hero: var(--wf-hero);
+  --color-on-hero: var(--wf-on-hero);
+  --color-primary: var(--wf-primary);
+  --color-on-primary: var(--wf-on-primary);
+  --color-accent: var(--wf-accent);
+  --color-gold: var(--wf-gold);
+  --color-on-gold: var(--wf-on-gold);
+  --color-ink: var(--wf-text);
+  --color-muted: var(--wf-text-muted);
+  --color-line: var(--wf-border);
+  --color-chip: var(--wf-chip);
+  --color-nav-line: var(--wf-nav-border);
+  --color-nav-inactive: var(--wf-nav-inactive);
+  --color-nav-active: var(--wf-nav-active);
+  --color-danger: var(--wf-error);
+  --font-sans: 'Cairo', system-ui, sans-serif;
+  /* Radii (handoff 06 §4): card 16, button/input 14, chip 12, dialog 20. */
+  --radius-card: 16px;
+  --radius-button: 14px;
+  --radius-input: 14px;
+  --radius-chip: 12px;
+  --radius-dialog: 20px;
+  /* Motion: 110 / 200 / 380 ms, ease-out-cubic. */
+  --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
+  --duration-fast: 110ms;
+  --duration-base: 200ms;
+  --duration-slow: 380ms;
+}
+
+@layer base {
+  html {
+    background: var(--wf-background);
+    color: var(--wf-text);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--wf-background);
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 3px solid var(--wf-gold);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding-inline: 1.25rem;
+    border-radius: var(--radius-button);
+    background: var(--wf-primary);
+    color: var(--wf-on-primary);
+    font-weight: 600;
+    transition: filter var(--duration-fast) var(--ease-out-cubic);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.08);
+  }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 40px;
+    min-width: 40px;
+    padding-inline: 0.625rem;
+    white-space: nowrap;
+    border-radius: var(--radius-chip);
+    color: inherit;
+    font-weight: 600;
+    transition: background-color var(--duration-fast) var(--ease-out-cubic);
+  }
+  .btn-ghost:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .card {
+    background: var(--wf-surface);
+    border: 1px solid var(--wf-border);
+    border-radius: var(--radius-card);
+  }
+}
