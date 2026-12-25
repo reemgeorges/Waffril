@@ -132,6 +132,10 @@ return [
             'singular' => 'Order',
             'plural' => 'Orders',
         ],
+        'restaurant_payment_claim' => [
+            'singular' => 'Late restaurant payment',
+            'plural' => 'Late restaurant payments',
+        ],
         'order_cancellation_request' => [
             'singular' => 'Cancellation request',
             'plural' => 'Cancellation requests',
@@ -360,6 +364,19 @@ return [
         'open' => 'Open',
         'save' => 'Save',
         'close' => 'Close',
+    ],
+    // Driver phase 7: restaurant payments made offline.
+    'restaurant_payment_claims' => [
+        'paid_at' => 'Says paid: :time',
+        'paid_at_unknown' => 'No payment time given',
+        'recorded_by' => 'Restaurant payment already recorded by :driver',
+        'now_with' => 'Now with :driver',
+        'note_to_driver' => 'Note (the driver sees it)',
+        'approve_help' => 'Check with the restaurant first. This records :amount as paid by :driver, on today\'s settlement day.',
+        'reject_help' => 'Nothing is recorded. If the restaurant was paid twice, settle it with the restaurant.',
+        'already_paid' => 'A restaurant payment by :driver is already recorded for this order. A second one cannot be added.',
+        'amount_changed' => 'The amount no longer matches the order.',
+        'already_decided' => 'This payment was already decided.',
     ],
     'audit' => [
         'system' => 'System',
@@ -1382,6 +1399,7 @@ return [
         'open' => 'Open',
         'order_placed' => ['title' => 'New order', 'body' => 'Order :reference was placed.'],
         'order_cancellation_requested' => ['title' => 'Cancellation request', 'body' => 'The customer asked to cancel :reference.'],
+        'driver_restaurant_payment_claim' => ['title' => 'Late restaurant payment', 'body' => 'Driver :driver says the restaurant was paid for :reference while offline. Review it.'],
         'trip_inconsistent' => ['title' => 'Driver trip needs attention', 'body' => 'The order :reference moved on, but its driver trip could not be updated. Check the trip (php artisan waffrli:trips-reconcile).'],
         'order_problem_reported' => ['title' => 'Delivery problem reported', 'body' => 'A driver reported a problem on :reference.'],
         'order_no_driver_available' => ['title' => 'Order waiting for a driver', 'body' => 'No driver is available for :reference. Assign one manually or wait for automatic retry.'],
@@ -1636,6 +1654,8 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'order_id' => 'Order no.',
+        'order_status' => 'Order status',
         'method' => 'How it was confirmed',
         'store_app_enabled' => 'Store Application',
         'default_preparation_minutes' => 'Default preparation time (minutes)',
@@ -1843,6 +1863,9 @@ return [
         'role__created' => 'Role added',
         'role__updated' => 'Role updated',
         'settings__updated' => 'Platform settings changed',
+        'restaurant_payment_claim__submitted' => 'Late restaurant payment stated',
+        'restaurant_payment_claim__approved' => 'Late restaurant payment approved',
+        'restaurant_payment_claim__rejected' => 'Late restaurant payment rejected',
         'settlement__written_off' => 'Driver balance written off',
         'settlement__prepared' => 'Settlement day prepared',
         'settlement__recorded' => 'Cash received from driver recorded',

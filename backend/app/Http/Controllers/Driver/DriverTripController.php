@@ -47,7 +47,7 @@ class DriverTripController extends Controller
             $request->validate(['include_cancelled' => ['nullable', 'boolean']]);
             $statuses = $request->boolean('include_cancelled') ? [DriverTrip::STATUS_COMPLETED, DriverTrip::STATUS_CANCELLED] : [DriverTrip::STATUS_COMPLETED];
             $page = DriverTrip::query()->where('driver_id', $request->user('driver')->id)
-                ->whereIn('status', $statuses)
+                ->whereIn('status', $statuses)->with(DriverTripResource::WITH)
                 ->orderByDesc('id')->paginate(min(max((int) $request->query('per_page', 20), 1), 50));
 
             return [

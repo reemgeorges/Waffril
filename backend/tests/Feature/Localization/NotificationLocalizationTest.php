@@ -73,12 +73,13 @@ class NotificationLocalizationTest extends CustomerTestCase
     public function test_drivers_get_push_in_their_language_and_admin_alerts_follow_each_admin(): void
     {
         config(['waffrli.push.enabled' => true]);
-        $driver = DemoPeopleSeeder::driver(5);
+        $order = Order::where('order_number', 'DEMO-0031')->firstOrFail();
+        // The order's own driver: an assignment is never pushed to anyone else (driver phase 7).
+        $driver = $order->driver;
         $driver->forceFill(['language' => 'en'])->save();
         $token = $this->device($driver->fresh(), 'driver');
         app()->setLocale('ar');
 
-        $order = Order::where('order_number', 'DEMO-0031')->firstOrFail();
         $driver->fresh()->notify(new DriverOrderUpdate('assigned', $order));
         $this->assertSame(__('notifications.driver.order.assigned', ['number' => $order->order_number], 'en'), FakePushTransport::to($token)[0]['message']['body']);
 

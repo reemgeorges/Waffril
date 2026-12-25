@@ -14,16 +14,20 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Admin;
 use App\Models\Driver;
 use App\Models\Order;
+use App\Models\RestaurantPaymentClaim;
 use App\Models\Store;
 use App\Models\StoreAccount;
 use App\Models\User;
 use App\Services\Customer\CustomerOrderService;
 use App\Services\Driver\DriverDeliveryService;
+use App\Services\Driver\RestaurantPaymentClaimService;
+use App\Services\Driver\RestaurantPaymentService;
 use App\Services\Fulfilment\FulfilmentMonitor;
 use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Order\OrderAdminService;
 use App\Services\StoreApp\StoreAccountService;
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Str;
 
 require __DIR__.'/../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../bootstrap/app.php';
@@ -42,7 +46,7 @@ $order = Order::query()->find((int) $orderId);
 $revision = $order?->fulfilment?->revision; // what this competitor saw before the race
 $actor = match ($action) {
     'confirm', 'reject', 'ready', 'extend' => StoreAccount::query()->findOrFail((int) $actorId),
-    'pickup', 'arrive' => Driver::query()->findOrFail((int) $actorId),
+    'pickup', 'arrive', 'restaurant_payment', 'claim' => Driver::query()->findOrFail((int) $actorId),
     'customer_cancel', 'customer_request' => User::query()->findOrFail((int) $actorId),
     default => Admin::query()->findOrFail((int) $actorId),
 };
@@ -66,6 +70,10 @@ try {
         'customer_request' => app(CustomerOrderService::class)->requestCancellation($actor, (int) $orderId, null)->status,
         'assign' => $orders->assignDriver($order, Driver::query()->findOrFail((int) $argument), $actor)->status->value,
         'pickup' => app(DriverDeliveryService::class)->pickUp($actor, (int) $orderId)->status->value,
+        'restaurant_payment' => app(RestaurantPaymentService::class)->confirm($actor, (int) $orderId, (string) $argument, null, null)['replayed'] ? 'replayed' : 'confirmed',
+        'claim' => app(RestaurantPaymentClaimService::class)->submit($actor, (int) $orderId, (string) $argument, null, (string) Str::uuid(), null, null)['replayed'] ? 'replayed' : 'submitted',
+        'claim_approve' => app(RestaurantPaymentClaimService::class)->approve(RestaurantPaymentClaim::query()->findOrFail((int) $argument), $actor)->status,
+        'claim_reject' => app(RestaurantPaymentClaimService::class)->reject(RestaurantPaymentClaim::query()->findOrFail((int) $argument), $actor, 'race')->status,
         'sweep' => app(FulfilmentMonitor::class)->sweep()['processed'],
         'provision' => app(StoreAccountService::class)->provision(Store::query()->findOrFail((int) $orderId), ['name' => 'Race', 'role' => 'manager', 'all_branches' => true, 'language' => 'en'], $actor, $argument)->account->id,
     };

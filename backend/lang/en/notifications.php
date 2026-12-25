@@ -35,6 +35,12 @@ return [
             'unassigned' => 'Delivery :number was reassigned.',
             'cancelled' => 'Delivery :number was cancelled.',
         ],
+        'restaurant_payment_title' => 'Restaurant payment',
+        'restaurant_payment' => [
+            'approved' => 'Your restaurant payment for :number was approved.',
+            'rejected' => 'Your restaurant payment for :number was not approved. Open it to see the reason.',
+            'covered' => 'The restaurant was already paid for order :number. Do not pay again.',
+        ],
         'trip_title' => 'WAFFRLI trip',
         'trip' => [
             'return_requested' => 'Please return to the office :office after your deliveries.',

@@ -254,14 +254,20 @@ final class FulfilmentPresenter
             'state_label' => $f->state->label(),
             'revision' => (int) $f->revision,
             'preparation_started_at' => self::iso($f->preparation_started_at),
-            'expected_ready_at' => self::iso($f->current_ready_at),
-            'is_overdue' => $f->isOverdue(),
+            // false: nobody at the store marks the order ready (no application, or taken over): no countdown, never late.
+            'readiness_tracked' => $f->isStoreManaged(),
+            'expected_ready_at' => self::iso($f->driverReadyAt()),
+            'estimated_ready_at' => self::iso($f->current_ready_at),
+            'is_overdue' => $f->isStoreManaged() && $f->isOverdue(),
             'ready_at' => self::iso($f->ready_at),
             'pickup_progress' => $progress,
             'pickup_progress_label' => __('fulfilment.pickup.'.$progress),
             'arrived_at_store_at' => self::iso($f->store_arrived_at),
             'can_pick_up' => $canPickUp,
             'pickup_blocked_reason' => $order->status === OrderStatus::Assigned && ! $canPickUp ? 'order_not_ready' : null,
+            // An administrator allowed the pickup before readiness. Belongs to the order: it survives a new driver. Never says who.
+            'pickup_authorized_by_admin' => $f->pickup_authorized_at !== null,
+            'pickup_authorized_at' => self::iso($f->pickup_authorized_at),
             'server_time' => now()->toIso8601String(),
         ];
     }
@@ -272,8 +278,8 @@ final class FulfilmentPresenter
         $f = $order->fulfilment;
 
         return $f !== null && $f->state->isConfirmed() ? [
-            'state' => $f->state->value, 'state_label' => $f->state->label(), 'expected_ready_at' => self::iso($f->current_ready_at),
-            'ready_at' => self::iso($f->ready_at), 'server_time' => now()->toIso8601String(),
+            'state' => $f->state->value, 'state_label' => $f->state->label(), 'readiness_tracked' => $f->isStoreManaged(),
+            'expected_ready_at' => self::iso($f->driverReadyAt()), 'estimated_ready_at' => self::iso($f->current_ready_at), 'ready_at' => self::iso($f->ready_at), 'server_time' => now()->toIso8601String(),
         ] : null;
     }
 

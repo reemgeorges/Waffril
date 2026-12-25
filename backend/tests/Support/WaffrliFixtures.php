@@ -297,6 +297,11 @@ trait WaffrliFixtures
             'order_id' => $offered->id, 'driver_id' => $driver->id, 'store_id' => $store->id, 'branch_id' => $branch->id,
             'currency_id' => $usd->id, 'amount' => '5.0000', 'confirmed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
+        // Driver phase 7: a restaurant payment made offline, waiting for a decision.
+        DB::table('restaurant_payment_claims')->insert([
+            'order_id' => $offered->id, 'driver_id' => $driver->id, 'currency_id' => $usd->id, 'amount' => '5.0000', 'operation_id' => (string) Str::uuid(),
+            'order_status' => 'cancelled', 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+        ]);
         DB::table('branch_hour_exceptions')->insert(['branch_id' => $branch->id, 'kind' => 'closed', 'starts_at' => now(), 'ends_at' => now()->addHour(), 'created_by_admin_id' => $admin->id]);
         DB::table('offers')->insert(['store_id' => $store->id, 'product_id' => $product->id, 'discount_type' => 'percent', 'discount_value' => 10, 'starts_at' => now(), 'ends_at' => now()->addDay(), 'created_by_admin_id' => $admin->id]);
         UserAddress::create(['user_id' => $user->id, 'city_id' => $city->id, 'address_line' => 'Street 1', 'lat' => 33.5, 'lng' => 36.3, 'is_default' => true]);

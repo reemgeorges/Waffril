@@ -3343,6 +3343,77 @@ paths:
       security:
         -
           bearerAuth: []
+  /api/v1/driver/restaurant-payment-claims:
+    get:
+      tags:
+        - driver
+      operationId: driver.restaurantPaymentClaims.get
+      summary: 'Driverrestaurantpaymentclaimcontroller Index'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+    post:
+      tags:
+        - driver
+      operationId: driver.restaurantPaymentClaims.post
+      summary: 'Driverrestaurantpaymentclaimcontroller Store'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/driver/support:
+    get:
+      tags:
+        - driver
+      operationId: driver.support.get
+      summary: 'Driverauthcontroller Support'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - app-version
   /api/v1/driver/trip:
     get:
       tags:

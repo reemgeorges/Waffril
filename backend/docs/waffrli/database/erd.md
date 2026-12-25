@@ -186,6 +186,12 @@ erDiagram
     product_options }o--|| product_option_groups : "option_group_id"
     product_options }o--|| product_option_groups : "product_id"
     products }o--|| stores : "store_id"
+    restaurant_payment_claims }o--|| currencies : "currency_id"
+    restaurant_payment_claims }o--|| drivers : "driver_id"
+    restaurant_payment_claims }o--o| drivers : "order_driver_id"
+    restaurant_payment_claims }o--|| orders : "order_id"
+    restaurant_payment_claims |o--o| order_restaurant_payments : "order_restaurant_payment_id"
+    restaurant_payment_claims }o--o| admins : "reviewed_by_admin_id"
     role_has_permissions }o--|| permissions : "permission_id"
     role_has_permissions }o--|| roles : "role_id"
     settings }o--o| admins : "updated_by_admin_id"
@@ -256,6 +262,12 @@ erDiagram
     orders }o--|| currencies : "currency_id"
     orders }o--o| drivers : "driver_id"
     orders }o--|| users : "user_id"
+    restaurant_payment_claims }o--|| currencies : "currency_id"
+    restaurant_payment_claims }o--|| drivers : "driver_id"
+    restaurant_payment_claims }o--o| drivers : "order_driver_id"
+    restaurant_payment_claims }o--|| orders : "order_id"
+    restaurant_payment_claims |o--o| order_restaurant_payments : "order_restaurant_payment_id"
+    restaurant_payment_claims }o--o| admins : "reviewed_by_admin_id"
     users }o--o| currencies : "display_currency_id"
     users }o--o| admins : "suspended_by_admin_id"
     wallet_transactions }o--o| orders : "order_id"
@@ -508,6 +520,25 @@ erDiagram
         json name
         tinyint_1 is_active
         int sort_order
+        timestamp created_at
+        timestamp updated_at
+    }
+    restaurant_payment_claims {
+        bigint id PK
+        bigint order_id FK
+        bigint driver_id FK
+        bigint currency_id FK
+        decimal_18_4 amount
+        char_36 operation_id
+        timestamp paid_at
+        varchar_500 driver_note
+        varchar_24 order_status
+        bigint order_driver_id FK
+        varchar_16 status
+        bigint reviewed_by_admin_id FK
+        timestamp reviewed_at
+        varchar_500 review_note
+        bigint order_restaurant_payment_id FK
         timestamp created_at
         timestamp updated_at
     }

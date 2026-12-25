@@ -154,8 +154,8 @@ class OrderOperationsPage extends Page implements HasTable
                     ->options([OrderFulfilment::MODE_APP => __('fulfilment.modes.app'), OrderFulfilment::MODE_MANUAL => __('fulfilment.modes.manual')])
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $q, $mode) => $q->where('order_fulfilments.processing_mode', $mode))),
                 TernaryFilter::make('overdue')->label(__('fulfilment.admin.groups.overdue'))->queries(
-                    true: fn (Builder $q) => $q->where('order_fulfilments.state', FulfilmentState::Preparing->value)->where('order_fulfilments.current_ready_at', '<=', now()),
-                    false: fn (Builder $q) => $q->where(fn (Builder $q) => $q->whereNull('order_fulfilments.id')->orWhere('order_fulfilments.state', '!=', FulfilmentState::Preparing->value)->orWhere('order_fulfilments.current_ready_at', '>', now())),
+                    true: fn (Builder $q) => $q->where('order_fulfilments.state', FulfilmentState::Preparing->value)->where('order_fulfilments.processing_mode', OrderFulfilment::MODE_APP)->where('order_fulfilments.current_ready_at', '<=', now()),
+                    false: fn (Builder $q) => $q->where(fn (Builder $q) => $q->whereNull('order_fulfilments.id')->orWhere('order_fulfilments.state', '!=', FulfilmentState::Preparing->value)->orWhere('order_fulfilments.processing_mode', '!=', OrderFulfilment::MODE_APP)->orWhere('order_fulfilments.current_ready_at', '>', now())),
                     blank: fn (Builder $q) => $q),
                 TernaryFilter::make('intervention')->label(__('fulfilment.admin.has_alert'))->queries(
                     true: fn (Builder $q) => $q->whereHas('operationalAlerts', fn (Builder $q) => $q->whereNull('resolved_at')),

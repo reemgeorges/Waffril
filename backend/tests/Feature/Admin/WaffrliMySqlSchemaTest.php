@@ -192,6 +192,10 @@ class WaffrliMySqlSchemaTest extends AdminPanelTestCase
             'chk_of_state' => ['order_fulfilments', ['state' => 'lost'], ['state' => 'preparing']],
             'chk_of_confirmed' => ['order_fulfilments', ['confirmed_at' => null], ['state' => 'preparing']],
             'chk_of_ready' => ['order_fulfilments', ['state' => 'ready', 'ready_at' => null], ['state' => 'preparing']],
+            // Driver phase 7: a claim is approved exactly when it points to its payment.
+            'chk_rpc_amount' => ['restaurant_payment_claims', ['amount' => -1]],
+            'chk_rpc_status' => ['restaurant_payment_claims', ['status' => 'maybe']],
+            'chk_rpc_approved_payment' => ['restaurant_payment_claims', ['status' => 'approved'], ['status' => 'pending']],
         ];
 
         $database = DB::connection()->getDatabaseName();

@@ -35,6 +35,12 @@ return [
             'unassigned' => 'تمت إعادة إسناد التوصيل :number.',
             'cancelled' => 'تم إلغاء التوصيل :number.',
         ],
+        'restaurant_payment_title' => 'دفعة المطعم',
+        'restaurant_payment' => [
+            'approved' => 'تم قبول دفعتك للمطعم عن الطلب :number.',
+            'rejected' => 'لم تُقبل دفعتك للمطعم عن الطلب :number. افتحها لمعرفة السبب.',
+            'covered' => 'تم الدفع للمطعم مسبقاً عن الطلب :number. لا تدفع مرة ثانية.',
+        ],
         'trip_title' => 'رحلة وفرلي',
         'trip' => [
             'return_requested' => 'يرجى العودة إلى المكتب :office بعد إتمام التوصيلات.',

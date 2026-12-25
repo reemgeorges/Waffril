@@ -28,7 +28,10 @@ class OrderPreparationChanged implements ShouldBroadcast
             'order_number' => (string) $order->order_number,
             'state' => $f->state->value,
             'revision' => (int) $f->revision,
-            'expected_ready_at' => $f->current_ready_at?->toIso8601String(),
+            'readiness_tracked' => $f->isStoreManaged(),
+            'expected_ready_at' => $f->driverReadyAt()?->toIso8601String(),
+            'estimated_ready_at' => $f->current_ready_at?->toIso8601String(),
+            'pickup_authorized_at' => $f->pickup_authorized_at?->toIso8601String(),
             'ready_at' => $f->ready_at?->toIso8601String(),
             'server_time' => now()->toIso8601String(),
         ]);

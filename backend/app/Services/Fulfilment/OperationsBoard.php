@@ -64,7 +64,8 @@ class OperationsBoard
             'preparing' => $state(FulfilmentState::Preparing),
             'needs_driver' => $status(OrderStatus::Accepted)->whereNotExists($offer),
             'pending_offers' => $query->whereExists($offer),
-            'overdue' => $state(FulfilmentState::Preparing)->where('order_fulfilments.current_ready_at', '<=', now()),
+            // Stores without the application never report readiness: their orders are never late.
+            'overdue' => $state(FulfilmentState::Preparing)->where('order_fulfilments.processing_mode', OrderFulfilment::MODE_APP)->where('order_fulfilments.current_ready_at', '<=', now()),
             'ready_no_driver' => $state(FulfilmentState::Ready)->where('orders.status', OrderStatus::Accepted->value),
             'ready_waiting' => $state(FulfilmentState::Ready)->where('orders.status', OrderStatus::Assigned->value),
             'driver_at_store' => $status(OrderStatus::Assigned)->whereNotNull('order_fulfilments.store_arrived_at'),

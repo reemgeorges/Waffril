@@ -96,15 +96,29 @@ class OrderFulfilment extends Model
         return $this->processing_mode === self::MODE_APP;
     }
 
+    /**
+     * The time a driver may count down to: only while the store itself reports readiness. Otherwise
+     * (no application, or taken over by an administrator) nobody at the store answers for it.
+     */
+    public function driverReadyAt(): ?Carbon
+    {
+        return $this->isStoreManaged() ? $this->current_ready_at : null;
+    }
+
     /** The store application may act: an application order no administrator took over. */
     public function isStoreManaged(): bool
     {
         return $this->isAppMode() && $this->taken_over_at === null;
     }
 
+    /**
+     * The expected time passed and a store with the application did not mark the order ready. A store
+     * without the application never reports readiness, so its order cannot be late (driver phase 7):
+     * its time is only the administrator's estimate.
+     */
     public function isOverdue(?Carbon $now = null): bool
     {
-        return $this->state === FulfilmentState::Preparing && $this->current_ready_at !== null && ($now ?? now())->gte($this->current_ready_at);
+        return $this->isAppMode() && $this->state === FulfilmentState::Preparing && $this->current_ready_at !== null && ($now ?? now())->gte($this->current_ready_at);
     }
 
     public function isPastDeadline(?Carbon $now = null): bool

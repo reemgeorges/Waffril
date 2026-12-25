@@ -165,7 +165,7 @@ Changing a setting never moves a deadline that is already running.
 | `pickup_blocked` | urgent | a pickup was refused because it is not ready | ready or authorized |
 | `ready_without_driver` | urgent | ready, no driver | a driver is assigned |
 | `driver_required` | warning | 10 minutes before ready, or earlier when the road needs it | assigned |
-| `preparation_overdue` | warning | expected time passed | ready or new time |
+| `preparation_overdue` | warning | expected time passed, application orders only: a store without the application never reports readiness | ready or new time |
 | `driver_late`, `driver_waiting`, `ready_waiting` | warning | thresholds in section 4 | arrival, pickup |
 
 Reading an alert or a notification does not solve it. It ends when its cause ends.
@@ -177,7 +177,7 @@ Reading an alert or a notification does not solve it. It ends when its cause end
 | Confirmed | when an administrator did it | | live refresh | `order.accepted` |
 | Rejected, problem | when solved | | alert | |
 | Time changed | when an administrator did it | yes | notification | |
-| Overdue | yes | yes | alert | |
+| Overdue (application orders only) | yes | yes, unless the pickup is already allowed | alert | |
 | Driver assigned, changed, removed | yes, can be muted | existing | existing | existing |
 | Driver at the store | sound | | live refresh | |
 | Ready | when an administrator did it, can be muted | yes | notification | |

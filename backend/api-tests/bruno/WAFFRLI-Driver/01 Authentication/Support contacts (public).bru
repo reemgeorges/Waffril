@@ -1,0 +1,29 @@
+meta {
+  name: Support contacts (public)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{base_url}}/api/v1/driver/support
+  body: none
+  auth: none
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("published contacts only", function () {
+    expect(res.getBody().data).to.have.all.keys("support_phone", "support_whatsapp", "support_email", "support_phones");
+  });
+}
+
+docs {
+  Public, throttled per IP: works before sign-in and for disabled accounts. The contacts the administrators publish under Platform settings > Support; null or empty when not set. Labels follow Accept-Language (ar, en).
+}

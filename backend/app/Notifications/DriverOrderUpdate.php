@@ -35,6 +35,22 @@ class DriverOrderUpdate extends AppNotification
         ];
     }
 
+    /**
+     * One notification per order in the phone's drawer (driver phase 7): a cancellation or a reassignment
+     * replaces the order's earlier assignment and preparation notifications, even with the app closed.
+     */
+    public static function tag(int $orderId): string
+    {
+        return 'order-'.$orderId;
+    }
+
+    public function toPush(object $notifiable): array
+    {
+        return parent::toPush($notifiable) + ['tag' => self::tag((int) $this->order->id)]
+            // An assignment that waited in the queue is not announced once the order moved on.
+            + ($this->event === 'assigned' ? ['relevant_while' => ['order_id' => (int) $this->order->id, 'driver_id' => (int) $notifiable->getKey(), 'order_statuses' => ['assigned']]] : []);
+    }
+
     protected function references(): array
     {
         return ['order_id' => $this->order->id, 'order_number' => $this->order->order_number];

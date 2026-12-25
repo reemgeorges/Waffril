@@ -5,6 +5,7 @@ namespace App\Services\Notifications;
 use App\Filament\Resources\OrderCancellationRequests\OrderCancellationRequestResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\PlusRequests\PlusRequestResource;
+use App\Filament\Resources\RestaurantPaymentClaims\RestaurantPaymentClaimResource;
 use App\Models\Admin;
 use App\Support\Auth\AdminPermissions;
 use Filament\Actions\Action;
@@ -50,6 +51,8 @@ class AdminAlerts
         'order.cancelled_by_customer' => ['orders.view', 'heroicon-o-x-circle', 'danger'],
         // 2026-12-24 (phase 5): an order step succeeded but its driver-trip bookkeeping failed.
         'trip.inconsistent' => ['orders.assign', 'heroicon-o-exclamation-triangle', 'danger'],
+        // Driver phase 7: a restaurant payment made offline waits for a decision.
+        'driver.restaurant_payment_claim' => ['settlements.manage', 'heroicon-o-receipt-percent', 'warning'],
         // 2026-12-26 (phase 6): operational alerts (FulfilmentMonitor); the bell entry is the message,
         // the persistent record is `operational_alerts`, resolved only by the order itself.
         'fulfilment.confirmation_timeout' => ['fulfilment.manage', 'heroicon-o-clock', 'danger'],
@@ -103,6 +106,7 @@ class AdminAlerts
                 $url = match (true) {
                     $type === 'plus.request_submitted' => PlusRequestResource::getUrl('index'),
                     $type === 'order.cancellation_requested' => OrderCancellationRequestResource::getUrl('index'),
+                    $type === 'driver.restaurant_payment_claim' => RestaurantPaymentClaimResource::getUrl('index'),
                     $orderId !== null => OrderResource::getUrl('view', ['record' => $orderId]),
                     default => null,
                 };
