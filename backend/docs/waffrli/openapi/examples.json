@@ -2919,7 +2919,10 @@
           "status": "pending",
           "amount": null,
           "confirmed_at": null,
-          "can_confirm": true
+          "confirmed_by_me": null,
+          "can_confirm": true,
+          "on_hold": false,
+          "hold": null
          },
          "cash_collected": "0.00"
         },
@@ -3229,7 +3232,10 @@
          "status": "pending",
          "amount": null,
          "confirmed_at": null,
-         "can_confirm": true
+         "confirmed_by_me": null,
+         "can_confirm": true,
+         "on_hold": false,
+         "hold": null
         },
         "cash_collected": "0.00"
        },
@@ -7163,7 +7169,10 @@
          "status": "pending",
          "amount": null,
          "confirmed_at": null,
-         "can_confirm": true
+         "confirmed_by_me": null,
+         "can_confirm": true,
+         "on_hold": false,
+         "hold": null
         },
         "cash_collected": "0.00"
        },
@@ -7398,7 +7407,10 @@
          "status": "pending",
          "amount": null,
          "confirmed_at": null,
-         "can_confirm": true
+         "confirmed_by_me": null,
+         "can_confirm": true,
+         "on_hold": false,
+         "hold": null
         },
         "cash_collected": "0.00"
        },
@@ -8687,6 +8699,7 @@
         "status_label": "Approved",
         "submitted_at": "2026-12-27T10:11:00+00:00",
         "reviewed_at": "2026-12-27T10:11:00+00:00",
+        "submitted_by_operations": false,
         "review_note": "The restaurant confirmed the payment"
        }
       ],
@@ -8695,6 +8708,43 @@
        "per_page": 20,
        "total": 1,
        "last_page": 1
+      }
+     },
+     "status": true,
+     "error": null,
+     "statusCode": 200
+    }
+   }
+  },
+  "request": null,
+  "query": null
+ },
+ "GET /api/v1/driver/restaurant-payment-claims/{claim}": {
+  "responses": {
+   "200": {
+    "summary": "One of my late restaurant payments",
+    "value": {
+     "data": {
+      "claim": {
+       "id": 1,
+       "order_id": 1,
+       "order_number": "WFDEMO02",
+       "currency": {
+        "code": "USD",
+        "symbol": "$",
+        "decimals": 2,
+        "denomination": null
+       },
+       "amount": "6.00",
+       "operation_id": "3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11",
+       "paid_at": "2026-12-29T09:55:00+00:00",
+       "note": "No signal in the shop",
+       "status": "pending",
+       "status_label": "Pending",
+       "submitted_at": "2026-12-29T10:05:00+00:00",
+       "reviewed_at": null,
+       "submitted_by_operations": false,
+       "review_note": null
       }
      },
      "status": true,
@@ -8732,6 +8782,7 @@
        "status_label": "Pending",
        "submitted_at": "2026-12-27T10:11:00+00:00",
        "reviewed_at": null,
+       "submitted_by_operations": false,
        "review_note": null
       }
      },
@@ -8758,6 +8809,42 @@
    "operation_id": "3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11",
    "paid_at": "2026-12-27T10:05:00+00:00",
    "note": "No signal in the shop"
+  },
+  "query": null
+ },
+ "POST /api/v1/driver/orders/{order}/restaurant-payment": {
+  "responses": {
+   "409": {
+    "summary": "Somebody else may already have paid the restaurant",
+    "value": {
+     "data": {
+      "restaurant_payment": {
+       "required": true,
+       "status": "pending",
+       "amount": null,
+       "confirmed_at": null,
+       "confirmed_by_me": null,
+       "can_confirm": false,
+       "on_hold": true,
+       "hold": {
+        "reason": "previous_driver_check",
+        "message": "The previous driver may already have paid the restaurant. Do not pay. Contact operations.",
+        "since": "2026-12-29T10:00:00+00:00",
+        "claimed_by_me": false
+       }
+      }
+     },
+     "status": false,
+     "error": "Do not pay the restaurant now: it may already have been paid. If you already paid, send your payment for review and contact operations.",
+     "statusCode": 409,
+     "error_code": "restaurant_payment_on_hold"
+    }
+   }
+  },
+  "request": {
+   "amount": "6.00",
+   "currency": "USD",
+   "operation_id": "3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11"
   },
   "query": null
  }

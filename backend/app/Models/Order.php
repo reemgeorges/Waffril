@@ -243,6 +243,18 @@ class Order extends BasePlatformModel
         return $this->hasOne(OrderRestaurantPayment::class);
     }
 
+    /** Driver phase 7: late restaurant payments stated by drivers (internal). */
+    public function restaurantPaymentClaims(): HasMany
+    {
+        return $this->hasMany(RestaurantPaymentClaim::class);
+    }
+
+    /** Driver phase 7.1: did a previous driver already pay the restaurant? (internal) */
+    public function restaurantPaymentChecks(): HasMany
+    {
+        return $this->hasMany(RestaurantPaymentCheck::class);
+    }
+
     /**
      * 2026-12-26 (phase 6): internal store confirmation and preparation (null for orders approved before
      * it existed). Never part of a customer response.

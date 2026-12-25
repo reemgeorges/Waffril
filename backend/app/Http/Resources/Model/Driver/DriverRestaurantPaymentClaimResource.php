@@ -29,6 +29,8 @@ class DriverRestaurantPaymentClaimResource extends BasicResource
             'status_label' => Label::of('request_status', $claim->status),
             'submitted_at' => $claim->created_at?->toIso8601String(),
             'reviewed_at' => $claim->reviewed_at?->toIso8601String(),
+            // Phase 7.1 (additive): the operations team stated it for the driver.
+            'submitted_by_operations' => $claim->submitted_by_admin_id !== null,
             'review_note' => $claim->review_note,
         ];
     }

@@ -90,13 +90,14 @@ class ViewOrder extends ViewRecord
             $this->withdrawOfferAction(),
             $this->forceAssignAction(),
             $this->unassignAction(),
+            $this->clearRestaurantPaymentCheckAction(),
             // WAFFRLI driver API (2026-11-02): proof-of-delivery photo from the private disk.
             Action::make('deliveryPhoto')->label(__('admin.orders.delivery_photo'))->icon('heroicon-o-camera')->color('gray')
                 ->visible(fn (Order $record) => filled($record->delivery_photo_path) && AdminPermissions::currentAllows('orders.view'))
                 ->action(fn (Order $record) => Storage::disk(DriverDeliveryService::PHOTO_DISK)->download($record->delivery_photo_path)),
             ActionGroup::make([
                 $this->changeEstimateAction(), $this->adviceAction(), $this->authorizePickupAction(), $this->takeOverAction(),
-                $this->cancelAction(), $this->refundAction(),
+                $this->recordRestaurantPaymentAction(), $this->cancelAction(), $this->refundAction(),
             ])->label(__('admin.orders.more'))->button(),
         ];
     }

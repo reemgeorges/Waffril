@@ -51,7 +51,7 @@ class RestaurantPaymentClaimResource extends AdminResource
         $time = fn ($at) => $at !== null ? AdminTimezone::format($at, TableDefaults::dateTimeFormat()) : null;
 
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with(['order.branch.store', 'order.driver', 'order.restaurantPayment.driver', 'driver', 'currency', 'reviewedBy']))
+            ->modifyQueryUsing(fn ($query) => $query->with(['order.branch.store', 'order.driver', 'order.restaurantPayment.driver', 'driver', 'currency', 'reviewedBy', 'submittedBy']))
             ->columns([
                 TextColumn::make('order.order_number')->label(__('admin.fields.order_number'))->weight(FontWeight::SemiBold)
                     ->description(fn (RestaurantPaymentClaim $record) => $record->order?->branch?->store?->name)
@@ -59,7 +59,11 @@ class RestaurantPaymentClaimResource extends AdminResource
                         ->orWhereHas('driver', fn ($d) => $d->where('name', 'like', "%{$search}%")))
                     ->url(fn (RestaurantPaymentClaim $record) => AdminPermissions::currentAllows('orders.view') ? OrderResource::getUrl('view', ['record' => $record->order_id]) : null),
                 TextColumn::make('driver.name')->label(__('admin.fields.driver'))
-                    ->description(fn (RestaurantPaymentClaim $record) => $record->paid_at ? __('admin.restaurant_payment_claims.paid_at', ['time' => $time($record->paid_at)]) : __('admin.restaurant_payment_claims.paid_at_unknown')),
+                    ->description(fn (RestaurantPaymentClaim $record) => match (true) {
+                        $record->submitted_by_admin_id !== null => __('admin.restaurant_payment_checks.recorded_by', ['admin' => $record->submittedBy?->name ?? '—']),
+                        $record->paid_at !== null => __('admin.restaurant_payment_claims.paid_at', ['time' => $time($record->paid_at)]),
+                        default => __('admin.restaurant_payment_claims.paid_at_unknown'),
+                    }),
                 TextColumn::make('amount')->label(__('admin.restaurant_terms.payable'))->formatStateUsing(fn ($state, $record) => Fields::formatMoney($state, $record->currency)),
                 TextColumn::make('order.status')->label(__('admin.fields.order_status'))->badge()
                     ->formatStateUsing(fn ($state) => $state?->label())->color(fn ($state) => $state?->color())

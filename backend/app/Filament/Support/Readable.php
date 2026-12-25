@@ -71,6 +71,7 @@ final class Readable
         'mode' => ['processing_mode'],
         'role' => ['store_role'],
         'permissions' => ['store_permission'],
+        'statement' => ['restaurant_payment_statement'],
     ];
 
     /**

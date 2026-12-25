@@ -103,10 +103,17 @@ return [
             'already_submitted' => 'You already sent a different amount for this order.',
             'already_recorded' => 'Your restaurant payment for this order is already recorded.',
             'use_confirmation' => 'The order is still with you: confirm the restaurant payment in the order.',
+            'not_found' => 'This payment does not exist.',
             'operation_reused' => 'This operation id was already used for another order.',
         ],
         'restaurant_payment' => [
             'confirmed' => 'Restaurant payment confirmed.',
+            'on_hold' => 'Do not pay the restaurant now: it may already have been paid. If you already paid, send your payment for review and contact operations.',
+            'hold' => [
+                'claim_under_review' => 'Another driver may already have paid the restaurant. Do not pay. The operations team is checking it.',
+                'previous_driver_check' => 'The previous driver may already have paid the restaurant. Do not pay. Contact operations.',
+                'own_claim' => 'Your payment is being reviewed. Do not pay again.',
+            ],
             'not_applicable' => 'This order has no restaurant payment to confirm.',
             'not_allowed' => 'The restaurant payment can only be confirmed while the order is with you, before delivery.',
             'amount_mismatch' => 'The amount must equal the restaurant payable: :amount. If the restaurant asked for a different amount, report a problem.',

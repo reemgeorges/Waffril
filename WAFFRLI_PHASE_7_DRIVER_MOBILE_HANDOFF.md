@@ -274,6 +274,8 @@ Every order message now has the tag `order-{order_id}`: assigned, reassigned, ca
 
 ## 6. Restaurant paid while offline
 
+> Extended by `WAFFRLI_PHASE_7_1_DRIVER_MOBILE_HANDOFF.md` (payment on hold).
+
 This did not exist. It does now.
 
 **When to use it.** `POST orders/{id}/restaurant-payment` stays the normal way and is unchanged. When the saved request finally gets 404 (order with another driver) or 409 `restaurant_payment_not_allowed` (cancelled or delivered), send the claim instead, with the **same** `operation_id`.

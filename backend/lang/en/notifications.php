@@ -40,6 +40,8 @@ return [
             'approved' => 'Your restaurant payment for :number was approved.',
             'rejected' => 'Your restaurant payment for :number was not approved. Open it to see the reason.',
             'covered' => 'The restaurant was already paid for order :number. Do not pay again.',
+            'on_hold' => 'Order :number: do not pay the restaurant now. It may already have been paid. Open the order.',
+            'released' => 'Order :number: you can pay the restaurant now.',
         ],
         'trip_title' => 'WAFFRLI trip',
         'trip' => [

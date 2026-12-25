@@ -3396,6 +3396,39 @@ paths:
       security:
         -
           bearerAuth: []
+  '/api/v1/driver/restaurant-payment-claims/{claim}':
+    get:
+      tags:
+        - driver
+      operationId: driver.restaurantPaymentClaimsClaim.get
+      summary: 'Driverrestaurantpaymentclaimcontroller Show'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: claim
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
   /api/v1/driver/support:
     get:
       tags:

@@ -1,0 +1,26 @@
+meta {
+  name: One late restaurant payment - unknown
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{base_url}}/api/v1/driver/restaurant-payment-claims/999999999
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 404", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}
+
+docs {
+  One of the driver's own late restaurant payments, for a notification with claim_id. Another driver's claim is 404.
+}

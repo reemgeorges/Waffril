@@ -21,7 +21,9 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Order;
+use App\Models\RestaurantPaymentClaim;
 use App\Services\Delivery\DeliveryOfferService;
+use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Support\Time\AdminTimezone;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\IconEntry;
@@ -155,7 +157,7 @@ class OrderResource extends AdminResource
                             TextEntry::make('restaurant_payment_state')->label(__('admin.restaurant_terms.payment'))->inlineLabel()->alignEnd()
                                 ->state(fn (Order $record) => ($p = $record->restaurantPayment) !== null
                                     ? __('admin.restaurant_terms.payment_confirmed', ['driver' => $p->driver?->name, 'time' => $p->confirmed_at?->timezone(config('app.timezone'))->format('Y-m-d H:i')])
-                                    : __('admin.restaurant_terms.payment_pending'))
+                                    : self::pendingRestaurantPayment($record))
                                 ->visible(fn (Order $record) => $record->restaurant_payable_amount !== null),
                         ]),
                 ]),
@@ -293,6 +295,16 @@ class OrderResource extends AdminResource
             OrderRatingsRelationManager::class,
             DriverRatingsRelationManager::class,
         ];
+    }
+
+    /** Driver phase 7.1: why the restaurant payment is stopped, if it is. */
+    protected static function pendingRestaurantPayment(Order $record): string
+    {
+        return match (true) {
+            $record->restaurantPaymentClaims->contains('status', RestaurantPaymentClaim::STATUS_PENDING) => __('admin.restaurant_payment_checks.state_claim'),
+            in_array($record->status, [OrderStatus::Accepted, ...OrderStatus::onTheRoadCases()], true) && ($check = RestaurantPaymentHoldService::openChecks($record)->first()) !== null => __('admin.restaurant_payment_checks.state_check', ['driver' => $check->driver?->name ?? '—']),
+            default => __('admin.restaurant_terms.payment_pending'),
+        };
     }
 
     public static function getPages(): array

@@ -21,6 +21,7 @@ use App\Services\Catalog\BranchHoursService;
 use App\Services\Catalog\StorePackageService;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\DriverRecommendationService;
+use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Plus\PlusService;
 use App\Services\Realtime\Notify;
@@ -153,14 +154,14 @@ class OrderAdminService
      * delivery offers are enabled it is refused: drivers must accept an
      * offer; the only direct path is forceAssignDriver (emergencies).
      */
-    public function assignDriver(Order $order, Driver $driver, Admin $admin): Order
+    public function assignDriver(Order $order, Driver $driver, Admin $admin, ?string $restaurantPaymentStatement = null): Order
     {
         $this->authorize($admin, 'orders.assign');
         if (DeliveryOfferService::enabled()) {
             throw new BusinessRuleException(__('admin.errors.dispatch_direct_assignment_disabled'), 409);
         }
 
-        return $this->assignDirectly($order, $driver, $admin, 'order.driver_assigned', []);
+        return $this->assignDirectly($order, $driver, $admin, 'order.driver_assigned', [], $restaurantPaymentStatement);
     }
 
     /**
@@ -169,7 +170,7 @@ class OrderAdminService
      * usual status and eligibility rules; any pending offer is withdrawn in
      * the same transaction (OrderStateMachine hook, reason admin_override).
      */
-    public function forceAssignDriver(Order $order, Driver $driver, Admin $admin, string $reason): Order
+    public function forceAssignDriver(Order $order, Driver $driver, Admin $admin, string $reason, ?string $restaurantPaymentStatement = null): Order
     {
         $this->authorize($admin, 'orders.force_assign');
         $reason = trim($reason);
@@ -180,12 +181,16 @@ class OrderAdminService
         return $this->assignDirectly($order, $driver, $admin, 'order.driver_force_assigned', [
             'reason' => mb_substr($reason, 0, 500),
             'pending_offer_id' => DeliveryOffer::query()->where('pending_order_marker', $order->getKey())->value('id'),
-        ]);
+        ], $restaurantPaymentStatement);
     }
 
-    protected function assignDirectly(Order $order, Driver $driver, Admin $admin, string $auditAction, array $auditExtra): Order
+    /**
+     * @param  string|null  $restaurantPaymentStatement  driver phase 7.1: whether the previous driver already paid the
+     *                                                   restaurant (RestaurantPaymentHoldService::PAID|NOT_PAID); anything else is "unknown"
+     */
+    protected function assignDirectly(Order $order, Driver $driver, Admin $admin, string $auditAction, array $auditExtra, ?string $restaurantPaymentStatement): Order
     {
-        return DB::transaction(function () use ($order, $driver, $admin, $auditAction, $auditExtra) {
+        return DB::transaction(function () use ($order, $driver, $admin, $auditAction, $auditExtra, $restaurantPaymentStatement) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
 
             if (! in_array($order->status, [OrderStatus::Accepted, OrderStatus::Assigned], true)) {
@@ -197,6 +202,7 @@ class OrderAdminService
             }
 
             $previousDriverId = $order->driver_id;
+            $paymentUnclear = (int) $previousDriverId !== (int) $driver->id && RestaurantPaymentHoldService::needsAnswer($order);
             $order = $this->machine->transition($order, OrderStatus::Assigned, 'admin', $admin->id, [
                 'driver_id' => $driver->id,
                 'assigned_at' => now(),
@@ -207,8 +213,13 @@ class OrderAdminService
 
             AdminAudit::log($auditAction, $order, ['driver_id' => $driver->id] + array_filter($auditExtra, fn ($v) => $v !== null), $admin);
 
+            if ($paymentUnclear) {
+                app(RestaurantPaymentHoldService::class)->handover($order, (int) $previousDriverId, $admin, $restaurantPaymentStatement);
+            }
+
             // WAFFRLI driver API (2026-11-02): stored driver notifications.
             Notify::send($driver, new DriverOrderUpdate('assigned', $order), storeWhenMuted: true);
+            app(RestaurantPaymentHoldService::class)->announceToNewDriver($order, $driver);
             if ($previousDriverId && $previousDriverId !== $driver->id) {
                 if ($previous = Driver::find($previousDriverId)) {
                     Notify::send($previous, new DriverOrderUpdate('unassigned', $order), storeWhenMuted: true);
@@ -219,13 +230,14 @@ class OrderAdminService
         });
     }
 
-    public function unassignDriver(Order $order, Admin $admin): Order
+    public function unassignDriver(Order $order, Admin $admin, ?string $restaurantPaymentStatement = null): Order
     {
         $this->authorize($admin, 'orders.assign');
 
-        return DB::transaction(function () use ($order, $admin) {
+        return DB::transaction(function () use ($order, $admin, $restaurantPaymentStatement) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
             $previous = $order->driver_id;
+            $paymentUnclear = RestaurantPaymentHoldService::needsAnswer($order);
 
             $order = $this->machine->transition($order, OrderStatus::Accepted, 'admin', $admin->id, [
                 'driver_id' => null,
@@ -235,6 +247,9 @@ class OrderAdminService
             ], 'driver unassigned', $previous);
 
             AdminAudit::log('order.driver_unassigned', $order, ['driver_id' => $previous], $admin);
+            if ($paymentUnclear) {
+                app(RestaurantPaymentHoldService::class)->handover($order, (int) $previous, $admin, $restaurantPaymentStatement);
+            }
             if ($previous) {
                 if ($previousDriver = Driver::find($previous)) {
                     Notify::send($previousDriver, new DriverOrderUpdate('unassigned', $order), storeWhenMuted: true);
