@@ -81,7 +81,7 @@ class StoreAccountsRelationManager extends RelationManager
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['branches', 'store'])->withCount('tokens')
                 ->addSelect(['push_devices' => DeviceToken::query()->selectRaw('COUNT(*)')->whereColumn('tokenable_id', 'store_accounts.id')
-                    ->where('tokenable_type', (new StoreAccount)->getMorphClass())->where('is_active', true)]))
+                    ->deliverable((new StoreAccount)->getMorphClass())]))
             ->heading(__('fulfilment.store_app.accounts'))
             ->description(fn () => $this->usage())
             ->columns([

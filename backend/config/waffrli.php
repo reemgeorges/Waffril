@@ -176,6 +176,33 @@ return [
         'stale_retention_days' => (int) env('WAFFRLI_ERROR_STALE_RETENTION_DAYS', 90),
     ],
 
+    /*
+    | App sessions nobody uses any more (e.g. signed out offline and never opened again).
+    | "Unused" = no API request at all; every request renews the session. Both rules are OFF
+    | until the project owner approves the periods: docs/waffrli/stale-sessions.md.
+    */
+    'sessions' => [
+        // Reversible: no push to a session unused for push_idle_days. It stays signed in, and
+        // opening the app is enough to receive again.
+        'push_pause_enabled' => (bool) env('WAFFRLI_PUSH_PAUSE_ENABLED', false),
+        'push_idle_days' => [
+            'customer' => (int) env('WAFFRLI_PUSH_IDLE_DAYS_CUSTOMER', 60),
+            'driver' => (int) env('WAFFRLI_PUSH_IDLE_DAYS_DRIVER', 30),
+            'store' => (int) env('WAFFRLI_PUSH_IDLE_DAYS_STORE', 30),
+        ],
+        // Not reversible: the session is deleted and the person signs in again.
+        'cleanup_enabled' => (bool) env('WAFFRLI_SESSION_CLEANUP_ENABLED', false),
+        'idle_days' => [
+            'customer' => (int) env('WAFFRLI_SESSION_IDLE_DAYS_CUSTOMER', 180),
+            'driver' => (int) env('WAFFRLI_SESSION_IDLE_DAYS_DRIVER', 90),
+            'store' => (int) env('WAFFRLI_SESSION_IDLE_DAYS_STORE', 90),
+        ],
+        // Push tokens that were switched off are deleted after this many days (same switch).
+        'push_token_retention_days' => (int) env('WAFFRLI_PUSH_TOKEN_RETENTION_DAYS', 90),
+        // Sessions ended per kind of account and run.
+        'batch' => (int) env('WAFFRLI_SESSION_CLEANUP_BATCH', 1000),
+    ],
+
     'push' => [
         'enabled' => (bool) env('WAFFRLI_PUSH_ENABLED', false),
         'driver' => env('WAFFRLI_PUSH_DRIVER', 'fake'),

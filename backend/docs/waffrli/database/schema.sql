@@ -570,6 +570,7 @@ CREATE TABLE `device_tokens` (
   `platform` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unknown',
   `device_name` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `device_id` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `access_token_id` bigint unsigned DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `last_seen_at` timestamp NULL DEFAULT NULL,
   `revoked_at` timestamp NULL DEFAULT NULL,
@@ -579,7 +580,8 @@ CREATE TABLE `device_tokens` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `device_tokens_token_unique` (`token`),
   KEY `device_tokens_tokenable_type_tokenable_id_index` (`tokenable_type`,`tokenable_id`),
-  KEY `device_tokens_owner_device_idx` (`tokenable_type`,`tokenable_id`,`device_id`)
+  KEY `device_tokens_owner_device_idx` (`tokenable_type`,`tokenable_id`,`device_id`),
+  KEY `device_tokens_session_idx` (`access_token_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `driver_cash_settlement_receipts`;
