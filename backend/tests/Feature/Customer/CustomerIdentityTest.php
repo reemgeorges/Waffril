@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\Otp;
 use App\Models\User;
 use App\Services\Messaging\FakeTextGateway;
+use App\Services\Push\DeviceTokenService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -233,5 +234,23 @@ class CustomerIdentityTest extends CustomerTestCase
     {
         // No peek token configured in the test environment → the route is not registered at all.
         $this->assertFalse(collect(Route::getRoutes()->getRoutes())->contains(fn ($route) => $route->uri() === 'api/v1/dev/otp'));
+    }
+
+    /** Stale sessions: the phone's push token follows the new session, also before the app registers it again. */
+    public function test_signing_in_again_on_the_same_phone_keeps_its_push_token(): void
+    {
+        $user = $this->demoCustomer(1);
+        $first = $this->loginCustomer($user, 'phone-a');
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer '.$first)->postJson('/api/v1/customer/device-tokens', ['token' => 'fcm-test-token-'.str_repeat('x', 30), 'platform' => 'android', 'device_id' => 'phone-a'])->assertOk();
+        $this->travel(2)->minutes();
+        $devices = app(DeviceTokenService::class);
+
+        $second = $this->loginCustomer($user, 'phone-a');
+        $this->assertSame([(int) $second], $devices->activeFor($user)->pluck('access_token_id')->map(fn ($id) => (int) $id)->all());
+
+        $this->travel(2)->minutes();
+        $this->loginCustomer($user, 'phone-b');
+        $this->assertTrue($devices->activeFor($user)->isEmpty());
     }
 }

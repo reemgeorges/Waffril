@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * WAFFRLI (2026-11-03) — FCM device tokens of customers and drivers.
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\Log;
  *   deactivates every other token of the account.
  * - Drivers: at most waffrli.push.max_driver_devices active tokens; the
  *   least recently seen are deactivated.
+ * - A token belongs to the session that registered it: when that session
+ *   ends in any way, no push goes to it (DeviceToken::scopeDeliverable).
  * - Update / remove only the caller's own rows (others are 404).
  * - Token values are never logged or returned in full.
  */
@@ -41,6 +44,7 @@ class DeviceTokenService
                 'tokenable_id' => $owner->getKey(),
                 'platform' => $data['platform'],
                 'device_id' => $data['device_id'] ?? null,
+                'access_token_id' => self::sessionId($owner),
                 'device_name' => $data['device_name'] ?? null,
                 'is_active' => true,
                 'revoked_at' => null,
@@ -74,7 +78,7 @@ class DeviceTokenService
             $token->forceFill(array_filter([
                 'platform' => $data['platform'] ?? null,
                 'device_name' => $data['device_name'] ?? null,
-            ], fn ($v) => $v !== null) + ['is_active' => true, 'revoked_at' => null, 'last_seen_at' => now()])->save();
+            ], fn ($v) => $v !== null) + ['access_token_id' => self::sessionId($owner), 'is_active' => true, 'revoked_at' => null, 'last_seen_at' => now()])->save();
 
             $this->enforceDeviceLimit($owner, $token);
 
@@ -96,7 +100,49 @@ class DeviceTokenService
     /** @return Collection<int, DeviceToken> active tokens a push may go to */
     public function activeFor(Model $owner): Collection
     {
-        return $this->ownedBy($owner)->where('is_active', true)->get();
+        return $this->ownedBy($owner)->deliverable($owner->getMorphClass())->get();
+    }
+
+    /** The session making this request: the push token lives as long as it does. */
+    public static function sessionId(Model $owner): ?int
+    {
+        $session = method_exists($owner, 'currentAccessToken') ? $owner->currentAccessToken() : null;
+
+        return $session instanceof PersonalAccessToken ? (int) $session->getKey() : null;
+    }
+
+    /** A new session on the same device takes over the device's push token (the old session ends with it). */
+    public function moveToSession(Model $owner, string $deviceId, int $sessionId): void
+    {
+        $this->ownedBy($owner)->where('device_id', $deviceId)->where('is_active', true)->update(['access_token_id' => $sessionId]);
+    }
+
+    /**
+     * Sign-out of the current session: switches off the device's tokens, or all of the account's when the app
+     * sends no device_id. A sign-out that arrives late (it was made offline) never touches a token that a
+     * newer session of the same account has registered since.
+     */
+    public function signOut(Model $owner, ?int $sessionId, ?string $deviceId): void
+    {
+        $this->ownedBy($owner)->where('is_active', true)
+            ->when(filled($deviceId), fn ($q) => $q->where('device_id', $deviceId)
+                ->when($sessionId !== null, fn ($q) => $q->where(fn ($q) => $q->whereNull('access_token_id')->orWhere('access_token_id', '<=', $sessionId))))
+            ->update(['is_active' => false, 'revoked_at' => now()]);
+    }
+
+    /** The account's other sessions ended (password change): their phones get no push. */
+    public function keepOnlySession(Model $owner, int $sessionId): void
+    {
+        $active = fn () => $this->ownedBy($owner)->where('is_active', true);
+        // A token without a known session may be this very phone: it is switched off only when this phone's own token is known.
+        $known = $active()->where('access_token_id', $sessionId)->exists();
+        $active()->where(fn ($q) => $q->where('access_token_id', '!=', $sessionId)->when($known, fn ($q) => $q->orWhereNull('access_token_id')))
+            ->update(['is_active' => false, 'revoked_at' => now()]);
+    }
+
+    public function deactivateAll(Model $owner): void
+    {
+        $this->ownedBy($owner)->where('is_active', true)->update(['is_active' => false, 'revoked_at' => now()]);
     }
 
     public function deactivate(DeviceToken $token, string $reason): void

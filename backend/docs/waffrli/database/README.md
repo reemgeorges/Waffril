@@ -85,7 +85,7 @@ Stored as JSON `{"ar": …, "en": …}` (spatie/laravel-translatable); the API r
 | [`delivery_areas`](#delivery-areas) | 14 | cities | delivery_fee_rules, orders |
 | [`delivery_fee_rules`](#delivery-fee-rules) | 12 | cities, delivery_areas, admins | orders |
 | [`delivery_offers`](#delivery-offers) | 19 | drivers, admins, orders | orders |
-| [`device_tokens`](#device-tokens) | 13 |  |  |
+| [`device_tokens`](#device-tokens) | 14 |  |  |
 | [`driver_cash_settlement_receipts`](#driver-cash-settlement-receipts) | 8 | admins, driver_cash_settlements |  |
 | [`driver_cash_settlements`](#driver-cash-settlements) | 15 | currencies, drivers, admins | driver_cash_settlement_receipts, order_payments, order_restaurant_payments |
 | [`driver_daily_distances`](#driver-daily-distances) | 10 | drivers |  |
@@ -997,6 +997,7 @@ Primary key: `id`
 | `platform` | `varchar(255)` | no | `unknown` |  |
 | `device_name` | `varchar(255)` | yes |  |  |
 | `device_id` | `varchar(255)` | yes |  |  |
+| `access_token_id` | `bigint unsigned` | yes |  |  |
 | `is_active` | `tinyint(1)` | no | `1` |  |
 | `last_seen_at` | `timestamp` | yes |  |  |
 | `revoked_at` | `timestamp` | yes |  |  |
@@ -1007,6 +1008,7 @@ Primary key: `id`
 Indexes:
 
 - index `device_tokens_owner_device_idx` (tokenable_type, tokenable_id, device_id)
+- index `device_tokens_session_idx` (access_token_id)
 - **unique** `device_tokens_token_unique` (token)
 - index `device_tokens_tokenable_type_tokenable_id_index` (tokenable_type, tokenable_id)
 

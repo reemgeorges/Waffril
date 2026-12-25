@@ -7,6 +7,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\DeviceToken;
 use App\Models\User;
 use App\Services\Customer\CustomerAccountService;
+use App\Services\Push\DeviceTokenService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -106,10 +107,9 @@ class CustomerAuthService
 
     public function logout(User $user, ?string $deviceId): void
     {
+        $sessionId = DeviceTokenService::sessionId($user);
         $user->currentAccessToken()?->delete();
-        DeviceToken::query()->where('tokenable_type', $user->getMorphClass())->where('tokenable_id', $user->id)
-            ->when($deviceId, fn ($query) => $query->where('device_id', $deviceId))
-            ->update(['is_active' => false, 'revoked_at' => now()]);
+        app(DeviceTokenService::class)->signOut($user, $sessionId, $deviceId);
     }
 
     public function requestRecoveryOtp(string $phone, ?string $ip): array
@@ -183,7 +183,12 @@ class CustomerAuthService
                 ->where(fn ($query) => $query->whereNull('device_id')->orWhere('device_id', '!=', (string) ($device['device_id'] ?? '')))
                 ->update(['is_active' => false, 'revoked_at' => now()]);
 
-            return $user->createToken(mb_substr((string) ($device['device_name'] ?? 'customer-app'), 0, 100), ['user', '*'])->plainTextToken;
+            $session = $user->createToken(mb_substr((string) ($device['device_name'] ?? 'customer-app'), 0, 100), ['user', '*']);
+            if (filled($device['device_id'] ?? null)) {
+                app(DeviceTokenService::class)->moveToSession($user, (string) $device['device_id'], (int) $session->accessToken->getKey());
+            }
+
+            return $session->plainTextToken;
         });
     }
 }

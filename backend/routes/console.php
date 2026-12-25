@@ -41,3 +41,7 @@ Schedule::command('waffrli:prune-errors')->dailyAt('00:35')->withoutOverlapping(
 // WAFFRLI (2026-12-24, phase 6): personal data of closed accounts after their recovery window.
 // The command itself does nothing until WAFFRLI_PERSONAL_DATA_CLEANUP_ENABLED is true.
 Schedule::command('waffrli:anonymize-closed-accounts')->dailyAt('00:45')->withoutOverlapping(60);
+
+// WAFFRLI (stale sessions): app sessions unused for months and their push tokens.
+// The command itself does nothing until WAFFRLI_SESSION_CLEANUP_ENABLED is true.
+Schedule::command('waffrli:cleanup-stale-sessions')->dailyAt('00:55')->withoutOverlapping(60);

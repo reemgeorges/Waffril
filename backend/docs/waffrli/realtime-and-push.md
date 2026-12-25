@@ -149,7 +149,7 @@ The offer events are the one exception that carries amounts: `payment.cash_to_co
 | Queued send per token | `App\Jobs\Push\SendPushMessage`: 3 tries with backoff, dedupe per (notification, token), skipped while the recipient's channel is occupied (app open), unregistered tokens deactivated |
 | Replacement and quiet channel (2026-12-27) | optional `tag` (Android notification tag, `apns-collapse-id`): a later message with the same tag replaces the one shown; optional `channel` without a sound. Driver order messages use `order-{id}` and, for a changed time or a delay, `driver_order_updates`. A channel the app has not created falls back to its default channel. A data-only withdrawal is not sent |
 | Notification channel | `App\Notifications\Channels\PushChannel` (`database` + `broadcast` + push via `App\Notifications\AppNotification`) |
-| Tokens | `App\Services\Push\DeviceTokenService`: customers get one active device; drivers up to 3 **devices** (a refreshed token from the same `device_id` replaces the old one, 2026-11-13); owner-only update/remove; a token moves to whoever signs in on the device; customer **and driver** logout stop push to the device |
+| Tokens | `App\Services\Push\DeviceTokenService`: customers get one active device; drivers up to 3 **devices** (a refreshed token from the same `device_id` replaces the old one, 2026-11-13); owner-only update/remove; a token moves to whoever signs in on the device; customer **and driver** logout stop push to the device. A token belongs to the session that registered it and gets nothing once that session ends (2026-12-25, [stale-sessions.md](stale-sessions.md)) |
 
 ### Environment
 

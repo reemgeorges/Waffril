@@ -4,9 +4,9 @@ namespace App\Services\Driver;
 
 use App\Exceptions\BusinessRuleException;
 use App\Jobs\Delivery\RecoverDeliveryDispatch;
-use App\Models\DeviceToken;
 use App\Models\Driver;
 use App\Services\Delivery\DeliveryOfferService;
+use App\Services\Push\DeviceTokenService;
 use App\Services\Realtime\Realtime;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -51,14 +51,12 @@ class DriverAccountService
      */
     public function logout(Driver $driver, ?string $deviceId = null): void
     {
+        $sessionId = DeviceTokenService::sessionId($driver);
         $driver->currentAccessToken()?->delete();
-        DeviceToken::query()->where('tokenable_type', $driver->getMorphClass())->where('tokenable_id', $driver->id)
-            ->when(filled($deviceId), fn ($query) => $query->where('device_id', $deviceId))
-            ->where('is_active', true)
-            ->update(['is_active' => false, 'revoked_at' => now()]);
+        app(DeviceTokenService::class)->signOut($driver, $sessionId, $deviceId);
     }
 
-    /** Changes the password and revokes every OTHER token of this driver. */
+    /** Changes the password and ends every OTHER session of this driver, including push to those phones. */
     public function changePassword(Driver $driver, string $current, string $new): void
     {
         if (! Hash::check($current, $driver->password)) {
@@ -69,6 +67,8 @@ class DriverAccountService
             $driver->forceFill(['password' => $new])->save();
             $currentId = $driver->currentAccessToken()?->id;
             $driver->tokens()->when($currentId, fn ($query) => $query->whereKeyNot($currentId))->delete();
+            $tokens = app(DeviceTokenService::class);
+            $currentId ? $tokens->keepOnlySession($driver, (int) $currentId) : $tokens->deactivateAll($driver);
         });
     }
 

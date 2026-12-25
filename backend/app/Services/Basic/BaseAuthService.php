@@ -160,6 +160,7 @@ abstract class BaseAuthService
                 'platform'       => $deviceMeta['platform'] ?? 'unknown',
                 'device_name'    => $deviceMeta['device_name'] ?? null,
                 'device_id'      => $deviceId,
+                'access_token_id' => null,
                 'is_active'      => true,
                 'last_seen_at'    => now(),
                 'revoked_at'     => null,

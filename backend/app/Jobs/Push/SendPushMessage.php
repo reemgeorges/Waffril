@@ -79,7 +79,8 @@ class SendPushMessage implements ShouldQueue
     protected function deliver(PushTransport $transport, ChannelPresence $presence, DeviceTokenService $tokens): string
     {
         $token = DeviceToken::query()->find($this->deviceTokenId);
-        if (! $token || ! $token->is_active) {
+        // Checked again here: the session may have ended while the message waited in the queue.
+        if (! $token || ! DeviceToken::query()->whereKey($token->id)->deliverable($token->tokenable_type)->exists()) {
             return 'skipped_inactive';
         }
         if (isset($this->message['expires_at']) && ! now()->lessThan(Carbon::parse($this->message['expires_at']))) {

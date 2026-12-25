@@ -6,6 +6,7 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\DeviceToken;
 use App\Models\PersonalAccessToken;
 use App\Models\StoreAccount;
+use App\Services\Push\DeviceTokenService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -46,7 +47,11 @@ class StoreAuthService
             // Signing in again on the same device replaces its previous session.
             $this->sessionsOf($account)->filter(fn (PersonalAccessToken $t) => self::deviceOf($t) === $deviceId)->each->delete();
         }
-        $token = $account->createToken(mb_substr($deviceName ?: 'store-app', 0, 100), $abilities)->plainTextToken;
+        $session = $account->createToken(mb_substr($deviceName ?: 'store-app', 0, 100), $abilities);
+        if (filled($deviceId)) {
+            app(DeviceTokenService::class)->moveToSession($account, $deviceId, (int) $session->accessToken->getKey());
+        }
+        $token = $session->plainTextToken;
         $account->forceFill(['last_login_at' => now(), 'last_activity_at' => now()])->save();
 
         return ['token' => $token, 'account' => $account];

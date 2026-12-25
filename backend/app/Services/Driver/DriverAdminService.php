@@ -5,8 +5,9 @@ namespace App\Services\Driver;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Admin;
 use App\Models\Driver;
-use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Audit\AdminAudit;
+use App\Services\Delivery\DeliveryOfferService;
+use App\Services\Push\DeviceTokenService;
 use App\Support\Auth\AdminPermissions;
 
 /**
@@ -25,6 +26,7 @@ class DriverAdminService
         $driver->forceFill(['is_active' => $active] + ($active ? [] : ['availability' => Driver::AVAILABILITY_OFFLINE]))->save();
         if (! $active) {
             $driver->tokens()->delete();
+            app(DeviceTokenService::class)->deactivateAll($driver);
             $this->withdrawOffer($driver);
         }
         AdminAudit::log($active ? 'driver.activated' : 'driver.deactivated', $driver, [], $admin);

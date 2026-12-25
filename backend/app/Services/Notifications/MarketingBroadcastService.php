@@ -5,6 +5,7 @@ namespace App\Services\Notifications;
 use App\Exceptions\BusinessRuleException;
 use App\Jobs\Push\SendMarketingBroadcast;
 use App\Models\Admin;
+use App\Models\DeviceToken;
 use App\Models\Driver;
 use App\Models\MarketingBroadcast;
 use App\Models\User;
@@ -120,9 +121,8 @@ class MarketingBroadcastService
             $counts[$group] = (clone $query)->count();
             $table = $query->getModel()->getTable();
             $morph = $query->getModel()->getMorphClass();
-            $withDevice += (clone $query)->whereExists(fn ($t) => $t->selectRaw('1')->from('device_tokens')
-                ->whereColumn('device_tokens.tokenable_id', $table.'.id')->where('device_tokens.tokenable_type', $morph)
-                ->where('device_tokens.is_active', true))->count();
+            $withDevice += (clone $query)->whereExists(DeviceToken::query()->selectRaw('1')->deliverable($morph)
+                ->whereColumn('device_tokens.tokenable_id', $table.'.id')->toBase())->count();
         }
 
         return ['groups' => $counts, 'total' => array_sum($counts), 'with_device' => $withDevice];
