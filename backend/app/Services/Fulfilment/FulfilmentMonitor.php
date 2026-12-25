@@ -144,7 +144,9 @@ class FulfilmentMonitor
         if ($f->state->isConfirmed()) {
             $assigned = $order->status === OrderStatus::Assigned;
             if ($f->state === FulfilmentState::Preparing) {
-                $times[] = $f->current_ready_at;
+                if ($f->isAppMode()) {
+                    $times[] = $f->current_ready_at;
+                }
                 if (! $assigned) {
                     $times[] = $this->unassignedAlertAt($f);
                     if (PlatformSettings::get('fulfilment.smart_dispatch') && $now->lt($this->unassignedAlertAt($f))) {
@@ -193,7 +195,10 @@ class FulfilmentMonitor
             $f->forceFill(['overdue_notified_at' => $now]);
             FulfilmentLog::record($f, 'preparation_overdue', Actor::system(), ['new_ready_at' => $f->current_ready_at]);
             StoreNotifier::order($order, $f, 'preparation_overdue', 'v'.$f->revision);
-            DriverFulfilmentNotifier::send($order, $f, 'preparation_overdue');
+            // Not when the driver may collect anyway (taken over, or pickup authorized by an administrator).
+            if ($f->isStoreManaged() && $f->pickup_authorized_at === null) {
+                DriverFulfilmentNotifier::send($order, $f, 'preparation_overdue');
+            }
         }
 
         $f->next_due_at = $this->nextDue($f, $order, $now);

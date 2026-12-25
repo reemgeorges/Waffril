@@ -98,6 +98,13 @@ return [
     ],
     'driver' => [
         // 2026-12-23: restaurant payment confirmation at pickup.
+        'restaurant_payment_claim' => [
+            'submitted' => 'Your payment was sent for review.',
+            'already_submitted' => 'You already sent a different amount for this order.',
+            'already_recorded' => 'Your restaurant payment for this order is already recorded.',
+            'use_confirmation' => 'The order is still with you: confirm the restaurant payment in the order.',
+            'operation_reused' => 'This operation id was already used for another order.',
+        ],
         'restaurant_payment' => [
             'confirmed' => 'Restaurant payment confirmed.',
             'not_applicable' => 'This order has no restaurant payment to confirm.',

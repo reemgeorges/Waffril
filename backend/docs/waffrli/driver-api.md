@@ -336,6 +336,31 @@ Work order for the app: `docs/mobile/driver-flutter-phase-6-complete-prompt.md`.
   `driver.order_preparation_overdue`, `driver.order_pickup_authorized`; live event
   `order.preparation_changed` on the driver's own channel.
 
+## Driver phase 7 additions (2026-12-27)
+
+Additive, except that `preparation.expected_ready_at` is now null when nobody at the store reports
+readiness. Examples: `WAFFRLI_PHASE_7_DRIVER_MOBILE_HANDOFF.md` in the repository root.
+
+* **Stores without the application** (and orders an administrator took over): `readiness_tracked: false`,
+  `expected_ready_at: null`, `is_overdue: false`, no `driver.order_preparation_overdue`.
+  `estimated_ready_at` keeps the administrator's estimate: show it as an estimate, never as a countdown.
+  With `readiness_tracked: true` both times are equal and everything works as before.
+* **`pickup_authorized_by_admin`, `pickup_authorized_at`**: an administrator allowed the pickup before the
+  store was ready. Stored with the order, so a restart, a new sign-in or a new driver changes nothing.
+  `can_pick_up` stays the authority for the button. The driver hears of no delay after an authorization.
+* **`trip.orders[]`** adds `store {id, name}` and `preparation` (null once the order left this driver).
+* **`GET /support`** is public (60 per minute and IP): `support_phone`, `support_whatsapp`, `support_email`,
+  `support_phones[] {phone, label, is_whatsapp, whatsapp_url}`; labels follow `Accept-Language`.
+* **Late restaurant payments**: `POST /restaurant-payment-claims`
+  `{order_id, amount, currency?, operation_id, paid_at?, note?}` and `GET /restaurant-payment-claims?status=`.
+  For an order that was cancelled, delivered or given to another driver before the confirmation arrived.
+  An administrator with `settlements.manage` decides under Finance > Late restaurant payments; nothing is
+  recorded before. An approval writes the order's one restaurant payment for the driver who paid, on the
+  settlement day of the approval, and tells the current driver not to pay again
+  (`driver.restaurant_payment_covered`). When the order already has a payment, approval is refused.
+* **Push**: `tag` `order-{id}` on every order message, so the newest replaces the one shown, and the quiet
+  Android channel `driver_order_updates` for a changed time and a delay.
+
 ## Office arrival status and error codes
 
 * **`return.arrival_verification`** on every trip (`GET /trip`, `GET /trips`, trip actions):

@@ -16,6 +16,9 @@ class DriverPreparationUpdate extends AppNotification
 {
     public const KINDS = ['estimate_changed' => ['preparing'], 'ready' => ['ready'], 'preparation_overdue' => ['preparing'], 'pickup_authorized' => ['preparing', 'ready']];
 
+    /** Shown without a sound (Android channel `driver_order_updates`). */
+    private const QUIET = ['estimate_changed', 'preparation_overdue'];
+
     public string $eventId;
 
     public function __construct(public string $kind, public Order $order, public OrderFulfilment $fulfilment, public int $driverId)
@@ -52,7 +55,7 @@ class DriverPreparationUpdate extends AppNotification
             'order_number' => (string) $this->order->order_number,
             'preparation_state' => $this->fulfilment->state->value,
             'revision' => (int) $this->fulfilment->revision,
-            'expected_ready_at' => $this->fulfilment->current_ready_at?->toIso8601String(),
+            'expected_ready_at' => $this->fulfilment->driverReadyAt()?->toIso8601String(),
         ];
     }
 
@@ -61,6 +64,7 @@ class DriverPreparationUpdate extends AppNotification
         return parent::toPush($notifiable) + [
             'expires_at' => Carbon::now()->addMinutes(30)->toIso8601String(),
             'relevant_while' => ['order_id' => (int) $this->order->id, 'states' => self::KINDS[$this->kind], 'driver_id' => $this->driverId],
-        ];
+            'tag' => DriverOrderUpdate::tag((int) $this->order->id),
+        ] + (in_array($this->kind, self::QUIET, true) ? ['channel' => 'driver_order_updates'] : []);
     }
 }

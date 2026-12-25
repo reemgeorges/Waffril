@@ -132,6 +132,10 @@ return [
             'singular' => 'طلب',
             'plural' => 'الطلبات',
         ],
+        'restaurant_payment_claim' => [
+            'singular' => 'دفعة مطعم متأخرة',
+            'plural' => 'دفعات المطاعم المتأخرة',
+        ],
         'order_cancellation_request' => [
             'singular' => 'طلب إلغاء',
             'plural' => 'طلبات الإلغاء',
@@ -360,6 +364,19 @@ return [
         'open' => 'فتح',
         'save' => 'حفظ',
         'close' => 'إغلاق',
+    ],
+    // Driver phase 7: restaurant payments made offline.
+    'restaurant_payment_claims' => [
+        'paid_at' => 'وقت الدفع حسب السائق: :time',
+        'paid_at_unknown' => 'لم يُذكر وقت الدفع',
+        'recorded_by' => 'دفعة المطعم مسجّلة باسم :driver',
+        'now_with' => 'الطلب الآن مع :driver',
+        'note_to_driver' => 'ملاحظة (يراها السائق)',
+        'approve_help' => 'تأكد من المطعم أولاً. سيُسجَّل :amount مدفوعاً من :driver ضمن تسوية اليوم.',
+        'reject_help' => 'لن يُسجَّل أي مبلغ. إذا قبض المطعم مرتين فسوِّ الأمر مع المطعم.',
+        'already_paid' => 'توجد دفعة مطعم مسجّلة لهذا الطلب باسم :driver، ولا يمكن إضافة دفعة ثانية.',
+        'amount_changed' => 'المبلغ لم يعد مطابقاً للطلب.',
+        'already_decided' => 'سبق البت في هذه الدفعة.',
     ],
     'audit' => [
         'system' => 'النظام',
@@ -1382,6 +1399,7 @@ return [
         'open' => 'فتح',
         'order_placed' => ['title' => 'طلب جديد', 'body' => 'تم إنشاء الطلب :reference.'],
         'order_cancellation_requested' => ['title' => 'طلب إلغاء', 'body' => 'طلب العميل إلغاء :reference.'],
+        'driver_restaurant_payment_claim' => ['title' => 'دفعة مطعم متأخرة', 'body' => 'يقول السائق :driver إنه دفع للمطعم عن :reference دون اتصال. راجع الدفعة.'],
         'trip_inconsistent' => ['title' => 'رحلة سائق تحتاج مراجعة', 'body' => 'تقدّم الطلب :reference لكن تعذّر تحديث رحلة السائق. راجع الرحلة (php artisan waffrli:trips-reconcile).'],
         'order_problem_reported' => ['title' => 'مشكلة في التوصيل', 'body' => 'أبلغ سائق عن مشكلة في :reference.'],
         'order_no_driver_available' => ['title' => 'طلب بانتظار سائق', 'body' => 'لا يوجد سائق متاح للطلب :reference. أسنده يدوياً أو انتظر إعادة المحاولة التلقائية.'],
@@ -1636,6 +1654,8 @@ return [
     ],
     // مفاتيح تفاصيل سجل التدقيق التي ليست حقولاً في النماذج (2026-11-16).
     'audit_keys' => [
+        'order_id' => 'رقم الطلب',
+        'order_status' => 'حالة الطلب',
         'method' => 'طريقة التأكيد',
         'store_app_enabled' => 'تطبيق المتجر',
         'default_preparation_minutes' => 'وقت التحضير الافتراضي (دقائق)',
@@ -1843,6 +1863,9 @@ return [
         'role__created' => 'إضافة دور وظيفي',
         'role__updated' => 'تعديل دور وظيفي',
         'settings__updated' => 'تعديل إعدادات المنصة',
+        'restaurant_payment_claim__submitted' => 'تسجيل دفعة مطعم متأخرة',
+        'restaurant_payment_claim__approved' => 'قبول دفعة مطعم متأخرة',
+        'restaurant_payment_claim__rejected' => 'رفض دفعة مطعم متأخرة',
         'settlement__written_off' => 'شطب رصيد السائق',
         'settlement__prepared' => 'تجهيز تسوية يوم',
         'settlement__recorded' => 'تسجيل مبلغ مستلم من سائق',

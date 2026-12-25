@@ -173,6 +173,25 @@ final class PlatformSettings
     }
 
     /**
+     * The public support contacts shown before sign-in in the store and driver apps: the settings the
+     * administrators publish for support, nothing else. Null when not set.
+     *
+     * @return array{support_phone: ?string, support_whatsapp: ?string, support_email: ?string, support_phones: list<array<string, mixed>>}
+     */
+    public static function supportContacts(): array
+    {
+        $phones = self::supportPhones();
+        $email = self::get('support.email');
+
+        return [
+            'support_phone' => self::get('support.phone') ?: ($phones[0]['phone'] ?? null),
+            'support_whatsapp' => self::get('support.whatsapp') ?: (collect($phones)->firstWhere('is_whatsapp', true)['phone'] ?? null),
+            'support_email' => filled($email) ? $email : null,
+            'support_phones' => $phones,
+        ];
+    }
+
+    /**
      * 2026-12-20 — the ACTIVE support numbers in admin order, localized label.
      *
      * @return list<array{phone: string, label: ?string, is_whatsapp: bool, whatsapp_url: ?string}>

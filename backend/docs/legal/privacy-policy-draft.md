@@ -17,7 +17,7 @@ Placeholders: `[TO CONFIRM: …]` in English, `[يُستكمل: …]` in Arabic.
 | 4 | Project owner | Approval of the automatic removal and its delay (`docs/waffrli/personal-data-cleanup.md`), and what happens to a wallet balance of a closed account |
 | 5 | Project owner | Minimum age, governing law and complaint authority, if the policy should name them |
 | 6 | Project owner and Flutter developer | Whether the published app versions have Crashlytics and Performance Monitoring enabled. The text below describes them as enabled: publish it together with those versions, and update the Google Play Data safety form **before** the release. If they stay off, remove that paragraph |
-| 7 | Flutter developer | Driver app: confirmation that it is built without `TRACK_WHILE_AVAILABLE` (location while merely available), and whether it also registers a device token when notifications are refused |
+| 7 | Flutter developer | Driver app: confirmed on 2026-12-25 that `TRACK_WHILE_AVAILABLE` is off in the current production configuration and the tested release builds. Still open: whether another build was distributed before (nothing known), a check on a physical phone, and whether it also registers a device token when notifications are refused |
 | 8 | Flutter developer | Customer app: the map provider set in the published build (section 8 names OpenStreetMap), and when an unfinished order attempt is deleted if the server, not the customer, ended the session |
 | 9 | Whoever is responsible for legal compliance | Review of the final text in both languages |
 
@@ -43,6 +43,7 @@ use short lines instead of tables, as below.
 | Uploaded files | Profile photo: public link with an unguessable name. Delivery proof photo: private, staff with order access only |
 | Staff access | Role-based permissions; important actions are logged with the staff member and IP address |
 | Logs | The web server writes the IP address, app or browser type and requested address. Request bodies are not written, so the point sent to `cities/detect` and driver positions sent to `POST location` are not in it; search words and the optional position of a driver's route request are part of the address and are. Container logs rotate by size (5 × 10 MB per service), not by age. Error records: 30 days after they are resolved, 90 days at most without recurrence |
+| Driver app builds | Reported by the Flutter developer on 2026-12-25, not checked by us: `TRACK_WHILE_AVAILABLE` is off in the current production configuration and in the tested release APKs, so a driver who is available without an order or trip sends no position; about 12 s between positions during work; Crashlytics and Performance Monitoring off in configuration and manifest; no Google Analytics. Limits: GPS on a physical phone is not verified yet, and nothing is known about builds distributed earlier |
 | Mobile monitoring | Crashlytics and Performance Monitoring are built in and disabled in production; the owner intends to enable them before release. No user id, name, phone, address, coordinates, amount or order number is attached by our code. Google Analytics and the advertising ID are not used |
 
 ---

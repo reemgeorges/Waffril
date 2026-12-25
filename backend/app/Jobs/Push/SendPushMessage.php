@@ -38,7 +38,7 @@ class SendPushMessage implements ShouldQueue
 
     public int $tries;
 
-    /** @param  array{title: string, body: string, data: array<string, string>, expires_at?: string, relevant_while?: array}  $message */
+    /** @param  array{title: string, body: string, data: array<string, string>, expires_at?: string, relevant_while?: array, tag?: string, channel?: string}  $message */
     public function __construct(
         public int $deviceTokenId,
         public array $message,
@@ -128,15 +128,16 @@ class SendPushMessage implements ShouldQueue
      * when the order moved on meanwhile (confirmed, cancelled, collected) or,
      * for a driver message, belongs to another driver now.
      *
-     * @param  array{order_id: int, states: ?list<string>, driver_id?: int}  $rule
+     * @param  array{order_id: int, states?: ?list<string>, driver_id?: int, order_statuses?: list<string>}  $rule
      */
     protected function isRelevant(array $rule): bool
     {
-        $row = DB::table('order_fulfilments')->join('orders', 'orders.id', '=', 'order_fulfilments.order_id')
-            ->where('orders.id', $rule['order_id'])->first(['order_fulfilments.state', 'orders.driver_id']);
+        $row = DB::table('orders')->leftJoin('order_fulfilments', 'orders.id', '=', 'order_fulfilments.order_id')
+            ->where('orders.id', $rule['order_id'])->first(['order_fulfilments.state', 'orders.driver_id', 'orders.status']);
 
         return $row !== null
             && (($rule['states'] ?? null) === null || in_array($row->state, $rule['states'], true))
+            && (! isset($rule['order_statuses']) || in_array($row->status, $rule['order_statuses'], true))
             && (! isset($rule['driver_id']) || (int) $row->driver_id === (int) $rule['driver_id']);
     }
 }

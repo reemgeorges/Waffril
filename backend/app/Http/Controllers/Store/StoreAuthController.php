@@ -92,16 +92,6 @@ class StoreAuthController extends StoreController
     /** Public: shown on the login screen. The contacts configured by the administrators, null when not set. */
     public function support()
     {
-        return $this->respond(function () {
-            $phones = PlatformSettings::supportPhones();
-            $email = PlatformSettings::get('support.email');
-
-            return [
-                'support_phone' => PlatformSettings::get('support.phone') ?: ($phones[0]['phone'] ?? null),
-                'support_whatsapp' => PlatformSettings::get('support.whatsapp') ?: (collect($phones)->firstWhere('is_whatsapp', true)['phone'] ?? null),
-                'support_email' => filled($email) ? $email : null,
-                'support_phones' => $phones,
-            ];
-        });
+        return $this->respond(fn () => PlatformSettings::supportContacts());
     }
 }

@@ -76,11 +76,20 @@ class FcmHttpV1Transport implements PushTransport
             $android['ttl'] = max(0, (int) now()->diffInSeconds($expiresAt, false)).'s';
             $apns['apns-expiration'] = (string) $expiresAt->getTimestamp();
         }
+        // Driver phase 7: a later message with the same tag replaces the notification already shown.
+        if (isset($message['tag'])) {
+            $android['notification']['tag'] = $message['tag'];
+            $apns['apns-collapse-id'] = $message['tag'];
+        }
+        // A channel the installed app has not created yet falls back to the app's default channel (FCM).
+        if (isset($message['channel'])) {
+            $android['notification']['channel_id'] = $message['channel'];
+        }
         $apnsConfig = ['headers' => $apns];
         // 2026-12-26 (phase 6): messages that must be heard (Store Application). The Android channel is
         // created by the app; without it, or without the sound file, the phone uses its default.
         if (isset($message['alert'])) {
-            $android['notification'] = ['channel_id' => $message['alert']['channel'], 'sound' => $message['alert']['sound']];
+            $android['notification'] = ['channel_id' => $message['alert']['channel'], 'sound' => $message['alert']['sound']] + ($android['notification'] ?? []);
             $sound = $message['alert']['sound'];
             $apnsConfig['payload'] = ['aps' => ['sound' => $sound === 'default' ? 'default' : $sound.'.caf']];
         }

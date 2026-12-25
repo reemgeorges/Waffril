@@ -9,6 +9,7 @@ use App\Http\Controllers\Driver\DriverLocationController;
 use App\Http\Controllers\Driver\DriverNotificationController;
 use App\Http\Controllers\Driver\DriverOfferController;
 use App\Http\Controllers\Driver\DriverOrderController;
+use App\Http\Controllers\Driver\DriverRestaurantPaymentClaimController;
 use App\Http\Controllers\Driver\DriverRouteController;
 use App\Http\Controllers\Driver\DriverTripController;
 use App\Http\Controllers\Push\DeviceTokenController;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 /*
  * WAFFRLI driver API (2026-11-02) — /api/v1/driver/*.
  *
- * Only `login` is public (throttled). Everything else requires a DRIVER
+ * Only `login`, `app-version` and `support` are public (throttled). Everything else requires a DRIVER
  * Sanctum token: `auth:driver` + `guard.identity:driver` (customer and
  * admin tokens are rejected) + `driver.active` (deactivated or deleted
  * drivers lose access). Drivers are created by admins; there is no
@@ -28,6 +29,8 @@ Route::prefix('driver')->group(function () {
     Route::post('login', [DriverAuthController::class, 'login'])->middleware('throttle:driver-login');
     // App version check (2026-12-20): public (runs before login), advisory, throttled per IP.
     Route::middleware('throttle:app-version')->get('app-version', [AppVersionController::class, 'check'])->defaults('app', 'driver');
+    // Driver phase 7: public on purpose, so a driver whose account is disabled can still reach support.
+    Route::middleware('throttle:app-version')->get('support', [DriverAuthController::class, 'support']);
 
     Route::middleware(['auth:driver', 'guard.identity:driver', 'driver.active', 'throttle:driver-api'])->group(function () {
         Route::post('logout', [DriverAuthController::class, 'logout']);
@@ -74,6 +77,10 @@ Route::prefix('driver')->group(function () {
         Route::get('cash/summary', [DriverCashController::class, 'summary']);
         Route::get('cash/collections', [DriverCashController::class, 'collections']);
         Route::get('cash/settlements', [DriverCashController::class, 'settlements']);
+
+        // Driver phase 7: restaurant payments made offline whose normal confirmation is no longer possible; an administrator decides.
+        Route::get('restaurant-payment-claims', [DriverRestaurantPaymentClaimController::class, 'index']);
+        Route::post('restaurant-payment-claims', [DriverRestaurantPaymentClaimController::class, 'store']);
 
         Route::get('device-tokens', [DeviceTokenController::class, 'index']);
         Route::post('device-tokens', [DeviceTokenController::class, 'store']);

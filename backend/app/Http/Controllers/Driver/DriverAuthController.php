@@ -9,6 +9,7 @@ use App\Http\Requests\Model\Driver\DriverProfileUpdateRequest;
 use App\Http\Resources\Model\Driver\DriverProfileResource;
 use App\Http\Traits\GeneralTrait;
 use App\Services\Driver\DriverAccountService;
+use App\Support\Settings\PlatformSettings;
 use Illuminate\Http\Request;
 
 /**
@@ -20,6 +21,16 @@ class DriverAuthController extends Controller
     use GeneralTrait;
 
     public function __construct(protected DriverAccountService $accounts) {}
+
+    /** Public (before login, and for disabled accounts): the support contacts the administrators publish. */
+    public function support()
+    {
+        try {
+            return $this->apiResponse(PlatformSettings::supportContacts());
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
 
     public function login(DriverLoginRequest $request)
     {

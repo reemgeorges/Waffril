@@ -5,8 +5,10 @@ namespace App\Http\Resources\Model\Driver;
 use App\Http\Resources\Basic\BasicResource;
 use App\Models\DriverTrip;
 use App\Models\DriverTripOrder;
+use App\Services\Fulfilment\FulfilmentPresenter;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
+use App\Support\Settings\PlatformSettings;
 use Illuminate\Http\Request;
 
 /**
@@ -21,11 +23,13 @@ use Illuminate\Http\Request;
  */
 class DriverTripResource extends BasicResource
 {
+    public const WITH = ['tripOrders.order.branch.store', 'tripOrders.order.fulfilment', 'currency'];
+
     public function toArray(Request $request): array
     {
         /** @var DriverTrip $trip */
         $trip = $this->resource;
-        $trip->loadMissing(['tripOrders.order.branch', 'currency']);
+        $trip->loadMissing(self::WITH);
         $open = $trip->tripOrders->whereNull('outcome');
         $phase = match (true) {
             $trip->status === DriverTrip::STATUS_RETURNING => 'returning',
@@ -64,6 +68,10 @@ class DriverTripResource extends BasicResource
                 'picked_up_at' => $row->picked_up_at?->toIso8601String(),
                 'arrived_at' => $row->arrived_at?->toIso8601String(),
                 'delivered_at' => $row->delivered_at?->toIso8601String(),
+                // Driver phase 7 (additive): the store, and its preparation while the order is still this driver's.
+                'store' => ['id' => $row->order?->branch?->store?->id, 'name' => $row->order?->branch?->store?->name],
+                'preparation' => $row->order !== null && $row->outcome === null && (int) $row->order->driver_id === (int) $trip->driver_id
+                    ? FulfilmentPresenter::forDriver($row->order, (bool) PlatformSettings::get('fulfilment.pickup_requires_ready')) : null,
             ])->values(),
             // 2026-12-23: the return distance is LOCKED (OSRM, driver position → office) when
             // the driver chooses to return; what happens afterwards never changes it.

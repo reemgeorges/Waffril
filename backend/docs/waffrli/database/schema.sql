@@ -113,6 +113,32 @@ CREATE TABLE `branch_opening_hours` (
   CONSTRAINT `chk_boh_times` CHECK ((`opens_at` <> `closes_at`))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `branch_pauses`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `branch_pauses` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `branch_id` bigint unsigned NOT NULL,
+  `open_branch_marker` bigint unsigned DEFAULT NULL,
+  `store_account_id` bigint unsigned DEFAULT NULL,
+  `reason` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `note` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `started_at` timestamp NOT NULL,
+  `ends_at` timestamp NULL DEFAULT NULL,
+  `ended_at` timestamp NULL DEFAULT NULL,
+  `ended_by_type` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ended_by_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_branch_pauses_open` (`open_branch_marker`),
+  KEY `fk_branch_pauses_account` (`store_account_id`),
+  KEY `idx_branch_pauses_due` (`open_branch_marker`,`ends_at`),
+  KEY `idx_branch_pauses_branch` (`branch_id`,`started_at`),
+  CONSTRAINT `fk_branch_pauses_account` FOREIGN KEY (`store_account_id`) REFERENCES `store_accounts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_branch_pauses_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `branch_product_options`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -179,6 +205,8 @@ CREATE TABLE `branches` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
+  `store_app_enabled` tinyint(1) NOT NULL DEFAULT '0',
+  `default_preparation_minutes` smallint unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_branches_id_store` (`id`,`store_id`),
   KEY `idx_branches_city_status` (`city_id`,`is_active`,`is_accepting_orders`),
@@ -1122,6 +1150,39 @@ CREATE TABLE `offers` (
   CONSTRAINT `chk_offers_window` CHECK (((`ends_at` is null) or (`ends_at` > `starts_at`)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `operational_alerts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `operational_alerts` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `store_id` bigint unsigned NOT NULL,
+  `branch_id` bigint unsigned NOT NULL,
+  `type` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `severity` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `open_key` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `context` json DEFAULT NULL,
+  `opened_at` timestamp NOT NULL,
+  `acknowledged_at` timestamp NULL DEFAULT NULL,
+  `acknowledged_by_admin_id` bigint unsigned DEFAULT NULL,
+  `resolved_at` timestamp NULL DEFAULT NULL,
+  `resolution` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_oa_open` (`open_key`),
+  KEY `fk_oa_store` (`store_id`),
+  KEY `fk_oa_branch` (`branch_id`),
+  KEY `fk_oa_ack_admin` (`acknowledged_by_admin_id`),
+  KEY `idx_oa_unresolved` (`resolved_at`,`severity`),
+  KEY `idx_oa_order` (`order_id`,`resolved_at`),
+  KEY `idx_oa_type` (`type`,`opened_at`),
+  CONSTRAINT `fk_oa_ack_admin` FOREIGN KEY (`acknowledged_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_oa_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_oa_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_oa_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `order_cancellation_requests`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1183,6 +1244,151 @@ CREATE TABLE `order_cancellations` (
   CONSTRAINT `chk_oc_driver_handling` CHECK ((`driver_handling` in (_utf8mb4'not_applicable',_utf8mb4'returned_to_branch',_utf8mb4'disposed',_utf8mb4'retained_by_customer'))),
   CONSTRAINT `chk_oc_from_status` CHECK ((`from_status` in (_utf8mb4'pending',_utf8mb4'accepted',_utf8mb4'assigned',_utf8mb4'picked_up',_utf8mb4'driver_arrived'))),
   CONSTRAINT `chk_oc_reason` CHECK ((`reason_code` in (_utf8mb4'customer_request',_utf8mb4'product_unavailable',_utf8mb4'branch_unavailable',_utf8mb4'customer_unreachable',_utf8mb4'customer_refused',_utf8mb4'other')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_fulfilment_events`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_fulfilment_events` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `store_id` bigint unsigned NOT NULL,
+  `branch_id` bigint unsigned NOT NULL,
+  `type` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `from_state` varchar(24) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `to_state` varchar(24) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `revision` int unsigned NOT NULL,
+  `actor_type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `actor_id` bigint unsigned DEFAULT NULL,
+  `driver_id` bigint unsigned DEFAULT NULL,
+  `reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `previous_ready_at` timestamp NULL DEFAULT NULL,
+  `new_ready_at` timestamp NULL DEFAULT NULL,
+  `operation_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `correlation_id` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `meta` json DEFAULT NULL,
+  `created_at` timestamp NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ofe_operation` (`order_id`,`operation_id`),
+  KEY `fk_ofe_store` (`store_id`),
+  KEY `fk_ofe_branch` (`branch_id`),
+  KEY `idx_ofe_order` (`order_id`,`id`),
+  KEY `idx_ofe_type` (`type`,`created_at`),
+  CONSTRAINT `fk_ofe_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_ofe_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_ofe_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_fulfilments`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_fulfilments` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `store_id` bigint unsigned NOT NULL,
+  `branch_id` bigint unsigned NOT NULL,
+  `processing_mode` varchar(8) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mode_reason` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `state` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `revision` int unsigned NOT NULL DEFAULT '1',
+  `policy` json NOT NULL,
+  `approved_at` timestamp NOT NULL,
+  `approved_by_admin_id` bigint unsigned DEFAULT NULL,
+  `requested_at` timestamp NULL DEFAULT NULL,
+  `request_count` smallint unsigned NOT NULL DEFAULT '0',
+  `request_notified_at` timestamp NULL DEFAULT NULL,
+  `first_requested_at` timestamp NULL DEFAULT NULL,
+  `first_response_at` timestamp NULL DEFAULT NULL,
+  `reminder_at` timestamp NULL DEFAULT NULL,
+  `confirmation_deadline_at` timestamp NULL DEFAULT NULL,
+  `reminded_at` timestamp NULL DEFAULT NULL,
+  `timed_out_at` timestamp NULL DEFAULT NULL,
+  `timeout_count` smallint unsigned NOT NULL DEFAULT '0',
+  `confirmed_at` timestamp NULL DEFAULT NULL,
+  `confirmed_by_type` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmed_by_id` bigint unsigned DEFAULT NULL,
+  `confirmation_method` varchar(24) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `admin_intervention` tinyint(1) NOT NULL DEFAULT '0',
+  `taken_over_at` timestamp NULL DEFAULT NULL,
+  `taken_over_by_admin_id` bigint unsigned DEFAULT NULL,
+  `original_prep_minutes` smallint unsigned DEFAULT NULL,
+  `preparation_started_at` timestamp NULL DEFAULT NULL,
+  `original_ready_at` timestamp NULL DEFAULT NULL,
+  `current_ready_at` timestamp NULL DEFAULT NULL,
+  `estimate_changes` smallint unsigned NOT NULL DEFAULT '0',
+  `overdue_notified_at` timestamp NULL DEFAULT NULL,
+  `ready_at` timestamp NULL DEFAULT NULL,
+  `ready_by_type` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `ready_by_id` bigint unsigned DEFAULT NULL,
+  `first_assigned_at` timestamp NULL DEFAULT NULL,
+  `store_en_route_at` timestamp NULL DEFAULT NULL,
+  `store_arrived_at` timestamp NULL DEFAULT NULL,
+  `pickup_authorized_at` timestamp NULL DEFAULT NULL,
+  `pickup_authorized_by_admin_id` bigint unsigned DEFAULT NULL,
+  `collected_at` timestamp NULL DEFAULT NULL,
+  `collected_without_ready` tinyint(1) NOT NULL DEFAULT '0',
+  `cancelled_at` timestamp NULL DEFAULT NULL,
+  `recommended_dispatch_at` timestamp NULL DEFAULT NULL,
+  `dispatch_estimate` json DEFAULT NULL,
+  `dispatch_estimated_at` timestamp NULL DEFAULT NULL,
+  `next_due_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_of_order` (`order_id`),
+  KEY `fk_of_approved_admin` (`approved_by_admin_id`),
+  KEY `fk_of_takeover_admin` (`taken_over_by_admin_id`),
+  KEY `fk_of_pickup_admin` (`pickup_authorized_by_admin_id`),
+  KEY `idx_of_next_due` (`next_due_at`),
+  KEY `idx_of_branch_state` (`branch_id`,`state`,`current_ready_at`),
+  KEY `idx_of_store_state` (`store_id`,`state`),
+  KEY `idx_of_state_approved` (`state`,`approved_at`),
+  KEY `idx_of_approved` (`approved_at`,`store_id`),
+  CONSTRAINT `fk_of_approved_admin` FOREIGN KEY (`approved_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_of_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_of_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_of_pickup_admin` FOREIGN KEY (`pickup_authorized_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_of_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_of_takeover_admin` FOREIGN KEY (`taken_over_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_of_confirmed` CHECK (((`state` not in (_utf8mb4'preparing',_utf8mb4'ready')) or ((`confirmed_at` is not null) and (`current_ready_at` is not null) and (`original_ready_at` is not null)))),
+  CONSTRAINT `chk_of_mode` CHECK ((`processing_mode` in (_utf8mb4'app',_utf8mb4'manual'))),
+  CONSTRAINT `chk_of_ready` CHECK (((`state` <> _utf8mb4'ready') or (`ready_at` is not null))),
+  CONSTRAINT `chk_of_state` CHECK ((`state` in (_utf8mb4'awaiting_store',_utf8mb4'issue',_utf8mb4'preparing',_utf8mb4'ready',_utf8mb4'collected',_utf8mb4'cancelled')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_issues`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_issues` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `store_id` bigint unsigned NOT NULL,
+  `branch_id` bigint unsigned NOT NULL,
+  `open_order_marker` bigint unsigned DEFAULT NULL,
+  `kind` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reason` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `order_item_id` bigint unsigned DEFAULT NULL,
+  `component_index` smallint unsigned DEFAULT NULL,
+  `reported_by_type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `reported_by_id` bigint unsigned DEFAULT NULL,
+  `resolution` varchar(24) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `resolution_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `resolved_by_type` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `resolved_by_id` bigint unsigned DEFAULT NULL,
+  `resolved_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_oi_open` (`open_order_marker`),
+  KEY `fk_oi_branch` (`branch_id`),
+  KEY `fk_oi_item` (`order_item_id`),
+  KEY `idx_oi_order` (`order_id`),
+  KEY `idx_oi_store` (`store_id`,`created_at`),
+  CONSTRAINT `fk_oi_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_oi_item` FOREIGN KEY (`order_item_id`) REFERENCES `order_items` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_oi_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_oi_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `order_item_options`;
@@ -1396,7 +1602,7 @@ CREATE TABLE `order_status_histories` (
   KEY `idx_osh_to_status_created` (`to_status`,`created_at`),
   CONSTRAINT `fk_osh_driver` FOREIGN KEY (`driver_id`) REFERENCES `drivers` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_osh_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `chk_osh_actor` CHECK ((`actor_type` in (_utf8mb4'customer',_utf8mb4'admin',_utf8mb4'driver',_utf8mb4'system')))
+  CONSTRAINT `chk_osh_actor` CHECK ((`actor_type` in (_utf8mb4'customer',_utf8mb4'admin',_utf8mb4'driver',_utf8mb4'system',_utf8mb4'store')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `orders`;
@@ -1912,6 +2118,46 @@ CREATE TABLE `products` (
   CONSTRAINT `fk_products_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `restaurant_payment_claims`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `restaurant_payment_claims` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `driver_id` bigint unsigned NOT NULL,
+  `currency_id` bigint unsigned NOT NULL,
+  `amount` decimal(18,4) NOT NULL,
+  `operation_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `paid_at` timestamp NULL DEFAULT NULL,
+  `driver_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `order_status` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `order_driver_id` bigint unsigned DEFAULT NULL,
+  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `reviewed_by_admin_id` bigint unsigned DEFAULT NULL,
+  `reviewed_at` timestamp NULL DEFAULT NULL,
+  `review_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `order_restaurant_payment_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_rpc_order_driver` (`order_id`,`driver_id`),
+  UNIQUE KEY `uq_rpc_operation` (`driver_id`,`operation_id`),
+  UNIQUE KEY `uq_rpc_payment` (`order_restaurant_payment_id`),
+  KEY `fk_rpc_currency` (`currency_id`),
+  KEY `fk_rpc_order_driver` (`order_driver_id`),
+  KEY `fk_rpc_admin` (`reviewed_by_admin_id`),
+  KEY `idx_rpc_status` (`status`,`id`),
+  CONSTRAINT `fk_rpc_admin` FOREIGN KEY (`reviewed_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpc_currency` FOREIGN KEY (`currency_id`) REFERENCES `currencies` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpc_driver` FOREIGN KEY (`driver_id`) REFERENCES `drivers` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpc_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpc_order_driver` FOREIGN KEY (`order_driver_id`) REFERENCES `drivers` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpc_payment` FOREIGN KEY (`order_restaurant_payment_id`) REFERENCES `order_restaurant_payments` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_rpc_amount` CHECK ((`amount` >= 0)),
+  CONSTRAINT `chk_rpc_approved_payment` CHECK (((`status` = _utf8mb4'approved') = (`order_restaurant_payment_id` is not null))),
+  CONSTRAINT `chk_rpc_status` CHECK ((`status` in (_utf8mb4'pending',_utf8mb4'approved',_utf8mb4'rejected')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `role_has_permissions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -1989,6 +2235,59 @@ CREATE TABLE `startup_advertisements` (
   KEY `idx_startup_ad_order` (`is_active`,`priority`,`id`),
   KEY `idx_startup_ad_window` (`starts_at`,`ends_at`),
   KEY `idx_startup_ad_destination` (`destination_type`,`destination_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `store_account_branches`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `store_account_branches` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `store_account_id` bigint unsigned NOT NULL,
+  `branch_id` bigint unsigned NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_sab_account_branch` (`store_account_id`,`branch_id`),
+  KEY `idx_sab_branch` (`branch_id`),
+  CONSTRAINT `fk_sab_account` FOREIGN KEY (`store_account_id`) REFERENCES `store_accounts` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_sab_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `store_accounts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `store_accounts` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `store_id` bigint unsigned NOT NULL,
+  `username` varchar(40) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `role` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `must_change_password` tinyint(1) NOT NULL DEFAULT '1',
+  `password_changed_at` timestamp NULL DEFAULT NULL,
+  `credentials_issued_at` timestamp NULL DEFAULT NULL,
+  `all_branches` tinyint(1) NOT NULL DEFAULT '0',
+  `permissions` json DEFAULT NULL,
+  `notification_preferences` json DEFAULT NULL,
+  `language` char(2) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'ar',
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `suspended_at` timestamp NULL DEFAULT NULL,
+  `suspended_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `provision_key` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `last_login_at` timestamp NULL DEFAULT NULL,
+  `last_activity_at` timestamp NULL DEFAULT NULL,
+  `created_by_admin_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_store_accounts_username` (`username`),
+  UNIQUE KEY `uq_store_accounts_provision` (`provision_key`),
+  KEY `fk_store_accounts_admin` (`created_by_admin_id`),
+  KEY `idx_store_accounts_store` (`store_id`,`is_active`),
+  CONSTRAINT `fk_store_accounts_admin` FOREIGN KEY (`created_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_store_accounts_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_store_accounts_role` CHECK ((`role` in (_utf8mb4'manager',_utf8mb4'employee')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `store_categories`;
@@ -2103,6 +2402,8 @@ CREATE TABLE `stores` (
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
   `deleted_at` timestamp NULL DEFAULT NULL,
+  `store_app_enabled` tinyint(1) NOT NULL DEFAULT '0',
+  `default_preparation_minutes` smallint unsigned DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_stores_slug` (`slug`),
   KEY `stores_is_active_index` (`is_active`),

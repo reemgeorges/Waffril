@@ -10353,7 +10353,9 @@ paths:
                         state_label: Preparing
                         revision: 2
                         preparation_started_at: '2026-12-24T20:03:25+00:00'
+                        readiness_tracked: true
                         expected_ready_at: '2026-12-24T20:23:25+00:00'
+                        estimated_ready_at: '2026-12-24T20:23:25+00:00'
                         is_overdue: false
                         ready_at: null
                         pickup_progress: assigned
@@ -10361,6 +10363,8 @@ paths:
                         arrived_at_store_at: null
                         can_pick_up: false
                         pickup_blocked_reason: order_not_ready
+                        pickup_authorized_by_admin: false
+                        pickup_authorized_at: null
                         server_time: '2026-12-24T20:03:28+00:00'
                       has_delivery_photo: false
                       allowed_actions:
@@ -10669,7 +10673,9 @@ paths:
                       state_label: Preparing
                       revision: 2
                       preparation_started_at: '2026-12-24T20:03:25+00:00'
+                      readiness_tracked: true
                       expected_ready_at: '2026-12-24T20:23:25+00:00'
+                      estimated_ready_at: '2026-12-24T20:23:25+00:00'
                       is_overdue: false
                       ready_at: null
                       pickup_progress: assigned
@@ -10677,6 +10683,8 @@ paths:
                       arrived_at_store_at: null
                       can_pick_up: false
                       pickup_blocked_reason: order_not_ready
+                      pickup_authorized_by_admin: false
+                      pickup_authorized_at: null
                       server_time: '2026-12-24T20:03:28+00:00'
                     has_delivery_photo: false
                     allowed_actions:
@@ -10865,7 +10873,9 @@ paths:
                       state_label: Preparing
                       revision: 2
                       preparation_started_at: '2026-12-24T20:03:25+00:00'
+                      readiness_tracked: true
                       expected_ready_at: '2026-12-24T20:23:25+00:00'
+                      estimated_ready_at: '2026-12-24T20:23:25+00:00'
                       is_overdue: false
                       ready_at: null
                       pickup_progress: arrived_at_store
@@ -10873,6 +10883,8 @@ paths:
                       arrived_at_store_at: '2026-12-24T20:03:28+00:00'
                       can_pick_up: false
                       pickup_blocked_reason: order_not_ready
+                      pickup_authorized_by_admin: false
+                      pickup_authorized_at: null
                       server_time: '2026-12-24T20:03:28+00:00'
                     has_delivery_photo: false
                     allowed_actions:
@@ -11164,7 +11176,9 @@ paths:
                       state_label: Collected
                       revision: 4
                       preparation_started_at: '2026-12-24T20:03:25+00:00'
+                      readiness_tracked: true
                       expected_ready_at: '2026-12-24T20:23:25+00:00'
+                      estimated_ready_at: '2026-12-24T20:23:25+00:00'
                       is_overdue: false
                       ready_at: '2026-12-24T20:03:29+00:00'
                       pickup_progress: collected
@@ -11172,6 +11186,8 @@ paths:
                       arrived_at_store_at: '2026-12-24T20:03:28+00:00'
                       can_pick_up: false
                       pickup_blocked_reason: null
+                      pickup_authorized_by_admin: false
+                      pickup_authorized_at: null
                       server_time: '2026-12-24T20:03:31+00:00'
                     has_delivery_photo: false
                     allowed_actions:
@@ -11630,6 +11646,224 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - driver-api
+  /api/v1/driver/restaurant-payment-claims:
+    get:
+      tags:
+        - Driver
+      operationId: driver.restaurantPaymentClaims.get
+      summary: 'My late restaurant payments'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverRestaurantPaymentClaimController@index`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  claims:
+                    -
+                      id: 1
+                      order_id: 2
+                      order_number: WFDEMO02
+                      currency:
+                        code: USD
+                        symbol: $
+                        decimals: 2
+                        denomination: null
+                      amount: '9.00'
+                      operation_id: 3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11
+                      paid_at: '2026-12-27T10:05:00+00:00'
+                      note: 'No signal in the shop'
+                      status: approved
+                      status_label: Approved
+                      submitted_at: '2026-12-27T10:11:00+00:00'
+                      reviewed_at: '2026-12-27T10:11:00+00:00'
+                      review_note: 'The restaurant confirmed the payment'
+                  pagination:
+                    current_page: 1
+                    per_page: 20
+                    total: 1
+                    last_page: 1
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+    post:
+      tags:
+        - Driver
+      operationId: driver.restaurantPaymentClaims.post
+      summary: 'State a late restaurant payment'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverRestaurantPaymentClaimController@store`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: string
+                  pattern: '^\d{1,14}(\.\d{1,4})?$'
+                currency:
+                  nullable: true
+                  type: string
+                note:
+                  nullable: true
+                  type: string
+                  maxLength: 500
+                operation_id:
+                  type: string
+                  format: uuid
+                order_id:
+                  type: integer
+                  minimum: 1
+                paid_at:
+                  nullable: true
+                  type: string
+                  format: date-time
+                  description: 'after: 2026-01-01; before_or_equal: +1 day'
+              required:
+                - amount
+                - operation_id
+                - order_id
+            example:
+              order_id: 2
+              amount: '9.00'
+              currency: USD
+              operation_id: 3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11
+              paid_at: '2026-12-27T10:05:00+00:00'
+              note: 'No signal in the shop'
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  message: 'Your payment was sent for review.'
+                  replayed: false
+                  claim:
+                    id: 1
+                    order_id: 2
+                    order_number: WFDEMO02
+                    currency:
+                      code: USD
+                      symbol: $
+                      decimals: 2
+                      denomination: null
+                    amount: '9.00'
+                    operation_id: 3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11
+                    paid_at: '2026-12-27T10:05:00+00:00'
+                    note: 'No signal in the shop'
+                    status: pending
+                    status_label: Pending
+                    submitted_at: '2026-12-27T10:11:00+00:00'
+                    reviewed_at: null
+                    review_note: null
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          description: 'The order is still with the driver (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data: null
+                status: false
+                error: 'The order is still with you: confirm the restaurant payment in the order.'
+                statusCode: 409
+                error_code: restaurant_payment_still_possible
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+  /api/v1/driver/support:
+    get:
+      tags:
+        - Driver
+      operationId: driver.support.get
+      summary: 'Support contacts (public)'
+      description: |-
+        Public (no token).
+        Throttle: `app-version`.
+        Handler: `Driver\DriverAuthController@support`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  support_phone: '+963900550190'
+                  support_whatsapp: '+963900550190'
+                  support_email: support@example.com
+                  support_phones:
+                    -
+                      phone: '+963900550190'
+                      label: 'Driver support'
+                      is_whatsapp: true
+                      whatsapp_url: 'https://wa.me/963900550190'
+                    -
+                      phone: '+963900550191'
+                      label: Office
+                      is_whatsapp: false
+                      whatsapp_url: null
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - app-version
   /api/v1/driver/trip:
     get:
       tags:

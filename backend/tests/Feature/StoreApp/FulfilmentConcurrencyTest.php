@@ -10,7 +10,9 @@ use App\Models\OperationalAlert;
 use App\Models\Order;
 use App\Models\OrderFulfilment;
 use App\Models\OrderFulfilmentEvent;
+use App\Models\OrderRestaurantPayment;
 use App\Models\OrderStatusHistory;
+use App\Models\RestaurantPaymentClaim;
 use App\Models\Store;
 use App\Models\StoreAccount;
 use App\Services\Fulfilment\FulfilmentService;
@@ -180,6 +182,32 @@ class FulfilmentConcurrencyTest extends TestCase
             'payments' => $order->payments()->count(),
             'driver_fees' => DB::table('driver_trips')->count(),
         ];
+    }
+
+    /** Driver phase 7: the restaurant is recorded as paid once, whoever answers first. */
+    public function test_a_late_restaurant_payment_is_recorded_once(): void
+    {
+        [$first, $second] = [$this->driver($this->city), $this->driver($this->city)];
+        for ($round = 0; $round < 4; $round++) {
+            $order = $this->preparing();
+            $order->forceFill(['restaurant_payable_amount' => '6'])->save();
+            app(OrderAdminService::class)->assignDriver($order->fresh(), $first, $this->admin);
+            app(OrderAdminService::class)->assignDriver($order->fresh(), $second, $this->admin);
+            $this->race(array_fill(0, 3, ['claim:6', $order->id, $first->id]));
+            $claim = RestaurantPaymentClaim::query()->where('order_id', $order->id)->sole();
+            $this->assertSame('pending', $claim->status);
+
+            $results = $this->race([
+                ['claim_approve:'.$claim->id, $order->id, $this->admin->id], ['claim_approve:'.$claim->id, $order->id, $this->admin->id],
+                ['claim_reject:'.$claim->id, $order->id, $this->admin->id], ['restaurant_payment:6', $order->id, $second->id],
+            ]);
+            $payment = OrderRestaurantPayment::query()->where('order_id', $order->id)->sole();
+            $claim->refresh();
+            $this->assertSame((int) $payment->driver_id === $first->id, $claim->status === 'approved', json_encode($results));
+            $this->assertSame($claim->status === 'approved' ? $payment->id : null, $claim->order_restaurant_payment_id);
+            $this->assertLessThanOrEqual(1, $this->winners($results, 'claim_approve'));
+            $this->assertSame(1, $this->winners($results, 'restaurant_payment'), 'the second driver gets an answer either way');
+        }
     }
 
     public function test_approval_and_confirmation_happen_exactly_once(): void
