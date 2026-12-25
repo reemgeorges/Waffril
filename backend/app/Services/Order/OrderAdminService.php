@@ -254,20 +254,13 @@ class OrderAdminService
     public function cancelByAdmin(Order $order, Admin $admin, array $data, ?OrderCancellationRequest $request = null): OrderCancellation
     {
         $this->authorize($admin, 'orders.cancel');
-        if ($order->fresh()->status->isAfterPickup()) {
-            $this->authorize($admin, 'orders.cancel_after_pickup');
-        }
 
         return $this->cancel($order, 'admin', $admin, $data, $request);
     }
 
-    /** Customer self-cancellation: only while the order is still pending. */
+    /** Customer self-cancellation: only while the order is still pending (decided in cancel(), under the order's lock). */
     public function cancelByCustomer(Order $order, ?string $note = null, ?string $idempotencyKey = null): OrderCancellation
     {
-        if ($order->fresh()->status !== OrderStatus::Pending) {
-            throw new BusinessRuleException(__('admin.errors.customer_cancel_requires_approval'));
-        }
-
         return $this->cancel($order, 'customer', null, [
             'reason_code' => 'customer_request',
             'note' => $note,
@@ -275,21 +268,24 @@ class OrderAdminService
         ]);
     }
 
+    /**
+     * 2026-12-25 (customer phase 7): the order's row lock is the FIRST statement,
+     * and the status, the customer's right to cancel and the "after pickup"
+     * permission are decided from the locked row only. The store, an
+     * administrator or a driver may have moved the order between the caller's
+     * read and this lock. On MySQL (REPEATABLE READ) a plain read before the
+     * lock would also freeze an old snapshot for the reads that follow it.
+     */
     protected function cancel(Order $order, string $by, ?Admin $admin, array $data, ?OrderCancellationRequest $request = null): OrderCancellation
     {
         $key = $data['idempotency_key'] ?? null ?: 'order:'.$order->getKey().':cancel:'.Str::uuid();
 
         return DB::transaction(function () use ($order, $by, $admin, $data, $request, $key) {
-            $existing = OrderCancellation::query()->where('idempotency_key', $key)->first();
-            if ($existing) {
-                return $existing;
-            }
-
             $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
 
-            // Cancellation audit (2026-11-16): a concurrent submit with the same
-            // key waited on the order lock; it returns the first result instead
-            // of failing with "not cancellable".
+            // Cancellation audit (2026-11-16): a repeated submit with the same key
+            // (a second tap, a retry after a lost answer) returns the first
+            // result instead of failing with "not cancellable".
             $existing = OrderCancellation::query()->where('idempotency_key', $key)->first();
             if ($existing) {
                 return $existing;
@@ -297,8 +293,14 @@ class OrderAdminService
 
             $from = $order->status;
 
+            if ($by === 'customer' && $from !== OrderStatus::Pending) {
+                throw new BusinessRuleException(__('messages.customer.cancel_not_allowed'), 409, errorCode: 'cancel_not_allowed');
+            }
             if (! in_array($from, [OrderStatus::Pending, OrderStatus::Accepted, ...OrderStatus::onTheRoadCases()], true)) {
                 throw new BusinessRuleException(__('admin.errors.order_not_cancellable'));
+            }
+            if ($admin && $from->isAfterPickup()) {
+                $this->authorize($admin, 'orders.cancel_after_pickup');
             }
 
             // The customer's request is re-checked under a row lock (lock order:

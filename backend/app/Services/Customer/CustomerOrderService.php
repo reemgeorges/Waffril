@@ -63,12 +63,15 @@ class CustomerOrderService
             ->with(self::WITH)->orderByDesc('created_at')->orderByDesc('id')->paginate($perPage)->withQueryString();
     }
 
+    /**
+     * 2026-12-25 (phase 7): whether the order may still be cancelled is decided
+     * under its row lock by the shared service (409 `cancel_not_allowed`).
+     * Repeating the customer's own successful cancellation answers with the
+     * cancelled order again and has no second effect.
+     */
     public function cancel(User $user, int|string $orderId, ?string $note): Order
     {
         $order = $this->own($user, $orderId);
-        if ($order->status !== OrderStatus::Pending) {
-            throw new BusinessRuleException(__('messages.customer.cancel_not_allowed'), 409);
-        }
         app(OrderAdminService::class)->cancelByCustomer($order, $note, 'customer:'.$order->id.':cancel');
 
         return $this->own($user, $orderId);

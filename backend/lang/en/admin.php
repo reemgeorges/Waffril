@@ -537,7 +537,6 @@ return [
         'cash_collected_exceeds_amount' => 'Collected cash cannot exceed the cash amount of the order.',
         'custom_days_required' => 'A custom duration between 1 and 3650 days is required.',
         'customer_anonymized' => 'This account has been anonymized.',
-        'customer_cancel_requires_approval' => 'The order is already accepted; the customer must request cancellation.',
         'default_currency_required' => 'Initialize the default currency first.',
         'discrepancy_note_required' => 'A note is required when the received amount differs from the expected amount.',
         'driver_handling_required' => 'Record how the driver handled the order.',

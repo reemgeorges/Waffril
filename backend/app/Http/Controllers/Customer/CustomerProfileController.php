@@ -9,6 +9,7 @@ use App\Http\Resources\Model\Customer\CustomerAddressResource;
 use App\Http\Resources\Model\Customer\CustomerProfileResource;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Customer\Auth\CustomerAuthService;
+use App\Services\Customer\CustomerAccountService;
 use App\Services\Customer\CustomerProfileService;
 use App\Support\Money\Denomination;
 use Illuminate\Http\Request;
@@ -56,9 +57,8 @@ class CustomerProfileController extends CustomerController
     {
         return $this->respond(function () use ($request) {
             $user = app(CustomerAuthService::class)->requestDeletion($this->customer($request));
-            $days = (int) config('waffrli.customer.recovery_days', 30);
 
-            return ['message' => __('messages.customer.deletion_requested', ['days' => $days]), 'recovery_until' => $user->recovery_until?->toIso8601String()];
+            return ['message' => __('messages.customer.deletion_requested', ['days' => CustomerAccountService::RECOVERY_DAYS]), 'recovery_until' => $user->recovery_until?->toIso8601String()];
         });
     }
 

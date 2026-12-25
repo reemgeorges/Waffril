@@ -537,7 +537,6 @@ return [
         'cash_collected_exceeds_amount' => 'لا يمكن أن يتجاوز النقد المحصّل مبلغ الدفع النقدي للطلب.',
         'custom_days_required' => 'مطلوب مدة مخصصة بين 1 و3650 يوماً.',
         'customer_anonymized' => 'تم إخفاء هوية هذا الحساب.',
-        'customer_cancel_requires_approval' => 'تم قبول الطلب؛ يجب على العميل طلب الإلغاء.',
         'default_currency_required' => 'يجب تهيئة العملة الافتراضية أولاً.',
         'discrepancy_note_required' => 'الملاحظة مطلوبة عند اختلاف المبلغ المستلم عن المتوقع.',
         'driver_handling_required' => 'يجب تسجيل كيفية تصرف السائق بالطلب.',

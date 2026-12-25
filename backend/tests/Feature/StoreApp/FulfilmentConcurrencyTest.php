@@ -257,10 +257,13 @@ class FulfilmentConcurrencyTest extends TestCase
         $driver = $this->driver($this->city);
         app(OrderAdminService::class)->assignDriver($order, $driver, $this->admin);
         $results = $this->race([['ready', $order->id, $this->a->id], ['pickup', $order->id, $driver->id], ['ready', $order->id, $this->b->id]]);
-        $this->assertSame(2, $this->winners($results, 'ready'), json_encode($results));
+        $pickup = collect($results)->firstWhere('action', 'pickup');
+        // Both employees succeed, unless the driver collected the order between their two presses.
+        $late = collect($results)->where('action', 'ready')->where('ok', false);
+        $this->assertSame($late->isEmpty() ? 2 : 1, $this->winners($results, 'ready'), json_encode($results));
+        $this->assertTrue($late->isEmpty() || ($pickup['ok'] && $late->sole()['code'] === 'already_collected'), json_encode($results));
         $this->assertSame(1, $this->events($order, 'ready'));
         $f = $this->f($order);
-        $pickup = collect($results)->firstWhere('action', 'pickup');
         if ($pickup['ok']) {
             $this->assertSame(['collected', OrderStatus::PickedUp], [$f->state->value, $order->fresh()->status]);
         } else {

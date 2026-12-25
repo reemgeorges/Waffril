@@ -162,7 +162,8 @@
        "delivery_city": {
         "id": 1,
         "name": "Damascus"
-       }
+       },
+       "recovery_days": 30
       }
      },
      "status": true,
@@ -1272,6 +1273,7 @@
          "delivery_fee_original": "1.19",
          "free_delivery_available": true,
          "delivery_covered": true,
+         "delivery_unavailable_reason": null,
          "meets_min_order": true,
          "total": "4.49"
         },
@@ -1326,6 +1328,7 @@
         "delivery_fee_original": "1.19",
         "free_delivery_available": true,
         "delivery_covered": true,
+        "delivery_unavailable_reason": null,
         "meets_min_order": true,
         "total": "4.49"
        },
@@ -1593,7 +1596,8 @@
        "delivery_city": {
         "id": 1,
         "name": "Damascus"
-       }
+       },
+       "recovery_days": 30
       }
      },
      "status": true,
@@ -4367,6 +4371,7 @@
         "delivery_fee_original": "1.19",
         "free_delivery_available": true,
         "delivery_covered": true,
+        "delivery_unavailable_reason": null,
         "meets_min_order": true,
         "total": "4.49"
        },
@@ -4435,7 +4440,8 @@
        "profile_completed": true,
        "display_currency": null,
        "selected_address": null,
-       "delivery_city": null
+       "delivery_city": null,
+       "recovery_days": 30
       }
      },
      "status": true,
@@ -5960,7 +5966,8 @@
        "delivery_city": {
         "id": 1,
         "name": "Damascus"
-       }
+       },
+       "recovery_days": 30
       },
       "token_type": "Bearer"
      },
@@ -6032,7 +6039,8 @@
        "profile_completed": true,
        "display_currency": null,
        "selected_address": null,
-       "delivery_city": null
+       "delivery_city": null,
+       "recovery_days": 30
       }
      },
      "status": true,
@@ -6080,7 +6088,8 @@
        "profile_completed": true,
        "display_currency": null,
        "selected_address": null,
-       "delivery_city": null
+       "delivery_city": null,
+       "recovery_days": 30
       }
      },
      "status": true,
@@ -6169,6 +6178,7 @@
         "delivery_fee_original": "1.19",
         "free_delivery_available": true,
         "delivery_covered": true,
+        "delivery_unavailable_reason": null,
         "meets_min_order": false,
         "total": "2.29"
        },
@@ -6469,7 +6479,8 @@
        "delivery_city": {
         "id": 1,
         "name": "Damascus"
-       }
+       },
+       "recovery_days": 30
       }
      },
      "status": true,

@@ -96,8 +96,11 @@ Additive only: no status, text or existing field changed, and no app has to chan
 | `delivery_address_required` | 409 browsing, 422 checkout | customer | no default delivery address | open "Add address" |
 | `account_inactive` | 403 | driver | right password, account switched off | show `error`, contact WAFFRLI |
 | `not_at_office` | 422 | driver | `POST trip/arrived-office` with a position too far away | show `error`, keep the trip open, offer "Try again" |
+| `cancel_not_allowed` | 409 | customer | `POST orders/{order}/cancel` after the order was confirmed or closed (2026-12-25) | show `error`, reload, offer the request when `can_request_cancellation` |
 
 A suspended customer already gets `account_suspended` (403) at sign-in.
+
+Also since 2026-12-25 (customer app): `preview.delivery_unavailable_reason` in carts and `user.recovery_days` in the profile, see `docs/waffrli/customer-api.md`, "Phase 7 additions".
 
 Every driver trip has two new fields in `return`:
 

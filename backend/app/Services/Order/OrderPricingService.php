@@ -240,6 +240,11 @@ class OrderPricingService
             'plus_delivery_discount_percent' => $deliveryPercent, 'plus_delivery_discount_amount' => $deliveryDiscount,
             'free_deliveries_remaining' => $freeRemaining,
             'quote' => $quote, 'delivery_covered' => $quote?->covered ?? false,
+            'delivery_unavailable_reason' => match (true) {
+                $address === null => 'delivery_address_required',
+                ! $quote->covered => 'delivery_not_covered',
+                default => null,
+            },
             'delivery_fee_original' => $feeOriginal ?? BigDecimal::zero(), 'delivery_fee' => $fee,
             'free_delivery_available' => $freeDeliveryAvailable, 'free_delivery_applied' => $free,
             'total' => $total, 'min_order_amount' => $minOrder, 'restaurant' => $restaurant,

@@ -197,6 +197,21 @@ All additive; existing requests and fields are unchanged. Mobile details and rea
 * **GPS privacy** — customers never receive `driver.location` events (order channels carry order
   events only).
 
+## Phase 7 additions (2026-12-25)
+
+Additive; older apps keep working unchanged.
+
+* **Cart preview** — `preview.delivery_unavailable_reason`: `null` while `delivery_covered` is true,
+  otherwise the `error_code` checkout would answer: `delivery_address_required` (no default address:
+  open "Add address") or `delivery_not_covered` (the address is outside the delivery area).
+* **Profile** — `user.recovery_days` (integer, 30) wherever the profile is returned: how long a deleted
+  account can be restored. For the confirmation before `DELETE me`, which still answers `recovery_until`.
+* **Cancellation** — `POST orders/{order}/cancel` decides under the order's database lock.
+  Too late (confirmed, assigned, already closed…): 409 as before, now with
+  `error_code: cancel_not_allowed`; reload the order and use `can_request_cancellation`.
+  Repeating the customer's own successful cancellation answers 200 with the cancelled order
+  (before: 409, or 422 when two taps overlapped) and changes nothing again.
+
 ## Endpoint inventory
 
 Generated from `php artisan route:list --path=api/v1/customer` (63 routes). "token" = `auth:user` + `guard.identity:user` + `customer.active` + `throttle:customer-api`.

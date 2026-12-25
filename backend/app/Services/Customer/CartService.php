@@ -215,7 +215,11 @@ class CartService
                     'free_delivery_available' => $priced['free_delivery_available'],
                     'free_delivery_applied' => $priced['free_delivery_applied'],
                     'free_deliveries_remaining' => $priced['free_deliveries_remaining'],
-                    'delivery_covered' => $priced['delivery_covered'], 'meets_min_order' => $priced['meets_min_order'],
+                    'delivery_covered' => $priced['delivery_covered'],
+                    // 2026-12-25 (additive): why delivery_covered is false — the code checkout would answer
+                    // (delivery_address_required = no default address, delivery_not_covered = outside our areas).
+                    'delivery_unavailable_reason' => $priced['delivery_unavailable_reason'],
+                    'meets_min_order' => $priced['meets_min_order'],
                 ] + $delivery($priced) + [
                     // The same quote with the free delivery used (kept for
                     // older apps) and without it (checkout switch turned
