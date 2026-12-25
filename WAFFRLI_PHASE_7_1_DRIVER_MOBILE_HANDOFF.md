@@ -1,6 +1,6 @@
 # WAFFRLI: Phase 7.1 driver mobile handoff (2026-12-26)
 
-For the Flutter driver app. It answers `WAFFRLI_PHASE_7_1_BACKEND_REPLY.md`. The customer app needs no change.
+For the Flutter driver app. It answers `WAFFRLI_PHASE_7_1_BACKEND_REPLY.md`. The customer app needs one small change that does not depend on the backend (section 6).
 
 - **State:** on branch `claude/restaurant-payment-hold`. Not merged and not deployed when written.
 - **Examples:** real responses from an isolated test with synthetic data.
@@ -233,7 +233,7 @@ Push of the new message:
 | Point | Answer |
 |---|---|
 | 1.3: a driver paid, did not press "paid", and the order left the phone | An administrator enters it on the order ("Driver paid the restaurant"). It becomes a claim that still needs a decision. In the app, send the driver to operations |
-| Order attempt kept after the server ended the session | Written into the policy draft as you described it. The limit of 7 days waits for the owner |
+| Order attempt kept after the server ended the session | Written into the policy draft as you described it. **The owner approved the limit of 7 days (2026-12-26).** Customer app: delete the attempt at the first opening after 7 days from the attempt, also when nobody is signed in and when the owner is unknown. Tell us the version that does it; the sentence is published with it |
 | Late payment kept on the driver's phone; deletion time of claims on the server | Added to the draft. There is no deletion time; the owner decides |
 | Is `d02c9c5` in production? | It is merged, and `main` is ahead of it. We have no proof of the deployment. Your sign (`readiness_tracked` in an active order) is right. For this version: `on_hold` in `restaurant_payment` |
 | Support contacts, test server with FCM | Still with the owner |
