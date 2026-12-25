@@ -178,13 +178,13 @@ return [
 
     /*
     | App sessions nobody uses any more (e.g. signed out offline and never opened again).
-    | "Unused" = no API request at all; every request renews the session. Both rules are OFF
-    | until the project owner approves the periods: docs/waffrli/stale-sessions.md.
+    | "Unused" = no API request at all; every request renews the session. The owner approved
+    | the periods on 2026-12-25: docs/waffrli/stale-sessions.md. Ending sessions stays OFF until it is switched on.
     */
     'sessions' => [
         // Reversible: no push to a session unused for push_idle_days. It stays signed in, and
         // opening the app is enough to receive again.
-        'push_pause_enabled' => (bool) env('WAFFRLI_PUSH_PAUSE_ENABLED', false),
+        'push_pause_enabled' => (bool) env('WAFFRLI_PUSH_PAUSE_ENABLED', true),
         'push_idle_days' => [
             'customer' => (int) env('WAFFRLI_PUSH_IDLE_DAYS_CUSTOMER', 60),
             'driver' => (int) env('WAFFRLI_PUSH_IDLE_DAYS_DRIVER', 30),

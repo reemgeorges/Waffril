@@ -75,13 +75,13 @@ class StaleSessionTest extends StoreAppTestCase
         $this->artisan('waffrli:cleanup-stale-sessions', $options)->assertSuccessful();
     }
 
-    public function test_nothing_changes_until_the_owner_switches_it_on(): void
+    public function test_sessions_stay_until_the_cleanup_is_switched_on(): void
     {
         $this->assertFalse(SessionPolicy::cleanupEnabled());
         foreach ($this->accounts() as $kind => $account) {
             [$bearer, $push] = $this->phone($account, $kind, 'old-'.$kind);
             $this->touchSession($bearer, 900);
-            $this->assertTrue($this->reaches($account, $push), 'The push pause is off by default.');
+            $this->assertTrue($this->reaches($account, $push), 'The push pause is off in this test.');
         }
         $before = [DB::table('personal_access_tokens')->get(), DB::table('device_tokens')->get()];
         $this->clean();
@@ -151,6 +151,16 @@ class StaleSessionTest extends StoreAppTestCase
             $this->api($bearer)->getJson("/api/v1/{$kind}/notifications")->assertOk();
             $this->assertTrue($this->reaches($account, $push), $kind.': no new sign-in and no new registration needed');
         }
+    }
+
+    public function test_by_default_the_pause_is_on_and_ending_sessions_is_off(): void
+    {
+        // The suite pins the pause off (phpunit.xml), so the shipped default is read from the file.
+        $source = (string) file_get_contents(config_path('waffrli.php'));
+        $this->assertStringContainsString("env('WAFFRLI_PUSH_PAUSE_ENABLED', true)", $source);
+        $this->assertStringContainsString("env('WAFFRLI_SESSION_CLEANUP_ENABLED', false)", $source);
+        $this->assertSame(['customer' => 60, 'driver' => 30, 'store' => 30], config('waffrli.sessions.push_idle_days'));
+        $this->assertSame(['customer' => 180, 'driver' => 90, 'store' => 90], config('waffrli.sessions.idle_days'));
     }
 
     public function test_a_late_offline_sign_out_never_touches_the_newer_session(): void

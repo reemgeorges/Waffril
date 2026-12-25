@@ -1,6 +1,8 @@
 # Unused sessions and push tokens (2026-12-25)
 
-**Status: built and tested. Both time limits are switched off until the project owner approves the periods.**
+**Status: the project owner approved the periods on 2026-12-25. Rule 1 (pause) is active from the deployment on.
+Rules 2 and 3 are approved but still switched off: they cannot be undone, so they wait for a backup and a look at
+the preview.**
 
 ## The problem
 
@@ -9,7 +11,7 @@ change the session had no time limit, and the phone kept receiving that account'
 
 The server cannot detect an offline sign-out. It can only notice that a session is no longer used.
 
-## Active after deployment, no approval needed
+## Active after deployment
 
 - Each push token remembers the session that registered it (`device_tokens.access_token_id`). Once that session
   is gone, nothing is sent to it, also when the message was already waiting in the queue.
@@ -19,10 +21,10 @@ The server cannot detect an offline sign-out. It can only notice that a session 
 - Signing in again on the same device moves its token to the new session (customers and stores; the driver app
   registers its token after signing in).
 
-Tokens registered before the deployment have no known session until the app registers again. They keep
-working as before.
+Tokens registered before the deployment have no known session until the app registers again. Until then they
+follow the account: they are paused only when none of its sessions was used within the pause period.
 
-## Waiting for approval
+## The approved periods
 
 "Unused" means **no request to the server at all**. Every request renews the session, so nobody who opens the
 app is signed out, however old the session is.
@@ -50,19 +52,17 @@ A mistake in the settings cannot sign everyone out: anything below 30 days count
 
 ## Switching on
 
+Rule 1 needs nothing. To switch it off, set `WAFFRLI_PUSH_PAUSE_ENABLED=false` in the server's environment file.
+
+Rules 2 and 3:
+
 1. Look at the numbers on the server. This changes nothing:
 
    ```bash
    php artisan waffrli:cleanup-stale-sessions --dry-run
    ```
 
-2. Rule 1 first, in the server's environment file. It loads with the next deployment:
-
-   ```dotenv
-   WAFFRLI_PUSH_PAUSE_ENABLED=true
-   ```
-
-3. Later rules 2 and 3, after a backup:
+2. Take a backup, then set in the server's environment file (it loads with the next deployment):
 
    ```dotenv
    WAFFRLI_SESSION_CLEANUP_ENABLED=true
@@ -70,14 +70,14 @@ A mistake in the settings cannot sign everyone out: anything below 30 days count
 
    It then runs daily at 00:55 UTC, at most 1000 sessions per kind of account and run. Look for
    `stale_sessions.finished` in the log.
-4. Fill in the bracketed sentences of the privacy policy draft (sections 11 and 13).
+3. Fill in the bracketed sentences of the privacy policy draft (sections 11 and 13).
 
 The periods are `WAFFRLI_PUSH_IDLE_DAYS_*`, `WAFFRLI_SESSION_IDLE_DAYS_*` (`CUSTOMER`, `DRIVER`, `STORE`) and
 `WAFFRLI_PUSH_TOKEN_RETENTION_DAYS`.
 
 ## What remains
 
-- Until a limit is reached, an abandoned phone can still receive notifications. With the recommended periods
+- Until a limit is reached, an abandoned phone can still receive notifications. With the approved periods
   that is up to 60 days for a customer and 30 for a driver or store.
 - A driver or store with several phones: an old phone whose token has no known session is only switched off when
   the account has no session left, or when the app registers again.

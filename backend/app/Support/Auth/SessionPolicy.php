@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  * WAFFRLI (stale sessions) — how long an unused app session lasts, per kind
  * of account (config waffrli.sessions). "Unused" means no API request at
  * all: every request renews the session, so nobody who uses the app is ever
- * signed out. Both rules are off until the project owner approves them:
+ * signed out. The push pause is on; ending sessions is off until switched on:
  * docs/waffrli/stale-sessions.md. Admin sessions are not covered.
  */
 class SessionPolicy
@@ -42,7 +42,7 @@ class SessionPolicy
     /** Sessions last used before this get no push (they stay signed in). Null: the rule is off or not for this account. */
     public static function pushCutoff(string $morph): ?Carbon
     {
-        if (! config('waffrli.sessions.push_pause_enabled', false)) {
+        if (! config('waffrli.sessions.push_pause_enabled', true)) {
             return null;
         }
         foreach (array_keys(self::ACCOUNTS) as $account) {
