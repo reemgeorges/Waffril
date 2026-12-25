@@ -37,6 +37,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CustomerAccountService
 {
+    /** Days a closed account can be restored: sets recovery_until and is shown before the deletion (`user.recovery_days`). */
     public const RECOVERY_DAYS = 30;
 
     public function __construct(protected CustomerDataEraser $eraser) {}

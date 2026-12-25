@@ -88,7 +88,6 @@ return [
         // When SMS delivery fails, retry once over WhatsApp.
         'whatsapp_fallback' => (bool) env('WAFFRLI_OTP_WHATSAPP_FALLBACK', true),
         'registration_token_ttl_minutes' => 15,
-        'recovery_days' => 30,
         /*
          * Phase 6 (2026-12-24): automatic removal of the personal data of closed accounts after the
          * recovery window (waffrli:anonymize-closed-accounts, daily). OFF until the project owner approves

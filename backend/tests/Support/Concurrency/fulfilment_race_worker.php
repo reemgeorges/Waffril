@@ -2,7 +2,8 @@
 
 /*
  * WAFFRLI phase 6 (2026-12-26) — one competitor of a REAL race around an
- * order's preparation (tests/Feature/StoreApp/FulfilmentConcurrencyTest.php).
+ * order's preparation (tests/Feature/StoreApp/FulfilmentConcurrencyTest.php)
+ * or its cancellation (tests/Feature/Customer/CustomerCancellationConcurrencyTest.php).
  * A separate PHP process against the isolated MySQL test database; waits for
  * a shared start instant and prints one JSON line. Test-only.
  *
@@ -15,6 +16,8 @@ use App\Models\Driver;
 use App\Models\Order;
 use App\Models\Store;
 use App\Models\StoreAccount;
+use App\Models\User;
+use App\Services\Customer\CustomerOrderService;
 use App\Services\Driver\DriverDeliveryService;
 use App\Services\Fulfilment\FulfilmentMonitor;
 use App\Services\Fulfilment\FulfilmentService;
@@ -26,8 +29,8 @@ require __DIR__.'/../../../vendor/autoload.php';
 $app = require __DIR__.'/../../../bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-if (config('database.default') !== 'mysql' || config('database.connections.mysql.database') !== 'waffrli_test') {
-    fwrite(STDOUT, json_encode(['ok' => false, 'error' => 'refusing: not the isolated waffrli_test database']).PHP_EOL);
+if (config('database.default') !== 'mysql' || ! in_array(config('database.connections.mysql.database'), ['waffrli_test', 'waffrli_testing'], true)) {
+    fwrite(STDOUT, json_encode(['ok' => false, 'error' => 'refusing: not an isolated test database']).PHP_EOL);
     exit(2);
 }
 
@@ -40,6 +43,7 @@ $revision = $order?->fulfilment?->revision; // what this competitor saw before t
 $actor = match ($action) {
     'confirm', 'reject', 'ready', 'extend' => StoreAccount::query()->findOrFail((int) $actorId),
     'pickup', 'arrive' => Driver::query()->findOrFail((int) $actorId),
+    'customer_cancel', 'customer_request' => User::query()->findOrFail((int) $actorId),
     default => Admin::query()->findOrFail((int) $actorId),
 };
 
@@ -50,13 +54,16 @@ $started = microtime(true);
 
 try {
     $result = match ($action) {
-        'approve' => $orders->accept($order, $actor)->status->value,
+        'approve' => $orders->accept($order, $actor, $argument !== null ? (int) $argument : null)->status->value,
         'confirm' => $fulfilment->confirmByStore($actor, (int) $orderId, (int) $argument, null)->status->value,
         'admin_confirm' => $fulfilment->confirmOnBehalf($order, $actor, (int) $argument)->status->value,
         'reject' => $fulfilment->rejectByStore($actor, (int) $orderId, ['reason' => 'product_unavailable'], null)->status->value,
         'extend' => $fulfilment->changeEstimateByStore($actor, (int) $orderId, 'add', (int) $argument, null, $revision, null)->status->value,
         'ready' => $fulfilment->markReadyByStore($actor, (int) $orderId, null)->status->value,
         'cancel' => $orders->cancelByAdmin($order, $actor, ['reason_code' => 'other'])->id > 0 ? 'cancelled' : 'none',
+        'cancel_after_pickup' => $orders->cancelByAdmin($order, $actor, ['reason_code' => 'other', 'driver_handling' => $argument])->id > 0 ? 'cancelled' : 'none',
+        'customer_cancel' => app(CustomerOrderService::class)->cancel($actor, (int) $orderId, null)->status->value,
+        'customer_request' => app(CustomerOrderService::class)->requestCancellation($actor, (int) $orderId, null)->status,
         'assign' => $orders->assignDriver($order, Driver::query()->findOrFail((int) $argument), $actor)->status->value,
         'pickup' => app(DriverDeliveryService::class)->pickUp($actor, (int) $orderId)->status->value,
         'sweep' => app(FulfilmentMonitor::class)->sweep()['processed'],

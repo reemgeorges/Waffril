@@ -1,8 +1,9 @@
-# WAFFRLI — Privacy policy DRAFT, version 3 (not published)
+# WAFFRLI — Privacy policy DRAFT, version 4 (not published)
 
-**Status (2026-12-24, phase 6):** draft. It describes what the backend, website and dashboard actually do,
+**Status (2026-12-25, customer phase 7):** draft. It describes what the backend, website and dashboard actually do,
 checked against the code, and what the two apps do according to the Flutter developer's
-`WAFFRLI_PRIVACY_DISCLOSURE.md` of the same date (answers: `privacy-disclosure-answers-ar.md`). It is **not legal advice, not a compliance statement and not published**.
+`WAFFRLI_PRIVACY_DISCLOSURE.md` of 2026-12-24 (answers: `privacy-disclosure-answers-ar.md`) and the findings of the
+customer app's phase 7 audit. Version 4 corrects account deletion, device tokens, data kept on the phone and maps. It is **not legal advice, not a compliance statement and not published**.
 
 Placeholders: `[TO CONFIRM: …]` in English, `[يُستكمل: …]` in Arabic. Nothing in brackets may be published.
 
@@ -16,8 +17,9 @@ Placeholders: `[TO CONFIRM: …]` in English, `[يُستكمل: …]` in Arabic.
 | 4 | Project owner | Approval of the automatic removal and its delay (`docs/waffrli/personal-data-cleanup.md`), and what happens to a wallet balance of a closed account |
 | 5 | Project owner | Minimum age, governing law and complaint authority, if the policy should name them |
 | 6 | Project owner and Flutter developer | Whether the published app versions have Crashlytics and Performance Monitoring enabled. The text below describes them as enabled: publish it together with those versions, and update the Google Play Data safety form **before** the release. If they stay off, remove that paragraph |
-| 7 | Flutter developer | Confirmation that the released driver app is built without `TRACK_WHILE_AVAILABLE` (location while merely available) |
-| 8 | Whoever is responsible for legal compliance | Review of the final text in both languages |
+| 7 | Flutter developer | Driver app: confirmation that it is built without `TRACK_WHILE_AVAILABLE` (location while merely available), and whether it also registers a device token when notifications are refused |
+| 8 | Flutter developer | Customer app: the map provider set in the published build (section 8 names OpenStreetMap), and when an unfinished order attempt is deleted if the server, not the customer, ended the session |
+| 9 | Whoever is responsible for legal compliance | Review of the final text in both languages |
 
 Then: dashboard → Content pages → Privacy policy → paste both languages → Publish. It appears at
 `GET /api/v1/customer/content/privacy` and on the website at `/privacy-policy`. The page shows plain text:
@@ -34,8 +36,10 @@ use short lines instead of tables, as below.
 | Driver → customer data | During an active order: full name, phone, address, pin, delivery notes, items with their notes, amounts. After the order: only city and area, items with their notes, and amounts |
 | Customer → driver data | First name and vehicle type during an active order; never the driver's position |
 | Driver location | The app records during an open trip or active order, also in the background with a permanent notification, about every 12 s; one reading when arriving at the office. The server accepts positions only while available, on an order or on an open trip. Stored: last position, latest reading, meters per day and per order, trip start/end/stop points. No point-by-point track is stored |
-| Notifications | Firebase Cloud Messaging receives the device token, a short text and identifiers (order number); no address, phone or amount. Marketing texts are written by staff. A device token is switched off at sign-out, at sign-in on another device and when Google reports it invalid; the row stays until the account's data is removed (no time limit yet) |
-| Maps | Website, dashboard and customer app load map images from OpenStreetMap servers; the driver app from OpenFreeMap (behind Cloudflare). Google Maps opens only when the driver taps the button and receives the destination. Road distances are computed on our own server (OSRM), nothing is sent out |
+| Account deletion | Both ways use `DELETE me`: it needs a signed-in session, asks for no new code and is refused while an order is in progress. App: a confirmation. Website: a visitor who is not signed in first signs in with a one-time code; then a confirmation. Restoring within 30 days always needs a code |
+| Kept on the customer's phone | The sign-in, encrypted. While the result of an order attempt is unknown: that attempt, encrypted, with the address id, total and notes. Signing out deletes both at once; the attempt may stay when the server ends the session |
+| Notifications | The customer app registers its device token even when the customer refuses the permission to show notifications: messages are then still sent through Google, and the phone does not show them. Firebase Cloud Messaging receives the device token, a short text and identifiers (order number); no address, phone or amount. Marketing texts are written by staff. A device token is switched off at sign-out, at sign-in on another device and when Google reports it invalid; the row stays until the account's data is removed (no time limit yet) |
+| Maps | Website, dashboard and customer app load map images from OpenStreetMap servers (the customer app's provider is a build setting: if it changes, section 8 must change with it); the driver app from OpenFreeMap (behind Cloudflare). Google Maps opens only when the driver taps the button and receives the destination. Road distances are computed on our own server (OSRM), nothing is sent out |
 | Uploaded files | Profile photo: public link with an unguessable name. Delivery proof photo: private, staff with order access only |
 | Staff access | Role-based permissions; important actions are logged with the staff member and IP address |
 | Logs | The web server writes the IP address, app or browser type and requested address. Request bodies are not written, so the point sent to `cities/detect` and driver positions sent to `POST location` are not in it; search words and the optional position of a driver's route request are part of the address and are. Container logs rotate by size (5 × 10 MB per service), not by age. Error records: 30 days after they are resolved, 90 days at most without recurrence |
@@ -77,13 +81,13 @@ While an order or trip is open, including the way back to the office, the driver
 [TO CONFIRM: how long driver records are kept.]
 
 **7. Notifications**
-If you allow them, we send order updates and offers to your device. We store a device token, the device type and a random number created for the app installation. The texts contain no phone number, address or amount. You can turn notifications off in your device settings.
+We send order updates and offers to your device. For this we store a device token, the device type and a random number created for the app installation. The customer app registers this token even if you do not allow notifications: they are then still sent through Google, but your phone does not show them. The token is switched off when you sign out. The texts contain no phone number, address or amount. You can stop notifications from being shown in your device settings.
 
 **8. Who processes data for us**
 - One-time codes by WhatsApp: LightOTP. It receives your phone number and the code.
 - Notifications: Google Firebase Cloud Messaging. It receives the device token, an installation number, the app version, the device type, your IP address and the notification.
 - App stability: Google Firebase Crashlytics and Performance Monitoring. If the app crashes, or to measure its speed, they receive the technical error, installation numbers, device model, system version, memory use, network type, language, and the country derived from your IP address. We do not add your name, phone number, address, location or orders. Google keeps crash reports for 90 days. [TO CONFIRM: keep this paragraph only if both are enabled in the published versions.]
-- Maps: OpenStreetMap on the website and in the customer app, OpenFreeMap (through Cloudflare) in the driver app. They receive your IP address, the app or browser used and the map area you view.
+- Maps: OpenStreetMap on the website and in the customer app, OpenFreeMap (through Cloudflare) in the driver app. They receive your IP address, the app or browser used and the map area you view. If we change a map provider, we update this list. [TO CONFIRM: provider in the published customer app.]
 - Google Maps: only when a driver chooses to open it; it receives the destination.
 - Hosting: Hostinger, on a server in Germany.
 We give data to authorities when the law requires it. We do not sell personal data, show advertising or use Google Analytics.
@@ -97,10 +101,12 @@ If you contact us, we use your phone number and order to help you. Calls, WhatsA
 **11. Technical logs**
 Our servers record IP addresses, requested pages, including search words and the position in a driver's route request, and errors, for security and repair. They are deleted automatically as new ones arrive; error records are kept for at most 90 days after the last occurrence.
 
-On your phone, the app keeps your sign-in in encrypted form and deletes it when you sign out. Settings and downloaded pictures can stay until you remove the app.
+On your phone, the app keeps your sign-in in encrypted form and deletes it when you sign out.
+If you place an order and the app does not learn whether it arrived, for example because the connection was lost, it keeps this attempt on your phone in encrypted form so that the order is not placed twice. It contains the number of your saved address, the total and your notes. Signing out deletes it immediately. It can stay on the phone if our server ended your session instead. [TO CONFIRM: when it is deleted in that case.]
+Settings and downloaded pictures can stay until you remove the app.
 
 **12. Deleting your account**
-You can delete your account in the app or at /delete-account on the website, after confirming a one-time code. This is not possible while an order is in progress.
+You can delete your account in the app or at /delete-account on the website. In the app you confirm the deletion; no new code is needed, because you are already signed in. On the website you first sign in with a one-time code, unless you are already signed in there, and then confirm. This is not possible while an order is in progress.
 Your account closes immediately and you are signed out everywhere. For 30 days you can restore it with your phone number and a new code. After that it cannot be restored.
 We then remove your name, phone number, e-mail, photo, addresses, notes, notifications and device tokens [TO CONFIRM: within how many days]. This waits while a payment, a cancellation request or a wallet balance is still open. [TO CONFIRM: wallet balance of a closed account.]
 
@@ -108,7 +114,7 @@ We then remove your name, phone number, e-mail, photo, addresses, notes, notific
 - Your account data: while your account is active.
 - Orders, payments, refunds and wallet movements: [TO CONFIRM: period and reason], without your identity once your data is removed.
 - Rating comments and delivery photos: [TO CONFIRM].
-- Device tokens: switched off when you sign out, deleted with your account data. [TO CONFIRM: earlier deletion of old tokens.]
+- Device tokens, also when you do not allow notifications: switched off when you sign out, deleted with your account data. [TO CONFIRM: earlier deletion of old tokens.]
 - A phone number blocked for abuse: while the block is active.
 - Backups: [TO CONFIRM: period]. They may still hold removed data until they are replaced.
 
@@ -155,13 +161,13 @@ We publish every change on this page with a new version number and date.
 [يُستكمل: مدة حفظ سجلات السائقين.]
 
 **7. الإشعارات**
-إن سمحت بها نرسل إلى جهازك تحديثات الطلب والعروض. نحفظ رمز الجهاز ونوعه ورقماً عشوائياً يُنشأ عند تثبيت التطبيق. لا تحوي النصوص رقم هاتف ولا عنواناً ولا مبلغاً. يمكنك إيقاف الإشعارات من إعدادات جهازك.
+نرسل إلى جهازك تحديثات الطلب والعروض. ولهذا نحفظ رمز الجهاز ونوعه ورقماً عشوائياً يُنشأ عند تثبيت التطبيق. يسجّل تطبيق العملاء هذا الرمز حتى إن لم تسمح بالإشعارات: تُرسل عندها عبر Google أيضاً لكن هاتفك لا يعرضها. يتوقف الرمز عند تسجيل خروجك. لا تحوي النصوص رقم هاتف ولا عنواناً ولا مبلغاً. يمكنك إيقاف ظهور الإشعارات من إعدادات جهازك.
 
 **8. من يعالج البيانات لحسابنا**
 - رموز التحقق عبر واتساب: LightOTP. يتلقى رقم هاتفك والرمز.
 - الإشعارات: Google Firebase Cloud Messaging، وتتلقى رمز الجهاز ورقم التثبيت ونسخة التطبيق ونوع الجهاز وعنوان IP ونص الإشعار.
 - استقرار التطبيق: Google Firebase Crashlytics وPerformance Monitoring. عند تعطل التطبيق أو لقياس سرعته تتلقيان الخطأ التقني وأرقام التثبيت وطراز الجهاز ونسخة النظام واستخدام الذاكرة ونوع الشبكة واللغة والبلد المستنتج من عنوان IP. لا نضيف اسمك ولا رقم هاتفك ولا عنوانك ولا موقعك ولا طلباتك. تحتفظ Google بتقارير الأعطال 90 يوماً. [يُستكمل: تبقى هذه الفقرة فقط إذا كانت الخدمتان مفعّلتين في النسخ المنشورة.]
-- الخرائط: OpenStreetMap في الموقع الإلكتروني وتطبيق العميل، وOpenFreeMap (عبر Cloudflare) في تطبيق السائق. تتلقى عنوان IP الخاص بك ونوع التطبيق أو المتصفح ومنطقة الخريطة التي تعرضها.
+- الخرائط: OpenStreetMap في الموقع الإلكتروني وتطبيق العميل، وOpenFreeMap (عبر Cloudflare) في تطبيق السائق. تتلقى عنوان IP الخاص بك ونوع التطبيق أو المتصفح ومنطقة الخريطة التي تعرضها. وإذا غيّرنا مزوّد خرائط نحدّث هذه القائمة. [يُستكمل: المزوّد في نسخة تطبيق العملاء المنشورة.]
 - خرائط Google: فقط عندما يختار السائق فتحها، وتتلقى الوجهة.
 - الاستضافة: Hostinger، على خادم في ألمانيا.
 نقدّم البيانات إلى الجهات الرسمية عندما يفرض القانون ذلك. ولا نبيع البيانات الشخصية ولا نعرض إعلانات ولا نستخدم Google Analytics.
@@ -175,10 +181,12 @@ We publish every change on this page with a new version number and date.
 **11. السجلات التقنية**
 تسجّل خوادمنا للأمان والإصلاح عناوين IP والصفحات المطلوبة، ومنها كلمات البحث والموقع المرفق بطلب السائق للمسار، والأخطاء. تُحذف تلقائياً مع وصول سجلات جديدة، ولا تبقى سجلات الأخطاء أكثر من 90 يوماً بعد آخر تكرار.
 
-على هاتفك يحفظ التطبيق بيانات دخولك مشفّرة ويحذفها عند تسجيل الخروج. وقد تبقى الإعدادات والصور المحمّلة حتى تحذف التطبيق.
+على هاتفك يحفظ التطبيق بيانات دخولك مشفّرة ويحذفها عند تسجيل الخروج.
+وإذا أرسلت طلباً ولم يعرف التطبيق إن كان قد وصل، بسبب انقطاع الاتصال مثلاً، يحفظ هذه المحاولة على هاتفك مشفّرة حتى لا يُرسل الطلب مرتين. تحوي المحاولة رقم عنوانك المحفوظ والمبلغ الإجمالي وملاحظاتك. تسجيل خروجك بنفسك يحذفها فوراً. وقد تبقى على الهاتف إذا أنهى خادمنا جلستك بدلاً من ذلك. [يُستكمل: متى تُحذف في هذه الحالة.]
+وقد تبقى الإعدادات والصور المحمّلة حتى تحذف التطبيق.
 
 **12. حذف الحساب**
-يمكنك حذف حسابك من التطبيق أو من صفحة /delete-account في الموقع بعد التأكيد برمز لمرة واحدة. لا يمكن ذلك أثناء وجود طلب قيد التنفيذ.
+يمكنك حذف حسابك من التطبيق أو من صفحة /delete-account في الموقع. في التطبيق تؤكد الحذف دون رمز جديد لأنك مسجّل الدخول. وفي الموقع تسجّل الدخول أولاً برمز لمرة واحدة، إلا إذا كنت مسجّلاً فيه، ثم تؤكد الحذف. لا يمكن ذلك أثناء وجود طلب قيد التنفيذ.
 يُغلق حسابك فوراً ويُسجَّل خروجك من كل الأجهزة. يمكنك استعادته خلال 30 يوماً برقم هاتفك ورمز جديد، وبعدها لا يمكن استعادته.
 ثم نزيل اسمك ورقم هاتفك وبريدك وصورتك وعناوينك وملاحظاتك وإشعاراتك ورموز أجهزتك [يُستكمل: خلال كم يوماً]. وينتظر ذلك ما دام هناك دفعة أو طلب إلغاء أو رصيد محفظة غير مسوّى. [يُستكمل: مصير رصيد محفظة الحساب المغلق.]
 
@@ -186,7 +194,7 @@ We publish every change on this page with a new version number and date.
 - بيانات حسابك: ما دام الحساب فعّالاً.
 - الطلبات والمدفوعات والمبالغ المستردة وحركات المحفظة: [يُستكمل: المدة والسبب]، ودون هويتك بعد إزالة بياناتك.
 - تعليقات التقييم وصور التسليم: [يُستكمل].
-- رموز الأجهزة: تتوقف عند تسجيل الخروج، وتُحذف مع بيانات حسابك. [يُستكمل: حذف الرموز القديمة قبل ذلك.]
+- رموز الأجهزة، حتى إن لم تسمح بالإشعارات: تتوقف عند تسجيل الخروج، وتُحذف مع بيانات حسابك. [يُستكمل: حذف الرموز القديمة قبل ذلك.]
 - رقم هاتف محظور بسبب إساءة الاستخدام: ما دام الحظر قائماً.
 - النسخ الاحتياطية: [يُستكمل: المدة]. قد تبقى فيها البيانات المزالة إلى أن تُستبدل.
 

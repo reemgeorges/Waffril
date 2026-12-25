@@ -4,6 +4,7 @@ namespace App\Http\Resources\Model\Customer;
 
 use App\Http\Resources\Basic\BasicResource;
 use App\Services\Currency\CurrencyPolicy;
+use App\Services\Customer\CustomerAccountService;
 use App\Services\Customer\CustomerOrderBlockService;
 use App\Support\Localization\Label;
 use Illuminate\Http\Request;
@@ -35,6 +36,8 @@ class CustomerProfileResource extends BasicResource
             'display_currency' => ($d = CurrencyPolicy::displayCurrency($u)) && ! $d->is_default ? ['id' => $d->id, 'code' => $d->code] : null,
             'selected_address' => $default ? CustomerAddressResource::make($default) : null,
             'delivery_city' => $default?->city ? ['id' => $default->city->id, 'name' => $default->city->name] : null,
+            // 2026-12-25 (additive): how long a deleted account can be restored, for the confirmation before DELETE me.
+            'recovery_days' => CustomerAccountService::RECOVERY_DAYS,
         ];
     }
 }
