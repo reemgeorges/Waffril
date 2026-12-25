@@ -9735,7 +9735,37 @@
        "body": "{\n  \"amount\": \"<<restaurant_payable>>\",\n  \"currency\": \"SYP\",\n  \"operation_id\": \"{{$guid}}\"\n}"
       },
       "requestVariables": [],
-      "responses": {},
+      "responses": {
+       "409 — Somebody else may already have paid the restaurant": {
+        "name": "409 — Somebody else may already have paid the restaurant",
+        "originalRequest": {
+         "v": "6",
+         "name": "409 — Somebody else may already have paid the restaurant",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/orders/<<order_id>>/restaurant-payment",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Conflict",
+        "code": 409,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"restaurant_payment\": {\n      \"required\": true,\n      \"status\": \"pending\",\n      \"amount\": null,\n      \"confirmed_at\": null,\n      \"confirmed_by_me\": null,\n      \"can_confirm\": false,\n      \"on_hold\": true,\n      \"hold\": {\n        \"reason\": \"previous_driver_check\",\n        \"message\": \"The previous driver may already have paid the restaurant. Do not pay. Contact operations.\",\n        \"since\": \"2026-12-29T10:00:00+00:00\",\n        \"claimed_by_me\": false\n      }\n    }\n  },\n  \"status\": false,\n  \"error\": \"Do not pay the restaurant now: it may already have been paid. If you already paid, send your payment for review and contact operations.\",\n  \"statusCode\": 409,\n  \"error_code\": \"restaurant_payment_on_hold\"\n}"
+       }
+      },
       "description": "2026-12-23 — the driver confirms, at pickup, that the restaurant was paid the order's restaurant payable (payment.restaurant_payable, displayed denomination of the order currency). Only the assigned driver (404 otherwise), while the order is assigned / picked_up / driver_arrived (409 after delivery or cancellation). amount must equal restaurant_payable exactly (422 with the expected amount otherwise — the driver reports a problem instead); currency, when sent, must be the order currency (422). Idempotent: one confirmation per order; repeating the same amount answers 200 with replayed=true and records nothing new; a different amount after confirmation answers 409. Orders placed before the restaurant split have restaurant_payable = null and answer 409. The confirmed amount is offset against the driver's customer cash in the daily cash settlement (never a trip earning). The existing cash_to_collect and prepaid_amount are unchanged.\n\nBody: amount (string, displayed denomination, required), currency (ISO code, optional), operation_id (uuid, optional).\n\nRoute: `POST /api/v1/driver/orders/{order}/restaurant-payment`. Same request in Bruno: `WAFFRLI-Driver/07 Pickup and Delivery/Confirm restaurant payment.bru`."
      },
      {
@@ -10107,8 +10137,38 @@
        "body": null
       },
       "requestVariables": [],
-      "responses": {},
-      "description": "One of the driver's own late restaurant payments, for a notification with claim_id. Another driver's claim is 404."
+      "responses": {
+       "200 — One of my late restaurant payments": {
+        "name": "200 — One of my late restaurant payments",
+        "originalRequest": {
+         "v": "6",
+         "name": "200 — One of my late restaurant payments",
+         "method": "GET",
+         "endpoint": "<<base_url>>/api/v1/driver/restaurant-payment-claims/999999999",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "OK",
+        "code": 200,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"claim\": {\n      \"id\": 1,\n      \"order_id\": 1,\n      \"order_number\": \"WFDEMO02\",\n      \"currency\": {\n        \"code\": \"USD\",\n        \"symbol\": \"$\",\n        \"decimals\": 2,\n        \"denomination\": null\n      },\n      \"amount\": \"6.00\",\n      \"operation_id\": \"3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11\",\n      \"paid_at\": \"2026-12-29T09:55:00+00:00\",\n      \"note\": \"No signal in the shop\",\n      \"status\": \"pending\",\n      \"status_label\": \"Pending\",\n      \"submitted_at\": \"2026-12-29T10:05:00+00:00\",\n      \"reviewed_at\": null,\n      \"submitted_by_operations\": false,\n      \"review_note\": null\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+       }
+      },
+      "description": "One of the driver's own late restaurant payments, for a notification with claim_id. Another driver's claim is 404.\n\nRoute: `GET /api/v1/driver/restaurant-payment-claims/{claim}`. Same request in Bruno: `WAFFRLI-Driver/08 Cash and Settlements/One late restaurant payment - unknown.bru`."
      }
     ],
     "auth": {
