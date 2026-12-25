@@ -83,7 +83,10 @@ class RestaurantPaymentClaimResource extends AdminResource
                     ->color(fn ($state) => match ($state) {
                         'approved' => 'success', 'rejected' => 'danger', default => 'warning'
                     })
-                    ->description(fn (RestaurantPaymentClaim $record) => collect([$record->reviewedBy?->name, $record->review_note])->filter()->implode(' · ') ?: null),
+                    ->description(fn (RestaurantPaymentClaim $record) => collect([
+                        $record->reviewedBy?->name, $record->review_note,
+                        filled($record->earlier_statements) ? __('admin.restaurant_payment_claims.rejected_before', ['note' => last($record->earlier_statements)['review_note'] ?? '—']) : null,
+                    ])->filter()->implode(' · ') ?: null),
                 TextColumn::make('created_at')->label(__('admin.table.requested'))->since()->sortable()->tooltip(fn ($record) => $time($record->created_at)),
             ])
             ->filters([

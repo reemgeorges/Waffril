@@ -76,9 +76,9 @@ class RestaurantPaymentHoldTest extends AdminPanelTestCase
         return $this->as($driver)->postJson("/api/v1/driver/orders/{$order->id}/restaurant-payment", ['amount' => '6']);
     }
 
-    private function claim(Order $order, Driver $driver)
+    private function claim(Order $order, Driver $driver, ?string $operation = null)
     {
-        return $this->as($driver)->postJson('/api/v1/driver/restaurant-payment-claims', ['order_id' => $order->id, 'amount' => '6', 'operation_id' => (string) Str::uuid()]);
+        return $this->as($driver)->postJson('/api/v1/driver/restaurant-payment-claims', ['order_id' => $order->id, 'amount' => '6', 'operation_id' => $operation ?? (string) Str::uuid()]);
     }
 
     private function claimOf(Order $order, Driver $driver): RestaurantPaymentClaim
@@ -125,6 +125,69 @@ class RestaurantPaymentHoldTest extends AdminPanelTestCase
         $this->assertSame(['driver.restaurant_payment_on_hold' => 1, 'driver.restaurant_payment_released' => 1], $this->events($this->second));
         $this->pay($order, $this->second)->assertOk()->assertJsonPath('data.replayed', false)->assertJsonPath('data.order.payment.restaurant_payment.confirmed_by_me', true);
         $this->assertSame($this->second->id, (int) OrderRestaurantPayment::query()->sole()->driver_id);
+    }
+
+    public function test_a_rejected_driver_who_really_pays_later_is_heard_again(): void
+    {
+        $order = $this->movedToSecond('not_paid');
+        $this->claim($order, $this->first, $old = (string) Str::uuid())->assertOk();
+        app(RestaurantPaymentClaimService::class)->reject($claim = $this->claimOf($order, $this->first), $this->admin, 'Nothing arrived');
+        $this->assertNull($this->state($order, $this->second)['hold']);
+
+        // The same request again is only an answer: the rejection stands and nobody is stopped.
+        $this->claim($order, $this->first, strtoupper($old))->assertOk()->assertJsonPath('data.replayed', true)->assertJsonPath('data.claim.status', 'rejected');
+        $this->assertFalse($this->state($order, $this->second)['on_hold']);
+
+        // Another payment waits for a decision, on the same claim, and stops the next driver.
+        $alerts = $this->admin->notifications()->count();
+        $new = (string) Str::uuid();
+        $this->claim($order, $this->first, $new)->assertOk()->assertJsonPath('data.replayed', false)->assertJsonPath('data.claim.id', $claim->id)
+            ->assertJsonPath('data.claim.status', 'pending')->assertJsonPath('data.claim.operation_id', $new)->assertJsonPath('data.claim.review_note', null);
+        $this->assertSame($alerts + 1, $this->admin->notifications()->count());
+        $this->pay($order, $this->second)->assertStatus(409)->assertJsonPath('error_code', 'restaurant_payment_on_hold');
+        $this->claim($order, $this->first, $new)->assertJsonPath('data.replayed', true);
+        $this->claim($order, $this->first, $old)->assertJsonPath('data.replayed', true)->assertJsonPath('data.claim.status', 'pending');
+        $kept = $claim->fresh()->earlier_statements;
+        $this->assertSame([[$old, 'rejected', 'Nothing arrived', $this->admin->id]], array_map(fn ($s) => [$s['operation_id'], $s['status'], $s['review_note'], $s['reviewed_by_admin_id']], $kept));
+
+        // Rejected twice: neither old request opens it again.
+        app(RestaurantPaymentClaimService::class)->reject($claim->fresh(), $this->admin, 'Still nothing');
+        foreach ([$old, $new] as $decided) {
+            $this->claim($order, $this->first, $decided)->assertJsonPath('data.replayed', true)->assertJsonPath('data.claim.status', 'rejected');
+        }
+        $this->claim($order, $this->first)->assertJsonPath('data.claim.status', 'pending');
+        app(RestaurantPaymentClaimService::class)->approve($claim->fresh(), $this->admin, 'Receipt seen');
+        $this->assertSame($this->first->id, (int) OrderRestaurantPayment::query()->sole()->driver_id);
+        $this->claim($order, $this->first)->assertJsonPath('data.replayed', true)->assertJsonPath('data.claim.status', 'approved');
+    }
+
+    public function test_a_rejected_driver_who_has_the_order_confirms_normally_when_nothing_is_on_hold(): void
+    {
+        $order = $this->movedToSecond('not_paid');
+        $this->claim($order, $this->first)->assertOk();
+        app(RestaurantPaymentClaimService::class)->reject($this->claimOf($order, $this->first), $this->admin, 'Nothing arrived');
+        $order = app(OrderAdminService::class)->assignDriver($order->fresh(), $this->first, $this->admin, 'unknown')->fresh();
+
+        // On hold because of the second driver: the first one really paid now.
+        $this->pay($order, $this->first)->assertStatus(409)->assertJsonPath('error_code', 'restaurant_payment_on_hold');
+        $this->claim($order, $this->first)->assertOk()->assertJsonPath('data.replayed', false)->assertJsonPath('data.claim.status', 'pending');
+        $this->assertTrue($this->state($order, $this->first)['hold']['claimed_by_me']);
+        app(RestaurantPaymentClaimService::class)->reject($this->claimOf($order, $this->first), $this->admin, 'Not yet');
+        app(RestaurantPaymentHoldService::class)->clear($order, $this->admin, 'Asked the second driver');
+
+        $this->claim($order, $this->first)->assertStatus(409)->assertJsonPath('error_code', 'restaurant_payment_still_possible');
+        $this->pay($order, $this->first)->assertOk();
+        $this->claim($order, $this->first)->assertStatus(409)->assertJsonPath('error_code', 'restaurant_payment_already_confirmed');
+        $this->assertSame(1, OrderRestaurantPayment::count());
+    }
+
+    public function test_the_order_says_that_another_driver_had_it_before(): void
+    {
+        $order = $this->assigned();
+        $this->assertFalse($this->state($order, $this->first)['reassigned']);
+        $order = app(OrderAdminService::class)->assignDriver($order, $this->second, $this->admin, 'not_paid')->fresh();
+        $this->assertSame([true, false], [($s = $this->state($order, $this->second))['reassigned'], $s['on_hold']]);
+        $this->pay($order, $this->second)->assertJsonPath('data.order.payment.restaurant_payment.reassigned', true);
     }
 
     public function test_an_approved_claim_covers_the_order_and_belongs_to_the_driver_who_paid(): void

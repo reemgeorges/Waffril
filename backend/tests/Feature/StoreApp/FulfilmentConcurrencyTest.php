@@ -17,6 +17,7 @@ use App\Models\RestaurantPaymentCheck;
 use App\Models\RestaurantPaymentClaim;
 use App\Models\Store;
 use App\Models\StoreAccount;
+use App\Services\Driver\RestaurantPaymentClaimService;
 use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Order\OrderAdminService;
@@ -283,6 +284,24 @@ class FulfilmentConcurrencyTest extends TestCase
             $paid = OrderRestaurantPayment::query()->where('order_id', $order->id)->exists();
             $this->assertSame($paid ? 1 : 0, $this->winners($results, 'restaurant_payment'), json_encode($results));
             $this->assertSame($paid ? null : 'claim_under_review', RestaurantPaymentHoldService::current(Order::query()->findOrFail($order->id))['reason'] ?? null);
+        }
+    }
+
+    public function test_a_rejected_claim_stated_again_and_the_next_drivers_payment(): void
+    {
+        [$first, $second] = [$this->driver($this->city), $this->driver($this->city)];
+        for ($round = 0; $round < 6; $round++) {
+            $order = $this->restaurantOrder($first);
+            app(OrderAdminService::class)->assignDriver($order->fresh(), $second, $this->admin, 'not_paid');
+            $claims = app(RestaurantPaymentClaimService::class);
+            $claim = $claims->submit($first, $order->id, '6', null, (string) Str::uuid(), null, null)['claim'];
+            $claims->reject($claim, $this->admin, 'race');
+            $results = $this->race([['claim:6', $order->id, $first->id], ['claim:6', $order->id, $first->id], ['restaurant_payment:6', $order->id, $second->id]]);
+            $this->assertEmpty(array_filter(array_column($results, 'error')), json_encode($results));
+            $this->assertSame(1, collect($results)->where('result', 'submitted')->count(), json_encode($results));
+            $claim = RestaurantPaymentClaim::query()->where('order_id', $order->id)->sole();
+            $this->assertSame(['pending', 1], [$claim->status, count($claim->earlier_statements)]);
+            $this->assertSame(OrderRestaurantPayment::query()->where('order_id', $order->id)->count(), $this->winners($results, 'restaurant_payment'), json_encode($results));
         }
     }
 

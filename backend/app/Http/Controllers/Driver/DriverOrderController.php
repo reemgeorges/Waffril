@@ -25,7 +25,7 @@ class DriverOrderController extends Controller
 {
     use GeneralTrait;
 
-    protected const WITH = ['branch.store', 'city', 'deliveryArea', 'user', 'currency', 'items.options', 'payments.method', 'restaurantPayment', 'restaurantPaymentClaims', 'restaurantPaymentChecks', 'fulfilment'];
+    protected const WITH = ['branch.store', 'city', 'deliveryArea', 'user', 'currency', 'items.options', 'payments.method', 'restaurantPayment', 'restaurantPaymentClaims', 'restaurantPaymentChecks', 'driverAssignments', 'fulfilment'];
 
     public function __construct(protected DriverDeliveryService $deliveries) {}
 

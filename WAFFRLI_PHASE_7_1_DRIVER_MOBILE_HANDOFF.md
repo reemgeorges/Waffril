@@ -2,7 +2,7 @@
 
 For the Flutter driver app. It answers `WAFFRLI_PHASE_7_1_BACKEND_REPLY.md`. The customer app needs one small change that does not depend on the backend (section 6).
 
-- **State:** on branch `claude/restaurant-payment-hold`. Not merged and not deployed when written.
+- **State:** merged into `main` on 2026-12-26 (`55f19c6`). Two later additions: `WAFFRLI_PHASE_7_1_FINAL_BACKEND_REPLY.md`.
 - **Examples:** real responses from an isolated test with synthetic data.
 - **Compatibility:** no field was removed or renamed. One behaviour changed: confirming can now be refused with a new code (section 2).
 - **Older backend:** if `on_hold` is missing, behave as today.

@@ -26,7 +26,25 @@ class RestaurantPaymentClaim extends Model
         'amount' => 'decimal:4',
         'paid_at' => 'datetime',
         'reviewed_at' => 'datetime',
+        'earlier_statements' => 'array',
     ];
+
+    /** Rejected, and $operationId is a payment nobody has decided on: not the rejected one, nor one before it. */
+    public function canBeStatedAgain(string $operationId): bool
+    {
+        return $this->status === self::STATUS_REJECTED
+            && ! in_array(strtolower($operationId), array_map('strtolower', [$this->operation_id, ...array_column($this->earlier_statements ?? [], 'operation_id')]), true);
+    }
+
+    /** What was stated and decided, kept when the claim is opened again. */
+    public function statement(): array
+    {
+        return [
+            'operation_id' => $this->operation_id, 'amount' => (string) $this->amount, 'paid_at' => $this->paid_at?->toIso8601String(), 'driver_note' => $this->driver_note,
+            'submitted_at' => $this->created_at?->toIso8601String(), 'submitted_by_admin_id' => $this->submitted_by_admin_id, 'status' => $this->status,
+            'reviewed_by_admin_id' => $this->reviewed_by_admin_id, 'reviewed_at' => $this->reviewed_at?->toIso8601String(), 'review_note' => $this->review_note,
+        ];
+    }
 
     public function order(): BelongsTo
     {

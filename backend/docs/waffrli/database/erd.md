@@ -562,6 +562,7 @@ erDiagram
         bigint reviewed_by_admin_id FK
         timestamp reviewed_at
         varchar_500 review_note
+        json earlier_statements
         bigint order_restaurant_payment_id FK
         timestamp created_at
         timestamp updated_at

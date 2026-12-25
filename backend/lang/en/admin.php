@@ -391,6 +391,7 @@ return [
         'paid_at' => 'Says paid: :time',
         'paid_at_unknown' => 'No payment time given',
         'recorded_by' => 'Restaurant payment already recorded by :driver',
+        'rejected_before' => 'Stated again. Rejected before: :note',
         'now_with' => 'Now with :driver',
         'note_to_driver' => 'Note (the driver sees it)',
         'approve_help' => 'Check with the restaurant first. This records :amount as paid by :driver, on today\'s settlement day.',

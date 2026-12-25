@@ -2166,6 +2166,7 @@ CREATE TABLE `restaurant_payment_claims` (
   `reviewed_by_admin_id` bigint unsigned DEFAULT NULL,
   `reviewed_at` timestamp NULL DEFAULT NULL,
   `review_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `earlier_statements` json DEFAULT NULL,
   `order_restaurant_payment_id` bigint unsigned DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
