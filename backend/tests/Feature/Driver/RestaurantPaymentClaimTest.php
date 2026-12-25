@@ -56,9 +56,10 @@ class RestaurantPaymentClaimTest extends AdminPanelTestCase
         return app(OrderAdminService::class)->assignDriver($order->fresh(), $this->first, $this->admin)->fresh();
     }
 
+    /** Phase 7.1: the administrator says that the first driver did not pay (their phone knows better). */
     private function reassigned(): Order
     {
-        return app(OrderAdminService::class)->assignDriver($this->assigned(), $this->second, $this->admin)->fresh();
+        return app(OrderAdminService::class)->assignDriver($this->assigned(), $this->second, $this->admin, 'not_paid')->fresh();
     }
 
     private function cancelled(): Order
@@ -157,8 +158,9 @@ class RestaurantPaymentClaimTest extends AdminPanelTestCase
     public function test_a_second_payment_of_the_same_order_is_never_added(): void
     {
         $order = $this->reassigned();
-        $this->claim($order)->assertOk();
+        // The second driver paid before the claim of the first one arrived.
         app(RestaurantPaymentService::class)->confirm($this->second, $order->id, '6', null, null);
+        $this->claim($order)->assertOk();
         $this->refused(409, 'restaurant_payment_already_confirmed', fn () => $this->service()->approve($this->decided($order), $this->admin));
         $this->assertSame('pending', $this->decided($order)->status);
         $this->service()->reject($this->decided($order), $this->admin, 'The restaurant returns your money');

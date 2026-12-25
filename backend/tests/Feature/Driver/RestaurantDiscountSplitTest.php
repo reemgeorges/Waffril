@@ -292,7 +292,7 @@ class RestaurantDiscountSplitTest extends CustomerTestCase
 
         $data = $this->withToken($token)->getJson("/api/v1/driver/orders/{$order->id}")->assertOk()->json('data.order.payment');
         $this->assertSame($payable, $data['restaurant_payable']);
-        $this->assertSame(['required' => true, 'status' => 'pending', 'amount' => null, 'confirmed_at' => null, 'can_confirm' => true], $data['restaurant_payment']);
+        $this->assertSame(['required' => true, 'status' => 'pending', 'amount' => null, 'confirmed_at' => null, 'confirmed_by_me' => null, 'can_confirm' => true, 'on_hold' => false, 'hold' => null], $data['restaurant_payment']);
         $this->assertArrayHasKey('cash_to_collect', $data);
         $this->assertArrayHasKey('prepaid_amount', $data);
 

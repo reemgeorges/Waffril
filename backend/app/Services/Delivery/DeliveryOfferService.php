@@ -16,6 +16,7 @@ use App\Models\Order;
 use App\Notifications\DriverDeliveryOfferCreated;
 use App\Services\Audit\AdminAudit;
 use App\Services\Driver\DriverRecommendationService;
+use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Fulfilment\FulfilmentMonitor;
 use App\Services\Notifications\OrderLifecycleAlerts;
 use App\Services\Order\OrderStateMachine;
@@ -286,6 +287,7 @@ class DeliveryOfferService
                 'assigned_via_offer_id' => $offer->id,
             ], 'delivery offer accepted', $driver->id);
             self::announce(DeliveryOfferChanged::ACCEPTED, $offer);
+            app(RestaurantPaymentHoldService::class)->announceToNewDriver($order, $driver);
 
             return ['order' => $order];
         });

@@ -26,6 +26,7 @@ final class Label
         'wallet_type' => 'admin.wallets.type_%s',
         'wallet_direction' => 'admin.wallets.direction_%s',
         'request_status' => 'admin.requests.status_%s',
+        'restaurant_payment_statement' => 'admin.restaurant_payment_checks.statement_%s',
         'plus_request_type' => 'admin.plus.request_%s',
         'plus_request_source' => 'admin.plus.source_%s',
         'plus_membership' => 'admin.plus.membership_%s',

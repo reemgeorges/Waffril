@@ -19,6 +19,7 @@ use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * WAFFRLI (driver phase 7) — a driver paid the restaurant while offline and
@@ -34,10 +35,16 @@ use Illuminate\Support\Facades\DB;
  *  - The restaurant is owed once: when the order already has a recorded
  *    payment, an approval is refused (uq_orp_order is the second line).
  *
+ * Driver phase 7.1: while a claim is pending, no other driver can confirm a
+ * payment of the order (RestaurantPaymentHoldService). The operations team
+ * can state a claim for a driver who could not; it needs the same decision.
+ *
  * Every step locks the order first, like RestaurantPaymentService::confirm().
  */
 class RestaurantPaymentClaimService
 {
+    public function __construct(protected RestaurantPaymentHoldService $holds) {}
+
     /** @return array{claim: RestaurantPaymentClaim, replayed: bool} */
     public function submit(Driver $driver, int $orderId, string $amount, ?string $currencyCode, string $operationId, ?Carbon $paidAt, ?string $note): array
     {
@@ -69,7 +76,8 @@ class RestaurantPaymentClaimService
             if ($payment !== null && (int) $payment->driver_id === (int) $driver->id) {
                 throw new BusinessRuleException(__('messages.driver.restaurant_payment_claim.already_recorded'), 409, errorCode: 'restaurant_payment_already_confirmed');
             }
-            if ($payment === null && (int) $order->driver_id === (int) $driver->id && in_array($order->status, OrderStatus::onTheRoadCases(), true)) {
+            // On hold the normal confirmation is refused, so a driver who already paid states it here.
+            if ($payment === null && RestaurantPaymentHoldService::currentFresh($order) === null && (int) $order->driver_id === (int) $driver->id && in_array($order->status, OrderStatus::onTheRoadCases(), true)) {
                 throw new BusinessRuleException(__('messages.driver.restaurant_payment_claim.use_confirmation'), 409, errorCode: 'restaurant_payment_still_possible');
             }
             if (! $payable->isEqualTo((string) $stored)) {
@@ -81,17 +89,55 @@ class RestaurantPaymentClaimService
                 throw new BusinessRuleException(__('messages.driver.restaurant_payment_claim.operation_reused'), 409, errorCode: 'operation_id_reused');
             }
 
-            $claim = (new RestaurantPaymentClaim)->forceFill([
-                'order_id' => $order->id, 'driver_id' => $driver->id, 'currency_id' => $currency->id, 'amount' => Money::toStorage($payable),
-                'operation_id' => $operationId, 'paid_at' => $paidAt, 'driver_note' => filled($note) ? trim($note) : null,
-                'order_status' => $order->status->value, 'order_driver_id' => $order->driver_id, 'status' => RestaurantPaymentClaim::STATUS_PENDING,
-            ]);
-            $claim->save();
-            AdminAudit::log('restaurant_payment_claim.submitted', $claim, ['order_id' => (int) $order->id, 'driver_id' => (int) $driver->id, 'amount' => (string) $claim->amount, 'order_status' => $order->status->value]);
-            AdminAlerts::send('driver.restaurant_payment_claim', (int) $order->id, $order->order_number, ['driver' => (string) $driver->name], 'claim:'.$claim->id);
-
-            return ['claim' => $claim, 'replayed' => false];
+            return ['claim' => $this->create($order, $driver, $operationId, $paidAt, $note, null), 'replayed' => false];
         }, 3);
+    }
+
+    /**
+     * The operations team states the payment for a driver who has no way to do it (the order left the phone
+     * before "paid" was pressed). Only a claim: it needs the same decision as the driver's own.
+     */
+    public function recordForDriver(Order $order, Driver $driver, Admin $admin, ?string $note, bool $announce = true): RestaurantPaymentClaim
+    {
+        if (! AdminPermissions::allows($admin, 'settlements.manage') && ! AdminPermissions::allows($admin, 'orders.assign')) {
+            throw new BusinessRuleException(__('admin.errors.forbidden'), 403);
+        }
+
+        return DB::transaction(function () use ($order, $driver, $admin, $note, $announce) {
+            $order = $this->ownedOnce($driver, (int) $order->getKey(), lock: true);
+            if ($order->restaurant_payable_amount === null) {
+                throw new BusinessRuleException(__('messages.driver.restaurant_payment.not_applicable'), 409, errorCode: 'restaurant_payment_not_applicable');
+            }
+            $existing = RestaurantPaymentClaim::query()->where('order_id', $order->id)->where('driver_id', $driver->id)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+            if (OrderRestaurantPayment::query()->where('order_id', $order->id)->where('driver_id', $driver->id)->exists()) {
+                throw new BusinessRuleException(__('admin.restaurant_payment_checks.already_recorded'), 409, errorCode: 'restaurant_payment_already_confirmed');
+            }
+
+            return $this->create($order, $driver, (string) Str::uuid(), null, $note, $admin, $announce);
+        }, 3);
+    }
+
+    /** The order is locked. The claim stops every other payment of the order until it is decided. */
+    protected function create(Order $order, Driver $driver, string $operationId, ?Carbon $paidAt, ?string $note, ?Admin $admin, bool $announce = true): RestaurantPaymentClaim
+    {
+        $before = RestaurantPaymentHoldService::currentFresh($order);
+        $claim = (new RestaurantPaymentClaim)->forceFill([
+            'order_id' => $order->id, 'driver_id' => $driver->id, 'currency_id' => $order->currency_id, 'amount' => Money::toStorage(Money::of((string) $order->restaurant_payable_amount)),
+            'operation_id' => $operationId, 'paid_at' => $paidAt, 'driver_note' => filled($note) ? trim($note) : null, 'submitted_by_admin_id' => $admin?->id,
+            'order_status' => $order->status->value, 'order_driver_id' => $order->driver_id, 'status' => RestaurantPaymentClaim::STATUS_PENDING,
+        ]);
+        $claim->save();
+        $this->holds->answeredByClaim((int) $order->id, (int) $driver->id);
+        AdminAudit::log('restaurant_payment_claim.submitted', $claim, ['order_id' => (int) $order->id, 'driver_id' => (int) $driver->id, 'amount' => (string) $claim->amount, 'order_status' => $order->status->value], $admin);
+        AdminAlerts::send('driver.restaurant_payment_claim', (int) $order->id, $order->order_number, ['driver' => (string) $driver->name], 'claim:'.$claim->id);
+        if ($announce) {
+            $this->holds->announceChange($order, $before);
+        }
+
+        return $claim;
     }
 
     /** A rejected claim may still be approved later (a mistake found); an approved one is final. */
@@ -124,11 +170,13 @@ class RestaurantPaymentClaimService
             throw new BusinessRuleException(__('settlement_receipts.note_required'), 422);
         }
 
-        return $this->decide($claim, $admin, function (RestaurantPaymentClaim $claim) use ($admin, $note) {
+        return $this->decide($claim, $admin, function (RestaurantPaymentClaim $claim, Order $order) use ($admin, $note) {
             if ($claim->status !== RestaurantPaymentClaim::STATUS_PENDING) {
                 throw new BusinessRuleException(__('admin.restaurant_payment_claims.already_decided'), 409, errorCode: 'claim_already_decided');
             }
+            $before = RestaurantPaymentHoldService::currentFresh($order);
             $this->close($claim, RestaurantPaymentClaim::STATUS_REJECTED, $admin, $note, null);
+            $this->holds->announceChange($order, $before);
         });
     }
 

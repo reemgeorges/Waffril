@@ -289,7 +289,7 @@ with another number are not deleted: list them with
 * **Restaurant payable** — `payment.restaurant_payable` (string, displayed denomination, order
   currency; `null` for orders placed before 2026-12-23) on order and offer payloads, and
   `payment.restaurant_payment {required, status: pending | confirmed | not_applicable, amount,
-  confirmed_at, can_confirm}` on orders. `cash_to_collect` and `prepaid_amount` are unchanged and
+  confirmed_at, confirmed_by_me, can_confirm, on_hold, hold}` on orders (hold: see "Restaurant payment on hold"). `cash_to_collect` and `prepaid_amount` are unchanged and
   `allowed_actions` is unchanged.
 * **`POST /api/v1/driver/orders/{order}/restaurant-payment`** `{amount, currency?, operation_id?}` —
   idempotent confirmation at pickup; amount must equal `restaurant_payable` (422 otherwise); 409 when not
@@ -358,6 +358,20 @@ readiness. Examples: `WAFFRLI_PHASE_7_DRIVER_MOBILE_HANDOFF.md` in the repositor
   recorded before. An approval writes the order's one restaurant payment for the driver who paid, on the
   settlement day of the approval, and tells the current driver not to pay again
   (`driver.restaurant_payment_covered`). When the order already has a payment, approval is refused.
+* **Restaurant payment on hold** (phase 7.1, 2026-12-26; `RestaurantPaymentHoldService`): the driver of an order
+  must not pay while somebody else may already have paid. `on_hold: true`, `can_confirm: false` and
+  `hold {reason, message, since, claimed_by_me}`; `status` stays `pending`.
+  * `claim_under_review`: a claim for the order waits. Ends with the decision under Finance > Late restaurant payments.
+  * `previous_driver_check`: the order was taken from a driver and nobody knows whether they paid (their phone may
+    be offline). The dashboard asks when the order is moved or unassigned: not paid / paid (states a claim) /
+    unknown. No answer counts as unknown. It ends with "Restaurant not paid yet" on the order (`orders.assign`,
+    note required) or with a claim of that driver.
+  * Confirming answers 409 `restaurant_payment_on_hold` with `data.restaurant_payment`. A driver who already paid
+    sends a claim; it is accepted although the order is still with them.
+  * Pickup and delivery are not stopped. Messages: `driver.restaurant_payment_on_hold`, `driver.restaurant_payment_released`.
+  * "Driver paid the restaurant" on the order states a claim for a driver who left the order without pressing "paid"
+    (`submitted_by_operations: true`). It still needs the decision.
+* `GET /restaurant-payment-claims/{id}` reads one own claim; stored notifications carry `claim_id`.
 * **Push**: `tag` `order-{id}` on every order message, so the newest replaces the one shown, and the quiet
   Android channel `driver_order_updates` for a changed time and a delay.
 

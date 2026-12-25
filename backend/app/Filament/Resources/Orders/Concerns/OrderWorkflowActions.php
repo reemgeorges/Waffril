@@ -12,8 +12,11 @@ use App\Models\Driver;
 use App\Models\Order;
 use App\Models\OrderCancellation;
 use App\Models\OrderFulfilment;
+use App\Models\OrderStatusHistory;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\DriverRecommendationService;
+use App\Services\Driver\RestaurantPaymentClaimService;
+use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Fulfilment\DispatchAdvisor;
 use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Order\OrderAdminService;
@@ -23,6 +26,7 @@ use App\Support\Fulfilment\FulfilmentPolicy;
 use App\Support\Time\AdminTimezone;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -212,12 +216,60 @@ trait OrderWorkflowActions
                 $manual($record) ? null : __('fulfilment.admin.sent_to_store'))));
     }
 
+    /** Driver phase 7.1: taking an order from a driver who may already have paid the restaurant asks for the answer. */
+    protected function restaurantPaymentQuestion(Order $record): array
+    {
+        if (! RestaurantPaymentHoldService::needsAnswer($record)) {
+            return [];
+        }
+
+        return [Radio::make('restaurant_payment')->label(__('admin.restaurant_payment_checks.question', ['driver' => $record->driver?->name]))->required()
+            ->options([
+                RestaurantPaymentHoldService::NOT_PAID => __('admin.restaurant_payment_checks.not_paid'),
+                RestaurantPaymentHoldService::PAID => __('admin.restaurant_payment_checks.paid'),
+                RestaurantPaymentHoldService::UNKNOWN => __('admin.restaurant_payment_checks.unknown'),
+            ])
+            ->helperText(__('admin.restaurant_payment_checks.question_help'))];
+    }
+
+    /** The previous driver did not pay: the current driver may pay again. */
+    protected function clearRestaurantPaymentCheckAction(): Action
+    {
+        return Action::make('clearRestaurantPaymentCheck')->label(__('admin.restaurant_payment_checks.clear'))->icon('heroicon-o-lock-open')->color('warning')
+            ->visible(fn (Order $record) => AdminPermissions::currentAllows('orders.assign') && $record->restaurantPayment === null
+                && in_array($record->status, [OrderStatus::Accepted, ...OrderStatus::onTheRoadCases()], true) && RestaurantPaymentHoldService::openChecks($record)->isNotEmpty())
+            ->modalDescription(fn (Order $record) => __('admin.restaurant_payment_checks.clear_help', ['driver' => RestaurantPaymentHoldService::openChecks($record)->map(fn ($check) => $check->driver?->name)->filter()->implode(', ')]))
+            ->schema([Textarea::make('note')->label(__('admin.restaurant_payment_checks.clear_note'))->required()->maxLength(500)])
+            ->action(fn (Order $record, array $data) => $this->afterWorkflowAction(BusinessAction::run(fn ($admin) => app(RestaurantPaymentHoldService::class)->clear($record, $admin, $data['note']))));
+    }
+
+    /** For a driver who paid and could not say so in the app: only a claim, decided under Finance. */
+    protected function recordRestaurantPaymentAction(): Action
+    {
+        $drivers = fn (Order $record) => Driver::withTrashed()->whereIn('id', OrderStatusHistory::query()->where('order_id', $record->id)
+            ->where('to_status', OrderStatus::Assigned->value)->whereNotNull('driver_id')->select('driver_id'))
+            ->whereNotIn('id', $record->restaurantPaymentClaims()->select('driver_id'))
+            ->whereNotIn('id', $record->restaurantPayment()->select('driver_id'))->pluck('name', 'id')->all();
+
+        return Action::make('recordRestaurantPayment')->label(__('admin.restaurant_payment_checks.record'))->icon('heroicon-o-receipt-percent')->color('gray')
+            ->visible(fn (Order $record) => $record->restaurant_payable_amount !== null
+                && (AdminPermissions::currentAllows('settlements.manage') || AdminPermissions::currentAllows('orders.assign')) && $drivers($record) !== [])
+            ->modalDescription(__('admin.restaurant_payment_checks.record_help'))
+            ->schema(fn (Order $record) => [
+                Select::make('driver_id')->label(__('admin.fields.driver'))->options($drivers($record))->required(),
+                Textarea::make('note')->label(__('admin.fields.note'))->maxLength(500),
+            ])
+            ->action(fn (Order $record, array $data) => $this->afterWorkflowAction(BusinessAction::run(
+                fn ($admin) => app(RestaurantPaymentClaimService::class)->recordForDriver($record, Driver::withTrashed()->findOrFail($data['driver_id']), $admin, $data['note'] ?? null))));
+    }
+
     protected function unassignAction(): Action
     {
         return Action::make('unassign')->label(__('admin.orders.unassign'))->icon('heroicon-o-user-minus')->color('gray')
             ->visible(fn (Order $record) => $record->status === OrderStatus::Assigned && AdminPermissions::currentAllows('orders.assign'))
             ->requiresConfirmation()
-            ->action(fn (Order $record) => BusinessAction::run(fn ($admin) => $this->service()->unassignDriver($record, $admin)));
+            ->schema(fn (Order $record) => $this->restaurantPaymentQuestion($record))
+            ->action(fn (Order $record, array $data) => BusinessAction::run(fn ($admin) => $this->service()->unassignDriver($record, $admin, $data['restaurant_payment'] ?? null)));
     }
 
     protected function assignAction(): Action
@@ -235,9 +287,10 @@ trait OrderWorkflowActions
                         $row['driver']->id => $row['driver']->name.' — '.($row['distance_km'] !== null ? $row['distance_km'].' km' : __('admin.drivers.no_position')),
                     ]))
                     ->helperText(__('admin.orders.recommendation_help')),
+                ...$this->restaurantPaymentQuestion($record),
             ])
             ->action(fn (Order $record, array $data) => BusinessAction::run(
-                fn ($admin) => $this->service()->assignDriver($record, Driver::findOrFail($data['driver_id']), $admin)
+                fn ($admin) => $this->service()->assignDriver($record, Driver::findOrFail($data['driver_id']), $admin, $data['restaurant_payment'] ?? null)
             ));
     }
 
@@ -316,12 +369,13 @@ trait OrderWorkflowActions
                         $row['driver']->id => $row['driver']->name.' — '.($row['distance_km'] !== null ? $row['distance_km'].' km' : __('admin.drivers.no_position')),
                     ])),
                 Textarea::make('reason')->label(__('admin.dispatch.force_reason'))->required()->minLength(5)->maxLength(500),
+                ...$this->restaurantPaymentQuestion($record),
             ])
             ->requiresConfirmation()
             ->modalIcon('heroicon-o-exclamation-triangle')
             ->modalDescription(__('admin.dispatch.force_warning'))
             ->action(function (Order $record, array $data) {
-                BusinessAction::run(fn ($admin) => $this->service()->forceAssignDriver($record, Driver::findOrFail($data['driver_id']), $admin, (string) $data['reason']));
+                BusinessAction::run(fn ($admin) => $this->service()->forceAssignDriver($record, Driver::findOrFail($data['driver_id']), $admin, (string) $data['reason'], $data['restaurant_payment'] ?? null));
                 $this->afterWorkflowAction();
             });
     }

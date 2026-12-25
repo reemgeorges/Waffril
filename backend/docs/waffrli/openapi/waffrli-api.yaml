@@ -10339,7 +10339,10 @@ paths:
                           status: pending
                           amount: null
                           confirmed_at: null
+                          confirmed_by_me: null
                           can_confirm: true
+                          on_hold: false
+                          hold: null
                         cash_collected: '0.00'
                       timeline:
                         created_at: '2026-12-24T20:03:09+00:00'
@@ -10659,7 +10662,10 @@ paths:
                         status: pending
                         amount: null
                         confirmed_at: null
+                        confirmed_by_me: null
                         can_confirm: true
+                        on_hold: false
+                        hold: null
                       cash_collected: '0.00'
                     timeline:
                       created_at: '2026-12-24T20:03:09+00:00'
@@ -10859,7 +10865,10 @@ paths:
                         status: pending
                         amount: null
                         confirmed_at: null
+                        confirmed_by_me: null
                         can_confirm: true
+                        on_hold: false
+                        hold: null
                       cash_collected: '0.00'
                     timeline:
                       created_at: '2026-12-24T20:03:09+00:00'
@@ -11162,7 +11171,10 @@ paths:
                         status: pending
                         amount: null
                         confirmed_at: null
+                        confirmed_by_me: null
                         can_confirm: true
+                        on_hold: false
+                        hold: null
                       cash_collected: '0.00'
                     timeline:
                       created_at: '2026-12-24T20:03:09+00:00'
@@ -11361,6 +11373,24 @@ paths:
       security:
         -
           driverToken: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: string
+                currency:
+                  type: string
+                operation_id:
+                  type: string
+              description: 'Inferred from a real request (no FormRequest on this action).'
+            example:
+              amount: '6.00'
+              currency: USD
+              operation_id: 3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11
       responses:
         200:
           description: Success.
@@ -11377,7 +11407,30 @@ paths:
         404:
           $ref: '#/components/responses/NotFound'
         409:
-          $ref: '#/components/responses/Conflict'
+          description: 'Somebody else may already have paid the restaurant (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data:
+                  restaurant_payment:
+                    required: true
+                    status: pending
+                    amount: null
+                    confirmed_at: null
+                    confirmed_by_me: null
+                    can_confirm: false
+                    on_hold: true
+                    hold:
+                      reason: previous_driver_check
+                      message: 'The previous driver may already have paid the restaurant. Do not pay. Contact operations.'
+                      since: '2026-12-29T10:00:00+00:00'
+                      claimed_by_me: false
+                status: false
+                error: 'Do not pay the restaurant now: it may already have been paid. If you already paid, send your payment for review and contact operations.'
+                statusCode: 409
+                error_code: restaurant_payment_on_hold
         422:
           $ref: '#/components/responses/Unprocessable'
         429:
@@ -11689,6 +11742,7 @@ paths:
                       status_label: Approved
                       submitted_at: '2026-12-27T10:11:00+00:00'
                       reviewed_at: '2026-12-27T10:11:00+00:00'
+                      submitted_by_operations: false
                       review_note: 'The restaurant confirmed the payment'
                   pagination:
                     current_page: 1
@@ -11790,6 +11844,7 @@ paths:
                     status_label: Pending
                     submitted_at: '2026-12-27T10:11:00+00:00'
                     reviewed_at: null
+                    submitted_by_operations: false
                     review_note: null
                 status: true
                 error: null
@@ -11814,6 +11869,71 @@ paths:
                 error_code: restaurant_payment_still_possible
         422:
           $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+  '/api/v1/driver/restaurant-payment-claims/{claim}':
+    get:
+      tags:
+        - Driver
+      operationId: driver.restaurantPaymentClaimsClaim.get
+      summary: 'One of my late restaurant payments'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverRestaurantPaymentClaimController@show`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: claim
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  claim:
+                    id: 1
+                    order_id: 1
+                    order_number: WFDEMO02
+                    currency:
+                      code: USD
+                      symbol: $
+                      decimals: 2
+                      denomination: null
+                    amount: '6.00'
+                    operation_id: 3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11
+                    paid_at: '2026-12-29T09:55:00+00:00'
+                    note: 'No signal in the shop'
+                    status: pending
+                    status_label: Pending
+                    submitted_at: '2026-12-29T10:05:00+00:00'
+                    reviewed_at: null
+                    submitted_by_operations: false
+                    review_note: null
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
         429:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Driver;
 
+use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Model\Driver\DriverRestaurantPaymentClaimRequest;
 use App\Http\Resources\Model\Driver\DriverRestaurantPaymentClaimResource;
@@ -29,6 +30,18 @@ class DriverRestaurantPaymentClaimController extends Controller
                 'claims' => DriverRestaurantPaymentClaimResource::collection($page->getCollection()),
                 'pagination' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
             ]);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    public function show(Request $request, string $claim)
+    {
+        try {
+            $model = RestaurantPaymentClaim::query()->where('driver_id', $request->user('driver')->id)->whereKey($claim)->with(['order', 'currency'])->first()
+                ?? throw new BusinessRuleException(__('messages.driver.restaurant_payment_claim.not_found'), 404);
+
+            return $this->apiResponse(['claim' => DriverRestaurantPaymentClaimResource::make($model)]);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }

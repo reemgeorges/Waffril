@@ -298,6 +298,7 @@ trait WaffrliFixtures
             'currency_id' => $usd->id, 'amount' => '5.0000', 'confirmed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
         // Driver phase 7: a restaurant payment made offline, waiting for a decision.
+        DB::table('restaurant_payment_checks')->insert(['order_id' => $offered->id, 'driver_id' => $driver->id, 'status' => 'open', 'opened_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         DB::table('restaurant_payment_claims')->insert([
             'order_id' => $offered->id, 'driver_id' => $driver->id, 'currency_id' => $usd->id, 'amount' => '5.0000', 'operation_id' => (string) Str::uuid(),
             'order_status' => 'cancelled', 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),

@@ -6,15 +6,18 @@ use App\Enums\OrderStatus;
 use App\Models\Admin;
 use App\Models\Branch;
 use App\Models\City;
+use App\Models\Driver;
 use App\Models\OperationalAlert;
 use App\Models\Order;
 use App\Models\OrderFulfilment;
 use App\Models\OrderFulfilmentEvent;
 use App\Models\OrderRestaurantPayment;
 use App\Models\OrderStatusHistory;
+use App\Models\RestaurantPaymentCheck;
 use App\Models\RestaurantPaymentClaim;
 use App\Models\Store;
 use App\Models\StoreAccount;
+use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Order\OrderAdminService;
 use Database\Seeders\AdminAccessSeeder;
@@ -192,7 +195,7 @@ class FulfilmentConcurrencyTest extends TestCase
             $order = $this->preparing();
             $order->forceFill(['restaurant_payable_amount' => '6'])->save();
             app(OrderAdminService::class)->assignDriver($order->fresh(), $first, $this->admin);
-            app(OrderAdminService::class)->assignDriver($order->fresh(), $second, $this->admin);
+            app(OrderAdminService::class)->assignDriver($order->fresh(), $second, $this->admin, 'not_paid');
             $this->race(array_fill(0, 3, ['claim:6', $order->id, $first->id]));
             $claim = RestaurantPaymentClaim::query()->where('order_id', $order->id)->sole();
             $this->assertSame('pending', $claim->status);
@@ -206,8 +209,89 @@ class FulfilmentConcurrencyTest extends TestCase
             $this->assertSame((int) $payment->driver_id === $first->id, $claim->status === 'approved', json_encode($results));
             $this->assertSame($claim->status === 'approved' ? $payment->id : null, $claim->order_restaurant_payment_id);
             $this->assertLessThanOrEqual(1, $this->winners($results, 'claim_approve'));
-            $this->assertSame(1, $this->winners($results, 'restaurant_payment'), 'the second driver gets an answer either way');
+            // Phase 7.1: while the claim waits, the second driver is refused instead of paying a second time.
+            $answer = collect($results)->firstWhere('action', 'restaurant_payment');
+            $this->assertTrue($answer['ok'] || $answer['code'] === 'restaurant_payment_on_hold', json_encode($results));
         }
+    }
+
+    /**
+     * Driver phase 7.1: a claim and the next driver's payment at the same instant. If the claim is first, the
+     * payment is refused; if the payment is first, the claim waits. Never two payments, never a payment accepted
+     * after a claim is pending.
+     */
+    public function test_a_claim_and_the_next_drivers_payment_never_both_count(): void
+    {
+        [$first, $second] = [$this->driver($this->city), $this->driver($this->city)];
+        $seen = [];
+        for ($round = 0; $round < 8; $round++) {
+            $order = $this->restaurantOrder($first);
+            app(OrderAdminService::class)->assignDriver($order->fresh(), $second, $this->admin, 'not_paid');
+            // The payments start a little later each round, so that both orders of arrival happen.
+            $payment = 'restaurant_payment:6@'.($round * 6);
+            $results = $this->race([['claim:6', $order->id, $first->id], [$payment, $order->id, $second->id], [$payment, $order->id, $second->id]]);
+            $claim = RestaurantPaymentClaim::query()->where('order_id', $order->id)->sole();
+            $this->assertSame('pending', $claim->status, 'never approved by itself');
+            $paid = OrderRestaurantPayment::query()->where('order_id', $order->id)->get();
+            $payments = collect($results)->where('action', 'restaurant_payment');
+            $this->assertSame($paid->isEmpty() ? [false, false] : [true, true], $payments->pluck('ok')->all(), json_encode($results));
+            if ($paid->isEmpty()) {
+                $this->assertSame(['restaurant_payment_on_hold'], $payments->pluck('code')->unique()->values()->all());
+            } else {
+                $this->assertSame([$second->id], $paid->pluck('driver_id')->map(fn ($id) => (int) $id)->all());
+            }
+            $seen[$paid->isEmpty() ? 'held' : 'paid'] = true;
+        }
+        $this->assertArrayHasKey('held', $seen, 'the claim was first at least once');
+    }
+
+    /** The order changes driver while the old driver's confirmation, or the new driver's, is on its way. */
+    public function test_reassignment_and_payments_at_the_same_instant(): void
+    {
+        [$first, $second] = [$this->driver($this->city), $this->driver($this->city)];
+        for ($round = 0; $round < 8; $round++) {
+            $order = $this->restaurantOrder($first);
+            $results = collect($this->race([
+                ['assign:'.$second->id, $order->id, $this->admin->id], ['restaurant_payment:6', $order->id, $first->id], ['restaurant_payment:6', $order->id, $second->id],
+            ]));
+            $this->assertTrue($results->firstWhere('action', 'assign')['ok'], $results->toJson());
+            $this->assertEmpty($results->pluck('error')->filter(), $results->toJson());
+            $payment = OrderRestaurantPayment::query()->where('order_id', $order->id)->first();
+            $check = RestaurantPaymentCheck::query()->where('order_id', $order->id)->first();
+            if ($payment !== null) {
+                // The first driver's confirmation came before the reassignment: theirs, and no open question.
+                $this->assertSame([$first->id, null], [(int) $payment->driver_id, $check], $results->toJson());
+            } else {
+                // Nobody knows whether the first driver paid: the second one was not allowed to.
+                $this->assertSame(['open', $first->id], [$check?->status, (int) $check?->driver_id], $results->toJson());
+                $this->assertSame(0, $this->winners($results->all(), 'restaurant_payment'), $results->toJson());
+            }
+        }
+    }
+
+    /** Clearing the question and the first driver's claim at the same instant: a pending claim always stops the payment. */
+    public function test_clearing_and_a_late_claim_at_the_same_instant(): void
+    {
+        [$first, $second] = [$this->driver($this->city), $this->driver($this->city)];
+        for ($round = 0; $round < 6; $round++) {
+            $order = $this->restaurantOrder($first);
+            app(OrderAdminService::class)->assignDriver($order->fresh(), $second, $this->admin);
+            $results = $this->race([['check_clear', $order->id, $this->admin->id], ['claim:6', $order->id, $first->id], ['restaurant_payment:6', $order->id, $second->id]]);
+            $this->assertEmpty(array_filter(array_column($results, 'error')), json_encode($results));
+            $this->assertSame('pending', RestaurantPaymentClaim::query()->where('order_id', $order->id)->sole()->status);
+            $this->assertSame(0, RestaurantPaymentCheck::query()->where('order_id', $order->id)->where('status', 'open')->count());
+            $paid = OrderRestaurantPayment::query()->where('order_id', $order->id)->exists();
+            $this->assertSame($paid ? 1 : 0, $this->winners($results, 'restaurant_payment'), json_encode($results));
+            $this->assertSame($paid ? null : 'claim_under_review', RestaurantPaymentHoldService::current(Order::query()->findOrFail($order->id))['reason'] ?? null);
+        }
+    }
+
+    private function restaurantOrder(Driver $driver): Order
+    {
+        $order = $this->preparing();
+        $order->forceFill(['restaurant_payable_amount' => '6'])->save();
+
+        return app(OrderAdminService::class)->assignDriver($order->fresh(), $driver, $this->admin);
     }
 
     public function test_approval_and_confirmation_happen_exactly_once(): void

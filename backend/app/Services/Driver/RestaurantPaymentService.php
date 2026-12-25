@@ -25,6 +25,9 @@ use Illuminate\Support\Facades\DB;
  *  - Only for the driver's own order, while at or after pickup and before
  *    delivery or cancellation; orders placed before 2026-12-23 have no
  *    restaurant payable and answer 409.
+ *  - Driver phase 7.1: refused while somebody else may already have paid
+ *    (RestaurantPaymentHoldService); both the driver and the hold are read
+ *    under the order's lock.
  */
 class RestaurantPaymentService
 {
@@ -37,6 +40,10 @@ class RestaurantPaymentService
 
         return DB::transaction(function () use ($driver, $order, $storedAmount, $currencyCode, $operationId) {
             $order = Order::query()->whereKey($order->id)->lockForUpdate()->with(['currency', 'branch'])->firstOrFail();
+            // The order may have been given to another driver while this request waited for the lock.
+            if ((int) $order->driver_id !== (int) $driver->id) {
+                throw new BusinessRuleException(__('messages.driver.order_not_found'), 404);
+            }
             $existing = OrderRestaurantPayment::query()->where('order_id', $order->id)->first();
             if ($order->restaurant_payable_amount === null) {
                 throw new BusinessRuleException(__('messages.driver.restaurant_payment.not_applicable'), 409, errorCode: 'restaurant_payment_not_applicable');
@@ -54,6 +61,9 @@ class RestaurantPaymentService
             }
             if (! in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::DriverArrived], true)) {
                 throw new BusinessRuleException(__('messages.driver.restaurant_payment.not_allowed'), 409, errorCode: 'restaurant_payment_not_allowed');
+            }
+            if (RestaurantPaymentHoldService::currentFresh($order) !== null) {
+                throw new BusinessRuleException(__('messages.driver.restaurant_payment.on_hold'), 409, errorCode: 'restaurant_payment_on_hold', current: ['restaurant_payment' => self::present($order)]);
             }
             if (! $expected->isEqualTo($storedAmount)) {
                 throw new BusinessRuleException(__('messages.driver.restaurant_payment.amount_mismatch', [
@@ -82,15 +92,19 @@ class RestaurantPaymentService
     {
         $payment = $order->relationLoaded('restaurantPayment') ? $order->restaurantPayment : $order->restaurantPayment()->first();
         $currency = $order->currency;
+        $hold = RestaurantPaymentHoldService::present($order);
 
         return [
             'required' => $order->restaurant_payable_amount !== null,
             'status' => $order->restaurant_payable_amount === null ? 'not_applicable' : ($payment ? 'confirmed' : 'pending'),
             'amount' => $payment ? Denomination::presentString((string) $payment->amount, $currency) : null,
             'confirmed_at' => $payment?->confirmed_at?->toIso8601String(),
+            // Driver phase 7.1 (additive): whether the recorded payment is this driver's own (null while none is recorded).
+            'confirmed_by_me' => $payment ? (int) $payment->driver_id === (int) $order->driver_id : null,
             // Whether POST /orders/{order}/restaurant-payment is accepted now (allowed_actions is unchanged for older apps).
-            'can_confirm' => $order->restaurant_payable_amount !== null && $payment === null
+            'can_confirm' => $order->restaurant_payable_amount !== null && $payment === null && ! $hold['on_hold']
                 && in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::DriverArrived], true),
-        ];
+            // Driver phase 7.1 (additive): do not pay the restaurant now; `status` stays `pending` for older apps.
+        ] + $hold;
     }
 }

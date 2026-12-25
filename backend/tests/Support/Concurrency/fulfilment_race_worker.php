@@ -7,7 +7,7 @@
  * A separate PHP process against the isolated MySQL test database; waits for
  * a shared start instant and prints one JSON line. Test-only.
  *
- *   php fulfilment_race_worker.php <action[:argument]> <orderId> <actorId> <startAtMicrotime>
+ *   php fulfilment_race_worker.php <action[:argument][@milliseconds after the start]> <orderId> <actorId> <startAtMicrotime>
  */
 
 use App\Exceptions\BusinessRuleException;
@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Services\Customer\CustomerOrderService;
 use App\Services\Driver\DriverDeliveryService;
 use App\Services\Driver\RestaurantPaymentClaimService;
+use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Driver\RestaurantPaymentService;
 use App\Services\Fulfilment\FulfilmentMonitor;
 use App\Services\Fulfilment\FulfilmentService;
@@ -39,6 +40,8 @@ if (config('database.default') !== 'mysql' || ! in_array(config('database.connec
 }
 
 [, $task, $orderId, $actorId, $startAt] = $argv;
+[$task, $delay] = array_pad(explode('@', $task, 2), 2, '0');
+$startAt = (float) $startAt + ((int) $delay) / 1000;
 [$action, $argument] = array_pad(explode(':', $task, 2), 2, null);
 $fulfilment = app(FulfilmentService::class);
 $orders = app(OrderAdminService::class);
@@ -74,6 +77,11 @@ try {
         'claim' => app(RestaurantPaymentClaimService::class)->submit($actor, (int) $orderId, (string) $argument, null, (string) Str::uuid(), null, null)['replayed'] ? 'replayed' : 'submitted',
         'claim_approve' => app(RestaurantPaymentClaimService::class)->approve(RestaurantPaymentClaim::query()->findOrFail((int) $argument), $actor)->status,
         'claim_reject' => app(RestaurantPaymentClaimService::class)->reject(RestaurantPaymentClaim::query()->findOrFail((int) $argument), $actor, 'race')->status,
+        'check_clear' => (function () use ($order, $actor) {
+            app(RestaurantPaymentHoldService::class)->clear($order, $actor, 'race');
+
+            return 'cleared';
+        })(),
         'sweep' => app(FulfilmentMonitor::class)->sweep()['processed'],
         'provision' => app(StoreAccountService::class)->provision(Store::query()->findOrFail((int) $orderId), ['name' => 'Race', 'role' => 'manager', 'all_branches' => true, 'language' => 'en'], $actor, $argument)->account->id,
     };

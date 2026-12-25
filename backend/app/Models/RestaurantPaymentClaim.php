@@ -48,6 +48,11 @@ class RestaurantPaymentClaim extends Model
         return $this->belongsTo(Admin::class, 'reviewed_by_admin_id');
     }
 
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'submitted_by_admin_id');
+    }
+
     public function payment(): BelongsTo
     {
         return $this->belongsTo(OrderRestaurantPayment::class, 'order_restaurant_payment_id');

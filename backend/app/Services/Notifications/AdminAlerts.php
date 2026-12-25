@@ -53,6 +53,8 @@ class AdminAlerts
         'trip.inconsistent' => ['orders.assign', 'heroicon-o-exclamation-triangle', 'danger'],
         // Driver phase 7: a restaurant payment made offline waits for a decision.
         'driver.restaurant_payment_claim' => ['settlements.manage', 'heroicon-o-receipt-percent', 'warning'],
+        // Driver phase 7.1: the order changed driver and nobody knows whether the restaurant was paid.
+        'driver.restaurant_payment_check' => ['orders.assign', 'heroicon-o-question-mark-circle', 'warning'],
         // 2026-12-26 (phase 6): operational alerts (FulfilmentMonitor); the bell entry is the message,
         // the persistent record is `operational_alerts`, resolved only by the order itself.
         'fulfilment.confirmation_timeout' => ['fulfilment.manage', 'heroicon-o-clock', 'danger'],

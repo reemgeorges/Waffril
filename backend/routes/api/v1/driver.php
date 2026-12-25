@@ -80,6 +80,7 @@ Route::prefix('driver')->group(function () {
 
         // Driver phase 7: restaurant payments made offline whose normal confirmation is no longer possible; an administrator decides.
         Route::get('restaurant-payment-claims', [DriverRestaurantPaymentClaimController::class, 'index']);
+        Route::get('restaurant-payment-claims/{claim}', [DriverRestaurantPaymentClaimController::class, 'show'])->whereNumber('claim');
         Route::post('restaurant-payment-claims', [DriverRestaurantPaymentClaimController::class, 'store']);
 
         Route::get('device-tokens', [DeviceTokenController::class, 'index']);

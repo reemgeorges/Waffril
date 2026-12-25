@@ -2120,6 +2120,33 @@ CREATE TABLE `products` (
   CONSTRAINT `fk_products_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `restaurant_payment_checks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `restaurant_payment_checks` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `driver_id` bigint unsigned NOT NULL,
+  `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',
+  `opened_at` timestamp NULL DEFAULT NULL,
+  `opened_by_admin_id` bigint unsigned DEFAULT NULL,
+  `cleared_at` timestamp NULL DEFAULT NULL,
+  `cleared_by_admin_id` bigint unsigned DEFAULT NULL,
+  `note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_rpk_order_driver` (`order_id`,`driver_id`),
+  KEY `fk_rpk_driver` (`driver_id`),
+  KEY `fk_rpk_opened_by` (`opened_by_admin_id`),
+  KEY `fk_rpk_cleared_by` (`cleared_by_admin_id`),
+  CONSTRAINT `fk_rpk_cleared_by` FOREIGN KEY (`cleared_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpk_driver` FOREIGN KEY (`driver_id`) REFERENCES `drivers` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpk_opened_by` FOREIGN KEY (`opened_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpk_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_rpk_status` CHECK ((`status` in (_utf8mb4'open',_utf8mb4'cleared',_utf8mb4'claimed')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `restaurant_payment_claims`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2132,6 +2159,7 @@ CREATE TABLE `restaurant_payment_claims` (
   `operation_id` char(36) COLLATE utf8mb4_unicode_ci NOT NULL,
   `paid_at` timestamp NULL DEFAULT NULL,
   `driver_note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `submitted_by_admin_id` bigint unsigned DEFAULT NULL,
   `order_status` varchar(24) COLLATE utf8mb4_unicode_ci NOT NULL,
   `order_driver_id` bigint unsigned DEFAULT NULL,
   `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
@@ -2149,12 +2177,14 @@ CREATE TABLE `restaurant_payment_claims` (
   KEY `fk_rpc_order_driver` (`order_driver_id`),
   KEY `fk_rpc_admin` (`reviewed_by_admin_id`),
   KEY `idx_rpc_status` (`status`,`id`),
+  KEY `fk_rpc_submitted_by` (`submitted_by_admin_id`),
   CONSTRAINT `fk_rpc_admin` FOREIGN KEY (`reviewed_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_rpc_currency` FOREIGN KEY (`currency_id`) REFERENCES `currencies` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_rpc_driver` FOREIGN KEY (`driver_id`) REFERENCES `drivers` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_rpc_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_rpc_order_driver` FOREIGN KEY (`order_driver_id`) REFERENCES `drivers` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_rpc_payment` FOREIGN KEY (`order_restaurant_payment_id`) REFERENCES `order_restaurant_payments` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_rpc_submitted_by` FOREIGN KEY (`submitted_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `chk_rpc_amount` CHECK ((`amount` >= 0)),
   CONSTRAINT `chk_rpc_approved_payment` CHECK (((`status` = _utf8mb4'approved') = (`order_restaurant_payment_id` is not null))),
   CONSTRAINT `chk_rpc_status` CHECK ((`status` in (_utf8mb4'pending',_utf8mb4'approved',_utf8mb4'rejected')))
