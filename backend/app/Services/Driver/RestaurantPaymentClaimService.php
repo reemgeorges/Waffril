@@ -39,6 +39,10 @@ use Illuminate\Support\Str;
  * payment of the order (RestaurantPaymentHoldService). The operations team
  * can state a claim for a driver who could not; it needs the same decision.
  *
+ * A rejected claim is opened again when the driver states ANOTHER payment (a
+ * new operation_id): the money may really be out this time. A repeat of a
+ * request that was already decided only returns the decision.
+ *
  * Every step locks the order first, like RestaurantPaymentService::confirm().
  */
 class RestaurantPaymentClaimService
@@ -65,7 +69,7 @@ class RestaurantPaymentClaimService
             $payable = Money::of((string) $order->restaurant_payable_amount);
 
             $existing = RestaurantPaymentClaim::query()->where('order_id', $order->id)->where('driver_id', $driver->id)->first();
-            if ($existing !== null) {
+            if ($existing !== null && ! $existing->canBeStatedAgain($operationId)) {
                 if (! Money::of((string) $existing->amount)->isEqualTo((string) $stored)) {
                     throw new BusinessRuleException(__('messages.driver.restaurant_payment_claim.already_submitted'), 409, errorCode: 'restaurant_payment_claim_exists');
                 }
@@ -89,7 +93,7 @@ class RestaurantPaymentClaimService
                 throw new BusinessRuleException(__('messages.driver.restaurant_payment_claim.operation_reused'), 409, errorCode: 'operation_id_reused');
             }
 
-            return ['claim' => $this->create($order, $driver, $operationId, $paidAt, $note, null), 'replayed' => false];
+            return ['claim' => $this->create($order, $driver, $operationId, $paidAt, $note, null, rejected: $existing), 'replayed' => false];
         }, 3);
     }
 
@@ -121,18 +125,25 @@ class RestaurantPaymentClaimService
     }
 
     /** The order is locked. The claim stops every other payment of the order until it is decided. */
-    protected function create(Order $order, Driver $driver, string $operationId, ?Carbon $paidAt, ?string $note, ?Admin $admin, bool $announce = true): RestaurantPaymentClaim
+    protected function create(Order $order, Driver $driver, string $operationId, ?Carbon $paidAt, ?string $note, ?Admin $admin, bool $announce = true, ?RestaurantPaymentClaim $rejected = null): RestaurantPaymentClaim
     {
         $before = RestaurantPaymentHoldService::currentFresh($order);
-        $claim = (new RestaurantPaymentClaim)->forceFill([
+        $claim = $rejected ?? new RestaurantPaymentClaim;
+        if ($rejected !== null) {
+            $claim->forceFill([
+                'earlier_statements' => [...($claim->earlier_statements ?? []), $claim->statement()],
+                'created_at' => now(), 'reviewed_by_admin_id' => null, 'reviewed_at' => null, 'review_note' => null,
+            ]);
+        }
+        $claim->forceFill([
             'order_id' => $order->id, 'driver_id' => $driver->id, 'currency_id' => $order->currency_id, 'amount' => Money::toStorage(Money::of((string) $order->restaurant_payable_amount)),
             'operation_id' => $operationId, 'paid_at' => $paidAt, 'driver_note' => filled($note) ? trim($note) : null, 'submitted_by_admin_id' => $admin?->id,
             'order_status' => $order->status->value, 'order_driver_id' => $order->driver_id, 'status' => RestaurantPaymentClaim::STATUS_PENDING,
         ]);
         $claim->save();
         $this->holds->answeredByClaim((int) $order->id, (int) $driver->id);
-        AdminAudit::log('restaurant_payment_claim.submitted', $claim, ['order_id' => (int) $order->id, 'driver_id' => (int) $driver->id, 'amount' => (string) $claim->amount, 'order_status' => $order->status->value], $admin);
-        AdminAlerts::send('driver.restaurant_payment_claim', (int) $order->id, $order->order_number, ['driver' => (string) $driver->name], 'claim:'.$claim->id);
+        AdminAudit::log('restaurant_payment_claim.submitted', $claim, ['order_id' => (int) $order->id, 'driver_id' => (int) $driver->id, 'amount' => (string) $claim->amount, 'order_status' => $order->status->value] + ($rejected !== null ? ['from' => RestaurantPaymentClaim::STATUS_REJECTED] : []), $admin);
+        AdminAlerts::send('driver.restaurant_payment_claim', (int) $order->id, $order->order_number, ['driver' => (string) $driver->name], 'claim:'.$claim->id.($rejected !== null ? ':'.count($claim->earlier_statements) : ''));
         if ($announce) {
             $this->holds->announceChange($order, $before);
         }

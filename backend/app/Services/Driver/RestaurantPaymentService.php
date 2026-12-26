@@ -101,6 +101,8 @@ class RestaurantPaymentService
             'confirmed_at' => $payment?->confirmed_at?->toIso8601String(),
             // Driver phase 7.1 (additive): whether the recorded payment is this driver's own (null while none is recorded).
             'confirmed_by_me' => $payment ? (int) $payment->driver_id === (int) $order->driver_id : null,
+            // Driver phase 7.1 (additive): another driver had this order before, so somebody else may have paid. Never who.
+            'reassigned' => $order->loadMissing('driverAssignments')->driverAssignments->contains(fn ($row) => (int) $row->driver_id !== (int) $order->driver_id),
             // Whether POST /orders/{order}/restaurant-payment is accepted now (allowed_actions is unchanged for older apps).
             'can_confirm' => $order->restaurant_payable_amount !== null && $payment === null && ! $hold['on_hold']
                 && in_array($order->status, [OrderStatus::Assigned, OrderStatus::PickedUp, OrderStatus::DriverArrived], true),

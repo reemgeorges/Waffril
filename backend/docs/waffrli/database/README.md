@@ -140,7 +140,7 @@ Stored as JSON `{"ar": …, "en": …}` (spatie/laravel-translatable); the API r
 | [`product_options`](#product-options) | 10 | product_option_groups | branch_product_options, cart_item_options, order_item_options |
 | [`products`](#products) | 12 | stores | branch_products, favorites, legacy_product_ratings, offers, order_items, product_category, product_option_groups, store_package_items |
 | [`restaurant_payment_checks`](#restaurant-payment-checks) | 11 | admins, drivers, orders |  |
-| [`restaurant_payment_claims`](#restaurant-payment-claims) | 18 | currencies, drivers, orders, order_restaurant_payments, admins |  |
+| [`restaurant_payment_claims`](#restaurant-payment-claims) | 19 | currencies, drivers, orders, order_restaurant_payments, admins |  |
 | [`role_has_permissions`](#role-has-permissions) | 2 | permissions, roles |  |
 | [`roles`](#roles) | 5 |  | model_has_roles, role_has_permissions |
 | [`sessions`](#sessions) | 6 |  |  |
@@ -3054,6 +3054,7 @@ Primary key: `id`
 | `reviewed_by_admin_id` | `bigint unsigned` | yes |  | → `admins.id` (on delete restrict) |
 | `reviewed_at` | `timestamp` | yes |  |  |
 | `review_note` | `varchar(500)` | yes |  |  |
+| `earlier_statements` | `json` | yes |  |  |
 | `order_restaurant_payment_id` | `bigint unsigned` | yes |  | → `order_restaurant_payments.id` (on delete restrict) |
 | `created_at` | `timestamp` | yes |  |  |
 | `updated_at` | `timestamp` | yes |  |  |

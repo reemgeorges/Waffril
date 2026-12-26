@@ -2920,6 +2920,7 @@
           "amount": null,
           "confirmed_at": null,
           "confirmed_by_me": null,
+          "reassigned": false,
           "can_confirm": true,
           "on_hold": false,
           "hold": null
@@ -3233,6 +3234,7 @@
          "amount": null,
          "confirmed_at": null,
          "confirmed_by_me": null,
+         "reassigned": false,
          "can_confirm": true,
          "on_hold": false,
          "hold": null
@@ -7170,6 +7172,7 @@
          "amount": null,
          "confirmed_at": null,
          "confirmed_by_me": null,
+         "reassigned": false,
          "can_confirm": true,
          "on_hold": false,
          "hold": null
@@ -7408,6 +7411,7 @@
          "amount": null,
          "confirmed_at": null,
          "confirmed_by_me": null,
+         "reassigned": false,
          "can_confirm": true,
          "on_hold": false,
          "hold": null
@@ -8824,6 +8828,7 @@
        "amount": null,
        "confirmed_at": null,
        "confirmed_by_me": null,
+       "reassigned": true,
        "can_confirm": false,
        "on_hold": true,
        "hold": {

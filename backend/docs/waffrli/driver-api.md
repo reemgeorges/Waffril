@@ -289,7 +289,7 @@ with another number are not deleted: list them with
 * **Restaurant payable** — `payment.restaurant_payable` (string, displayed denomination, order
   currency; `null` for orders placed before 2026-12-23) on order and offer payloads, and
   `payment.restaurant_payment {required, status: pending | confirmed | not_applicable, amount,
-  confirmed_at, confirmed_by_me, can_confirm, on_hold, hold}` on orders (hold: see "Restaurant payment on hold"). `cash_to_collect` and `prepaid_amount` are unchanged and
+  confirmed_at, confirmed_by_me, reassigned, can_confirm, on_hold, hold}` on orders (hold: see "Restaurant payment on hold"). `cash_to_collect` and `prepaid_amount` are unchanged and
   `allowed_actions` is unchanged.
 * **`POST /api/v1/driver/orders/{order}/restaurant-payment`** `{amount, currency?, operation_id?}` —
   idempotent confirmation at pickup; amount must equal `restaurant_payable` (422 otherwise); 409 when not
@@ -371,6 +371,10 @@ readiness. Examples: `WAFFRLI_PHASE_7_DRIVER_MOBILE_HANDOFF.md` in the repositor
   * Pickup and delivery are not stopped. Messages: `driver.restaurant_payment_on_hold`, `driver.restaurant_payment_released`.
   * "Driver paid the restaurant" on the order states a claim for a driver who left the order without pressing "paid"
     (`submitted_by_operations: true`). It still needs the decision.
+  * `reassigned: true`: another driver had the order before (never who). Not a hold by itself.
+* **A rejected claim** answers a repeat of any decided `operation_id` with the decision. A NEW `operation_id` is another payment:
+  the same claim is opened again (`pending`, `replayed: false`) and stops the next driver; the rejected statement is kept in
+  `earlier_statements` for the administrators. If the normal confirmation is possible, `restaurant_payment_still_possible` as usual.
 * `GET /restaurant-payment-claims/{id}` reads one own claim; stored notifications carry `claim_id`.
 * **Push**: `tag` `order-{id}` on every order message, so the newest replaces the one shown, and the quiet
   Android channel `driver_order_updates` for a changed time and a delay.

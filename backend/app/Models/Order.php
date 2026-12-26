@@ -250,6 +250,12 @@ class Order extends BasePlatformModel
     }
 
     /** Driver phase 7.1: did a previous driver already pay the restaurant? (internal) */
+    /** Every time the order was given to a driver (append-only trail). */
+    public function driverAssignments(): HasMany
+    {
+        return $this->hasMany(OrderStatusHistory::class)->where('to_status', OrderStatus::Assigned->value)->whereNotNull('driver_id');
+    }
+
     public function restaurantPaymentChecks(): HasMany
     {
         return $this->hasMany(RestaurantPaymentCheck::class);

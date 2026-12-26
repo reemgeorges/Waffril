@@ -391,6 +391,7 @@ return [
         'paid_at' => 'وقت الدفع حسب السائق: :time',
         'paid_at_unknown' => 'لم يُذكر وقت الدفع',
         'recorded_by' => 'دفعة المطعم مسجّلة باسم :driver',
+        'rejected_before' => 'مطالبة جديدة. رُفضت سابقاً: :note',
         'now_with' => 'الطلب الآن مع :driver',
         'note_to_driver' => 'ملاحظة (يراها السائق)',
         'approve_help' => 'تأكد من المطعم أولاً. سيُسجَّل :amount مدفوعاً من :driver ضمن تسوية اليوم.',
