@@ -26,13 +26,14 @@ return [
     ],
 
     /*
-     * 2026-12-29: the store categories (slugs) that mean "restaurant", for GET /api/v1/customer/packages.
+     * 2026-12-29: the store categories (slugs) that count as restaurants for GET /api/v1/customer/packages;
+     * sweets, bakeries and cafés are included (owner decision).
      * A category made in the dashboard gets its slug from its English name ("Restaurants" → restaurants);
      * hama-* come from the Hama catalog. Comma-separated in the environment to change the list.
      */
     'restaurant_category_slugs' => array_values(array_filter(array_map('trim', explode(',', (string) env(
         'WAFFRLI_RESTAURANT_CATEGORY_SLUGS',
-        'restaurants,hama-restaurants,hama-grills,hama-pizza-fast-food,demo-restaurants'
+        'restaurants,hama-restaurants,hama-grills,hama-pizza-fast-food,hama-sweets-bakeries,hama-cafes-juices,demo-restaurants,demo-bakeries'
     ))))),
 
     'driver_map' => [

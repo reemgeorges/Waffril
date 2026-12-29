@@ -32,7 +32,7 @@ A restaurant can open or close between two pages, and a package then changes its
 
 ### Restaurants only
 
-The owner chose restaurants only. The server decides by store category: restaurants, grills, and pizza and fast food. Pharmacies, supermarkets, cafés, and sweets and bakeries are not listed, unless the store is also in one of the restaurant categories. The app filters nothing itself.
+The owner chose restaurants, with sweets, bakeries and cafés. The server decides by store category: restaurants, grills, pizza and fast food, sweets and bakeries, and cafés and juices. Pharmacies, supermarkets and shops are not listed, unless the store is also in one of those categories. The app filters nothing itself.
 
 ## 2. New fields
 

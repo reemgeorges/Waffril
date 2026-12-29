@@ -149,7 +149,8 @@ class RestaurantPackagesTest extends CustomerTestCase
     {
         $slugs = config('waffrli.restaurant_category_slugs');
         $hama = array_column(json_decode(file_get_contents(database_path('seeders/Real/data/hama/catalog.json')), true)['store_categories'], 'slug');
-        $this->assertSame(['hama-grills', 'hama-pizza-fast-food', 'hama-restaurants'], array_values(array_intersect($hama, $slugs)));
+        // Everything but supermarkets and pharmacies (owner decision: sweets, bakeries and cafés count).
+        $this->assertSame(['hama-supermarkets', 'hama-pharmacies'], array_values(array_diff($hama, $slugs)));
         $this->assertContains('restaurants', $slugs);
         $this->assertTrue(StoreCategory::query()->whereIn('slug', $slugs)->exists());
     }

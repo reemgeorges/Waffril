@@ -224,7 +224,7 @@ Additive; the cart, checkout, offers and PLUS are unchanged. Flutter: `WAFFRLI_R
   neither the page nor `store_id`.
 * **Which stores are restaurants** — those in at least one store category whose slug is in
   `config('waffrli.restaurant_category_slugs')`: `restaurants`, `hama-restaurants`, `hama-grills`,
-  `hama-pizza-fast-food`, `demo-restaurants`. To change the list, set `WAFFRLI_RESTAURANT_CATEGORY_SLUGS`
+  `hama-pizza-fast-food`, `hama-sweets-bakeries`, `hama-cafes-juices`, `demo-restaurants`, `demo-bakeries`. To change the list, set `WAFFRLI_RESTAURANT_CATEGORY_SLUGS`
   (the complete list, comma-separated). Slugs: `GET store-categories`.
 * **Comparison price** — `original_price`, `savings_amount` (price objects) and `savings_percent` (text,
   rounded down) on packages: the same contents bought one by one at that branch, options and quantities
