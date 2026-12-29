@@ -35,7 +35,7 @@ class MobileApiContractTest extends TestCase
             // 2026-12-26: the Store Application's sign-in page: update check and the same support contacts; no registration, no password recovery.
             'get /api/v1/store/app-version', 'get /api/v1/store/support',
             'post /api/v1/customer/auth/otp/request', 'post /api/v1/customer/auth/otp/verify', 'post /api/v1/customer/auth/recovery/request',
-            'post /api/v1/customer/auth/recovery/verify', 'post /api/v1/customer/auth/register', 'post /api/v1/driver/login', 'post /api/v1/store/login',
+            'post /api/v1/customer/auth/recovery/verify', 'post /api/v1/customer/auth/register', 'post /api/v1/driver/login', 'post /api/v1/driver/login/takeover', 'post /api/v1/store/login',
         ], $public, 'Only sign-in endpoints and the read-only published content are public.');
         $this->assertTrue(collect($public)->every(fn ($e) => str_starts_with($e, 'post ') || str_contains($e, '/content/') || in_array($e, ['get /api/v1/customer/auth/support', 'get /api/v1/driver/support', 'get /api/v1/store/support'], true) || str_ends_with($e, '/app-version')), 'Public GETs are content reads, the support contacts and the advisory app version check only.');
         foreach ($public as $endpoint) {
