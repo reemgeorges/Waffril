@@ -1769,6 +1769,11 @@ return [
     ],
     // Audit-log detail keys that are not form fields (2026-11-16).
     'audit_keys' => [
+        'unresolved' => 'Unresolved items',
+        'entries' => 'Entries',
+        'entry_id' => 'Entry number',
+        'settlement_id' => 'Settlement number',
+        'verification' => 'Verification',
         'statement' => 'Previous driver paid the restaurant?',
         'order_id' => 'Order no.',
         'order_status' => 'Order status',

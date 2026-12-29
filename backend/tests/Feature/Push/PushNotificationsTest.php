@@ -116,7 +116,7 @@ class PushNotificationsTest extends CustomerTestCase
         $this->assertSame('notification.created', $live[0]['payload']['type']);
         $pushed = FakePushTransport::to($this->token('c1'));
         $this->assertCount(1, $pushed);
-        $this->assertSame(['event' => 'order.accepted', 'notification_id' => $stored->id, 'order_id' => (string) $order->id, 'order_number' => $order->order_number], $pushed[0]['message']['data']);
+        $this->assertSame(['event' => 'order.accepted', 'notification_id' => $stored->id, 'order_id' => (string) $order->id, 'order_number' => $order->order_number, 'fulfillment_method' => 'delivery'], $pushed[0]['message']['data']);
 
         $everything = json_encode([$stored->data, $live, $pushed]);
         $address = array_filter(array_map('strval', array_filter((array) $order->delivery_address, 'is_scalar')), fn ($v) => mb_strlen($v) > 6);
