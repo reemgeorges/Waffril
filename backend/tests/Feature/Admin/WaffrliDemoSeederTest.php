@@ -331,6 +331,9 @@ class WaffrliDemoSeederTest extends AdminPanelTestCase
                 'pending_cash' => Money::toStorage((string) ((clone $payments)->where('status', OrderPayment::STATUS_PENDING)->whereHas('method', fn ($q) => $q->where('kind', 'cash'))->sum('amount') ?: '0')),
                 'refunded' => Money::toStorage((string) (OrderRefund::query()->where('currency_id', $currency->id)->sum('amount') ?: '0')),
                 'unsettled_cash' => Money::toStorage((string) ((clone $payments)->whereNotNull('collected_by_driver_id')->whereNull('driver_cash_settlement_id')->sum('collected_amount') ?: '0')),
+                // 2027-01-02: accounts of self-pickup orders (the demo has none).
+                'to_restaurants' => '0.0000',
+                'from_restaurants' => '0.0000',
             ];
         })->filter(fn ($row) => $row['wallet_balances'] !== '0.0000' || $row['collected'] !== '0.0000' || $row['pending_cash'] !== '0.0000')->values()->all();
     }

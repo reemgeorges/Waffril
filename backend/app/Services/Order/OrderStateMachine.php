@@ -40,9 +40,17 @@ class OrderStateMachine
         'cancelled' => [],
     ];
 
-    public static function allowed(OrderStatus $from, OrderStatus $to): bool
+    /** 2027-01-02: a self-pickup order never meets a driver; the handover at the counter completes it. */
+    public const PICKUP_TRANSITIONS = [
+        'pending' => ['accepted', 'cancelled'],
+        'accepted' => ['delivered', 'cancelled'],
+        'delivered' => [],
+        'cancelled' => [],
+    ];
+
+    public static function allowed(OrderStatus $from, OrderStatus $to, bool $pickup = false): bool
     {
-        return in_array($to->value, self::TRANSITIONS[$from->value] ?? [], true);
+        return in_array($to->value, ($pickup ? self::PICKUP_TRANSITIONS : self::TRANSITIONS)[$from->value] ?? [], true);
     }
 
     public function transition(
@@ -63,7 +71,7 @@ class OrderStateMachine
         $from = $order->status;
         $previousDriverId = $order->driver_id !== null ? (int) $order->driver_id : null;
 
-        if (! self::allowed($from, $to)) {
+        if (! self::allowed($from, $to, $order->isPickup())) {
             // API vocabulary: drivers and customers receive this message.
             throw new BusinessRuleException(__('admin.errors.illegal_transition', [
                 'from' => $from->publicLabel(),
@@ -139,8 +147,9 @@ class OrderStateMachine
         // The customer hears about progress, not about internal re-dispatching
         // (a driver being unassigned returns the order to "accepted").
         $silent = $to === OrderStatus::Accepted && in_array($from, OrderStatus::onTheRoadCases(), true);
-        if (! $silent && in_array($to->value, CustomerOrderUpdate::KINDS, true) && $order->user) {
-            Notify::send($order->user, new CustomerOrderUpdate($to->value, $order));
+        $kind = $order->isPickup() && $to === OrderStatus::Delivered ? 'collected' : $to->value;
+        if (! $silent && in_array($kind, CustomerOrderUpdate::KINDS, true) && $order->user) {
+            Notify::send($order->user, new CustomerOrderUpdate($kind, $order));
         }
 
         return $order;

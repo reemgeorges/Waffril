@@ -235,7 +235,7 @@ class FinancialInvariantsTest extends CustomerTestCase
     {
         $out = [];
         foreach (Schema::getColumnListing($table) as $column) {
-            if (preg_match('/(_id|_at|_date|_key|_policy|_history|_reason)$/', $column) || $column === 'id') {
+            if (preg_match('/(_id|_at|_date|_key|_policy|_history|_reason)$/', $column) || in_array($column, ['id', 'fulfillment_method'], true)) { // how the order is handed over is not money
                 continue;
             }
             if (preg_match('/amount|total|fee|price|rate|percent|discount|payable|distance|earnings|balance|quantity|stock|direction|status|funded|method|basis|applied|used|source|segments|deducted|available|restored|handling|cancelled_by/', $column) && ! preg_match('/^(price_snapshot|segments|dispatch_)/', $column)) {

@@ -11,7 +11,9 @@ use App\Models\Order;
 class CustomerOrderUpdate extends AppNotification
 {
     /** Order events a customer is told about (texts: lang/{ar,en}/notifications.php). */
-    public const KINDS = ['accepted', 'assigned', 'picked_up', 'driver_arrived', 'delivered', 'cancelled', 'cancellation_rejected', 'refunded'];
+    public const KINDS = ['accepted', 'assigned', 'picked_up', 'driver_arrived', 'delivered', 'cancelled', 'cancellation_rejected', 'refunded',
+        // 2027-01-02: self-pickup orders only.
+        'ready_for_pickup', 'pickup_time_changed', 'pickup_reminder', 'collected'];
 
     public function __construct(public string $kind, public Order $order) {}
 
@@ -27,12 +29,14 @@ class CustomerOrderUpdate extends AppNotification
         return [
             // 2026-12-20: the arrival has its own title ("Driver Arrived" / «وصل السائق»).
             'title' => $this->both($this->kind === 'driver_arrived' ? 'notifications.customer.driver_arrived_title' : 'notifications.customer.order_title', $number),
-            'body' => $this->both('notifications.customer.order.'.$this->kind, $number),
+            // A self-pickup order has its own words: nothing is on its way to the customer.
+            'body' => $this->both('notifications.customer.'.($this->order->isPickup() && trans()->has('notifications.customer.pickup.'.$this->kind) ? 'pickup' : 'order').'.'.$this->kind,
+                $number + ['branch' => (string) $this->order->branch?->store?->name]),
         ];
     }
 
     protected function references(): array
     {
-        return ['order_id' => $this->order->id, 'order_number' => $this->order->order_number];
+        return ['order_id' => $this->order->id, 'order_number' => $this->order->order_number, 'fulfillment_method' => (string) $this->order->fulfillment_method];
     }
 }

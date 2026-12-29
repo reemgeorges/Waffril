@@ -71,6 +71,9 @@ class AdminAlerts
         'fulfilment.driver_late' => ['orders.assign', 'heroicon-o-truck', 'warning'],
         'fulfilment.driver_waiting' => ['orders.view', 'heroicon-o-clock', 'warning'],
         'fulfilment.ready_waiting' => ['orders.view', 'heroicon-o-shopping-bag', 'warning'],
+        'fulfilment.pickup_uncollected' => ['orders.view', 'heroicon-o-shopping-bag', 'warning'],
+        // Self-pickup: the store handed the order to its customer.
+        'order.collected' => ['orders.view', 'heroicon-o-check-circle', 'success'],
         // A change made by the store itself (no unresolved problem behind it).
         'fulfilment.estimate_changed' => ['orders.view', 'heroicon-o-arrow-path', 'info'],
         'fulfilment.order_ready' => ['orders.view', 'heroicon-o-check-circle', 'success'],

@@ -23,6 +23,7 @@
                             <span class="wf-kpi__none">—</span>
                         @endif
                     </div>
+                    @if ($card['note'] ?? null)<span class="wf-cell-note">{{ $card['note'] }}</span>@endif
                     <div class="wf-kpi__foot">
                         @if ($card['delta'] !== null && $card['delta'] !== 0)
                             @php($good = ($card['delta'] > 0) === $card['up_is_good'])

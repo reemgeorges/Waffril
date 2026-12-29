@@ -16,9 +16,11 @@ use App\Models\User;
 use App\Services\Catalog\BranchHoursService;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Functional\Currency\CurrencyConverter;
+use App\Services\Order\PickupService;
 use App\Support\Catalog\CatalogPrice;
 use App\Support\Catalog\StoreDisplayOrder;
 use App\Support\Database\JsonSearch;
+use App\Support\Fulfilment\FulfilmentPolicy;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
@@ -161,6 +163,11 @@ class CustomerCatalogService
             ],
             'is_open_now' => $this->hours->isOpenAt($branch, $now),
             'is_accepting_orders' => (bool) $branch->is_accepting_orders,
+            // 2027-01-02: how this branch hands over an order (checkout `fulfillment_method`).
+            'fulfillment' => [
+                'delivery' => (bool) $branch->delivery_enabled, 'pickup' => PickupService::offeredBy($branch),
+                'estimated_preparation_minutes' => FulfilmentPolicy::defaultMinutes($branch),
+            ],
             'min_order' => $branch->min_order_amount !== null ? $this->price($branch->min_order_amount, null) : null,
         ];
     }

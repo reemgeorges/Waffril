@@ -20,6 +20,13 @@ return [
             'cancellation_rejected' => 'Your request to cancel :number was declined.',
             'refunded' => 'A refund was recorded for your order :number.',
         ],
+        'pickup' => [
+            'accepted' => 'Your order :number is confirmed and :branch is preparing it. We will tell you when it is ready.',
+            'ready_for_pickup' => 'Your order :number is ready at :branch. Open the order and give the restaurant your pickup code.',
+            'pickup_time_changed' => 'The ready time of your order :number at :branch changed. Open the order to see it.',
+            'pickup_reminder' => 'Your order :number is still waiting for you at :branch.',
+            'collected' => 'You collected your order :number. Enjoy!',
+        ],
         'plus_title' => 'WAFFRLI PLUS',
         'plus' => [
             'approved' => 'Your WAFFRLI PLUS request was approved.',

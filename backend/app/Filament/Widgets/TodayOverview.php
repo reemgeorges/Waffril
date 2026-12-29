@@ -44,9 +44,10 @@ class TodayOverview extends Widget
         $start = now(PlatformSettings::timezone())->startOfDay()->utc();
 
         $delivered = Order::query()->where('status', OrderStatus::Delivered->value)->where('delivered_at', '>=', $start)
-            ->get(['id', 'created_at', 'delivered_at', 'total', 'currency_id']);
+            ->get(['id', 'created_at', 'delivered_at', 'total', 'currency_id', 'fulfillment_method']);
 
-        $minutes = $delivered->map(fn (Order $order) => $order->delivered_at && $order->created_at
+        // The delivery time is a driver figure: orders collected at the restaurant have none.
+        $minutes = $delivered->reject(fn (Order $order) => $order->isPickup())->map(fn (Order $order) => $order->delivered_at && $order->created_at
             ? $order->created_at->diffInMinutes($order->delivered_at) : null)->filter(fn ($m) => $m !== null);
 
         $currencies = Currency::query()->whereIn('id', $delivered->pluck('currency_id')->unique())->get()->keyBy('id');
@@ -60,6 +61,7 @@ class TodayOverview extends Widget
             'series' => self::series(),
             'received' => Order::query()->where('created_at', '>=', $start)->count(),
             'delivered' => $delivered->count(),
+            'collected_at_restaurant' => $delivered->filter(fn (Order $order) => $order->isPickup())->count(),
             'cancelled' => OrderStatusHistory::query()->where('to_status', OrderStatus::Cancelled->value)->where('created_at', '>=', $start)->count(),
             'avg_minutes' => $minutes->isEmpty() ? null : (int) round($minutes->avg()),
             'sales' => $sales,
@@ -83,7 +85,7 @@ class TodayOverview extends Widget
             'received' => $buckets->counts(Order::query(), 'created_at'),
             'delivered' => $buckets->counts($delivered, 'delivered_at'),
             'cancelled' => $buckets->counts(OrderStatusHistory::query()->where('to_status', OrderStatus::Cancelled->value), 'created_at'),
-            'minutes' => $buckets->averageMinutes($delivered, 'created_at', 'delivered_at'),
+            'minutes' => $buckets->averageMinutes((clone $delivered)->where('fulfillment_method', Order::METHOD_DELIVERY), 'created_at', 'delivered_at'),
         ];
     }
 
@@ -126,7 +128,7 @@ class TodayOverview extends Widget
         $f = self::figures();
         $cards = [
             ['key' => 'received', 'label' => __('admin.dashboard.received_today'), 'value' => $f['received'], 'tone' => 'info', 'icon' => 'heroicon-o-inbox-stack', 'series' => $f['series']['received'], 'up_is_good' => true],
-            ['key' => 'delivered', 'label' => __('admin.dashboard.delivered_today'), 'value' => $f['delivered'], 'tone' => 'success', 'icon' => 'heroicon-o-check-badge', 'series' => $f['series']['delivered'], 'up_is_good' => true],
+            ['key' => 'delivered', 'label' => __('admin.dashboard.delivered_today'), 'value' => $f['delivered'], 'note' => $f['collected_at_restaurant'] > 0 ? __('admin.pickup.of_which_pickup', ['count' => $f['collected_at_restaurant']]) : null, 'tone' => 'success', 'icon' => 'heroicon-o-check-badge', 'series' => $f['series']['delivered'], 'up_is_good' => true],
             ['key' => 'cancelled', 'label' => __('admin.dashboard.cancelled_today'), 'value' => $f['cancelled'], 'tone' => 'danger', 'icon' => 'heroicon-o-x-circle', 'series' => $f['series']['cancelled'], 'up_is_good' => false],
             ['key' => 'minutes', 'label' => __('admin.dashboard.avg_delivery_time'), 'value' => $f['avg_minutes'], 'unit' => __('admin.dashboard.minutes'), 'tone' => 'transit', 'icon' => 'heroicon-o-clock', 'series' => $f['series']['minutes'], 'up_is_good' => false],
         ];

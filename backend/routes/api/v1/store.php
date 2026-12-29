@@ -57,6 +57,8 @@ Route::prefix('store')->group(function () {
         Route::post('orders/{order}/issue', [StoreOrderController::class, 'issue'])->whereNumber('order');
         Route::post('orders/{order}/preparation', [StoreOrderController::class, 'estimate'])->whereNumber('order');
         Route::post('orders/{order}/ready', [StoreOrderController::class, 'ready'])->whereNumber('order');
+        // 2027-01-02: self-pickup; the order's code locks after 5 wrong tries (PickupService).
+        Route::post('orders/{order}/handover', [StoreOrderController::class, 'handover'])->whereNumber('order');
 
         Route::get('branches', [StoreBranchController::class, 'index']);
         Route::post('branches/{branch}/pause', [StoreBranchController::class, 'pause'])->whereNumber('branch');

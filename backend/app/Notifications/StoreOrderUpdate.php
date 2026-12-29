@@ -41,10 +41,12 @@ class StoreOrderUpdate extends AppNotification
         'ready_by_admin' => ['ready'],
         'collected' => null,
         'issue_resolved' => null,
+        // 2027-01-02: the customer collected a self-pickup order.
+        'collected_by_customer' => null,
     ];
 
     /** An employee may switch off push and sound for these; every other kind is an essential alert. */
-    public const OPTIONAL = ['driver_assigned', 'driver_reassigned', 'driver_unassigned', 'collected', 'ready_by_admin'];
+    public const OPTIONAL = ['driver_assigned', 'driver_reassigned', 'driver_unassigned', 'collected', 'collected_by_customer', 'ready_by_admin'];
 
     /** The employee has to act now: the loud channel of the app. The first three play the order sound. */
     private const URGENT = ['new_order', 'confirmation_reminder', 'confirmation_deadline_exceeded', 'cancelled', 'driver_arrived', 'preparation_overdue'];
@@ -90,6 +92,7 @@ class StoreOrderUpdate extends AppNotification
             'event_id' => $this->eventId,
             'order_id' => (int) $this->order->id,
             'order_number' => (string) $this->order->order_number,
+            'fulfillment_method' => (string) $this->order->fulfillment_method,
             'branch_id' => (int) $this->fulfilment->branch_id,
             'state' => $this->fulfilment->state->value,
             'revision' => (int) $this->fulfilment->revision,

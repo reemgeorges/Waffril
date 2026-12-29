@@ -10,7 +10,7 @@
     {{ $this->form }}
 
     <p class="wf-rep__lead" data-testid="report-totals">
-        {{ __('fulfilment.report.totals', ['orders' => $s['orders'], 'collected' => $s['collected'], 'cancelled' => $s['cancelled']]) }}
+        {{ __('fulfilment.report.totals', ['orders' => $s['orders'], 'pickup' => $s['pickup_orders'], 'collected' => $s['collected'], 'cancelled' => $s['cancelled']]) }}
     </p>
 
     @if ($s['orders'] === 0)

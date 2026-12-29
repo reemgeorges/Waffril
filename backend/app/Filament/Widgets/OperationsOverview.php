@@ -73,7 +73,7 @@ class OperationsOverview extends Widget
 
             $needsDriver = DeliveryOfferService::enabled()
                 ? Order::query()->where('status', OrderStatus::Accepted->value)->whereIn('dispatch_state', [Order::DISPATCH_OFFERING, Order::DISPATCH_NO_DRIVER])->count()
-                : Order::query()->where('status', OrderStatus::Accepted->value)->whereNull('driver_id')->count();
+                : Order::query()->where('status', OrderStatus::Accepted->value)->where('fulfillment_method', Order::METHOD_DELIVERY)->whereNull('driver_id')->count();
             $items[] = self::item('needs_driver', __('admin.dashboard.needs_driver'), $needsDriver, 'info', 'heroicon-o-user-plus',
                 __('admin.dashboard.needs_driver_hint'),
                 OrderResource::getUrl('index', ['tab' => DeliveryOfferService::enabled() ? 'waiting_for_driver' : 'needs_driver']));

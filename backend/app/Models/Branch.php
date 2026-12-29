@@ -25,6 +25,9 @@ class Branch extends BaseModel
         'min_order_amount' => 'min_order_amount',
         'is_active' => 'is_active',
         'is_accepting_orders' => 'is_accepting_orders',
+        // 2027-01-02: how the branch hands orders over; pickup is off until an administrator turns it on.
+        'delivery_enabled' => 'delivery_enabled',
+        'pickup_enabled' => 'pickup_enabled',
         'default_preparation_minutes' => 'default_preparation_minutes',
     ];
 
@@ -36,6 +39,8 @@ class Branch extends BaseModel
         'min_order_amount' => 'decimal:4',
         'is_active' => 'boolean',
         'is_accepting_orders' => 'boolean',
+        'delivery_enabled' => 'boolean',
+        'pickup_enabled' => 'boolean',
         // 2026-12-26 (phase 6): written by StoreAccountService::configure() only.
         'store_app_enabled' => 'boolean',
         'default_preparation_minutes' => 'integer',

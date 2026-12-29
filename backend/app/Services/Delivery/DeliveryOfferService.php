@@ -20,6 +20,7 @@ use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Fulfilment\FulfilmentMonitor;
 use App\Services\Notifications\OrderLifecycleAlerts;
 use App\Services\Order\OrderStateMachine;
+use App\Services\Order\PickupService;
 use App\Services\Realtime\Notify;
 use App\Services\Realtime\Realtime;
 use App\Support\Auth\AdminPermissions;
@@ -167,6 +168,7 @@ class DeliveryOfferService
         try {
             return DB::transaction(function () use ($order, $driver, $source, $admin, $newRound, $meta) {
                 $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+                PickupService::assertNotPickup($order);
                 if ($order->status !== OrderStatus::Accepted) {
                     throw new BusinessRuleException(__('admin.errors.dispatch_order_not_accepted'), 422);
                 }

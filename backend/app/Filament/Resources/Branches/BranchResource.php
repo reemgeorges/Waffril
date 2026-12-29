@@ -17,6 +17,7 @@ use App\Filament\Support\MapPicker;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Branch;
+use App\Models\Order;
 use App\Services\Catalog\CatalogAdminService;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -29,6 +30,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
@@ -106,6 +108,11 @@ class BranchResource extends AdminResource
                             ->helperText(__('admin.help.branch_active')),
                         Toggle::make('is_accepting_orders')->label(__('admin.fields.is_accepting_orders'))->default(true)
                             ->helperText(__('admin.help.branch_accepting')),
+                        // 2027-01-02: at least one way to hand over an order.
+                        Toggle::make('delivery_enabled')->label(__('admin.pickup.delivery_enabled'))->default(true)
+                            ->rule(fn (Get $get) => fn (string $attribute, $value, \Closure $fail) => ! $value && ! $get('pickup_enabled') ? $fail(__('admin.pickup.one_method_required')) : null),
+                        Toggle::make('pickup_enabled')->label(__('admin.pickup.pickup_enabled'))->default(false)
+                            ->helperText(__('admin.pickup.pickup_enabled_help')),
                         Fields::money('min_order_amount', required: false),
                     ]),
                     // 2026-12-26 (phase 6).
@@ -143,6 +150,10 @@ class BranchResource extends AdminResource
                         'paused' => 'warning',
                         default => 'gray',
                     })->width(TableDefaults::COMPACT_WIDTH),
+                TextColumn::make('handover')->label(__('admin.pickup.method'))->badge()->visibleFrom('lg')
+                    ->state(fn (Branch $record) => array_keys(array_filter([Order::METHOD_DELIVERY => $record->delivery_enabled, Order::METHOD_PICKUP => $record->pickup_enabled])))
+                    ->formatStateUsing(fn (string $state) => __('fulfilment.fulfillment_methods.'.$state))
+                    ->color(fn (string $state) => $state === Order::METHOD_PICKUP ? 'success' : 'gray'),
                 Columns::countLink('branch_products_count', __('admin.stores.priced_products'), 'admin.table.priced_products_count', 'heroicon-m-cube',
                     fn (Branch $record) => $edit($record, 'products'))->counts('branchProducts')->visibleFrom('md'),
                 Columns::status(),
@@ -155,6 +166,7 @@ class BranchResource extends AdminResource
                     ->getOptionLabelFromRecordUsing(fn ($record) => $record->name)->preload(),
                 TernaryFilter::make('is_accepting_orders')->label(__('admin.fields.is_accepting_orders'))
                     ->trueLabel(__('admin.table.accepting'))->falseLabel(__('admin.table.paused')),
+                TernaryFilter::make('pickup_enabled')->label(__('fulfilment.fulfillment_methods.pickup')),
                 TernaryFilter::make('is_active')->label(__('admin.fields.status'))
                     ->trueLabel(__('admin.table.active'))->falseLabel(__('admin.table.inactive')),
                 TrashedFilter::make(),

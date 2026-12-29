@@ -61,7 +61,7 @@ class OrderPricingService
      * @param  list<array{branch_product_id: int, quantity: int, options?: array<int|string, int>, notes?: ?string}>  $lines  options: product_option_id => quantity
      * @return array<string, mixed>
      */
-    public function price(User $user, Branch $branch, array $lines, Currency $currency, ?UserAddress $address, bool $wantFreeDelivery, ?StorePackageService $packages = null): array
+    public function price(User $user, Branch $branch, array $lines, Currency $currency, ?UserAddress $address, bool $wantFreeDelivery, ?StorePackageService $packages = null, bool $pickup = false): array
     {
         if ($lines === []) {
             throw new BusinessRuleException(__('messages.customer.cart_empty'), 422, errorCode: 'cart_empty');
@@ -197,8 +197,8 @@ class OrderPricingService
             unset($item);
         }
 
-        // Delivery.
-        $quote = $address ? $this->fees->quote($branch->city_id, (float) $branch->lat, (float) $branch->lng, (float) $address->lat, (float) $address->lng) : null;
+        // Delivery. 2027-01-02: a self-pickup order has none — no quote, no fee and no PLUS delivery benefit.
+        $quote = $address && ! $pickup ? $this->fees->quote($branch->city_id, (float) $branch->lat, (float) $branch->lng, (float) $address->lat, (float) $address->lng) : null;
         $feeOriginal = $quote && $quote->covered ? $convert($quote->fee) : null;
         $freeRemaining = $cycle !== null ? max(0, $cycle->free_deliveries_total - $cycle->free_deliveries_used) : 0;
         $freeDeliveryAvailable = $freeRemaining > 0;
@@ -239,8 +239,10 @@ class OrderPricingService
             'plus_discount_percent' => $plusDiscount->isZero() ? null : $plusPercent,
             'plus_delivery_discount_percent' => $deliveryPercent, 'plus_delivery_discount_amount' => $deliveryDiscount,
             'free_deliveries_remaining' => $freeRemaining,
-            'quote' => $quote, 'delivery_covered' => $quote?->covered ?? false,
+            'quote' => $quote, 'delivery_covered' => $branch->delivery_enabled && ($quote?->covered ?? false),
             'delivery_unavailable_reason' => match (true) {
+                $pickup => null,
+                ! $branch->delivery_enabled => 'delivery_not_offered',
                 $address === null => 'delivery_address_required',
                 ! $quote->covered => 'delivery_not_covered',
                 default => null,

@@ -31,6 +31,8 @@ class OperationalAlert extends Model
         'driver_late' => self::WARNING,
         'driver_waiting' => self::WARNING,
         'ready_waiting' => self::WARNING,
+        // Self-pickup: ready, and the customer has not come.
+        'pickup_uncollected' => self::WARNING,
     ];
 
     protected $guarded = [];

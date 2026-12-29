@@ -35,6 +35,7 @@ class OrderStatusChanged implements ShouldBroadcast
         public ?int $driverId,
         public ?int $previousDriverId,
         public string $at,
+        public string $fulfillmentMethod = Order::METHOD_DELIVERY,
     ) {}
 
     public static function fromTransition(Order $order, string $from, ?int $previousDriverId): self
@@ -42,6 +43,7 @@ class OrderStatusChanged implements ShouldBroadcast
         return new self(
             (int) $order->id, (string) $order->order_number, (int) $order->user_id, $from, $order->status->value,
             $order->driver_id !== null ? (int) $order->driver_id : null, $previousDriverId, now()->toIso8601String(),
+            (string) $order->fulfillment_method,
         );
     }
 
@@ -73,7 +75,9 @@ class OrderStatusChanged implements ShouldBroadcast
             'status' => $this->to,
             // Display text in both languages (one channel can have AR and EN listeners);
             // `status` stays the stable machine value.
-            'status_labels' => ['ar' => Label::text('admin.order_status.'.$this->to, [], 'ar'), 'en' => Label::text('admin.order_status.'.$this->to, [], 'en')],
+            'fulfillment_method' => $this->fulfillmentMethod,
+            'status_labels' => $this->fulfillmentMethod === Order::METHOD_PICKUP && $this->to === 'delivered'
+                ? ['ar' => __('fulfilment.customer_pickup.stages.collected', [], 'ar'), 'en' => __('fulfilment.customer_pickup.stages.collected', [], 'en')] : ['ar' => Label::text('admin.order_status.'.$this->to, [], 'ar'), 'en' => Label::text('admin.order_status.'.$this->to, [], 'en')],
             'driver_changed' => $this->driverId !== $this->previousDriverId,
             'tracking' => in_array($this->to, ['assigned', 'picked_up', 'driver_arrived'], true) && $this->driverId !== null,
             'at' => $this->at,

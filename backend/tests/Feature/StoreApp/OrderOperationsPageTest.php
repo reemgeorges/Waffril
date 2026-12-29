@@ -51,7 +51,7 @@ class OrderOperationsPageTest extends StoreAppTestCase
             'all' => array_keys($o),
             'review' => ['review'], 'intervention' => ['expired', 'rejected', 'ready'], 'awaiting_store' => ['awaiting'], 'deadline_expired' => ['expired'],
             'issues' => ['rejected'], 'preparing' => ['preparing', 'at_store'], 'needs_driver' => ['preparing', 'ready'], 'pending_offers' => [],
-            'overdue' => [], 'ready_no_driver' => ['ready'], 'ready_waiting' => [], 'driver_at_store' => ['at_store'], 'on_the_road' => ['road'],
+            'overdue' => [], 'ready_no_driver' => ['ready'], 'ready_waiting' => [], 'driver_at_store' => ['at_store'], 'on_the_road' => ['road'], 'ready_for_customer' => [],
         ];
         $this->assertSame(array_map('count', $expected), array_replace(array_flip(array_keys($expected)), $board->counts()));
         foreach ($expected as $group => $names) {

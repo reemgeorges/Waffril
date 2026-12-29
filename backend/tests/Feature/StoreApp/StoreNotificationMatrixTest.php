@@ -98,7 +98,7 @@ class StoreNotificationMatrixTest extends StoreAppTestCase
         }
         $live = array_column(array_merge(RecordingBroadcaster::on("private-user.{$order->user_id}"), RecordingBroadcaster::on("private-order.{$order->id}")), 'payload');
         $this->assertNotEmpty($live);
-        $this->assertDoesNotMatchRegularExpression('/fulfil|awaiting_store|expected_ready|store_arrived|preparation_state|latitude|last_lat/', json_encode($live));
+        $this->assertDoesNotMatchRegularExpression('/fulfil(?!lment_method":"delivery")|awaiting_store|expected_ready|store_arrived|preparation_state|latitude|last_lat/', json_encode($live));
     }
 
     public function test_the_audience_is_each_authorized_account_and_the_driver_of_the_moment(): void

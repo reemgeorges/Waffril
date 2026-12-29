@@ -7,6 +7,7 @@ use App\Filament\Support\Fields;
 use App\Models\Currency;
 use App\Models\OrderPayment;
 use App\Models\OrderRefund;
+use App\Models\StoreSettlementEntry;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\Currency\OperationalMoney;
@@ -61,9 +62,13 @@ class FinanceOverview extends Widget
         $refunded = $byCurrency(OrderRefund::query(), 'SUM(amount)');
         $unsettled = $byCurrency(OrderPayment::query()->whereNotNull('collected_by_driver_id')->whereNull('driver_cash_settlement_id'), 'SUM(collected_amount)');
 
+        // 2027-01-02: open accounts of self-pickup orders, each direction on its own.
+        $toRestaurants = $byCurrency(StoreSettlementEntry::query()->whereNull('store_settlement_id'), 'SUM(CASE WHEN amount > 0 THEN amount ELSE 0 END)');
+        $fromRestaurants = $byCurrency(StoreSettlementEntry::query()->whereNull('store_settlement_id'), 'SUM(CASE WHEN amount < 0 THEN -amount ELSE 0 END)');
+
         $value = fn ($map, int $id) => (string) (($map[$id] ?? null) ?: '0');
 
-        return Currency::query()->orderBy('code')->get()->sortBy(fn (Currency $c) => $c->id === $operationalId ? 0 : 1)->values()->map(function (Currency $currency) use ($operationalId, $balances, $walletsWithBalance, $ledger, $collected, $pendingCash, $refunded, $unsettled, $value) {
+        return Currency::query()->orderBy('code')->get()->sortBy(fn (Currency $c) => $c->id === $operationalId ? 0 : 1)->values()->map(function (Currency $currency) use ($operationalId, $balances, $walletsWithBalance, $ledger, $collected, $pendingCash, $refunded, $unsettled, $toRestaurants, $fromRestaurants, $value) {
             $id = $currency->id;
             $balance = $value($balances, $id);
 
@@ -77,6 +82,8 @@ class FinanceOverview extends Widget
                 'pending_cash' => Money::toStorage($value($pendingCash, $id)),
                 'refunded' => Money::toStorage($value($refunded, $id)),
                 'unsettled_cash' => Money::toStorage($value($unsettled, $id)),
+                'to_restaurants' => Money::toStorage($value($toRestaurants, $id)),
+                'from_restaurants' => Money::toStorage($value($fromRestaurants, $id)),
             ];
         })->filter(fn ($row) => $row['wallet_balances'] !== '0.0000' || $row['collected'] !== '0.0000' || $row['pending_cash'] !== '0.0000')->values()->all();
     }
@@ -91,7 +98,7 @@ class FinanceOverview extends Widget
 
         return ['rows' => array_map(function (array $row) use ($currencies) {
             $currency = $currencies[$row['code']] ?? null;
-            $row['display'] = collect(['wallet_balances', 'collected', 'pending_cash', 'refunded', 'unsettled_cash'])
+            $row['display'] = collect(['wallet_balances', 'collected', 'pending_cash', 'refunded', 'unsettled_cash', 'to_restaurants', 'from_restaurants'])
                 // The currency is its own column: the numbers only.
                 ->mapWithKeys(fn ($key) => [$key => Fields::formatAmount($row[$key], $currency)])->all();
 

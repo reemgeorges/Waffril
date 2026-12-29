@@ -147,8 +147,8 @@ class FulfilmentReportTest extends StoreAppTestCase
         $this->actingAsAdmin($this->employee(['orders.view']))->get(FulfilmentReportPage::getUrl())->assertForbidden();
         $this->actingAsAdmin($this->employee(['orders.view', 'fulfilment.reports']));
         $page = Livewire::test(FulfilmentReportPage::class)->assertOk()->assertSee(__('fulfilment.report.metrics.response.label'))->assertDontSee('fulfilment.report.')
-            ->assertSee(__('fulfilment.report.totals', ['orders' => 4, 'collected' => 2, 'cancelled' => 1]));
-        $page->set('data.mode', 'manual')->assertSee(__('fulfilment.report.totals', ['orders' => 1, 'collected' => 0, 'cancelled' => 0]))->set('data.mode', null);
+            ->assertSee(__('fulfilment.report.totals', ['orders' => 4, 'pickup' => 0, 'collected' => 2, 'cancelled' => 1]));
+        $page->set('data.mode', 'manual')->assertSee(__('fulfilment.report.totals', ['orders' => 1, 'pickup' => 0, 'collected' => 0, 'cancelled' => 0]))->set('data.mode', null);
         $page->call('showBy', 'driver')->assertSee('=Courier')->call('showBy', 'nonsense')->assertSet('dimension', 'store');
         $page->set('data.from', 'not a date')->assertOk()->set('data.from', now()->subDays(5)->toDateString());
 

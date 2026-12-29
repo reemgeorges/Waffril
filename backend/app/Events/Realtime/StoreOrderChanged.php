@@ -29,6 +29,7 @@ class StoreOrderChanged implements ShouldBroadcast
             'kind' => $kind,
             'order_id' => (int) $order->id,
             'order_number' => (string) $order->order_number,
+            'fulfillment_method' => (string) $order->fulfillment_method,
             'branch_id' => (int) $f->branch_id,
             'state' => $f->state->value,
             'revision' => (int) $f->revision,

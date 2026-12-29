@@ -7,7 +7,10 @@
     $eta = ($f?->dispatch_estimate['kind'] ?? null) === 'arrival' && (int) ($f->dispatch_estimate['driver_id'] ?? 0) === (int) $order->driver_id ? $f->dispatch_estimate : null;
 @endphp
 <div class="wf-ops-cell">
-    @if ($order->driver)
+    @if ($order->isPickup())
+        <strong class="wf-ops-cell__name">{{ __('fulfilment.fulfillment_methods.pickup') }}</strong>
+        <span class="wf-ops-cell__muted">{{ __('admin.pickup.no_driver') }}</span>
+    @elseif ($order->driver)
         <strong class="wf-ops-cell__name">{{ $order->driver->name }}</strong>
         @if ($order->status === OrderStatus::Assigned)
             @if ($f?->store_arrived_at)

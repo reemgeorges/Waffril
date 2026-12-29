@@ -15,6 +15,7 @@ use App\Filament\Resources\Orders\RelationManagers\RefundsRelationManager;
 use App\Filament\Resources\Orders\RelationManagers\StatusHistoriesRelationManager;
 use App\Filament\Resources\Orders\Support\DispatchPanel;
 use App\Filament\Resources\Orders\Support\FulfilmentPanel;
+use App\Filament\Resources\StoreSettlements\StoreSettlementResource;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\DateRangeFilter;
 use App\Filament\Support\Fields;
@@ -22,8 +23,10 @@ use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Order;
 use App\Models\RestaurantPaymentClaim;
+use App\Models\StoreSettlementEntry;
 use App\Services\Delivery\DeliveryOfferService;
 use App\Services\Driver\RestaurantPaymentHoldService;
+use App\Services\Order\PickupService;
 use App\Support\Time\AdminTimezone;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\IconEntry;
@@ -91,6 +94,29 @@ class OrderResource extends AdminResource
                 ->schema([
                     View::make('filament.orders.dispatch-panel')->viewData(fn (Order $record) => ['panel' => DispatchPanel::data($record)]),
                 ]),
+            // 2027-01-02: self-pickup — everything the counter and the customer's call need.
+            Section::make(__('admin.pickup.section'))->icon('heroicon-o-shopping-bag')->columnSpanFull()->columns(['default' => 1, 'sm' => 2, 'lg' => 3])
+                ->visible(fn (Order $record) => $record->isPickup())->schema([
+                    TextEntry::make('pickup_branch')->label(__('admin.pickup.branch'))
+                        ->state(fn (Order $record) => collect([$record->branch?->store?->name, $record->branch?->name, $record->branch?->address])->filter()->implode(' · ')),
+                    TextEntry::make('pickup_minutes')->label(__('admin.pickup.preparation'))->placeholder('—')
+                        ->state(fn (Order $record) => $record->fulfilment?->original_prep_minutes !== null ? $record->fulfilment->original_prep_minutes.' '.__('fulfilment.admin.minutes_short') : null),
+                    TextEntry::make('pickup_stage')->label(__('admin.fields.status'))->badge()
+                        ->state(fn (Order $record) => __('fulfilment.customer_pickup.stages.'.PickupService::stage($record)))
+                        ->color(fn (Order $record) => match (PickupService::stage($record)) {
+                            'ready_for_pickup', 'collected' => 'success', 'cancelled' => 'danger', default => 'info'
+                        }),
+                    TextEntry::make('pickup_payment')->label(__('admin.pickup.payment'))->state(fn (Order $record) => PickupService::payment($record)['method_label']),
+                    TextEntry::make('pickup_due')->label(__('admin.pickup.due'))->weight(FontWeight::SemiBold)
+                        ->state(fn (Order $record) => Fields::formatMoney((string) PickupService::outstanding($record), $record->currency)),
+                    TextEntry::make('pickup_collected')->label(__('admin.pickup.collected'))->placeholder(__('admin.pickup.not_yet'))
+                        ->state(fn (Order $record) => $record->pickup?->collected_at !== null ? collect([
+                            AdminTimezone::format($record->pickup->collected_at, TableDefaults::dateTimeFormat()),
+                            __('fulfilment.actors.'.$record->pickup->confirmed_by_type).' · '.$record->pickup->confirmedByName(),
+                            __('fulfilment.customer_pickup.verification.'.$record->pickup->verification),
+                            $record->pickup->override_reason,
+                        ])->filter()->implode(' — ') : null),
+                ]),
             // UX redesign round 2: where the order stands, at a glance.
             Section::make()->columnSpanFull()->schema([
                 View::make('filament.orders.progress')->viewData(fn (Order $record) => ['record' => $record]),
@@ -101,19 +127,20 @@ class OrderResource extends AdminResource
                     Section::make(__('admin.orders.summary'))->icon('heroicon-o-clipboard-document-list')->columns(['default' => 1, 'sm' => 2, 'lg' => 3])->schema([
                         TextEntry::make('order_number')->label(__('admin.fields.order_number'))->weight(FontWeight::SemiBold),
                         TextEntry::make('status')->label(__('admin.fields.status'))->badge()
-                            ->formatStateUsing(fn ($state) => $state->label())->color(fn ($state) => $state->color()),
+                            ->formatStateUsing(fn ($state, Order $record) => $record->statusLabel())->color(fn ($state) => $state->color()),
+                        self::methodEntry(),
                         TextEntry::make('type')->label(__('admin.fields.type'))->formatStateUsing(fn ($state) => __("admin.orders.type_{$state}")),
                         TextEntry::make('user.phone')->label(__('admin.fields.customer'))
                             ->formatStateUsing(fn ($state, Order $record) => $record->user?->fullName().' '.$state),
                         TextEntry::make('branch.name')->label(__('admin.fields.branch')),
                         TextEntry::make('city.name')->label(__('admin.fields.city')),
-                        TextEntry::make('driver.name')->label(__('admin.fields.driver'))->placeholder('—'),
+                        TextEntry::make('driver.name')->label(__('admin.fields.driver'))->placeholder('—')->hidden(fn (Order $record) => $record->isPickup()),
                         TextEntry::make('created_at')->label(__('admin.fields.created_at'))->dateTime(),
                         TextEntry::make('scheduled_for')->label(__('admin.fields.scheduled_for'))->dateTime()->placeholder('—'),
                         TextEntry::make('urgent_at')->label(__('admin.orders.urgent'))->dateTime()->placeholder('—')->color('danger'),
                         TextEntry::make('customer_notes')->label(__('admin.fields.customer_notes'))->placeholder('—')->columnSpanFull(),
                     ]),
-                    Section::make(__('admin.orders.delivery'))->icon('heroicon-o-map-pin')->columns(['default' => 1, 'sm' => 2, 'lg' => 3])->schema([
+                    Section::make(__('admin.orders.delivery'))->hidden(fn (Order $record) => $record->isPickup())->icon('heroicon-o-map-pin')->columns(['default' => 1, 'sm' => 2, 'lg' => 3])->schema([
                         TextEntry::make('delivery_address')->label(__('admin.fields.address'))->columnSpanFull()
                             ->formatStateUsing(fn ($state) => is_array($state)
                                 ? (collect([$state['label'] ?? null, $state['line'] ?? null, $state['details'] ?? null])
@@ -133,8 +160,8 @@ class OrderResource extends AdminResource
                         TextEntry::make('exchange_rate')->label(__('admin.fields.exchange_rate'))->inlineLabel()->alignEnd()
                             ->formatStateUsing(fn ($state) => Fields::formatDecimal($state)),
                         $money('subtotal'), $money('offer_discount_total'), $money('plus_discount_amount'),
-                        $money('delivery_fee_original'), $money('delivery_fee'),
-                        IconEntry::make('free_delivery_applied')->label(__('admin.fields.free_delivery_applied'))->inlineLabel()->boolean()->falseIcon('heroicon-o-minus')->falseColor('gray'),
+                        $money('delivery_fee_original')->hidden(fn (Order $record) => $record->isPickup()), $money('delivery_fee')->hidden(fn (Order $record) => $record->isPickup()),
+                        IconEntry::make('free_delivery_applied')->label(__('admin.fields.free_delivery_applied'))->inlineLabel()->boolean()->falseIcon('heroicon-o-minus')->falseColor('gray')->hidden(fn (Order $record) => $record->isPickup()),
                         $money('total')->weight(FontWeight::Bold)->size(TextSize::Large),
                     ]),
                     // 2026-12-23: the internal restaurant split snapshotted at checkout (admins only).
@@ -155,9 +182,9 @@ class OrderResource extends AdminResource
                             $money('platform_subsidy_amount')->label(__('admin.restaurant_terms.platform_subsidy'))->placeholder('—')
                                 ->helperText(fn (Order $record) => $record->platform_subsidy_reason ? __('admin.restaurant_terms.subsidy_reasons.'.$record->platform_subsidy_reason) : null),
                             TextEntry::make('restaurant_payment_state')->label(__('admin.restaurant_terms.payment'))->inlineLabel()->alignEnd()
-                                ->state(fn (Order $record) => ($p = $record->restaurantPayment) !== null
+                                ->state(fn (Order $record) => $record->isPickup() ? self::pickupSettlement($record) : (($p = $record->restaurantPayment) !== null
                                     ? __('admin.restaurant_terms.payment_confirmed', ['driver' => $p->driver?->name, 'time' => $p->confirmed_at?->timezone(config('app.timezone'))->format('Y-m-d H:i')])
-                                    : self::pendingRestaurantPayment($record))
+                                    : self::pendingRestaurantPayment($record)))
                                 ->visible(fn (Order $record) => $record->restaurant_payable_amount !== null),
                         ]),
                 ]),
@@ -172,7 +199,7 @@ class OrderResource extends AdminResource
                     ->state(fn (Order $record) => ! $record->orderRating ? '—'
                         : ($record->orderRating->is_hidden ? __('order_driver_ratings.hidden') : __('order_driver_ratings.visible'))),
             ]),
-            Section::make(__('order_driver_ratings.driver_singular'))->icon('heroicon-o-truck')->columnSpanFull()->columns(3)->schema([
+            Section::make(__('order_driver_ratings.driver_singular'))->hidden(fn (Order $record) => $record->isPickup())->icon('heroicon-o-truck')->columnSpanFull()->columns(3)->schema([
                 TextEntry::make('driver_rating_score')->label(__('order_driver_ratings.stars'))
                     ->state(fn (Order $record) => $record->driverRating?->rating
                         ? str_repeat('★', $record->driverRating->rating) : __('order_driver_ratings.not_rated')),
@@ -206,9 +233,13 @@ class OrderResource extends AdminResource
                     ->description(fn (Order $record) => $record->created_at?->diffForHumans())
                     ->tooltip(fn (Order $record) => AdminTimezone::format($record->created_at, TableDefaults::dateTimeFormat())),
                 TextColumn::make('status')->label(__('admin.fields.status'))->badge()
-                    ->formatStateUsing(fn ($state) => $state->label())->color(fn ($state) => $state->color())
+                    ->formatStateUsing(fn ($state, Order $record) => $record->statusLabel())->color(fn ($state) => $state->color())
                     // Phase 6: what the store is doing with it, while that matters.
                     ->description(fn (Order $record) => $record->fulfilment?->state->isOpen() ? $record->fulfilment->state->label() : null),
+                TextColumn::make('fulfillment_method')->label(__('admin.pickup.method'))->badge()
+                    ->formatStateUsing(fn (string $state) => __('fulfilment.fulfillment_methods.'.$state))
+                    ->icon(fn (string $state) => $state === Order::METHOD_PICKUP ? 'heroicon-m-shopping-bag' : 'heroicon-m-truck')
+                    ->color(fn (string $state) => $state === Order::METHOD_PICKUP ? 'success' : 'gray'),
                 // Type and urgency as one labelled badge (icon + words; colour
                 // is never the only signal); a scheduled order shows its time.
                 TextColumn::make('type')->label(__('admin.fields.type'))->badge()
@@ -233,7 +264,7 @@ class OrderResource extends AdminResource
                 TextColumn::make('branch.name')->label(__('admin.fields.branch'))
                     ->description(fn (Order $record) => collect([$record->branch?->store?->name, $record->city?->name])->filter()->implode(' · '))
                     ->visibleFrom('md'),
-                TextColumn::make('driver.name')->label(__('admin.table.driver'))->placeholder(__('admin.table.not_assigned'))
+                TextColumn::make('driver.name')->label(__('admin.table.driver'))->placeholder(fn (Order $record) => $record->isPickup() ? __('admin.pickup.no_driver') : __('admin.table.not_assigned'))
                     ->icon(fn (Order $record) => $record->driver ? 'heroicon-m-truck' : null)->visibleFrom('lg'),
                 // Dispatch B4: "Waiting for driver" queue columns (that tab only).
                 TextColumn::make('order_age')->label(__('admin.dispatch.order_age'))->visible($waitingTab)
@@ -262,6 +293,9 @@ class OrderResource extends AdminResource
             ->searchPlaceholder(__('admin.table.search_orders'))
             ->filters([
                 SelectFilter::make('status')->label(__('admin.fields.status'))->options(OrderStatus::options())->multiple(),
+                SelectFilter::make('fulfillment_method')->label(__('admin.pickup.method'))->options([
+                    Order::METHOD_DELIVERY => __('fulfilment.fulfillment_methods.delivery'), Order::METHOD_PICKUP => __('fulfilment.fulfillment_methods.pickup'),
+                ]),
                 SelectFilter::make('type')->label(__('admin.fields.type'))->options([
                     Order::TYPE_IMMEDIATE => __('admin.orders.type_immediate'),
                     Order::TYPE_SCHEDULED => __('admin.orders.type_scheduled'),
@@ -275,7 +309,7 @@ class OrderResource extends AdminResource
                 SelectFilter::make('driver_id')->label(__('admin.table.driver'))->relationship('driver', 'name')->searchable()->preload(),
                 TernaryFilter::make('assigned')->label(__('admin.table.driver_assigned'))
                     ->trueLabel(__('admin.table.assigned'))->falseLabel(__('admin.table.unassigned'))
-                    ->queries(true: fn (Builder $query) => $query->whereNotNull('driver_id'), false: fn (Builder $query) => $query->whereNull('driver_id')),
+                    ->queries(true: fn (Builder $query) => $query->whereNotNull('driver_id'), false: fn (Builder $query) => $query->whereNull('driver_id')->where('fulfillment_method', Order::METHOD_DELIVERY)),
                 DateRangeFilter::make('created_between', 'created_at', __('admin.fields.created_at')),
             ])
             ->recordActions([RowActions::primary(ViewAction::make()->label(__('admin.table.view_order')))])
@@ -295,6 +329,23 @@ class OrderResource extends AdminResource
             OrderRatingsRelationManager::class,
             DriverRatingsRelationManager::class,
         ];
+    }
+
+    protected static function methodEntry(): TextEntry
+    {
+        return TextEntry::make('fulfillment_method')->label(__('admin.pickup.method'))->badge()
+            ->formatStateUsing(fn (string $state) => __('fulfilment.fulfillment_methods.'.$state))
+            ->icon(fn (string $state) => $state === Order::METHOD_PICKUP ? 'heroicon-m-shopping-bag' : 'heroicon-m-truck')
+            ->color(fn (string $state) => $state === Order::METHOD_PICKUP ? 'success' : 'gray');
+    }
+
+    /** Self-pickup: no driver pays the restaurant; the handover leaves an entry in the restaurant's account. */
+    protected static function pickupSettlement(Order $record): string
+    {
+        $entry = $record->storeSettlementEntries->firstWhere('type', StoreSettlementEntry::TYPE_PICKUP_SALE);
+
+        return $entry === null ? __('admin.store_settlements.at_handover')
+            : StoreSettlementResource::balanceText($entry->amount, $record->currency).' — '.__('admin.store_settlements.state_'.($entry->store_settlement_id === null ? 'open' : 'settled'));
     }
 
     /** Driver phase 7.1: why the restaurant payment is stopped, if it is. */

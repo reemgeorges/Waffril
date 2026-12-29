@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Catalog\StorePackageService;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Order\OrderPricingService;
+use App\Services\Order\PickupService;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use Illuminate\Support\Facades\DB;
@@ -185,6 +186,8 @@ class CartService
         }
 
         $preview = null;
+        // 2027-01-02: the same cart collected at the restaurant (only when the branch offers it).
+        $pickupQuote = null;
         $issue = null;
         $pricedItems = [];   // index => server-priced line (same order as $lines)
         $fmt = null;
@@ -228,6 +231,14 @@ class CartService
                     'without_free_delivery' => null,
                 ];
                 $pricedItems = $priced['items'];
+                if (PickupService::offeredBy($cart->branch)) {
+                    $collected = $this->pricing->price($user, $cart->branch, $lines, $currency, null, false, $resolver, pickup: true);
+                    $pickupQuote = [
+                        'currency' => $currency->code, 'subtotal' => $fmt($collected['subtotal']), 'offer_discount' => $fmt($collected['offer_discount_total']),
+                        'plus_discount' => $fmt($collected['plus_discount_amount']), 'delivery_fee' => $fmt($collected['delivery_fee']),
+                        'total' => $fmt($collected['total']), 'meets_min_order' => $collected['meets_min_order'],
+                    ];
+                }
                 if ($priced['free_delivery_applied']) {
                     $preview['with_free_delivery'] = ['delivery_fee' => $fmt($priced['delivery_fee']), 'total' => $fmt($priced['total'])];
                     $preview['without_free_delivery'] = $delivery($this->pricing->price($user, $cart->branch, $lines, $currency, $address, false, $resolver));
@@ -284,6 +295,10 @@ class CartService
                 ];
             })->values(),
             'preview' => $preview,
+            'fulfillment' => [
+                'methods' => PickupService::methods($cart->branch),
+                'pickup' => PickupService::offeredBy($cart->branch) ? PickupService::location($cart->branch) + ['quote' => $pickupQuote] : null,
+            ],
             'issue' => $issue,
             'updated_at' => $cart->updated_at?->toIso8601String(),
         ];

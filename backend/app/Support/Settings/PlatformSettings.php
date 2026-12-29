@@ -29,6 +29,8 @@ final class PlatformSettings
             'general.commercial_registration_details' => ['group' => 'general', 'type' => 'text', 'default' => null],
             'operations.timezone' => ['group' => 'operations', 'type' => 'timezone', 'default' => 'Asia/Damascus'],
             'orders.accepting_new' => ['group' => 'maintenance', 'type' => 'bool', 'default' => true],
+            // 2027-01-02: stops NEW self-pickup orders everywhere; each branch still has its own switch (off by default).
+            'orders.pickup_enabled' => ['group' => 'maintenance', 'type' => 'bool', 'default' => true],
             // {ar, en}: shown to customers while new orders are paused.
             'maintenance.message' => ['group' => 'maintenance', 'type' => 'translated', 'default' => null],
             'orders.scheduled_acceptance_window_minutes' => ['group' => 'scheduled_orders', 'type' => 'int', 'default' => 60],
@@ -101,6 +103,9 @@ final class PlatformSettings
             'fulfilment.arrival_buffer_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 3, 'min' => 0, 'max' => 60],
             'fulfilment.driver_late_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 10, 'min' => 1, 'max' => 240],
             'fulfilment.driver_waiting_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 10, 'min' => 1, 'max' => 240],
+            // 2027-01-02: self-pickup, minutes after "ready". 0 = no reminder to the customer.
+            'fulfilment.pickup_reminder_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 0, 'min' => 0, 'max' => 240],
+            'fulfilment.pickup_uncollected_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 30, 'min' => 1, 'max' => 600],
             'fulfilment.ready_waiting_minutes' => ['group' => 'fulfilment_alerts', 'type' => 'int', 'default' => 15, 'min' => 1, 'max' => 240],
             'plus.renewal_request_lead_days' => ['group' => 'plus', 'type' => 'int', 'default' => 3],
             // PLUS benefits (2026-11-12). Applied to cycles confirmed from now on

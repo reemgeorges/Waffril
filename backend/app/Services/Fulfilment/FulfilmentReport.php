@@ -39,22 +39,23 @@ class FulfilmentReport
         'approval' => 'admin', 'admin_after_timeout' => 'admin',
         'response' => 'store', 'original_estimate' => 'store', 'revised_estimate' => 'store', 'actual_preparation' => 'store', 'preparation_delay' => 'store',
         'assignment' => 'driver', 'ready_without_driver' => 'driver', 'travel' => 'driver', 'ready_waiting' => 'driver',
-        'driver_waiting' => 'store', 'total' => 'all',
+        'driver_waiting' => 'store', 'customer_waiting' => 'all', 'total' => 'all',
     ];
 
     public const RATES = ['confirmed_by_store', 'rejected', 'timed_out', 'intervention', 'on_time_original', 'on_time_revised', 'extended', 'collected_without_ready'];
 
-    /** @param array{from: CarbonInterface, until: CarbonInterface, store_id?: ?int, branch_id?: ?int, driver_id?: ?int, mode?: ?string, statuses?: list<string>} $filters `until` is exclusive (UTC) */
+    /** @param array{from: CarbonInterface, until: CarbonInterface, store_id?: ?int, branch_id?: ?int, driver_id?: ?int, mode?: ?string, method?: ?string, statuses?: list<string>} $filters `until` is exclusive (UTC) */
     public function __construct(private readonly array $filters) {}
 
     /**
-     * @return array{orders: int, collected: int, cancelled: int, extensions: ?float,
+     * @return array{orders: int, pickup_orders: int, collected: int, cancelled: int, extensions: ?float,
      *     durations: array<string, array{seconds: ?float, orders: int}>, median_response: ?float,
      *     rates: array<string, array{count: int, of: int}>, methods: array<string, int>}
      */
     public function summary(): array
     {
         $query = $this->orders()->selectRaw('COUNT(*) AS orders')
+            ->selectRaw("SUM(CASE WHEN o.fulfillment_method = 'pickup' THEN 1 ELSE 0 END) AS pickup_orders")
             ->selectRaw('SUM(CASE WHEN f.collected_at IS NOT NULL THEN 1 ELSE 0 END) AS collected')
             ->selectRaw("SUM(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled")
             ->selectRaw('AVG(CASE WHEN f.confirmed_at IS NOT NULL THEN f.estimate_changes END) AS extensions');
@@ -67,7 +68,7 @@ class FulfilmentReport
         $row = (array) $query->first();
 
         return [
-            'orders' => (int) $row['orders'], 'collected' => (int) $row['collected'], 'cancelled' => (int) $row['cancelled'],
+            'orders' => (int) $row['orders'], 'pickup_orders' => (int) $row['pickup_orders'], 'collected' => (int) $row['collected'], 'cancelled' => (int) $row['cancelled'],
             'extensions' => $row['extensions'] === null ? null : round((float) $row['extensions'], 2),
             'durations' => collect(self::DURATIONS)->map(fn ($owner, string $key) => ['seconds' => self::number($row["avg_{$key}"]), 'orders' => (int) $row["n_{$key}"]])->all(),
             'median_response' => $this->medianResponse()->first()?->median,
@@ -157,13 +158,13 @@ class FulfilmentReport
             __('fulfilment.admin.processing_mode'), __('fulfilment.facts.method'), __('admin.fields.created_at'),
             ...array_map(fn (string $c) => __('fulfilment.report.columns.'.$c), $times),
             ...array_map(fn (string $k) => __('fulfilment.report.metrics.'.$k.'.label').' ('.__('fulfilment.admin.minutes_short').')', array_keys($durations)),
-            __('fulfilment.report.columns.estimate_changes'), __('fulfilment.report.columns.timeouts'),
+            __('fulfilment.report.columns.estimate_changes'), __('fulfilment.report.columns.timeouts'), __('admin.pickup.method'),
         ]);
 
         $stores = Store::query()->withTrashed()->get(['id', 'name'])->mapWithKeys(fn (Store $s) => [$s->id => $s->name]);
         $branches = Branch::query()->withTrashed()->get(['id', 'name'])->mapWithKeys(fn (Branch $b) => [$b->id => $b->name]);
         $drivers = Driver::query()->withTrashed()->pluck('name', 'id');
-        $query = $this->orders()->select(['o.id', 'o.order_number', 'o.status', 'o.driver_id', 'o.created_at', 'f.store_id', 'f.branch_id', 'f.processing_mode', 'f.confirmation_method', 'f.estimate_changes', 'f.timeout_count'])
+        $query = $this->orders()->select(['o.id', 'o.order_number', 'o.status', 'o.driver_id', 'o.created_at', 'f.store_id', 'f.branch_id', 'f.processing_mode', 'f.confirmation_method', 'f.estimate_changes', 'f.timeout_count', 'o.fulfillment_method'])
             ->addSelect(array_map(fn (string $c) => 'f.'.$c, $times));
         foreach ($durations as $key => $sql) {
             $query->selectRaw("{$sql} AS d_{$key}");
@@ -174,7 +175,7 @@ class FulfilmentReport
                 __('fulfilment.modes.'.$row->processing_mode), $row->confirmation_method ? __('fulfilment.methods.'.$row->confirmation_method) : null, self::time($row->created_at),
                 ...array_map(fn (string $c) => self::time($row->{$c}), $times),
                 ...array_map(fn (string $k) => $row->{'d_'.$k} === null ? null : round($row->{'d_'.$k} / 60, 1), array_keys($durations)),
-                $row->estimate_changes, $row->timeout_count,
+                $row->estimate_changes, $row->timeout_count, __('fulfilment.fulfillment_methods.'.$row->fulfillment_method),
             ]);
         }
     }
@@ -197,6 +198,7 @@ class FulfilmentReport
             ->when($f['store_id'] ?? null, fn (Builder $q, $id) => $q->whereIn('o.branch_id', DB::table('branches')->select('id')->where('store_id', $id)))
             ->when($f['driver_id'] ?? null, fn (Builder $q, $id) => $q->where('o.driver_id', $id))
             ->when($f['mode'] ?? null, fn (Builder $q, $mode) => $q->where('f.processing_mode', $mode))
+            ->when($f['method'] ?? null, fn (Builder $q, $method) => $q->where('o.fulfillment_method', $method))
             ->when($f['statuses'] ?? null, fn (Builder $q, $statuses) => $q->whereIn('o.status', $statuses));
     }
 
@@ -235,7 +237,9 @@ class FulfilmentReport
             'assignment' => $d('f.confirmed_at', 'f.first_assigned_at'),
             'ready_without_driver' => $late('f.ready_at', 'f.first_assigned_at'),
             'travel' => $d('f.store_en_route_at', 'f.store_arrived_at'),
-            'ready_waiting' => $d('f.ready_at', 'f.collected_at'),
+            // Waiting for a driver, or (self-pickup) for the customer: never mixed.
+            'ready_waiting' => "CASE WHEN o.fulfillment_method = 'delivery' THEN {$d('f.ready_at', 'f.collected_at')} END",
+            'customer_waiting' => "CASE WHEN o.fulfillment_method = 'pickup' THEN {$d('f.ready_at', 'f.collected_at')} END",
             'driver_waiting' => $d('f.store_arrived_at', 'f.collected_at'),
             'total' => "CASE WHEN o.type = 'immediate' THEN {$d('o.created_at', 'f.collected_at')} END",
         ];
