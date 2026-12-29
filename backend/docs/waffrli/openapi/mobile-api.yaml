@@ -2694,6 +2694,28 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - driver-login
+  /api/v1/driver/login/takeover:
+    post:
+      tags:
+        - driver
+      operationId: driver.loginTakeover.post
+      summary: 'Driverauthcontroller Takeover'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-takeover
   /api/v1/driver/logout:
     post:
       tags:
@@ -3447,6 +3469,35 @@ paths:
           $ref: '#/components/responses/Forbidden'
         404:
           $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
+  /api/v1/driver/session/bind:
+    post:
+      tags:
+        - driver
+      operationId: driver.sessionBind.post
+      summary: 'Driverauthcontroller Bindsession'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
         429:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:

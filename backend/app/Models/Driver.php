@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OrderStatus;
+use App\Support\Realtime\DriverChannel;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -93,7 +94,7 @@ class Driver extends BaseAuthModel implements HasLocalePreference
 
     public function receivesBroadcastNotificationsOn(): string
     {
-        return 'driver.'.$this->getKey();
+        return DriverChannel::name((int) $this->getKey());
     }
 
     public function preferredLocale(): string

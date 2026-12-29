@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Model\Driver\DriverChangePasswordRequest;
 use App\Http\Requests\Model\Driver\DriverLoginRequest;
 use App\Http\Requests\Model\Driver\DriverProfileUpdateRequest;
+use App\Http\Requests\Model\Driver\DriverSessionBindRequest;
+use App\Http\Requests\Model\Driver\DriverTakeoverRequest;
 use App\Http\Resources\Model\Driver\DriverProfileResource;
 use App\Http\Traits\GeneralTrait;
 use App\Services\Driver\DriverAccountService;
+use App\Services\Driver\DriverSessionService;
 use App\Support\Settings\PlatformSettings;
 use Illuminate\Http\Request;
 
@@ -20,7 +23,7 @@ class DriverAuthController extends Controller
 {
     use GeneralTrait;
 
-    public function __construct(protected DriverAccountService $accounts) {}
+    public function __construct(protected DriverAccountService $accounts, protected DriverSessionService $sessions) {}
 
     /** Public (before login, and for disabled accounts): the support contacts the administrators publish. */
     public function support()
@@ -35,16 +38,40 @@ class DriverAuthController extends Controller
     public function login(DriverLoginRequest $request)
     {
         try {
-            $result = $this->accounts->login($request->input('phone'), $request->input('password'), $request->input('device_name'));
-
-            return $this->apiResponse([
-                'token' => $result['token'],
-                'token_type' => 'Bearer',
-                'driver' => DriverProfileResource::make($result['driver']),
-            ]);
+            return $this->signedIn($this->accounts->login($request->input('phone'), $request->input('password'), $request->input('device_name'), $request->input('installation_id')));
         } catch (\Exception $e) {
             return $this->handleException($e);
         }
+    }
+
+    /** 2026-12-29: the driver confirmed "sign out the other device and continue" (public: the takeover token is the proof). */
+    public function takeOver(DriverTakeoverRequest $request)
+    {
+        try {
+            return $this->signedIn($this->sessions->takeOver($request->input('takeover_token'), $request->input('installation_id'), $request->input('device_name')));
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    /** 2026-12-29: an updated app links the session it already had to this installation. */
+    public function bindSession(DriverSessionBindRequest $request)
+    {
+        try {
+            return $this->apiResponse(['session' => $this->sessions->bind($request->user('driver'), $request->input('installation_id'), $request->input('device_name'))]);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    private function signedIn(array $result)
+    {
+        return $this->apiResponse([
+            'token' => $result['token'],
+            'token_type' => 'Bearer',
+            'driver' => DriverProfileResource::make($result['driver']),
+            'session' => $result['session'],
+        ]);
     }
 
     public function logout(Request $request)
@@ -61,7 +88,7 @@ class DriverAuthController extends Controller
     public function me(Request $request)
     {
         try {
-            return $this->apiResponse(['driver' => DriverProfileResource::make($request->user('driver')->loadMissing('city'))]);
+            return $this->apiResponse(['driver' => DriverProfileResource::make($request->user('driver')->loadMissing('city')), 'session' => $this->sessions->describeCurrent($request->user('driver'))]);
         } catch (\Exception $e) {
             return $this->handleException($e);
         }

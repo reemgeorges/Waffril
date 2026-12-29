@@ -25,8 +25,10 @@ class DriverAccountService
 {
     public const EDITABLE_PROFILE_FIELDS = ['language'];
 
-    /** @return array{token: string, driver: Driver} */
-    public function login(string $phone, string $password, ?string $deviceName): array
+    public function __construct(protected DriverSessionService $sessions) {}
+
+    /** @return array{token: string, driver: Driver, session: array<string, mixed>} */
+    public function login(string $phone, string $password, ?string $deviceName, ?string $installationId = null): array
     {
         $driver = Driver::query()->where('phone', $phone)->first();
 
@@ -39,9 +41,8 @@ class DriverAccountService
             throw new BusinessRuleException(__('messages.driver.account_inactive'), 403, errorCode: 'account_inactive');
         }
 
-        $token = $driver->createToken(mb_substr($deviceName ?: 'driver-app', 0, 100), ['driver', '*'])->plainTextToken;
-
-        return ['token' => $token, 'driver' => $driver->fresh(['city'])];
+        // 2026-12-29: one device per driver; another device's session is asked about, never dropped silently.
+        return $this->sessions->start($driver, $installationId, $deviceName);
     }
 
     /**
@@ -53,6 +54,7 @@ class DriverAccountService
     {
         $sessionId = DeviceTokenService::sessionId($driver);
         $driver->currentAccessToken()?->delete();
+        $this->sessions->signedOut($driver, $sessionId);
         app(DeviceTokenService::class)->signOut($driver, $sessionId, $deviceId);
     }
 

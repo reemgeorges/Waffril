@@ -45,9 +45,10 @@ class ChannelAccess
         return self::customerIsActive($user) && ctype_digit((string) $id) && (int) $user->id === (int) $id;
     }
 
-    public static function driver(mixed $driver, int|string $id): bool
+    /** `driver.{id}`, or with a key the channel of one device-bound session (2026-12-29, DriverChannel). */
+    public static function driver(mixed $driver, int|string $id, ?string $key = null): bool
     {
-        return self::driverIsActive($driver) && ctype_digit((string) $id) && (int) $driver->id === (int) $id;
+        return self::driverIsActive($driver) && ctype_digit((string) $id) && (int) $driver->id === (int) $id && DriverChannel::allows($driver, $key);
     }
 
     /** The order's customer while the order is open, or its CURRENT driver while delivering. */
@@ -66,7 +67,8 @@ class ChannelAccess
                 && in_array($order->status, self::CUSTOMER_ORDER_STATUSES, true);
         }
         if ($actor instanceof Driver) {
-            return self::driverIsActive($actor) && (int) $order->driver_id === (int) $actor->id
+            // A device-bound session gets the same events on its own channel, which ends with the session.
+            return self::driverIsActive($actor) && (int) $order->driver_id === (int) $actor->id && ! DriverChannel::isBound($actor)
                 && in_array($order->status, self::DELIVERY_STATUSES, true);
         }
 

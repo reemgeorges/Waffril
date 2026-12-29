@@ -14,6 +14,9 @@ use App\Support\Phone\PhoneNumber;
  */
 class DriverLoginRequest extends BasicRequest
 {
+    /** A random id the app creates once per installation (UUID recommended); the same value as the push `device_id`. */
+    public const INSTALLATION_ID = ['string', 'min:16', 'max:191', 'regex:/^[A-Za-z0-9._:\-]+$/'];
+
     protected function prepareForValidation(): void
     {
         if ($this->has('phone')) {
@@ -33,6 +36,8 @@ class DriverLoginRequest extends BasicRequest
             'phone' => ['required', 'string', 'regex:'.PhoneNumber::SYRIAN_MOBILE],
             'password' => ['required', 'string', 'max:255'],
             'device_name' => ['nullable', 'string', 'max:100'],
+            // 2026-12-29: one device per driver. Older apps do not send it.
+            'installation_id' => ['nullable', ...self::INSTALLATION_ID],
         ];
     }
 }

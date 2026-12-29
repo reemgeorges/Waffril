@@ -22,6 +22,9 @@ Broadcast::channel('user.{id}', fn ($user, $id) => ChannelAccess::user($user, $i
 
 Broadcast::channel('driver.{id}', fn ($driver, $id) => ChannelAccess::driver($driver, $id));
 
+// 2026-12-29: the channel of one device-bound driver session (App\Support\Realtime\DriverChannel).
+Broadcast::channel('driver.{id}.{key}', fn ($driver, $id, $key) => ChannelAccess::driver($driver, $id, $key));
+
 Broadcast::channel('order.{id}', fn ($actor, $id) => ChannelAccess::order($actor, $id));
 
 // 2026-12-26 (phase 6): the only channel of the Store Application (POST /api/v1/store/broadcasting/auth).

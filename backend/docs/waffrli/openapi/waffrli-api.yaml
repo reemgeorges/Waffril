@@ -9783,6 +9783,12 @@ paths:
                   nullable: true
                   type: string
                   maxLength: 100
+                installation_id:
+                  nullable: true
+                  type: string
+                  pattern: '^[A-Za-z0-9._:\-]+$'
+                  minLength: 16
+                  maxLength: 191
                 password:
                   type: string
                   maxLength: 255
@@ -9796,6 +9802,7 @@ paths:
               phone: '+963900550203'
               password: '<redacted>'
               device_name: Bruno
+              installation_id: 6f1c2b0e-3a57-4d0b-9c1d-5e2f7a8b9c0d
       responses:
         200:
           description: Success.
@@ -9837,6 +9844,9 @@ paths:
                       recorded_at: '2026-12-24T19:57:00+00:00'
                     editable_fields:
                       - language
+                  session:
+                    device_bound: true
+                    realtime_channel: private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8
                 status: true
                 error: null
                 statusCode: 200
@@ -9863,13 +9873,133 @@ paths:
                 error: 'The phone number or password is incorrect.'
                 statusCode: 401
         409:
-          $ref: '#/components/responses/Conflict'
+          description: 'Login - another device is signed in (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data:
+                  takeover:
+                    token: '<redacted>'
+                    expires_at: '2026-12-29T18:03:00+00:00'
+                    expires_in_seconds: 180
+                status: false
+                error: 'Your account is signed in on another device. Do you want to sign out of the previous device and continue on this one?'
+                statusCode: 409
+                error_code: driver_active_session_exists
         422:
           $ref: '#/components/responses/Unprocessable'
         429:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - driver-login
+  /api/v1/driver/login/takeover:
+    post:
+      tags:
+        - Driver
+      operationId: driver.loginTakeover.post
+      summary: 'Take over the session'
+      description: |-
+        Public (no token).
+        Throttle: `driver-takeover`.
+        Handler: `Driver\DriverAuthController@takeOver`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device_name:
+                  nullable: true
+                  type: string
+                  maxLength: 100
+                installation_id:
+                  type: string
+                  pattern: '^[A-Za-z0-9._:\-]+$'
+                  minLength: 16
+                  maxLength: 191
+                takeover_token:
+                  type: string
+              required:
+                - installation_id
+                - takeover_token
+            example:
+              takeover_token: '<redacted>'
+              installation_id: 6f1c2b0e-3a57-4d0b-9c1d-5e2f7a8b9c0d
+              device_name: 'Pixel 8'
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  token: '<redacted>'
+                  token_type: Bearer
+                  driver:
+                    id: 3
+                    name: 'Fadi Driver'
+                    phone: '+963900550203'
+                    language: ar
+                    city:
+                      id: 1
+                      name: Damascus
+                    vehicle:
+                      type: car
+                      plate: DEMO-C-103
+                    account:
+                      is_active: true
+                    availability:
+                      status: available
+                      status_label: Available
+                      has_active_delivery: true
+                      can_go_offline: false
+                      active_orders:
+                        -
+                          id: 45
+                          order_number: WFBUH6YY
+                          status_label: 'Driver assigned'
+                          status: assigned
+                    last_location:
+                      lat: 33.5065
+                      lng: 36.247
+                      recorded_at: '2026-12-24T19:57:00+00:00'
+                    editable_fields:
+                      - language
+                  session:
+                    device_bound: true
+                    realtime_channel: private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          description: 'Take over again (single use) (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data: null
+                status: false
+                error: 'This confirmation has expired. Sign in again.'
+                statusCode: 422
+                error_code: driver_takeover_invalid
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-takeover
   /api/v1/driver/logout:
     post:
       tags:
@@ -9968,6 +10098,9 @@ paths:
                       recorded_at: '2026-10-31T18:05:00+00:00'
                     editable_fields:
                       - language
+                  session:
+                    device_bound: true
+                    realtime_channel: private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8
                 status: true
                 error: null
                 statusCode: 200
@@ -12058,6 +12191,72 @@ paths:
           $ref: '#/components/responses/Forbidden'
         404:
           $ref: '#/components/responses/NotFound'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+  /api/v1/driver/session/bind:
+    post:
+      tags:
+        - Driver
+      operationId: driver.sessionBind.post
+      summary: 'Link this session to the device'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverAuthController@bindSession`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device_name:
+                  nullable: true
+                  type: string
+                  maxLength: 100
+                installation_id:
+                  type: string
+                  pattern: '^[A-Za-z0-9._:\-]+$'
+                  minLength: 16
+                  maxLength: 191
+              required:
+                - installation_id
+            example:
+              installation_id: 6f1c2b0e-3a57-4d0b-9c1d-5e2f7a8b9c0d
+              device_name: 'Pixel 8'
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  session:
+                    device_bound: true
+                    realtime_channel: private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
         429:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:

@@ -1,0 +1,36 @@
+meta {
+  name: Link this session to the device
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/session/bind
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "installation_id": "bruno-installation-0001",
+    "device_name": "Bruno"
+  }
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.have.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("linked", function () {
+    expect(res.getBody().data.session.device_bound).to.equal(true);
+  });
+}
+
+docs {
+  For an app updated while signed in: links the current token to this installation. Repeating it is harmless.
+}

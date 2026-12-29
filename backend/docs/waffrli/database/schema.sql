@@ -721,6 +721,49 @@ CREATE TABLE `driver_ratings` (
   CONSTRAINT `chk_driver_rating_range` CHECK ((`rating` between 1 and 5))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `driver_session_takeovers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `driver_session_takeovers` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `driver_id` bigint unsigned NOT NULL,
+  `challenge_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `installation_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `credential_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `access_token_ids` json NOT NULL,
+  `expires_at` timestamp NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `driver_takeovers_challenge_unique` (`challenge_hash`),
+  KEY `driver_takeovers_device_idx` (`driver_id`,`installation_hash`),
+  CONSTRAINT `fk_driver_takeovers_driver` FOREIGN KEY (`driver_id`) REFERENCES `drivers` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `driver_sessions`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `driver_sessions` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `driver_id` bigint unsigned NOT NULL,
+  `active_driver_id` bigint unsigned DEFAULT NULL,
+  `access_token_id` bigint unsigned NOT NULL,
+  `token_hash` char(64) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `installation_hash` char(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `channel_key` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `device_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `started_at` timestamp NOT NULL,
+  `ended_at` timestamp NULL DEFAULT NULL,
+  `end_reason` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `driver_sessions_one_active` (`active_driver_id`),
+  KEY `fk_driver_sessions_driver` (`driver_id`),
+  KEY `driver_sessions_token_idx` (`token_hash`),
+  CONSTRAINT `fk_driver_sessions_driver` FOREIGN KEY (`driver_id`) REFERENCES `drivers` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `driver_trip_orders`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;

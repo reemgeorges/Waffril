@@ -21,6 +21,7 @@ body:json {
 script:post-response {
   if (res.getStatus() === 200) {
     bru.setVar("driver_token", res.getBody().data.token);
+    bru.setVar("realtime_channel", res.getBody().data.session.realtime_channel);
     bru.setVar("driver_id", String(res.getBody().data.driver.id));
   }
 }
@@ -52,5 +53,6 @@ tests {
 }
 
 docs {
+  Without installation_id, like an older app version: the session is not linked to a device.
   Captures driver_token and driver_id as runtime variables (never saved to disk).
 }

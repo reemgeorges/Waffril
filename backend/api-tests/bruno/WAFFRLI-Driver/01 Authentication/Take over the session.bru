@@ -1,0 +1,45 @@
+meta {
+  name: Take over the session
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/login/takeover
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "takeover_token": "{{takeover_token}}",
+    "installation_id": "bruno-installation-0001",
+    "device_name": "Bruno"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setVar("driver_token", res.getBody().data.token);
+    bru.setVar("realtime_channel", res.getBody().data.session.realtime_channel);
+  }
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.have.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("a session linked to this device", function () {
+    expect(res.getBody().data.token).to.be.a("string").and.not.empty;
+    expect(res.getBody().data.session.device_bound).to.equal(true);
+  });
+}
+
+docs {
+  The driver confirmed. Signs the other device out and replaces driver_token.
+}

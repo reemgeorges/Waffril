@@ -41,6 +41,8 @@ final class PlatformSettings
             'dispatch.offer_timeout_seconds' => ['group' => 'dispatch', 'type' => 'int', 'default' => 90, 'min' => 30, 'max' => 300],
             'dispatch.max_attempts_per_round' => ['group' => 'dispatch', 'type' => 'int', 'default' => 10, 'min' => 1, 'max' => 50],
             'dispatch.auto_recovery' => ['group' => 'dispatch', 'type' => 'bool', 'default' => true],
+            // 2026-12-29: turn on once every driver has the app version that sends `installation_id` (DriverSessionService).
+            'drivers.single_device_required' => ['group' => 'dispatch', 'type' => 'bool', 'default' => false],
             // B3: when a queued order may start a new automatic round.
             'dispatch.recovery_round_cooldown_minutes' => ['group' => 'dispatch', 'type' => 'int', 'default' => 5, 'min' => 1, 'max' => 1440],
             'dispatch.max_auto_rounds' => ['group' => 'dispatch', 'type' => 'int', 'default' => 2, 'min' => 0, 'max' => 10],
