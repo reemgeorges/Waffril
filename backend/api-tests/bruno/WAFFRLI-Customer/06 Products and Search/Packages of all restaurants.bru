@@ -1,0 +1,41 @@
+meta {
+  name: Packages of all restaurants
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{base_url}}/api/v1/customer/packages?page=1&per_page=20
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("HTTP 200", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("a page of orderable packages with branch, restaurants and pagination", function () {
+    const d = res.getBody().data;
+    expect(d.stores).to.be.an("array");
+    expect(d.pagination).to.include.all.keys("current_page", "per_page", "total", "last_page");
+    d.packages.forEach(function (p) {
+      expect(p.kind).to.equal("package");
+      expect(p.is_available).to.equal(true);
+      expect(p).to.include.all.keys("price", "original_price", "savings_amount", "savings_percent", "contents");
+      expect(p.branch).to.include.all.keys("id", "name", "is_open_now", "is_accepting_orders", "store");
+    });
+  });
+  test("no package twice", function () {
+    const ids = res.getBody().data.packages.map(function (p) { return p.id; });
+    expect(new Set(ids).size).to.equal(ids.length);
+  });
+}
+
+docs {
+  2026-12-29 — the orderable packages of every restaurant in the customer's delivery city. Optional: page, per_page (1–50, default 20), store_id (one restaurant). Each package appears once, at an open branch when it has one; open first, then the package's display order, then id. stores: every restaurant with such packages, whatever the page or store_id. Restaurants are the stores in a category listed in waffrli.restaurant_category_slugs. original_price / savings_amount / savings_percent: against the same contents bought one by one at that branch, or null when that is not certain or not higher. 409 delivery_address_required without a default address.
+}

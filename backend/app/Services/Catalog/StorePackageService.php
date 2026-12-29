@@ -113,6 +113,41 @@ class StorePackageService
         return $this;
     }
 
+    /**
+     * 2026-12-29 — prime() for packages of several branches at once: the same lookups in a fixed
+     * number of queries whatever the number of branches. Packages must be new to this instance or
+     * already primed here with the same branches.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, Branch>  $branches
+     * @param  list<int>  $packageIds
+     */
+    public function primeBranches(\Illuminate\Database\Eloquent\Collection $branches, array $packageIds): static
+    {
+        $branchIds = $branches->modelKeys();
+        $loaded = StorePackage::query()->whereIn('id', array_diff($packageIds, array_keys($this->packages)))
+            ->with(['items.product', 'branches' => fn ($q) => $q->whereIn('branch_id', $branchIds)])->get();
+        if ($loaded->isEmpty()) {
+            return $this;
+        }
+        foreach ($loaded as $package) {
+            $this->packages[$package->id] = $package;
+        }
+
+        $rows = BranchProduct::query()->whereIn('branch_id', $branchIds)
+            ->whereIn('product_id', $loaded->flatMap(fn (StorePackage $p) => $p->items->pluck('product_id'))->unique()->values())
+            ->with(['product.optionGroups.options', 'options'])->get();
+        foreach ($rows as $row) {
+            $this->branchProducts[(int) $row->branch_id][(int) $row->product_id] = $row;
+        }
+
+        $optionIds = $loaded->flatMap(fn (StorePackage $p) => $p->items->flatMap(fn (StorePackageItem $i) => array_keys($i->optionMap())))->unique();
+        foreach ($optionIds->isEmpty() ? [] : ProductOption::query()->whereIn('id', $optionIds->values())->get() as $option) {
+            $this->optionNames[$option->id] = $option;
+        }
+
+        return $this;
+    }
+
     /** The relations a primed package needs (items, and only this branch's availability row). */
     protected function packageRelations(Branch $branch): array
     {

@@ -25,6 +25,16 @@ return [
         'TRY' => ['name' => ['en' => 'Turkish Lira', 'ar' => 'ليرة تركية'], 'symbol' => '₺', 'decimals' => 2],
     ],
 
+    /*
+     * 2026-12-29: the store categories (slugs) that mean "restaurant", for GET /api/v1/customer/packages.
+     * A category made in the dashboard gets its slug from its English name ("Restaurants" → restaurants);
+     * hama-* come from the Hama catalog. Comma-separated in the environment to change the list.
+     */
+    'restaurant_category_slugs' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+        'WAFFRLI_RESTAURANT_CATEGORY_SLUGS',
+        'restaurants,hama-restaurants,hama-grills,hama-pizza-fast-food,demo-restaurants'
+    ))))),
+
     'driver_map' => [
         // A stored position older than this is shown as stale on the map.
         'stale_after_minutes' => (int) env('WAFFRLI_DRIVER_LOCATION_STALE_MINUTES', 10),
