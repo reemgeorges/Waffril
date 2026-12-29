@@ -284,3 +284,57 @@ The number of queries does not grow with the number of rows on a page; three tes
 - "Driver on the way" is recorded only when the driver opens the navigation. "Driver at the store" is a button, not a measurement.
 - Dispatch advice does not reserve a driver and does not combine several stores into one route.
 - One rejection concerns the whole order. Changing the items of an order does not exist in WAFFRLI, so a missing product ends in an agreement, a new order or a cancellation.
+
+## 15. Self-pickup: the customer collects the order (2027-01-02)
+
+Code: `PickupService`, `StoreSettlementService`, `FulfilmentService::handOver*`. Tables `order_pickups`, `store_settlements`,
+`store_settlement_entries`. App instructions: `WAFFRLI_STORE_PICKUP_FLUTTER_PROMPT.md` (repository root).
+
+### Switching it on
+
+1. Branch → edit → "Self-pickup" (off for every existing branch) and, if needed, delivery off. A branch keeps at least one.
+2. The platform switch `orders.pickup_enabled` (on) stops new pickup orders everywhere when it is turned off. Orders in
+   progress finish normally.
+3. A store with the Store Application needs the app version with the handover first. Until then an administrator hands over.
+
+### Flow
+
+Approval, deadline, confirmation with minutes, preparation, problems and takeover are those of section 2. Then:
+
+* **Ready** tells the customer. For delivery orders readiness stays internal.
+* **Handover:** `POST /api/v1/store/orders/{order}/handover`, or "Hand over to customer" in the dashboard. It needs the state
+  `ready`, the customer's 6-digit code, and a confirmation that the cash was received when some is due. It ends the order
+  (`delivered`, preparation `collected`) and records who confirmed and when.
+* **Code:** stored encrypted, shown only to the customer. Five wrong tries block it for 10 minutes.
+* **Without the code:** an administrator with `fulfilment.override` writes a reason. Recorded as an exception; also the only way
+  to hand over an order that was never marked ready.
+* **No driver:** assignment, offers, advice and the driver alerts exclude these orders; the server answers 409 `pickup_order_no_driver`.
+* **The customer does not come:** alert `pickup_uncollected` after `fulfilment.pickup_uncollected_minutes` (30), and a reminder to
+  the customer after `fulfilment.pickup_reminder_minutes` (0 = off). Nothing is cancelled or refunded automatically. An
+  administrator cancels with the reason "customer unreachable" if needed; money and stock follow the existing cancellation.
+
+### Money
+
+No delivery fee, trip, driver pay, driver cash or driver settlement. The customer's cash stays with the restaurant
+(`order_payments.collected_by_branch_id`). At the handover one entry records what each side owes, from the order's own snapshot:
+
+`entry = what the restaurant is owed (restaurant payable of the order) − cash it took`
+
+Positive: WAFFRLI owes the restaurant. Negative: the restaurant owes WAFFRLI. With a restaurant discount of 10 %:
+
+| Order | Customer pays | Cash at the restaurant | Restaurant is owed | Entry |
+|---|---|---|---|---|
+| Cash, 100 | 100 | 100 | 90 | −10 |
+| Wallet, 50 | 50 | 0 | 45 | +45 |
+| 100: wallet 40, cash 60 | 100 | 60 | 90 | +30 |
+| PLUS 15 %, 100, cash | 85 | 85 | 90 | +5 |
+| Package, 150, cash | 150 | 150 | 135 | −15 |
+
+Finance → "Restaurant accounts" lists the entries. An administrator with `settlements.manage` settles them or adds an adjustment with
+a reason; both are audited. A cancelled order has no entry. A refund after the handover is a wallet credit from WAFFRLI and does not
+change the entry; if the restaurant has to bear it, add an adjustment.
+
+### Migration and rollback
+
+`2027_01_02_100000_add_customer_pickup` only adds columns and tables; existing orders become `delivery`. To stop: switch the platform
+setting off. Do not roll the migration back once pickup orders exist.

@@ -25,13 +25,16 @@ class CustomerOrderUpdate extends AppNotification
     protected function texts(): array
     {
         $number = ['number' => $this->order->order_number];
+        // A self-pickup order has its own words: nothing is on its way to the customer.
+        $body = 'notifications.customer.'.($this->order->isPickup() && trans()->has('notifications.customer.pickup.'.$this->kind) ? 'pickup' : 'order').'.'.$this->kind;
+        $store = $this->order->branch?->store;
+        // The restaurant's name in the language of the sentence.
+        $text = fn (string $lang) => __($body, $number + ['branch' => (string) ($store?->getTranslation('name', $lang) ?? '')], $lang);
 
         return [
             // 2026-12-20: the arrival has its own title ("Driver Arrived" / «وصل السائق»).
             'title' => $this->both($this->kind === 'driver_arrived' ? 'notifications.customer.driver_arrived_title' : 'notifications.customer.order_title', $number),
-            // A self-pickup order has its own words: nothing is on its way to the customer.
-            'body' => $this->both('notifications.customer.'.($this->order->isPickup() && trans()->has('notifications.customer.pickup.'.$this->kind) ? 'pickup' : 'order').'.'.$this->kind,
-                $number + ['branch' => (string) $this->order->branch?->store?->name]),
+            'body' => ['ar' => $text('ar'), 'en' => $text('en')],
         ];
     }
 

@@ -1,0 +1,31 @@
+meta {
+  name: Request settlement
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/cash/settlements
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("outcome and settlements", function () {
+    if (res.getStatus() === 200) {
+      const d = res.getBody().data;
+      expect(d.outcome).to.be.oneOf(["completed_automatically", "already_settled", "pending_review"]);
+      expect(d.settlements).to.be.an("array");
+      expect(d.unresolved).to.be.an("array");
+    }
+  });
+}
+
+docs {
+  The driver asks to settle. Zero balance and nothing unresolved: completed at once (`completed_automatically`), without an administrator and without any payment. Otherwise `pending_review` with the reasons in `unresolved[]` (cash_to_collect, restaurant_payment_pending, restaurant_payment_hold, trip_earnings_unsettled). Repeating it creates nothing new.
+}

@@ -97,8 +97,7 @@ class PickupService
     {
         $seconds = max(1, (int) ceil($now->diffInSeconds($until, false)));
 
-        return new BusinessRuleException(__('fulfilment.errors.pickup_code_locked', ['minutes' => (int) ceil($seconds / 60)]), 429, $seconds,
-            errorCode: 'pickup_code_locked', current: ['locked_until' => $until->toIso8601String()]);
+        return new BusinessRuleException(__('fulfilment.errors.pickup_code_locked', ['minutes' => (int) ceil($seconds / 60)]), 429, $seconds, errorCode: 'pickup_code_locked');
     }
 
     /* ---- Money at the counter ---- */
@@ -112,6 +111,12 @@ class PickupService
 
         return $order->payments->filter(fn (OrderPayment $p) => $p->status === OrderPayment::STATUS_PENDING && $p->method?->kind === 'cash')
             ->reduce(fn (BigDecimal $sum, OrderPayment $p) => $sum->plus((string) $p->amount), Money::of(0));
+    }
+
+    /** A payment's name for the customer: cash of a self-pickup order is paid at the restaurant, not on a delivery. */
+    public static function methodLabel(Order $order, OrderPayment $payment): ?string
+    {
+        return $order->isPickup() && $payment->method?->kind === 'cash' ? __('fulfilment.customer_pickup.payment.cash') : $payment->method?->name;
     }
 
     /** How the order is paid, for its customer, the store and the dashboard. @return array<string, mixed> */

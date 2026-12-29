@@ -8,6 +8,7 @@ use App\Models\OrderRefund;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
 use App\Services\Currency\CurrencyPolicy;
+use App\Services\Order\PickupService;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
@@ -51,7 +52,7 @@ class CustomerWalletController extends CustomerController
                 ->with(['order', 'method', 'currency'])->orderByDesc('id')->paginate($this->perPage($request));
 
             return $this->paginated($page, 'payments', fn ($p) => [
-                'order_number' => $p->order->order_number, 'method' => $p->method->code, 'method_label' => $p->method->name, 'currency' => $p->currency->code,
+                'order_number' => $p->order->order_number, 'method' => $p->method->code, 'method_label' => PickupService::methodLabel($p->order, $p), 'currency' => $p->currency->code,
                 'amount' => Denomination::presentString((string) $p->amount, $p->currency), 'status' => $p->status, 'status_label' => Label::of('payment_status', $p->status), 'collected' => Denomination::presentString((string) $p->collected_amount, $p->currency),
                 'reversed' => Denomination::presentString((string) $p->reversed_amount, $p->currency), 'refunded' => Denomination::presentString((string) $p->refunded_amount, $p->currency), 'paid_at' => $p->paid_at?->toIso8601String(),
             ]);

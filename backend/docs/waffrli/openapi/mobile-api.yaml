@@ -2466,6 +2466,34 @@ paths:
       security:
         -
           bearerAuth: []
+    post:
+      tags:
+        - driver
+      operationId: driver.cashSettlements.post
+      summary: 'Drivercashcontroller Requestsettlement'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+      security:
+        -
+          bearerAuth: []
   /api/v1/driver/cash/summary:
     get:
       tags:
@@ -4366,6 +4394,43 @@ paths:
         - store
       operationId: store.ordersOrderConfirm.post
       summary: 'Storeordercontroller Confirm'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+      security:
+        -
+          bearerAuth: []
+  '/api/v1/store/orders/{order}/handover':
+    post:
+      tags:
+        - store
+      operationId: store.ordersOrderHandover.post
+      summary: 'Storeordercontroller Handover'
       parameters:
         -
           $ref: '#/components/parameters/AcceptLanguage'

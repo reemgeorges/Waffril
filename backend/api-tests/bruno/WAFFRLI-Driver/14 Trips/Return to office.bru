@@ -29,8 +29,8 @@ tests {
   test("returning with a locked (or pending) return distance, or refused with a reason", function () {
     if (res.getStatus() === 200) {
       const trip = res.getBody().data.trip;
-      expect(trip.phase).to.equal("returning");
-      expect(trip.current_destination.kind).to.equal("office");
+      expect(trip.status).to.equal("completed");
+      expect(trip.completion).to.equal("return_locked");
       expect(["locked", "pending_routing"]).to.include(trip.return_lock.status);
     } else {
       expect([404, 409, 422]).to.include(res.getStatus());
@@ -39,9 +39,8 @@ tests {
 }
 
 docs {
-  «العودة إلى المكتب». Allowed when no order of the trip is open (409 orders_open otherwise; 404 without a trip; 409 when no office is configured).
-  
-  2026-12-23 — the return distance is LOCKED here: the server takes the driver's current position (this body's fix, else the last reported position when it is recent and accurate enough; mocked fixes are refused) and the office, asks the road router (OSRM) for the road distance and snapshots it in trip.return_lock {status, distance_m, duration_s, source, locked_at, origin, destination, straight_line_reference_m}. Payable distance = actual delivery distance + this locked return (when return pay is enabled). Later movement never changes it and arriving at the office is optional (finish_trip, or auto-completion after office.return_auto_complete_minutes). Repeating the request is idempotent (no second routing). No valid position: 422 with a reason (messages.driver.trip.location_reasons.*). Router unavailable: 200 with return_lock.status = pending_routing, retried automatically (never a straight line). A new order assigned during the return voids the lock (delivery resumes in the same trip, no double counting).
-  
+  «العودة إلى المكتب» — since 2026-12-30 it completes the trip at once.
+  Refused while ANY order assigned to the driver is unfinished: 409 orders_open, `data.unfinished_orders`. 404 without a trip; 409 office_not_configured; 422 return_location_required without a valid position (this body's fix, else a recent reported one; mocked fixes are refused).
+  The OSRM road distance from the driver's position now to the office is recorded once in `trip.distances.return_m` and `trip.return_lock`. The driver does not have to go to the office and nothing driven later counts. Router unavailable: 200 with `distances.return_pending: true`; the server retries from the same stored origin. Repeating the request answers with the same trip.
   Body (all optional; lat/lng/recorded_at go together): lat, lng, accuracy_m, recorded_at (ISO-8601), is_mocked.
 }

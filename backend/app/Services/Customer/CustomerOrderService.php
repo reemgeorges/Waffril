@@ -181,7 +181,7 @@ class CustomerOrderService
                 'free_delivery_applied' => (bool) $order->free_delivery_applied, 'total' => $fmt($order->total),
             ],
             'payments' => $order->payments->map(fn ($p) => [
-                'method' => $p->method?->code, 'method_label' => $p->method?->name, 'amount' => $fmt($p->amount), 'status' => $p->status, 'status_label' => Label::of('payment_status', $p->status),
+                'method' => $p->method?->code, 'method_label' => PickupService::methodLabel($order, $p), 'amount' => $fmt($p->amount), 'status' => $p->status, 'status_label' => Label::of('payment_status', $p->status),
                 'collected' => $fmt($p->collected_amount), 'reversed' => $fmt($p->reversed_amount), 'refunded' => $fmt($p->refunded_amount),
             ])->values(),
             'refunds' => $order->refunds->map(fn ($r) => ['amount' => $fmt($r->amount), 'reason' => $r->reason_code, 'reason_label' => Label::of('cancellation_reason', $r->reason_code), 'created_at' => $r->created_at?->toIso8601String()])->values(),

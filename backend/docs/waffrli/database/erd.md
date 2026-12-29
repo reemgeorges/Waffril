@@ -123,11 +123,13 @@ erDiagram
     order_items }o--|| orders : "order_id"
     order_items }o--o| products : "product_id"
     order_items }o--o| store_packages : "store_package_id"
+    order_payments }o--o| branches : "collected_by_branch_id"
     order_payments }o--o| drivers : "collected_by_driver_id"
     order_payments }o--|| currencies : "currency_id"
     order_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
     order_payments }o--|| orders : "order_id"
     order_payments }o--|| payment_methods : "payment_method_id"
+    order_pickups |o--|| orders : "order_id"
     order_ratings }o--o| admins : "hidden_by_admin_id"
     order_ratings |o--|| orders : "order_id"
     order_ratings }o--|| users : "user_id"
@@ -211,6 +213,15 @@ erDiagram
     store_package_items }o--|| products : "product_id"
     store_package_items }o--|| store_packages : "store_package_id"
     store_packages }o--|| stores : "store_id"
+    store_settlement_entries }o--o| branches : "branch_id"
+    store_settlement_entries }o--o| admins : "created_by_admin_id"
+    store_settlement_entries }o--|| currencies : "currency_id"
+    store_settlement_entries }o--o| orders : "order_id"
+    store_settlement_entries }o--|| stores : "store_id"
+    store_settlement_entries }o--o| store_settlements : "store_settlement_id"
+    store_settlements }o--|| currencies : "currency_id"
+    store_settlements }o--|| admins : "settled_by_admin_id"
+    store_settlements }o--|| stores : "store_id"
     store_store_category }o--|| store_categories : "store_category_id"
     store_store_category }o--|| stores : "store_id"
     user_addresses }o--|| cities : "city_id"
@@ -225,7 +236,7 @@ erDiagram
     wallets }o--|| users : "user_id"
 ```
 
-Polymorphic (no FK): `admin_audit_logs.auditable_type/_id`, `branch_pauses.ended_by_type/_id`, `device_tokens.tokenable_type/_id`, `model_has_permissions.model_type/_id`, `model_has_roles.model_type/_id`, `notifications.notifiable_type/_id`, `order_fulfilment_events.actor_type/_id`, `order_fulfilments.confirmed_by_type/_id`, `order_fulfilments.ready_by_type/_id`, `order_issues.reported_by_type/_id`, `order_issues.resolved_by_type/_id`, `order_status_histories.actor_type/_id`, `otps.verifiable_type/_id`, `password_reset_grants.verifiable_type/_id`, `personal_access_tokens.tokenable_type/_id`, `startup_advertisements.destination_type/_id`.
+Polymorphic (no FK): `admin_audit_logs.auditable_type/_id`, `branch_pauses.ended_by_type/_id`, `device_tokens.tokenable_type/_id`, `model_has_permissions.model_type/_id`, `model_has_roles.model_type/_id`, `notifications.notifiable_type/_id`, `order_fulfilment_events.actor_type/_id`, `order_fulfilments.confirmed_by_type/_id`, `order_fulfilments.ready_by_type/_id`, `order_issues.reported_by_type/_id`, `order_issues.resolved_by_type/_id`, `order_pickups.confirmed_by_type/_id`, `order_status_histories.actor_type/_id`, `otps.verifiable_type/_id`, `password_reset_grants.verifiable_type/_id`, `personal_access_tokens.tokenable_type/_id`, `startup_advertisements.destination_type/_id`.
 
 ## Financial: wallets, payments, ledger, refunds, cash, settlements
 
@@ -246,6 +257,7 @@ erDiagram
     order_cancellations }o--o| admins : "admin_id"
     order_cancellations }o--o| drivers : "driver_id"
     order_cancellations |o--|| orders : "order_id"
+    order_payments }o--o| branches : "collected_by_branch_id"
     order_payments }o--o| drivers : "collected_by_driver_id"
     order_payments }o--|| currencies : "currency_id"
     order_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
@@ -280,6 +292,15 @@ erDiagram
     restaurant_payment_claims |o--o| order_restaurant_payments : "order_restaurant_payment_id"
     restaurant_payment_claims }o--o| admins : "reviewed_by_admin_id"
     restaurant_payment_claims }o--o| admins : "submitted_by_admin_id"
+    store_settlement_entries }o--o| branches : "branch_id"
+    store_settlement_entries }o--o| admins : "created_by_admin_id"
+    store_settlement_entries }o--|| currencies : "currency_id"
+    store_settlement_entries }o--o| orders : "order_id"
+    store_settlement_entries }o--|| stores : "store_id"
+    store_settlement_entries }o--o| store_settlements : "store_settlement_id"
+    store_settlements }o--|| currencies : "currency_id"
+    store_settlements }o--|| admins : "settled_by_admin_id"
+    store_settlements }o--|| stores : "store_id"
     users }o--o| currencies : "display_currency_id"
     users }o--o| admins : "suspended_by_admin_id"
     wallet_transactions }o--o| orders : "order_id"
@@ -318,6 +339,8 @@ erDiagram
         timestamp deleted_at
         tinyint_1 store_app_enabled
         smallint default_preparation_minutes
+        tinyint_1 delivery_enabled
+        tinyint_1 pickup_enabled
     }
     currencies {
         bigint id PK
@@ -371,6 +394,8 @@ erDiagram
         varchar_16 status
         bigint settled_by_admin_id FK
         timestamp settled_at
+        timestamp requested_at
+        varchar_32 completion
         varchar_500 note
         timestamp created_at
         timestamp updated_at
@@ -427,6 +452,7 @@ erDiagram
         varchar_16 status
         timestamp paid_at
         bigint collected_by_driver_id FK
+        bigint collected_by_branch_id FK
         bigint driver_cash_settlement_id FK
         varchar_50 provider
         varchar_191 provider_reference
@@ -478,6 +504,7 @@ erDiagram
         decimal_8_3 delivery_distance_km
         varchar_32 distance_method
         varchar_16 type
+        varchar_16 fulfillment_method
         timestamp scheduled_for
         varchar_20 status
         timestamp urgent_at
@@ -566,6 +593,37 @@ erDiagram
         varchar_500 review_note
         json earlier_statements
         bigint order_restaurant_payment_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    store_settlement_entries {
+        bigint id PK
+        bigint store_id FK
+        bigint branch_id FK
+        bigint order_id FK
+        bigint currency_id FK
+        varchar_16 type
+        decimal_18_4 restaurant_payable
+        decimal_18_4 customer_cash
+        decimal_18_4 amount
+        varchar_500 note
+        varchar_80 idempotency_key
+        bigint created_by_admin_id FK
+        bigint store_settlement_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    store_settlements {
+        bigint id PK
+        bigint store_id FK
+        bigint currency_id FK
+        int entries_count
+        decimal_18_4 amount
+        varchar_120 reference
+        varchar_500 note
+        varchar_80 idempotency_key
+        bigint settled_by_admin_id FK
+        timestamp settled_at
         timestamp created_at
         timestamp updated_at
     }
@@ -1023,11 +1081,13 @@ erDiagram
     order_items }o--|| orders : "order_id"
     order_items }o--o| products : "product_id"
     order_items }o--o| store_packages : "store_package_id"
+    order_payments }o--o| branches : "collected_by_branch_id"
     order_payments }o--o| drivers : "collected_by_driver_id"
     order_payments }o--|| currencies : "currency_id"
     order_payments }o--o| driver_cash_settlements : "driver_cash_settlement_id"
     order_payments }o--|| orders : "order_id"
     order_payments }o--|| payment_methods : "payment_method_id"
+    order_pickups |o--|| orders : "order_id"
     order_ratings }o--o| admins : "hidden_by_admin_id"
     order_ratings |o--|| orders : "order_id"
     order_ratings }o--|| users : "user_id"
@@ -1080,6 +1140,15 @@ erDiagram
     store_package_items }o--|| products : "product_id"
     store_package_items }o--|| store_packages : "store_package_id"
     store_packages }o--|| stores : "store_id"
+    store_settlement_entries }o--o| branches : "branch_id"
+    store_settlement_entries }o--o| admins : "created_by_admin_id"
+    store_settlement_entries }o--|| currencies : "currency_id"
+    store_settlement_entries }o--o| orders : "order_id"
+    store_settlement_entries }o--|| stores : "store_id"
+    store_settlement_entries }o--o| store_settlements : "store_settlement_id"
+    store_settlements }o--|| currencies : "currency_id"
+    store_settlements }o--|| admins : "settled_by_admin_id"
+    store_settlements }o--|| stores : "store_id"
     store_store_category }o--|| store_categories : "store_category_id"
     store_store_category }o--|| stores : "store_id"
     user_addresses }o--|| cities : "city_id"
@@ -1175,6 +1244,8 @@ erDiagram
         timestamp deleted_at
         tinyint_1 store_app_enabled
         smallint default_preparation_minutes
+        tinyint_1 delivery_enabled
+        tinyint_1 pickup_enabled
     }
     cart_item_options {
         bigint cart_item_id FK
@@ -1318,6 +1389,8 @@ erDiagram
         varchar_16 status
         bigint settled_by_admin_id FK
         timestamp settled_at
+        timestamp requested_at
+        varchar_32 completion
         varchar_500 note
         timestamp created_at
         timestamp updated_at
@@ -1691,10 +1764,26 @@ erDiagram
         varchar_16 status
         timestamp paid_at
         bigint collected_by_driver_id FK
+        bigint collected_by_branch_id FK
         bigint driver_cash_settlement_id FK
         varchar_50 provider
         varchar_191 provider_reference
         json meta
+        timestamp created_at
+        timestamp updated_at
+    }
+    order_pickups {
+        bigint id PK
+        bigint order_id FK
+        text code
+        smallint failed_attempts
+        timestamp locked_until
+        timestamp reminded_at
+        timestamp collected_at
+        varchar_16 verification
+        varchar_16 confirmed_by_type
+        bigint confirmed_by_id
+        varchar_500 override_reason
         timestamp created_at
         timestamp updated_at
     }
@@ -1766,6 +1855,7 @@ erDiagram
         decimal_8_3 delivery_distance_km
         varchar_32 distance_method
         varchar_16 type
+        varchar_16 fulfillment_method
         timestamp scheduled_for
         varchar_20 status
         timestamp urgent_at
@@ -1985,6 +2075,37 @@ erDiagram
         timestamp updated_at
         timestamp deleted_at
     }
+    store_settlement_entries {
+        bigint id PK
+        bigint store_id FK
+        bigint branch_id FK
+        bigint order_id FK
+        bigint currency_id FK
+        varchar_16 type
+        decimal_18_4 restaurant_payable
+        decimal_18_4 customer_cash
+        decimal_18_4 amount
+        varchar_500 note
+        varchar_80 idempotency_key
+        bigint created_by_admin_id FK
+        bigint store_settlement_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    store_settlements {
+        bigint id PK
+        bigint store_id FK
+        bigint currency_id FK
+        int entries_count
+        decimal_18_4 amount
+        varchar_120 reference
+        varchar_500 note
+        varchar_80 idempotency_key
+        bigint settled_by_admin_id FK
+        timestamp settled_at
+        timestamp created_at
+        timestamp updated_at
+    }
     store_store_category {
         bigint store_id FK
         bigint store_category_id FK
@@ -2062,4 +2183,4 @@ erDiagram
     }
 ```
 
-Polymorphic (no FK): `branch_pauses.ended_by_type/_id`, `order_fulfilment_events.actor_type/_id`, `order_fulfilments.confirmed_by_type/_id`, `order_fulfilments.ready_by_type/_id`, `order_issues.reported_by_type/_id`, `order_issues.resolved_by_type/_id`, `order_status_histories.actor_type/_id`.
+Polymorphic (no FK): `branch_pauses.ended_by_type/_id`, `order_fulfilment_events.actor_type/_id`, `order_fulfilments.confirmed_by_type/_id`, `order_fulfilments.ready_by_type/_id`, `order_issues.reported_by_type/_id`, `order_issues.resolved_by_type/_id`, `order_pickups.confirmed_by_type/_id`, `order_status_histories.actor_type/_id`.

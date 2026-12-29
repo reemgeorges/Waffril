@@ -32,6 +32,6 @@ tests {
 
 docs {
   Completed trips, newest first, with distances, earnings (when enabled) and settlement_status (pending_review | approved | settled).
-  
-  2026-12-24 (phase 5): optional include_cancelled=1 also lists cancelled trips (completion no_orders). The default (completed only) is unchanged.
+  include_cancelled=1 also lists cancelled trips (completion no_orders). from / until (YYYY-MM-DD, business days) limit the list by completion date.
+  `totals` covers the whole selected period, not the page: trips, delivery_m, return_m, total_m and incomplete_trips (their return distance is not recorded yet, or was never recorded).
 }

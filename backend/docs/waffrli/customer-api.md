@@ -312,6 +312,26 @@ the Store Application, `pending → accepted` happens when the store confirms, s
 few minutes longer. Preparation data is internal and never sent to customers
 (`tests/Feature/StoreApp/CustomerPrivacyTest`).
 
+## Self-pickup from the restaurant (2027-01-02)
+
+Additive: without `fulfillment_method` an order is a delivery, as before. App instructions:
+`WAFFRLI_CUSTOMER_PICKUP_FLUTTER_PROMPT.md` (repository root). Operations: section 15 of
+[store-application.md](store-application.md).
+
+* **Branches** (`GET branches`, `GET branches/{branch}`): `fulfillment {delivery, pickup, estimated_preparation_minutes}`.
+* **Carts:** `fulfillment.methods` and `fulfillment.pickup` (branch, address, position, phone, usual minutes and a
+  `quote` without delivery fee). `preview` stays the delivery calculation. One cart is one branch, so every order
+  has exactly one pickup place.
+* **Checkout:** `fulfillment_method` (`delivery` | `pickup`) and `pickup_branch_id` (the branch the customer confirmed).
+  Pickup needs no address and no coverage, has no delivery fee and uses no PLUS free delivery; prices, offers, the
+  PLUS merchandise discount, packages, minimum order, opening hours, stock, wallet and idempotency are unchanged.
+  Codes: `pickup_not_offered`, `delivery_not_offered`, `pickup_branch_mismatch` (422).
+* **Catalog:** the city still comes from the default address (409 `delivery_address_required` while browsing).
+* **Orders:** `fulfillment_method`, `fulfillment_method_label`, `pickup {stage, location, expected_ready_at, payment, timeline, …}`.
+  `pickup.code` is sent only to the order's customer in the order details, only while the order is accepted.
+* **Told to the customer:** `order.accepted`, `order.pickup_time_changed`, `order.ready_for_pickup`, `order.pickup_reminder`,
+  `order.collected`, and the live event `order.pickup_changed`. Readiness of a delivery order stays internal.
+
 ## Tests
 
 - `tests/Feature/Customer/*`:

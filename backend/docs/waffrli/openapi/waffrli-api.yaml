@@ -4540,6 +4540,10 @@ paths:
                       is_open_now: true
                       is_accepting_orders: true
                       min_order: null
+                      fulfillment:
+                        delivery: true
+                        pickup: false
+                        estimated_preparation_minutes: 20
                     -
                       id: 2
                       name: 'Old City branch'
@@ -4557,6 +4561,10 @@ paths:
                       is_open_now: true
                       is_accepting_orders: true
                       min_order: null
+                      fulfillment:
+                        delivery: true
+                        pickup: false
+                        estimated_preparation_minutes: 20
                   pagination:
                     current_page: 1
                     per_page: 50
@@ -4644,6 +4652,10 @@ paths:
                       -
                         id: 7
                         name: Dairy
+                    fulfillment:
+                      delivery: true
+                      pickup: false
+                      estimated_preparation_minutes: 20
                 status: true
                 error: null
                 statusCode: 200
@@ -5083,6 +5095,10 @@ paths:
                       total: '2.29'
                     issue: null
                     updated_at: '2026-10-31T18:52:17+00:00'
+                    fulfillment:
+                      methods:
+                        - delivery
+                      pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -5156,6 +5172,10 @@ paths:
                     preview: null
                     issue: null
                     updated_at: '2026-10-31T18:52:17+00:00'
+                    fulfillment:
+                      methods:
+                        - delivery
+                      pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -5259,6 +5279,10 @@ paths:
                       total: '4.49'
                     issue: null
                     updated_at: '2026-10-31T18:52:17+00:00'
+                    fulfillment:
+                      methods:
+                        - delivery
+                      pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -5462,6 +5486,10 @@ paths:
                         total: '4.49'
                       issue: null
                       updated_at: '2026-10-31T18:52:17+00:00'
+                      fulfillment:
+                        methods:
+                          - delivery
+                        pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -5588,6 +5616,10 @@ paths:
                       total: '4.49'
                     issue: null
                     updated_at: '2026-10-31T18:52:17+00:00'
+                    fulfillment:
+                      methods:
+                        - delivery
+                      pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -5763,6 +5795,9 @@ paths:
                         at: '2026-11-15T15:29:40+00:00'
                     cancellation: null
                     cancellation_requests: []
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -7271,6 +7306,9 @@ paths:
                       created_at: '2026-11-15T15:29:41+00:00'
                       can_cancel: false
                       can_request_cancellation: false
+                      fulfillment_method: delivery
+                      fulfillment_method_label: Delivery
+                      pickup: null
                     -
                       id: 8
                       order_number: WF261115-JU96J2
@@ -7294,6 +7332,9 @@ paths:
                       created_at: '2026-11-15T15:29:40+00:00'
                       can_cancel: true
                       can_request_cancellation: false
+                      fulfillment_method: delivery
+                      fulfillment_method_label: Delivery
+                      pickup: null
                   pagination:
                     current_page: 1
                     per_page: 2
@@ -7489,6 +7530,9 @@ paths:
                         at: '2026-11-15T12:44:54+00:00'
                     cancellation: null
                     cancellation_requests: []
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -7650,6 +7694,9 @@ paths:
                       reason_label: 'Customer request'
                       at: '2026-11-15T15:29:42+00:00'
                     cancellation_requests: []
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -9270,16 +9317,21 @@ paths:
                 data:
                   settlements:
                     -
-                      id: 1
-                      business_date: '2026-12-10'
-                      currency: SYP
-                      expected_amount: '100000.00'
-                      received_amount: '60000.00'
+                      id: 2
+                      business_date: '2026-12-30'
+                      currency: USD
+                      expected_amount: '0.00'
+                      received_amount: '0.00'
                       written_off_amount: '0.00'
-                      remaining_amount: '40000.00'
-                      status: open
-                      status_label: Open
-                      settled_at: null
+                      remaining_amount: '0.00'
+                      status: settled
+                      status_label: Settled
+                      restaurant_paid_amount: '0.00'
+                      reimbursement_due_amount: '0.00'
+                      completed_automatically: true
+                      completion_label: 'Automatic settlement — zero balance'
+                      requested_at: '2026-12-29T21:56:34+00:00'
+                      settled_at: '2026-12-29T21:56:34+00:00'
                       note: null
                   pagination:
                     current_page: 1
@@ -9295,6 +9347,68 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         403:
           $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - driver-api
+    post:
+      tags:
+        - Driver
+      operationId: driver.cashSettlements.post
+      summary: 'Zero balance: completed automatically'
+      description: |-
+        Requires a `driver` token.
+        Throttle: `driver-api`.
+        Handler: `Driver\DriverCashController@requestSettlement`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      security:
+        -
+          driverToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  message: 'Settlement completed automatically. No outstanding amounts are due.'
+                  outcome: completed_automatically
+                  settlements:
+                    -
+                      id: 2
+                      business_date: '2026-12-30'
+                      currency: USD
+                      expected_amount: '0.00'
+                      received_amount: '0.00'
+                      written_off_amount: '0.00'
+                      remaining_amount: '0.00'
+                      status: settled
+                      status_label: Settled
+                      restaurant_paid_amount: '0.00'
+                      reimbursement_due_amount: '0.00'
+                      completed_automatically: true
+                      completion_label: 'Automatic settlement — zero balance'
+                      requested_at: '2026-12-29T21:56:34+00:00'
+                      settled_at: '2026-12-29T21:56:34+00:00'
+                      note: null
+                  unresolved: []
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        409:
+          $ref: '#/components/responses/Conflict'
+        422:
+          $ref: '#/components/responses/Unprocessable'
         429:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
@@ -12312,7 +12426,7 @@ paths:
       tags:
         - Driver
       operationId: driver.trip.get
-      summary: 'Drivertripcontroller Current'
+      summary: 'Ready to return'
       description: |-
         Requires a `driver` token.
         Throttle: `driver-api`.
@@ -12330,6 +12444,88 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  trip:
+                    id: 1
+                    status: active
+                    phase: awaiting_return_decision
+                    phase_label: 'Waiting for return decision'
+                    started_at: '2026-12-29T21:56:04+00:00'
+                    start:
+                      source: office
+                      lat: 33.5
+                      lng: 36.3
+                    office:
+                      name: 'Head office'
+                      lat: 33.5
+                      lng: 36.3
+                    return:
+                      required: false
+                      requested_by_admin_at: null
+                      started_at: null
+                      returned_at: null
+                      arrival_verification: null
+                      arrival_verification_label: null
+                    current_destination: null
+                    orders:
+                      -
+                        order_id: 1
+                        order_number: TVZYMYUH2JI
+                        sequence: 1
+                        status: delivered
+                        status_label: Delivered
+                        outcome: delivered
+                        attached_at: '2026-12-29T21:56:04+00:00'
+                        picked_up_at: '2026-12-29T21:56:34+00:00'
+                        arrived_at: null
+                        delivered_at: '2026-12-29T21:56:34+00:00'
+                        store:
+                          id: 1
+                          name: Store
+                        preparation: null
+                      -
+                        order_id: 2
+                        order_number: THVBANYHDZR
+                        sequence: 2
+                        status: delivered
+                        status_label: Delivered
+                        outcome: delivered
+                        attached_at: '2026-12-29T21:56:04+00:00'
+                        picked_up_at: '2026-12-29T21:56:34+00:00'
+                        arrived_at: null
+                        delivered_at: '2026-12-29T21:56:34+00:00'
+                        store:
+                          id: 2
+                          name: Store
+                        preparation: null
+                    return_lock: null
+                    unfinished_orders: 0
+                    distances:
+                      delivery_m: 222
+                      return_m: null
+                      total_m: 222
+                      return_pending: false
+                      actual_m: 222
+                      actual_kind: gps_validated
+                      delivery_actual_m: 222
+                      return_actual_m: 0
+                      post_return_actual_m: 0
+                      return_locked_m: null
+                      estimated_m: null
+                      estimated_kind: null
+                      return_estimated_m: null
+                      payable_m: null
+                      payable_basis: null
+                    earnings: null
+                    completion: null
+                    completed_at: null
+                    allowed_actions:
+                      - return_to_office
+                      - finish_without_return
+                status: true
+                error: null
+                statusCode: 200
         400:
           $ref: '#/components/responses/BadRequest'
         401:
@@ -12527,7 +12723,7 @@ paths:
       tags:
         - Driver
       operationId: driver.tripReturn.post
-      summary: 'Drivertripcontroller Returntooffice'
+      summary: 'Trip completed, distance locked'
       description: |-
         Requires a `driver` token.
         Throttle: `driver-api`.
@@ -12592,6 +12788,12 @@ paths:
                   type: string
                   format: date-time
                   description: 'required_with: lat'
+            example:
+              lat: 33.502
+              lng: 36.3
+              accuracy_m: 10
+              recorded_at: '2026-12-29T21:55:48+00:00'
+              is_mocked: false
       responses:
         200:
           description: Success.
@@ -12599,6 +12801,111 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  message: 'The trip is complete and the return distance to the office is recorded.'
+                  trip:
+                    id: 1
+                    status: completed
+                    phase: completed
+                    phase_label: Completed
+                    started_at: '2026-12-29T21:56:04+00:00'
+                    start:
+                      source: office
+                      lat: 33.5
+                      lng: 36.3
+                    office:
+                      name: 'Head office'
+                      lat: 33.5
+                      lng: 36.3
+                    return:
+                      required: false
+                      requested_by_admin_at: null
+                      started_at: '2026-12-29T21:56:34+00:00'
+                      returned_at: null
+                      arrival_verification: null
+                      arrival_verification_label: null
+                    current_destination: null
+                    orders:
+                      -
+                        order_id: 1
+                        order_number: TVZYMYUH2JI
+                        sequence: 1
+                        status: delivered
+                        status_label: Delivered
+                        outcome: delivered
+                        attached_at: '2026-12-29T21:56:04+00:00'
+                        picked_up_at: '2026-12-29T21:56:34+00:00'
+                        arrived_at: null
+                        delivered_at: '2026-12-29T21:56:34+00:00'
+                        store:
+                          id: 1
+                          name: Store
+                        preparation: null
+                      -
+                        order_id: 2
+                        order_number: THVBANYHDZR
+                        sequence: 2
+                        status: delivered
+                        status_label: Delivered
+                        outcome: delivered
+                        attached_at: '2026-12-29T21:56:04+00:00'
+                        picked_up_at: '2026-12-29T21:56:34+00:00'
+                        arrived_at: null
+                        delivered_at: '2026-12-29T21:56:34+00:00'
+                        store:
+                          id: 2
+                          name: Store
+                        preparation: null
+                    return_lock:
+                      status: locked
+                      distance_m: 4012
+                      duration_s: 412
+                      source: osrm
+                      locked_at: '2026-12-29T21:56:34+00:00'
+                      origin:
+                        lat: 33.502
+                        lng: 36.3
+                        source: device
+                        recorded_at: '2026-12-29T21:56:34+00:00'
+                      destination:
+                        lat: 33.5
+                        lng: 36.3
+                      straight_line_reference_m: 222
+                    unfinished_orders: 0
+                    distances:
+                      delivery_m: 222
+                      return_m: 4012
+                      total_m: 4234
+                      return_pending: false
+                      actual_m: 222
+                      actual_kind: gps_validated
+                      delivery_actual_m: 222
+                      return_actual_m: 0
+                      post_return_actual_m: 0
+                      return_locked_m: 4012
+                      estimated_m: 16048
+                      estimated_kind: road_estimate
+                      return_estimated_m: 4012
+                      payable_m: 4234
+                      payable_basis: actual
+                    earnings:
+                      currency:
+                        code: USD
+                        symbol: $
+                        decimals: 2
+                        denomination: null
+                      amount: '4934.00'
+                      adjustment: '0.00'
+                      total: '4934.00'
+                      settlement_status: pending_review
+                      settlement_status_label: 'Pending review'
+                    completion: return_locked
+                    completed_at: '2026-12-29T21:56:34+00:00'
+                    allowed_actions: []
+                status: true
+                error: null
+                statusCode: 200
         400:
           $ref: '#/components/responses/BadRequest'
         401:
@@ -12606,9 +12913,30 @@ paths:
         403:
           $ref: '#/components/responses/Forbidden'
         409:
-          $ref: '#/components/responses/Conflict'
+          description: 'Unfinished orders (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data:
+                  unfinished_orders: 1
+                status: false
+                error: 'You still have unfinished orders. Please complete all your orders before returning to the office.'
+                statusCode: 409
+                error_code: orders_open
         422:
-          $ref: '#/components/responses/Unprocessable'
+          description: 'No valid position (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data: null
+                status: false
+                error: 'Your current location is needed to start the return to the office: a simulated location cannot be used.'
+                statusCode: 422
+                error_code: return_location_required
         429:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
@@ -12719,7 +13047,7 @@ paths:
       tags:
         - Driver
       operationId: driver.trips.get
-      summary: 'Drivertripcontroller History'
+      summary: 'History with totals'
       description: |-
         Requires a `driver` token.
         Throttle: `driver-api`.
@@ -12737,6 +13065,122 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  trips:
+                    -
+                      id: 1
+                      status: completed
+                      phase: completed
+                      phase_label: Completed
+                      started_at: '2026-12-29T21:56:04+00:00'
+                      start:
+                        source: office
+                        lat: 33.5
+                        lng: 36.3
+                      office:
+                        name: 'Head office'
+                        lat: 33.5
+                        lng: 36.3
+                      return:
+                        required: false
+                        requested_by_admin_at: null
+                        started_at: '2026-12-29T21:56:34+00:00'
+                        returned_at: null
+                        arrival_verification: null
+                        arrival_verification_label: null
+                      current_destination: null
+                      orders:
+                        -
+                          order_id: 1
+                          order_number: TVZYMYUH2JI
+                          sequence: 1
+                          status: delivered
+                          status_label: Delivered
+                          outcome: delivered
+                          attached_at: '2026-12-29T21:56:04+00:00'
+                          picked_up_at: '2026-12-29T21:56:34+00:00'
+                          arrived_at: null
+                          delivered_at: '2026-12-29T21:56:34+00:00'
+                          store:
+                            id: 1
+                            name: Store
+                          preparation: null
+                        -
+                          order_id: 2
+                          order_number: THVBANYHDZR
+                          sequence: 2
+                          status: delivered
+                          status_label: Delivered
+                          outcome: delivered
+                          attached_at: '2026-12-29T21:56:04+00:00'
+                          picked_up_at: '2026-12-29T21:56:34+00:00'
+                          arrived_at: null
+                          delivered_at: '2026-12-29T21:56:34+00:00'
+                          store:
+                            id: 2
+                            name: Store
+                          preparation: null
+                      return_lock:
+                        status: locked
+                        distance_m: 4012
+                        duration_s: 412
+                        source: osrm
+                        locked_at: '2026-12-29T21:56:34+00:00'
+                        origin:
+                          lat: 33.502
+                          lng: 36.3
+                          source: device
+                          recorded_at: '2026-12-29T21:56:34+00:00'
+                        destination:
+                          lat: 33.5
+                          lng: 36.3
+                        straight_line_reference_m: 222
+                      unfinished_orders: 0
+                      distances:
+                        delivery_m: 222
+                        return_m: 4012
+                        total_m: 4234
+                        return_pending: false
+                        actual_m: 222
+                        actual_kind: gps_validated
+                        delivery_actual_m: 222
+                        return_actual_m: 0
+                        post_return_actual_m: 0
+                        return_locked_m: 4012
+                        estimated_m: 16048
+                        estimated_kind: road_estimate
+                        return_estimated_m: 4012
+                        payable_m: 4234
+                        payable_basis: actual
+                      earnings:
+                        currency:
+                          code: USD
+                          symbol: $
+                          decimals: 2
+                          denomination: null
+                        amount: '4934.00'
+                        adjustment: '0.00'
+                        total: '4934.00'
+                        settlement_status: pending_review
+                        settlement_status_label: 'Pending review'
+                      completion: return_locked
+                      completed_at: '2026-12-29T21:56:34+00:00'
+                      allowed_actions: []
+                  totals:
+                    trips: 1
+                    delivery_m: 222
+                    return_m: 4012
+                    total_m: 4234
+                    incomplete_trips: 0
+                  pagination:
+                    current_page: 1
+                    per_page: 20
+                    total: 1
+                    last_page: 1
+                status: true
+                error: null
+                statusCode: 200
         400:
           $ref: '#/components/responses/BadRequest'
         401:
@@ -13519,6 +13963,9 @@ paths:
                         - confirm
                         - reject
                       server_time: '2026-12-24T20:03:13+00:00'
+                      fulfillment_method: delivery
+                      fulfillment_method_label: Delivery
+                      customer_pickup: null
                     -
                       id: 44
                       order_number: WFDKWT32
@@ -13560,6 +14007,9 @@ paths:
                         - confirm
                         - reject
                       server_time: '2026-12-24T20:03:13+00:00'
+                      fulfillment_method: delivery
+                      fulfillment_method_label: Delivery
+                      customer_pickup: null
                   attention:
                     -
                       id: 39
@@ -13609,6 +14059,9 @@ paths:
                         reported_at: '2026-12-24T20:00:54+00:00'
                       allowed_actions: []
                       server_time: '2026-12-24T20:03:13+00:00'
+                      fulfillment_method: delivery
+                      fulfillment_method_label: Delivery
+                      customer_pickup: null
                     -
                       id: 40
                       order_number: WFWQUJ9D
@@ -13658,6 +14111,9 @@ paths:
                       allowed_actions:
                         - change_estimate
                       server_time: '2026-12-24T20:03:13+00:00'
+                      fulfillment_method: delivery
+                      fulfillment_method_label: Delivery
+                      customer_pickup: null
                   branches:
                     -
                       id: 1
@@ -14525,6 +14981,9 @@ paths:
                         - confirm
                         - reject
                       server_time: '2026-12-24T20:03:14+00:00'
+                      fulfillment_method: delivery
+                      fulfillment_method_label: Delivery
+                      customer_pickup: null
                     -
                       id: 44
                       order_number: WFDKWT32
@@ -14566,6 +15025,9 @@ paths:
                         - confirm
                         - reject
                       server_time: '2026-12-24T20:03:14+00:00'
+                      fulfillment_method: delivery
+                      fulfillment_method_label: Delivery
+                      customer_pickup: null
                   pagination:
                     current_page: 1
                     per_page: 20
@@ -14730,6 +15192,9 @@ paths:
                         - 15
                       min_minutes: 1
                       max_minutes: 180
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    customer_pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -14913,6 +15378,9 @@ paths:
                         - 15
                       min_minutes: 1
                       max_minutes: 180
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    customer_pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -14939,6 +15407,214 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         429:
           $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - store-api
+  '/api/v1/store/orders/{order}/handover':
+    post:
+      tags:
+        - Store
+      operationId: store.ordersOrderHandover.post
+      summary: 'Handed over'
+      description: |-
+        Requires a `store` token.
+        Throttle: `store-api`.
+        Handler: `Store\StoreOrderController@handover`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: order
+          in: path
+          required: true
+          schema:
+            type: integer
+      security:
+        -
+          storeToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cash_received:
+                  nullable: true
+                  type: boolean
+                code:
+                  type: string
+                  maxLength: 12
+                operation_id:
+                  nullable: true
+                  type: string
+                  format: uuid
+              required:
+                - code
+            example:
+              code: '482913'
+              cash_received: true
+              operation_id: 0b9b2a52-6f0c-4c1e-9f5e-0f6f3f1d2a77
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  message: 'The order was handed over to the customer.'
+                  order:
+                    id: 37
+                    order_number: WF3AKPJE
+                    fulfillment_method: pickup
+                    fulfillment_method_label: 'Pickup from the restaurant'
+                    type: immediate
+                    type_label: Immediate
+                    scheduled_for: null
+                    created_at: '2026-12-23T09:00:00+00:00'
+                    branch:
+                      id: 1
+                      name: 'Mazzeh branch'
+                    items_count: 1
+                    fulfilment:
+                      state: collected
+                      state_label: Collected
+                      revision: 4
+                      managed_by: store
+                      requested_at: '2026-12-23T09:00:00+00:00'
+                      confirmation_deadline_at: '2026-12-23T09:03:00+00:00'
+                      deadline_passed: false
+                      confirmed_at: '2026-12-23T09:00:00+00:00'
+                      confirmed_by: store
+                      preparation_started_at: '2026-12-23T09:00:00+00:00'
+                      original_preparation_minutes: 20
+                      original_ready_at: '2026-12-23T09:20:00+00:00'
+                      expected_ready_at: '2026-12-23T09:20:00+00:00'
+                      estimate_changes: 0
+                      is_overdue: false
+                      ready_at: '2026-12-23T09:00:00+00:00'
+                      collected_at: '2026-12-23T09:00:00+00:00'
+                      cancelled_at: null
+                    pickup:
+                      progress: collected_by_customer
+                      progress_label: 'Collected by the customer'
+                      driver: null
+                      assigned_at: null
+                      arrived_at_store_at: null
+                    customer_pickup:
+                      payment:
+                        method: cash
+                        method_label: 'Cash at the restaurant'
+                        currency: SYP
+                        amount_due: '0.00'
+                        collect_cash: false
+                      code_required: false
+                      collected_at: '2026-12-23T09:00:00+00:00'
+                      confirmed_by: store
+                    issue: null
+                    allowed_actions: []
+                    server_time: '2026-12-23T09:00:00+00:00'
+                    customer_notes: null
+                    items:
+                      -
+                        id: 57
+                        kind: product
+                        name: Meal
+                        quantity: 1
+                        notes: null
+                        options: []
+                        package_contents: null
+                    preparation_options:
+                      default_minutes: 20
+                      quick_minutes:
+                        - 5
+                        - 10
+                        - 15
+                        - 20
+                        - 30
+                        - 45
+                        - 60
+                      quick_extensions:
+                        - 5
+                        - 10
+                        - 15
+                      min_minutes: 1
+                      max_minutes: 180
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        404:
+          $ref: '#/components/responses/NotFound'
+        409:
+          description: 'Not ready (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data:
+                  order_id: 37
+                  order_number: WF3AKPJE
+                  order_status: accepted
+                  fulfillment_method: pickup
+                  fulfilment:
+                    state: preparing
+                    state_label: Preparing
+                    revision: 2
+                    managed_by: store
+                    requested_at: '2026-12-23T09:00:00+00:00'
+                    confirmation_deadline_at: '2026-12-23T09:03:00+00:00'
+                    deadline_passed: false
+                    confirmed_at: '2026-12-23T09:00:00+00:00'
+                    confirmed_by: store
+                    preparation_started_at: '2026-12-23T09:00:00+00:00'
+                    original_preparation_minutes: 20
+                    original_ready_at: '2026-12-23T09:20:00+00:00'
+                    expected_ready_at: '2026-12-23T09:20:00+00:00'
+                    estimate_changes: 0
+                    is_overdue: false
+                    ready_at: null
+                    collected_at: null
+                    cancelled_at: null
+                  server_time: '2026-12-23T09:00:00+00:00'
+                status: false
+                error: 'Mark the order ready first, then hand it over.'
+                statusCode: 409
+                error_code: pickup_not_ready
+        422:
+          description: 'Wrong code (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data:
+                  attempts_left: 4
+                status: false
+                error: 'The pickup code is wrong. Tries left: 4.'
+                statusCode: 422
+                error_code: pickup_code_invalid
+        429:
+          description: 'Too many wrong codes (real response)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+              example:
+                data: null
+                status: false
+                error: 'Too many wrong tries. Try again in 10 minutes or contact WAFFRLI.'
+                statusCode: 429
+                retry_after: 600
+                retry_after_source: null
+                error_code: pickup_code_locked
       x-throttle:
         - store-api
   '/api/v1/store/orders/{order}/issue':
@@ -15093,6 +15769,9 @@ paths:
                         - 15
                       min_minutes: 1
                       max_minutes: 180
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    customer_pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -15286,6 +15965,9 @@ paths:
                         - 15
                       min_minutes: 1
                       max_minutes: 180
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    customer_pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -15485,6 +16167,9 @@ paths:
                         - 15
                       min_minutes: 1
                       max_minutes: 180
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    customer_pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -15686,6 +16371,9 @@ paths:
                         - 15
                       min_minutes: 1
                       max_minutes: 180
+                    fulfillment_method: delivery
+                    fulfillment_method_label: Delivery
+                    customer_pickup: null
                 status: true
                 error: null
                 statusCode: 200
@@ -15877,6 +16565,7 @@ paths:
                       - driver_reassigned
                       - driver_unassigned
                       - collected
+                      - collected_by_customer
                       - ready_by_admin
             example:
               language: en

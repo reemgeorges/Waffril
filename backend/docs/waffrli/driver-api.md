@@ -51,9 +51,9 @@ All routes except `login` and `login/takeover` require `Authorization: Bearer <d
 | GET | `/app-version?platform=&version=&build=` | public, advisory version check (2026-12-20) |
 | GET | `/trip` | current open trip or `null` (2026-12-20, see below) |
 | GET | `/trips?per_page=` | completed trips with distances and earnings |
-| POST | `/trip/return` | «العودة إلى المكتب»: start the return (no open order) |
+| POST | `/trip/return` | «العودة إلى المكتب»: record the road distance and complete the trip (no unfinished order) |
 | POST | `/trip/finish` | «إنهاء الرحلة دون العودة» (refused when the return is required) |
-| POST | `/trip/arrived-office` | confirm arrival at the office; completes the trip |
+| POST | `/trip/arrived-office` | older apps only: not needed since 2026-12-30 |
 | GET | `/trip/route` | route to the current destination (office while returning) |
 | GET | `/offers/current` | the pending delivery offer or `null` (B2, 2026-11-10; see below) |
 | GET | `/offers/{id}` | one of your own offers in any state (others → 404) |
@@ -286,8 +286,7 @@ with another number are not deleted: list them with
   `{lat, lng, accuracy_m, recorded_at, is_mocked}`; the trip gains `return_lock {status: locked |
   pending_routing, distance_m, duration_s, source, locked_at, origin {lat, lng, source, recorded_at},
   destination {lat, lng}, straight_line_reference_m}` and `distances.return_locked_m`. 422
-  `return_location_required` when no valid position exists. While returning, `allowed_actions` =
-  `["arrived_at_office", "finish_trip"]` (arrival is optional). See `driver-trips.md`.
+  `return_location_required` when no valid position exists. (Since 2026-12-30 the return completes the trip; see below.) See `driver-trips.md`.
 * **Restaurant payable** — `payment.restaurant_payable` (string, displayed denomination, order
   currency; `null` for orders placed before 2026-12-23) on order and offer payloads, and
   `payment.restaurant_payment {required, status: pending | confirmed | not_applicable, amount,
@@ -302,6 +301,20 @@ with another number are not deleted: list them with
 * **Cash settlement** — restaurant payments confirmed by the driver are offset against the customer
   cash of the same day (`restaurant_paid_amount`); when they exceed it the platform owes the driver a
   reimbursement (recorded by an admin, never a trip earning).
+
+## Return, distances and zero-balance settlement (2026-12-30)
+
+Details in [driver-trips.md](driver-trips.md); app instructions in `WAFFRLI_DRIVER_RETURN_SETTLEMENT_FLUTTER_PROMPT.md`
+(repository root).
+
+* `POST trip/return` completes the trip at once. 409 `orders_open` with `data.unfinished_orders` while any
+  assigned order is unfinished. `trip/arrived-office` and `trip/finish` afterwards answer 200 with the same trip.
+* Trips add `unfinished_orders` and `distances.{delivery_m, return_m, total_m, return_pending}`; `GET trips` adds `from`,
+  `until` and `totals`.
+* `POST cash/settlements` asks for a settlement: `outcome` is `completed_automatically`, `already_settled` or
+  `pending_review`, with `settlements[]` and `unresolved[]`. Settlement rows add `restaurant_paid_amount`,
+  `reimbursement_due_amount`, `completed_automatically`, `completion_label` and `requested_at`.
+* Self-pickup orders (2027-01) never reach a driver: no offer, assignment, trip or notification.
 
 ## Phase 5 additions (2026-12-24)
 
