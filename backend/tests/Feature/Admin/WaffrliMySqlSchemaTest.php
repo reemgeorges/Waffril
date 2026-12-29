@@ -187,6 +187,15 @@ class WaffrliMySqlSchemaTest extends AdminPanelTestCase
             'chk_cart_packages_quantity' => ['cart_packages', ['quantity' => 100]],
             'chk_order_items_line_kind' => ['order_items', ['product_id' => null, 'store_package_id' => null, 'package_snapshot' => null]],
             // 2026-12-26: store application accounts and order fulfilment.
+            // 2027-01-02: self-pickup.
+            'chk_orders_fulfillment' => ['orders', ['fulfillment_method' => 'drone']],
+            'chk_orders_pickup' => ['orders', ['fulfillment_method' => 'pickup'], ['status' => 'delivered']],
+            'chk_op_one_collector' => ['order_payments', ['collected_by_driver_id' => $raw('(SELECT MIN(id) FROM drivers)'), 'collected_by_branch_id' => $data['branch']->id]],
+            'chk_opk_collected' => ['order_pickups', ['collected_at' => $raw('created_at')]],
+            'chk_opk_override' => ['order_pickups', ['collected_at' => $raw('created_at'), 'verification' => 'override', 'confirmed_by_type' => 'admin', 'confirmed_by_id' => $data['admin']->id]],
+            'chk_sse_type' => ['store_settlement_entries', ['type' => 'gift']],
+            'chk_sse_sale' => ['store_settlement_entries', ['type' => 'pickup_sale', 'order_id' => $raw('(SELECT MIN(id) FROM orders)'), 'amount' => $raw('restaurant_payable - customer_cash + 1')]],
+            'chk_sse_adjustment' => ['store_settlement_entries', ['type' => 'adjustment', 'note' => null]],
             'chk_store_accounts_role' => ['store_accounts', ['role' => 'owner']],
             'chk_of_mode' => ['order_fulfilments', ['processing_mode' => 'robot'], ['state' => 'preparing']],
             'chk_of_state' => ['order_fulfilments', ['state' => 'lost'], ['state' => 'preparing']],

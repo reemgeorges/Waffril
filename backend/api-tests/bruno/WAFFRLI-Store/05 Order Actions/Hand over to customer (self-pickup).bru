@@ -1,0 +1,41 @@
+meta {
+  name: Hand over to customer (self-pickup)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{base_url}}/api/v1/store/orders/{{order_id}}/handover
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "code": "{{pickup_code}}",
+    "cash_received": true,
+    "operation_id": "{{operation_id}}"
+  }
+}
+
+script:pre-request {
+  const { randomUUID } = require("crypto");
+  bru.setVar("operation_id", randomUUID());
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("handed over, or refused with a code", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 403, 404, 409, 422, 429]);
+    if (res.getStatus() === 200) { expect(res.getBody().data.order.fulfilment.state).to.equal("collected"); }
+  });
+}
+
+docs {
+  Self-pickup orders only (`allowed_actions` contains `hand_over`). `code`: the 6 digits the customer shows (set `pickup_code` by hand). `cash_received: true` is required while `customer_pickup.payment.collect_cash` is true.
+  Codes: 409 pickup_not_ready, not_a_pickup_order, order_cancelled; 422 pickup_code_invalid (data.attempts_left), cash_confirmation_required (data.payment); 429 pickup_code_locked (retry_after). Repeating a completed handover answers 200 with the same order and has no second effect.
+}

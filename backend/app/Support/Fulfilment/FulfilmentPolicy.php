@@ -19,7 +19,7 @@ final class FulfilmentPolicy
 {
     public const SNAPSHOT = [
         'confirmation_deadline_minutes', 'confirmation_reminder_minutes', 'unassigned_alert_minutes', 'arrival_buffer_minutes',
-        'driver_late_minutes', 'driver_waiting_minutes', 'ready_waiting_minutes',
+        'driver_late_minutes', 'driver_waiting_minutes', 'ready_waiting_minutes', 'pickup_reminder_minutes', 'pickup_uncollected_minutes',
     ];
 
     /** Quick choices offered to the store and the administrators. */

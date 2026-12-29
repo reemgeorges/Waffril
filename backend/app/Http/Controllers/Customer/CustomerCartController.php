@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Exceptions\BusinessRuleException;
+use App\Models\Order;
 use App\Models\ProductOption;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Customer\CartService;
@@ -10,6 +11,7 @@ use App\Services\Customer\CustomerOrderService;
 use App\Services\Order\CheckoutService;
 use App\Support\Money\Denomination;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** WAFFRLI customer API (2026-11-03) — carts (one per branch) and checkout. */
 class CustomerCartController extends CustomerController
@@ -108,6 +110,10 @@ class CustomerCartController extends CustomerController
         return $this->respond(function () use ($request, $cart) {
             $data = $request->validate([
                 'checkout_key' => ['nullable', 'uuid'],
+                // 2027-01-02: absent = delivery, as before. `pickup` needs no address; pickup_branch_id
+                // (optional) is the branch the customer confirmed, refused when the cart is another branch's.
+                'fulfillment_method' => ['nullable', 'string', Rule::in([Order::METHOD_DELIVERY, Order::METHOD_PICKUP])],
+                'pickup_branch_id' => ['nullable', 'integer'],
                 'address_id' => ['nullable', 'integer'],
                 'currency_id' => ['nullable', 'integer'],
                 'wallet_amount' => ['nullable', 'string', 'regex:/^(max|\d{1,14}(\.\d{1,4})?)$/'],

@@ -27,7 +27,7 @@ tests {
   });
   test("completed at the office, or refused", function () {
     if (res.getStatus() === 200) {
-      expect(res.getBody().data.trip.completion).to.equal("returned_to_office");
+      expect(res.getBody().data.trip.completion).to.be.oneOf(["returned_to_office", "return_locked"]);
     } else {
       expect([409, 422]).to.include(res.getStatus());
     }
@@ -35,5 +35,5 @@ tests {
 }
 
 docs {
-  Confirms arrival while returning (409 not_returning otherwise). A fresh fix farther than the office radius (+ accuracy) is refused with 422 and the distance; without a fix the arrival is accepted and flagged for review (no distance recorded). Completes the trip; the return distance is paid only if the pay policy says so.
+  Not needed since 2026-12-30: "Return to office" already completes the trip. Kept for older apps: after a return it answers 200 with the same completed trip and changes nothing. 409 when no return was chosen; 422 not_at_office when the sent position is too far.
 }

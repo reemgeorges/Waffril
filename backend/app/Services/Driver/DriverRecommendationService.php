@@ -125,6 +125,8 @@ class DriverRecommendationService
     {
         return Driver::query()
             ->select('drivers.*')
+            // Self-pickup orders have no driver: nobody is ever a candidate.
+            ->when($order->isPickup(), fn (Builder $q) => $q->whereRaw('1 = 0'))
             ->where('city_id', $order->city_id)
             ->where('is_active', true)
             ->where('availability', Driver::AVAILABILITY_AVAILABLE);

@@ -46,7 +46,7 @@ class ViewOrder extends ViewRecord
     {
         $record = $this->getRecord();
 
-        return collect([$record->status->label(), $record->branch?->store?->name, $record->branch?->name])->filter()->implode(' · ');
+        return collect([$record->statusLabel(), $record->isPickup() ? __('fulfilment.fulfillment_methods.pickup') : null, $record->branch?->store?->name, $record->branch?->name])->filter()->implode(' · ');
     }
 
     /** Dispatch B4: the dispatch panel polls this; realtime admin.orders events call it too. */
@@ -72,7 +72,7 @@ class ViewOrder extends ViewRecord
     {
         return [
             Action::make('driverMovement')->label(__('driver_movement.order_title'))->icon('heroicon-o-map')->color('gray')
-                ->visible(fn () => AdminPermissions::currentAllows('orders.view'))
+                ->visible(fn (Order $record) => ! $record->isPickup() && AdminPermissions::currentAllows('orders.view'))
                 ->modalHeading(__('driver_movement.order_title'))->modalWidth('4xl')->modalSubmitAction(false)
                 ->modalContent(function (Order $record) {
                     abort_unless(AdminPermissions::currentAllows('orders.view'), 403);
@@ -84,6 +84,7 @@ class ViewOrder extends ViewRecord
             $this->confirmOnBehalfAction(),
             $this->resolveIssueAction(),
             $this->markReadyAction(),
+            $this->handOverAction(),
             $this->assignAction(),
             $this->sendOfferAction(),
             $this->restartDispatchAction(),

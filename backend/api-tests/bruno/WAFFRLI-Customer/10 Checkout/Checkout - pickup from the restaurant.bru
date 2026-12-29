@@ -1,0 +1,47 @@
+meta {
+  name: Checkout - pickup from the restaurant
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/v1/customer/carts/{{cart_id}}/checkout
+  body: json
+  auth: inherit
+}
+
+headers {
+  Idempotency-Key: {{pickup_checkout_key}}
+}
+
+body:json {
+  {
+    "fulfillment_method": "pickup"
+  }
+}
+
+script:pre-request {
+  bru.setVar("pickup_checkout_key", require("crypto").randomUUID());
+}
+
+tests {
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("placed for pickup, or refused with a reason", function () {
+    if (res.getStatus() === 200) {
+      const o = res.getBody().data.order;
+      expect(o.fulfillment_method).to.equal("pickup");
+      expect(o.amounts.delivery_fee).to.equal("0.00");
+      expect(o.driver).to.equal(null);
+    } else {
+      expect(res.getStatus()).to.be.oneOf([400, 404, 409, 422]);
+    }
+  });
+}
+
+docs {
+  Needs a cart with items whose `fulfillment.methods` contains `pickup` (the branch must have self-pickup switched on). No address, no coverage, no delivery fee. Optional `pickup_branch_id`: the branch the customer confirmed; another one answers 422 pickup_branch_mismatch. 422 pickup_not_offered when the branch does not offer it. Without `fulfillment_method` the order is a delivery, as before.
+}

@@ -345,7 +345,7 @@
     ],
     "driver_trips": [
         {
-            "actual_distance_m": "1700",
+            "actual_distance_m": "1200",
             "adjustment_amount": "0",
             "distance_basis": "actual",
             "earnings_amount": "3900",
@@ -365,9 +365,9 @@
             },
             "estimate_source": "osrm",
             "estimated_distance_m": "8000",
-            "gps_segments": "17",
+            "gps_segments": "12",
             "payable_distance_m": "3200",
-            "return_actual_distance_m": "500",
+            "return_actual_distance_m": "0",
             "return_arrival_distance_m": null,
             "return_estimated_distance_m": "2000",
             "return_lock_source": "osrm",

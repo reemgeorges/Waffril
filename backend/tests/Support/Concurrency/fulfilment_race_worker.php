@@ -20,6 +20,8 @@ use App\Models\StoreAccount;
 use App\Models\User;
 use App\Services\Customer\CustomerOrderService;
 use App\Services\Driver\DriverDeliveryService;
+use App\Services\Driver\DriverSettlementRequestService;
+use App\Services\Driver\DriverTripService;
 use App\Services\Driver\RestaurantPaymentClaimService;
 use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Driver\RestaurantPaymentService;
@@ -48,8 +50,8 @@ $orders = app(OrderAdminService::class);
 $order = Order::query()->find((int) $orderId);
 $revision = $order?->fulfilment?->revision; // what this competitor saw before the race
 $actor = match ($action) {
-    'confirm', 'reject', 'ready', 'extend' => StoreAccount::query()->findOrFail((int) $actorId),
-    'pickup', 'arrive', 'restaurant_payment', 'claim' => Driver::query()->findOrFail((int) $actorId),
+    'confirm', 'reject', 'ready', 'extend', 'hand_over' => StoreAccount::query()->findOrFail((int) $actorId),
+    'pickup', 'arrive', 'restaurant_payment', 'claim', 'deliver', 'return', 'settle_request' => Driver::query()->findOrFail((int) $actorId),
     'customer_cancel', 'customer_request' => User::query()->findOrFail((int) $actorId),
     default => Admin::query()->findOrFail((int) $actorId),
 };
@@ -72,6 +74,11 @@ try {
         'customer_cancel' => app(CustomerOrderService::class)->cancel($actor, (int) $orderId, null)->status->value,
         'customer_request' => app(CustomerOrderService::class)->requestCancellation($actor, (int) $orderId, null)->status,
         'assign' => $orders->assignDriver($order, Driver::query()->findOrFail((int) $argument), $actor)->status->value,
+        'deliver' => app(DriverDeliveryService::class)->deliver($actor, (int) $orderId, (string) $argument, null, null)->status->value,
+        'return' => 'trip-'.app(DriverTripService::class)->startReturn($actor, json_decode(base64_decode((string) $argument), true))->id,
+        'settle_request' => app(DriverSettlementRequestService::class)->request($actor)['outcome'],
+        'hand_over' => $fulfilment->handOverByStore($actor, (int) $orderId, (string) $argument, true, null)->status->value,
+        'hand_over_admin' => $fulfilment->handOverByAdmin($order, $actor, (string) $argument, null, true)->status->value,
         'pickup' => app(DriverDeliveryService::class)->pickUp($actor, (int) $orderId)->status->value,
         'restaurant_payment' => app(RestaurantPaymentService::class)->confirm($actor, (int) $orderId, (string) $argument, null, null)['replayed'] ? 'replayed' : 'confirmed',
         'claim' => app(RestaurantPaymentClaimService::class)->submit($actor, (int) $orderId, (string) $argument, null, (string) Str::uuid(), null, null)['replayed'] ? 'replayed' : 'submitted',

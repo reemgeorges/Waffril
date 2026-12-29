@@ -193,6 +193,7 @@ class OrderAdminService
         return DB::transaction(function () use ($order, $driver, $admin, $auditAction, $auditExtra, $restaurantPaymentStatement) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
 
+            PickupService::assertNotPickup($order);
             if (! in_array($order->status, [OrderStatus::Accepted, OrderStatus::Assigned], true)) {
                 throw new BusinessRuleException(__('admin.errors.order_not_assignable'));
             }

@@ -31,6 +31,7 @@ class OperationsBoard
         'overdue' => 'warning',
         'ready_no_driver' => 'danger',
         'ready_waiting' => 'warning',
+        'ready_for_customer' => 'success',
         'driver_at_store' => 'info',
         'on_the_road' => 'transit',
     ];
@@ -62,11 +63,13 @@ class OperationsBoard
             'deadline_expired' => $state(FulfilmentState::AwaitingStore)->whereNull('order_fulfilments.taken_over_at')->where('order_fulfilments.confirmation_deadline_at', '<=', now()),
             'issues' => $query->whereExists(fn ($q) => $q->selectRaw('1')->from('order_issues')->whereColumn('order_issues.open_order_marker', 'orders.id')),
             'preparing' => $state(FulfilmentState::Preparing),
-            'needs_driver' => $status(OrderStatus::Accepted)->whereNotExists($offer),
+            'needs_driver' => $status(OrderStatus::Accepted)->where('orders.fulfillment_method', Order::METHOD_DELIVERY)->whereNotExists($offer),
             'pending_offers' => $query->whereExists($offer),
             // Stores without the application never report readiness: their orders are never late.
             'overdue' => $state(FulfilmentState::Preparing)->where('order_fulfilments.processing_mode', OrderFulfilment::MODE_APP)->where('order_fulfilments.current_ready_at', '<=', now()),
-            'ready_no_driver' => $state(FulfilmentState::Ready)->where('orders.status', OrderStatus::Accepted->value),
+            'ready_no_driver' => $state(FulfilmentState::Ready)->where('orders.status', OrderStatus::Accepted->value)->where('orders.fulfillment_method', Order::METHOD_DELIVERY),
+            // Self-pickup: waiting for the customer at the counter.
+            'ready_for_customer' => $state(FulfilmentState::Ready)->where('orders.fulfillment_method', Order::METHOD_PICKUP),
             'ready_waiting' => $state(FulfilmentState::Ready)->where('orders.status', OrderStatus::Assigned->value),
             'driver_at_store' => $status(OrderStatus::Assigned)->whereNotNull('order_fulfilments.store_arrived_at'),
             'on_the_road' => $status(OrderStatus::PickedUp, OrderStatus::DriverArrived),
@@ -104,7 +107,7 @@ class OperationsBoard
         return ['operationalAlerts' => fn ($q) => $q->whereNull('resolved_at')->orderBy('id')];
     }
 
-    /** Who has to do something next: admin, store or driver. */
+    /** Who has to do something next: admin, store, driver, or the customer of a ready self-pickup order. */
     public static function responsible(Order $order): string
     {
         $f = $order->fulfilment;
@@ -118,7 +121,7 @@ class OperationsBoard
         return match ($f->state) {
             FulfilmentState::AwaitingStore => $f->isStoreManaged() && ! $f->isPastDeadline() ? 'store' : 'admin',
             FulfilmentState::Preparing => $f->isStoreManaged() ? 'store' : 'admin',
-            FulfilmentState::Ready => $order->status === OrderStatus::Assigned ? 'driver' : 'admin',
+            FulfilmentState::Ready => $order->isPickup() ? 'customer' : ($order->status === OrderStatus::Assigned ? 'driver' : 'admin'),
             default => 'driver',
         };
     }

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Enums\OrderStatus;
 use App\Models\Branch;
 use App\Models\Driver;
+use App\Models\Order;
 use App\Models\OrderFulfilment;
 use App\Models\Store;
 use App\Services\Fulfilment\FulfilmentReport;
@@ -93,6 +94,8 @@ class FulfilmentReportPage extends Page
                     Select::make('driver_id')->label(__('admin.table.driver'))->searchable()->live()->options(fn () => Driver::query()->orderBy('name')->pluck('name', 'id')->all()),
                     Select::make('mode')->label(__('fulfilment.admin.processing_mode'))->live()
                         ->options([OrderFulfilment::MODE_APP => __('fulfilment.modes.app'), OrderFulfilment::MODE_MANUAL => __('fulfilment.modes.manual')]),
+                    Select::make('method')->label(__('admin.pickup.method'))->live()
+                        ->options([Order::METHOD_DELIVERY => __('fulfilment.fulfillment_methods.delivery'), Order::METHOD_PICKUP => __('fulfilment.fulfillment_methods.pickup')]),
                     Select::make('statuses')->label(__('admin.fields.status'))->multiple()->live()
                         ->options(collect(OrderStatus::cases())->reject(fn (OrderStatus $s) => $s === OrderStatus::Pending)->mapWithKeys(fn (OrderStatus $s) => [$s->value => $s->label()])->all()),
                 ]),
@@ -123,6 +126,7 @@ class FulfilmentReportPage extends Page
             'from' => AdminTimezone::dayStartUtc(max($earliest, min($from, $until))), 'until' => AdminTimezone::dayEndUtc($until),
             'store_id' => (int) ($data['store_id'] ?? 0) ?: null, 'branch_id' => (int) ($data['branch_id'] ?? 0) ?: null, 'driver_id' => (int) ($data['driver_id'] ?? 0) ?: null,
             'mode' => in_array($data['mode'] ?? null, [OrderFulfilment::MODE_APP, OrderFulfilment::MODE_MANUAL], true) ? $data['mode'] : null,
+            'method' => in_array($data['method'] ?? null, [Order::METHOD_DELIVERY, Order::METHOD_PICKUP], true) ? $data['method'] : null,
             'statuses' => $statuses ?: null,
         ]);
     }

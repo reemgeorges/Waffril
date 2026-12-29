@@ -9,7 +9,10 @@ use App\Models\OperationalAlert;
 use App\Models\Order;
 use App\Models\OrderFulfilment;
 use App\Models\OrderIssue;
+use App\Models\OrderPickup;
+use App\Notifications\CustomerOrderUpdate;
 use App\Services\Notifications\AdminAlerts;
+use App\Services\Realtime\Notify;
 use App\Services\Realtime\Realtime;
 use App\Services\StoreApp\StoreAppAccess;
 use App\Support\Fulfilment\Actor;
@@ -77,6 +80,18 @@ class FulfilmentMonitor
             return $found;
         }
 
+        // Self-pickup: nobody is dispatched; the only things that can go wrong are a late kitchen and a customer who does not come.
+        if ($order->isPickup()) {
+            if ($f->isOverdue($now)) {
+                $found['preparation_overdue'] = ['expected_ready_at' => $f->current_ready_at->toIso8601String()];
+            }
+            if ($f->state === FulfilmentState::Ready && $now->gte($f->ready_at->copy()->addMinutes($f->threshold('pickup_uncollected_minutes')))) {
+                $found['pickup_uncollected'] = ['since' => $f->ready_at->toIso8601String()];
+            }
+
+            return $found;
+        }
+
         $assigned = $order->status === OrderStatus::Assigned;
         if (! $assigned) {
             if ($f->state === FulfilmentState::Ready) {
@@ -141,7 +156,13 @@ class FulfilmentMonitor
             }
             $times[] = $f->confirmation_deadline_at;
         }
-        if ($f->state->isConfirmed()) {
+        if ($f->state->isConfirmed() && $order->isPickup()) {
+            $times[] = $f->state === FulfilmentState::Preparing && $f->isAppMode() ? $f->current_ready_at : null;
+            if ($f->state === FulfilmentState::Ready) {
+                $times[] = $this->pickupReminderAt($f);
+                $times[] = $f->ready_at->copy()->addMinutes($f->threshold('pickup_uncollected_minutes'));
+            }
+        } elseif ($f->state->isConfirmed()) {
             $assigned = $order->status === OrderStatus::Assigned;
             if ($f->state === FulfilmentState::Preparing) {
                 if ($f->isAppMode()) {
@@ -201,10 +222,34 @@ class FulfilmentMonitor
             }
         }
 
+        if ($order->isPickup()) {
+            $this->remindCustomer($f, $order, $now);
+        }
+
         $f->next_due_at = $this->nextDue($f, $order, $now);
         if ($f->isDirty()) {
             $f->save();
         }
+    }
+
+    /** When the customer is reminded of a ready order (setting `fulfilment.pickup_reminder_minutes`, 0 = never). */
+    private function pickupReminderAt(OrderFulfilment $f): ?Carbon
+    {
+        $minutes = $f->threshold('pickup_reminder_minutes');
+
+        return $minutes > 0 && $f->ready_at !== null ? $f->ready_at->copy()->addMinutes($minutes) : null;
+    }
+
+    /** One reminder per order; marked under the order's lock. */
+    private function remindCustomer(OrderFulfilment $f, Order $order, Carbon $now): void
+    {
+        $at = $f->state === FulfilmentState::Ready ? $this->pickupReminderAt($f) : null;
+        if ($at === null || $now->lt($at) || $order->user === null
+            || OrderPickup::query()->where('order_id', $order->id)->whereNull('reminded_at')->update(['reminded_at' => $now, 'updated_at' => $now]) !== 1) {
+            return;
+        }
+        FulfilmentLog::record($f, 'pickup_reminder', Actor::system());
+        Notify::send($order->user, new CustomerOrderUpdate('pickup_reminder', $order));
     }
 
     private function remindStore(OrderFulfilment $f, Order $order, Carbon $now): void
@@ -295,6 +340,9 @@ class FulfilmentMonitor
 
     private function adviceIsDue(OrderFulfilment $f, Order $order): bool
     {
+        if ($order->isPickup()) {
+            return false;
+        }
         $since = match (true) {
             $f->state === FulfilmentState::Preparing && $order->status === OrderStatus::Accepted && now()->lt($this->unassignedAlertAt($f)) => $f->dispatch_estimated_at ?? $f->confirmed_at,
             $this->tracksDriver($f, $order, now()) => $f->dispatch_estimated_at ?? $order->assigned_at,
@@ -314,6 +362,9 @@ class FulfilmentMonitor
     /** Road advice is computed by a queued job after the commit, never while rows are locked. */
     public function queueAdvice(OrderFulfilment $f, Order $order): void
     {
+        if ($order->isPickup()) {
+            return;
+        }
         $needsDriver = $f->state === FulfilmentState::Preparing && $order->status === OrderStatus::Accepted && PlatformSettings::get('fulfilment.smart_dispatch');
         if (! $needsDriver && ! $this->tracksDriver($f, $order, now())) {
             return;

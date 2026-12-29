@@ -13,6 +13,7 @@ import { ErrorState } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { isActiveStatus, useOrderActions } from './api';
+import { PickupCards } from './PickupCard';
 import { OrderStatusChip } from './OrdersPage';
 import {
   BrandCard,
@@ -93,13 +94,14 @@ export function OrderDetailPage() {
             </span>
           </div>
         </BrandCard>
-        {active ? (
+        {o.pickup ? <PickupCards pickup={o.pickup} /> : null}
+        {active && !o.pickup ? (
           <Link to={`/orders/${o.id}/track`} className="btn-primary min-h-11">
             {t('trackOrder')}
           </Link>
         ) : null}
 
-        {o.status !== 'delivered' ? (
+        {o.status !== 'delivered' && (!o.pickup || o.status === 'cancelled') ? (
           <BrandCard>
             <CardTitle icon={o.status === 'cancelled' ? 'cancel' : 'route'}>
               {o.status === 'cancelled' ? t('cancellationTitle') : t('orderProgress')}
@@ -163,7 +165,13 @@ export function OrderDetailPage() {
           <RatingsCard order={o} />
         ) : null}
 
-        {o.delivery ? (
+        {o.pickup && o.delivery?.notes ? (
+          <BrandCard>
+            <CardTitle icon="note">{t('orderNotesHint')}</CardTitle>
+            <p className={muted}>{o.delivery.notes}</p>
+          </BrandCard>
+        ) : null}
+        {o.delivery && !o.pickup ? (
           <BrandCard>
             <CardTitle icon="pin">{t('deliveryAddressTitle')}</CardTitle>
             <p className="text-[13px] font-bold text-muted">
@@ -236,7 +244,7 @@ function OrderAmounts({ order }: { order: Order }) {
   return (
     <dl className="flex flex-col gap-1.5 text-sm">
       <SummaryRow label={t('summaryProducts')} value={m(a.subtotal)} />
-      {isPositive(a.plus_delivery_discount) && a.delivery_fee_original ? (
+      {order.pickup ? null : isPositive(a.plus_delivery_discount) && a.delivery_fee_original ? (
         <>
           <SummaryRow label={t('summaryDelivery')} value={m(a.delivery_fee_original)} />
           <SummaryRow

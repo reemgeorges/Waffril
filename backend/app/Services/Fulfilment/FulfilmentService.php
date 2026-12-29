@@ -4,6 +4,7 @@ namespace App\Services\Fulfilment;
 
 use App\Enums\FulfilmentState;
 use App\Enums\OrderStatus;
+use App\Events\Realtime\CustomerPickupChanged;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Admin;
 use App\Models\Driver;
@@ -12,10 +13,14 @@ use App\Models\OrderFulfilment;
 use App\Models\OrderFulfilmentEvent;
 use App\Models\OrderIssue;
 use App\Models\OrderItem;
+use App\Models\OrderPickup;
 use App\Models\StoreAccount;
+use App\Notifications\CustomerOrderUpdate;
 use App\Services\Audit\AdminAudit;
 use App\Services\Notifications\AdminAlerts;
 use App\Services\Order\OrderStateMachine;
+use App\Services\Order\PickupService;
+use App\Services\Realtime\Notify;
 use App\Services\Realtime\Realtime;
 use App\Services\StoreApp\StoreAppAccess;
 use App\Support\Auth\AdminPermissions;
@@ -409,6 +414,8 @@ class FulfilmentService
             'meta' => ['mode' => $mode, 'minutes' => $minutes, 'delay_minutes' => $delay],
         ]);
         DriverFulfilmentNotifier::send($order, $f, 'estimate_changed');
+        // The customer plans the trip to the restaurant around this time.
+        $this->tellPickupCustomer($order, $f, $delay !== 0 ? 'pickup_time_changed' : null);
         if ($actor->type === 'store') {
             AdminAlerts::send('fulfilment.estimate_changed', (int) $order->id, (string) $order->order_number, ['minutes' => (string) max(0, (int) ceil($now->diffInSeconds($ready, false) / 60))], 'estimate:'.$order->id.':'.$f->revision);
         } else {
@@ -478,13 +485,131 @@ class FulfilmentService
         $f->forceFill(['state' => FulfilmentState::Ready, 'revision' => $f->revision + 1, 'ready_at' => now(), 'ready_by_type' => $actor->type, 'ready_by_id' => $actor->id])->save();
         FulfilmentLog::record($f, 'ready', $actor, ['from' => $from, 'reason' => $reason, 'operation_id' => $operationId]);
         DriverFulfilmentNotifier::send($order, $f, 'ready');
+        $this->tellPickupCustomer($order, $f, 'ready_for_pickup');
         // Without a driver the monitor opens the urgent `ready_without_driver` alert instead.
-        if ($actor->type === 'store' && $order->status === OrderStatus::Assigned) {
+        if ($actor->type === 'store' && ($order->status === OrderStatus::Assigned || $order->isPickup())) {
             AdminAlerts::send('fulfilment.order_ready', (int) $order->id, (string) $order->order_number, [], 'ready:'.$order->id);
         }
         $this->announce($order, $f, 'ready', driver: false);
 
         return $order;
+    }
+
+    /**
+     * Self-pickup only (readiness of a delivery stays internal): the owner's
+     * open screens refresh, and the owner is notified when it matters.
+     */
+    private function tellPickupCustomer(Order $order, OrderFulfilment $f, ?string $kind): void
+    {
+        if (! $order->isPickup()) {
+            return;
+        }
+        $order->setRelation('fulfilment', $f);
+        Realtime::publish(CustomerPickupChanged::for($order, $f));
+        if ($kind !== null && $order->user !== null) {
+            Notify::send($order->user, new CustomerOrderUpdate($kind, $order));
+        }
+    }
+
+    /* ------------------------------------------------------------------
+     * Handover to the customer (self-pickup).
+     * ------------------------------------------------------------------ */
+
+    /**
+     * The store employee typed the customer's code. `$cashReceived` must be
+     * true when the customer still has to pay: the order is recorded as paid
+     * to this restaurant.
+     */
+    public function handOverByStore(StoreAccount $account, int $orderId, string $code, bool $cashReceived, ?string $operationId): Order
+    {
+        $refusal = null;
+        $order = $this->storeAction($account, $orderId, StorePermissions::ORDERS_READY, $operationId, 'collected_by_customer',
+            function (Order $order, OrderFulfilment $f) use ($account, $code, $cashReceived, $operationId, &$refusal) {
+                $pickup = $this->pickupOf($order, $f);
+                if ($pickup->collected_at !== null && Actor::store($account)->is($pickup->confirmed_by_type, $pickup->confirmed_by_id)) {
+                    return $order; // a retry without operation_id after a lost answer
+                }
+
+                return $this->handOver($order, $f, $pickup, Actor::store($account), $code, null, $cashReceived, $operationId, $refusal);
+            });
+        // A wrong code is counted first (committed above), then refused.
+        if ($refusal !== null) {
+            throw $refusal;
+        }
+
+        return $order;
+    }
+
+    /**
+     * An administrator hands over: with the customer's code (stores without
+     * the application, or taken over), or without it as an audited recovery
+     * (`fulfilment.override` and a written reason), which also covers an
+     * order that was never marked ready.
+     */
+    public function handOverByAdmin(Order $order, Admin $admin, ?string $code, ?string $reason, bool $cashReceived): Order
+    {
+        $this->authorize($admin, 'fulfilment.manage');
+        $refusal = null;
+        $order = $this->locked($order, function (Order $order, OrderFulfilment $f) use ($admin, $code, $reason, $cashReceived, &$refusal) {
+            $pickup = $this->pickupOf($order, $f);
+            if ($pickup->collected_at !== null && Actor::admin($admin)->is($pickup->confirmed_by_type, $pickup->confirmed_by_id)) {
+                return $order;
+            }
+            if (blank($code)) {
+                $this->authorize($admin, 'fulfilment.override');
+                $reason = $this->requiredReason($reason);
+            } else {
+                $reason = null;
+            }
+            $order = $this->handOver($order, $f, $pickup, Actor::admin($admin), $code, $reason, $cashReceived, null, $refusal);
+            if ($refusal === null) {
+                AdminAudit::log('order.handed_over', $order, array_filter(['verification' => $reason === null ? 'code' : 'override', 'reason' => $reason]), $admin);
+            }
+
+            return $order;
+        });
+        if ($refusal !== null) {
+            throw $refusal;
+        }
+
+        return $order;
+    }
+
+    private function handOver(Order $order, OrderFulfilment $f, OrderPickup $pickup, Actor $actor, ?string $code, ?string $overrideReason, bool $cashReceived, ?string $operationId, ?BusinessRuleException &$refusal): Order
+    {
+        if ($f->state !== FulfilmentState::Ready && ! ($overrideReason !== null && $f->state === FulfilmentState::Preparing)) {
+            throw $this->conflict(match ($f->state) {
+                FulfilmentState::Preparing => 'pickup_not_ready',
+                FulfilmentState::AwaitingStore, FulfilmentState::Issue => 'not_confirmed',
+                default => $this->closedCode($f),
+            }, $order, $f);
+        }
+        // The money question comes first: it must not cost the customer an attempt.
+        $order->load('payments.method');
+        if (! $cashReceived && PickupService::outstanding($order)->isPositive()) {
+            throw new BusinessRuleException(__('fulfilment.errors.cash_confirmation_required', ['amount' => PickupService::payment($order)['amount_due'].' '.$order->currency?->code]), 422,
+                errorCode: 'cash_confirmation_required', current: ['payment' => PickupService::payment($order)]);
+        }
+        $pickups = app(PickupService::class);
+        if ($overrideReason === null && ($refusal = $pickups->check($pickup, (string) $code)) !== null) {
+            FulfilmentLog::record($f, 'pickup_code_refused', $actor, ['from' => $f->state]);
+
+            return $order;
+        }
+        FulfilmentLog::record($f, 'collected_by_customer', $actor, ['from' => $f->state, 'reason' => $overrideReason, 'operation_id' => $operationId,
+            'meta' => array_filter(['verification' => $overrideReason === null ? 'code' : 'override', 'without_ready' => $f->ready_at === null])]);
+
+        return $pickups->complete($order, $f, $pickup, $actor, $overrideReason);
+    }
+
+    private function pickupOf(Order $order, OrderFulfilment $f): OrderPickup
+    {
+        $pickup = $order->isPickup() ? OrderPickup::query()->where('order_id', $order->id)->lockForUpdate()->first() : null;
+        if ($pickup === null) {
+            throw $this->conflict('not_a_pickup_order', $order, $f);
+        }
+
+        return $pickup;
     }
 
     /* ------------------------------------------------------------------
@@ -659,6 +784,11 @@ class FulfilmentService
             $this->closeIssue($order, 'collected', Actor::system());
             FulfilmentLog::record($f, 'collected', $actor, ['from' => $was, 'driver_id' => $driverId, 'meta' => $f->ready_at === null ? ['without_ready' => true] : null]);
             StoreNotifier::order($order, $f, 'collected');
+        } elseif ($to === OrderStatus::Delivered && $order->isPickup()) {
+            // handOver() wrote the event and its verification.
+            $f->forceFill(['state' => FulfilmentState::Collected, 'revision' => $f->revision + 1, 'collected_at' => $order->delivered_at ?? now(), 'collected_without_ready' => $f->ready_at === null])->save();
+            $this->closeIssue($order, 'collected', $actor);
+            StoreNotifier::order($order, $f, 'collected_by_customer');
         } elseif ($to === OrderStatus::Cancelled) {
             $f->forceFill(['state' => FulfilmentState::Cancelled, 'revision' => $f->revision + 1, 'cancelled_at' => now()])->save();
             $this->closeIssue($order, 'cancelled', $actor);

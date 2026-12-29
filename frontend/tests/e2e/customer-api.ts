@@ -15,6 +15,68 @@ const notFound = { data: null, status: false, error: 'Not found', statusCode: 40
 const cart = (load('cart-add') as { cart: unknown }).cart;
 const orders: Record<string, unknown> = { '1': load('order-1'), '25': load('order-25'), '32': load('order-32') };
 
+/** 2027-01-02: the same cart at a branch that also offers self-pickup, and a ready pickup order. */
+const place = {
+  branch_id: 1,
+  branch_name: 'فرع المزة',
+  store_name: 'مشاوي الشام',
+  address: 'المزة، قرب الحديقة',
+  lat: 33.5,
+  lng: 36.25,
+  phone: '+963110000000',
+  estimated_preparation_minutes: 20,
+};
+const quote = {
+  currency: 'SYP',
+  subtotal: '600.00',
+  offer_discount: '0.00',
+  plus_discount: '0.00',
+  delivery_fee: '0.00',
+  total: '600.00',
+  meets_min_order: true,
+};
+const pickupCart = {
+  ...(cart as object),
+  fulfillment: { methods: ['delivery', 'pickup'], pickup: { ...place, quote } },
+};
+const steps = ['تم إرسال الطلب', 'تم تأكيد الطلب', 'قيد التحضير', 'جاهز للاستلام من المطعم', 'تم استلام الطلب'];
+orders['90'] = {
+  order: {
+    ...(orders['32'] as { order: object }).order,
+    id: 90,
+    order_number: 'PICKUP-0090',
+    status: 'accepted',
+    status_label: 'جاهز للاستلام من المطعم',
+    driver: null,
+    fulfillment_method: 'pickup',
+    pickup: {
+      stage: 'ready_for_pickup',
+      stage_label: 'جاهز للاستلام من المطعم',
+      location: place,
+      preparation_minutes: 20,
+      expected_ready_at: null,
+      is_delayed: false,
+      ready_at: '2027-01-02T10:20:00+00:00',
+      collected_at: null,
+      payment: {
+        method: 'cash',
+        method_label: 'نقدًا في المطعم',
+        currency: 'SYP',
+        amount_due: '600.00',
+        collect_cash: true,
+      },
+      timeline: steps.map((label, i) => ({
+        key: String(i),
+        label,
+        done: i < 4,
+        at: i < 4 ? '2027-01-02T10:00:00+00:00' : null,
+      })),
+      server_time: '2027-01-02T10:21:00+00:00',
+      code: '482913',
+    },
+  },
+};
+
 const GET: Array<[RegExp, () => unknown]> = [
   [/^me$/, () => load('me')],
   [/^context$/, () => load('context')],
@@ -70,7 +132,7 @@ export interface Recorded {
   body: unknown;
 }
 
-export async function mockCustomer(page: Page) {
+export async function mockCustomer(page: Page, { pickup = false } = {}) {
   const writes: Recorded[] = [];
   const unexpected: string[] = [];
   const placeholder =
@@ -96,6 +158,8 @@ export async function mockCustomer(page: Page) {
         return found ? route.fulfill({ json: envelope(found) }) : route.fulfill({ status: 404, json: notFound });
       }
       if (path === 'content/terms' || path === 'content/privacy') return route.fulfill({ status: 404, json: notFound });
+      if (pickup && path === 'carts') return route.fulfill({ json: envelope({ carts: [pickupCart] }) });
+      if (pickup && /^carts\/\d+$/.test(path)) return route.fulfill({ json: envelope({ cart: pickupCart }) });
       const match = GET.find(([re]) => re.test(path));
       if (match) return route.fulfill({ json: envelope(match[1]()) });
     } else if (request.method() === 'POST' && /^carts\/\d+\/checkout$/.test(path)) {

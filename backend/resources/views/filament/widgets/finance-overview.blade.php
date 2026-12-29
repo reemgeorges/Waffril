@@ -12,6 +12,7 @@
                         <th class="wf-end">{{ __('admin.dashboard_stats.collected') }}</th>
                         <th class="wf-end">{{ __('admin.dashboard_stats.pending_cash') }}</th>
                         <th class="wf-end">{{ __('admin.dashboard_stats.unsettled_cash') }}</th>
+                        <th class="wf-end">{{ __('admin.dashboard_stats.restaurant_accounts') }}</th>
                         <th class="wf-end">{{ __('admin.dashboard_stats.refunded') }}</th>
                         <th class="wf-end">{{ __('admin.dashboard_stats.wallet_balances') }}</th>
                         <th>{{ __('admin.dashboard_stats.ledger') }}</th>
@@ -29,6 +30,10 @@
                             <td class="wf-end wf-num">{{ $row['display']['collected'] }}</td>
                             <td class="wf-end wf-num">{{ $row['display']['pending_cash'] }}</td>
                             <td class="wf-end wf-num" @if ($row['unsettled_cash'] !== '0.0000') data-tone="warning" @endif>{{ $row['display']['unsettled_cash'] }}</td>
+                            <td class="wf-end wf-num">
+                                {{ $row['display']['from_restaurants'] }}
+                                <span class="wf-cell-note">{{ __('admin.dashboard_stats.owed_to_restaurants', ['amount' => $row['display']['to_restaurants']]) }}</span>
+                            </td>
                             <td class="wf-end wf-num">{{ $row['display']['refunded'] }}</td>
                             <td class="wf-end wf-num">
                                 {{ $row['display']['wallet_balances'] }}
@@ -41,7 +46,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="wf-table-empty">{{ __('admin.dashboard_stats.finance_empty') }}</td></tr>
+                        <tr><td colspan="8" class="wf-table-empty">{{ __('admin.dashboard_stats.finance_empty') }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

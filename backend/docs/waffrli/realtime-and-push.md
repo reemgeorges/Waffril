@@ -121,12 +121,13 @@ Revocation:
 
 | Event (`broadcastAs`) | Channels | Payload |
 |---|---|---|
-| `order.status_changed` | order, customer, current and previous driver, `admin.orders` | order id and number, from/to status, `driver_changed`, `tracking`, time |
+| `order.status_changed` | order, customer, current and previous driver, `admin.orders` | order id and number, from/to status, `fulfillment_method`, `driver_changed`, `tracking`, time |
 | `driver.location` | `admin.drivers-map` **only** (2026-12-24 permanent decision: customers never receive live driver coordinates) | driver id, lat, lng, time (real reported position only; no history) |
 | `admin.operational` | `admin.orders` | type (`order.placed`, `order.cancellation_requested`, `order.problem_reported`, `plus.request_submitted`, and `order.dispatch_updated` for delivery-offer changes since B4, which only refreshes screens), id, reference |
 | `Illuminate\Notifications\Events\BroadcastNotificationCreated` | `user.{id}` / `driver.{id}` | the stored notification (event + identifiers + text) |
 | `database-notifications.sent` | `admin.{id}` | Filament bell refresh |
-| `store.order_changed`, `store.account_changed` | `store-account.{id}` of every account of that branch (phase 6) | kind, order id and number, branch, state, revision, deadline, expected time |
+| `store.order_changed`, `store.account_changed` | `store-account.{id}` of every account of that branch (phase 6) | kind, order id and number, `fulfillment_method`, branch, state, revision, deadline, expected time |
+| `order.pickup_changed` | `order.{id}` and `user.{id}` of a self-pickup order only (2027-01-02) | order id and number, `fulfillment_method`, `stage`, `stage_labels {ar, en}`, revision, expected and ready time, server time; never the pickup code |
 | `order.preparation_changed` | `driver.{id}` of the assigned driver only (phase 6) | kind, order id and number, state, revision, expected and ready time |
 | `offer.created`, `offer.accepted`, `offer.withdrawn` | `driver.{id}` of the offered driver only (B2, 2026-11-10) | `event`, `offer_id`, `order_id`, `status` (at the change), `reason` (reject or cancel reason), `at`, and `offer` (the same privacy-limited `DriverOfferResource` as `GET /api/v1/driver/offers/{id}`, in the driver's language) |
 

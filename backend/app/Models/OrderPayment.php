@@ -64,6 +64,12 @@ class OrderPayment extends BasePlatformModel
         return $this->belongsTo(Driver::class, 'collected_by_driver_id')->withTrashed();
     }
 
+    /** 2027-01-02: the branch that took the cash of a self-pickup order. */
+    public function collectedByBranch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class, 'collected_by_branch_id')->withTrashed();
+    }
+
     public function settlement(): BelongsTo
     {
         return $this->belongsTo(DriverCashSettlement::class, 'driver_cash_settlement_id');

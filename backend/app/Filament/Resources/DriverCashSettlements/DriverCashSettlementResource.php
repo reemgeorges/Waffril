@@ -7,10 +7,13 @@ use App\Filament\Support\AdminResource;
 use App\Filament\Support\BusinessAction;
 use App\Filament\Support\Fields;
 use App\Filament\Support\RowActions;
+use App\Filament\Support\TableDefaults;
 use App\Models\DriverCashSettlement;
 use App\Services\Driver\DriverCashSettlementService;
+use App\Services\Driver\DriverSettlementRequestService;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Money\Money;
+use App\Support\Time\AdminTimezone;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
@@ -62,7 +65,12 @@ class DriverCashSettlementResource extends AdminResource
                         'settled' => 'success', 'disputed' => 'danger', default => 'warning'
                     })
                     ->formatStateUsing(fn ($state) => __("admin.settlements.status_{$state}"))
-                    ->description(fn ($record) => $record->settledBy ? __('admin.table.by', ['name' => $record->settledBy->name]) : null),
+                    ->description(fn (DriverCashSettlement $record) => match (true) {
+                        $record->status === DriverCashSettlement::STATUS_SETTLED && $record->completion === DriverCashSettlement::COMPLETION_ZERO_AUTO => __('admin.settlements.completion_zero_balance_auto'),
+                        $record->settledBy !== null => __('admin.table.by', ['name' => $record->settledBy->name]),
+                        $record->requested_at !== null => __('admin.settlements.requested_by_driver', ['at' => AdminTimezone::format($record->requested_at, TableDefaults::dateTimeFormat())]),
+                        default => null,
+                    }),
                 TextColumn::make('note')->label(__('admin.fields.note'))->limit(60)->wrap()->placeholder('—')->visibleFrom('lg'),
             ])
             ->searchPlaceholder(__('admin.table.search_settlements'))
@@ -115,6 +123,16 @@ class DriverCashSettlementResource extends AdminResource
                         ])
                         ->action(fn (DriverCashSettlement $record, array $data) => BusinessAction::run(fn ($admin) => app(DriverCashSettlementService::class)
                             ->writeOff($record, (string) $data['remaining'], $data['note'], $admin, (string) $data['operation_id']))),
+                    // 2027-01-01: nothing to hand over, but something kept the day from closing by itself.
+                    Action::make('closeZero')->label(__('admin.settlements.close_zero'))->icon('heroicon-m-check-circle')->color('success')
+                        ->visible(fn (DriverCashSettlement $record) => $can() && $record->status !== DriverCashSettlement::STATUS_SETTLED && $record->isBalanced())
+                        ->requiresConfirmation()
+                        ->modalDescription(fn (DriverCashSettlement $record) => __('admin.settlements.close_zero_help', [
+                            'open' => collect(app(DriverSettlementRequestService::class)->unresolved((int) $record->driver_id))
+                                ->map(fn (int $count, string $code) => __('messages.driver.settlement.unresolved.'.$code).' ('.$count.')')->implode('، ') ?: '—',
+                        ]))
+                        ->schema([Textarea::make('note')->label(__('admin.fields.note'))->required()->maxLength(500)])
+                        ->action(fn (DriverCashSettlement $record, array $data) => BusinessAction::run(fn ($admin) => app(DriverSettlementRequestService::class)->closeReviewed($record, $admin, (string) $data['note']))),
                     Action::make('refresh')->label(__('admin.settlements.refresh'))->icon('heroicon-m-arrow-path')
                         ->visible($can)
                         ->action(fn (DriverCashSettlement $record) => BusinessAction::run(fn ($admin) => app(DriverCashSettlementService::class)

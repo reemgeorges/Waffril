@@ -32,12 +32,12 @@ use Illuminate\Support\Facades\DB;
  *    driver picks up and delivers them in any sequence; each order keeps its
  *    own status and timestamps here (DriverTripOrder).
  *  - Delivering never completes the trip. When no order is open the driver
- *    chooses: return to the office (status `returning`, office destination,
- *    then confirm arrival) or end the trip where they are. A trip whose
- *    return is required (policy or admin request) cannot end elsewhere
- *    except by a recorded admin override.
- *  - An order assigned while returning resumes delivery in the same trip;
- *    the distance driven so far stays counted once (as delivery distance).
+ *    chooses: return to the office, or end the trip where they are. A trip
+ *    whose return is required (policy or admin request) cannot end without
+ *    it except by a recorded admin override.
+ *  - Choosing the return completes the trip at once (2026-12-30) with the
+ *    locked road distance to the office; no arrival is needed, and the next
+ *    order starts a new trip.
  *
  * Distance (meters)
  *  - Actual: validated GPS segments from DriverMovementService, added ONCE
@@ -58,6 +58,9 @@ use Illuminate\Support\Facades\DB;
  */
 class DriverTripService
 {
+    /** How long the scheduler keeps asking for the road distance of a completed return; later only "recalculate" does. */
+    public const ROUTING_RETRY_DAYS = 7;
+
     public function __construct(protected RoutePlanner $planner) {}
 
     public function openTrip(int $driverId, bool $lock = false): ?DriverTrip
@@ -122,37 +125,16 @@ class DriverTripService
         Driver::query()->whereKey($driverId)->lockForUpdate()->first();
         $trip = $this->openTrip($driverId, lock: true);
         // An open trip idle past the auto-close time (no order, no decision) is closed first,
-        // so a new order starts a new trip instead of joining an old one.
-        if ($trip !== null && $this->isIdle($trip)) {
+        // so a new order starts a new trip instead of joining an old one. A trip still
+        // `returning` (chosen before 2026-12-30) is closed the same way: its locked return stays
+        // counted and is never voided by a later order.
+        if ($trip !== null && ($trip->status === DriverTrip::STATUS_RETURNING || $this->isIdle($trip))) {
             $this->complete($trip, $this->idleCompletion($trip), $this->lastStop($trip));
             $closed = $trip;
             DB::afterCommit(fn () => $this->finalize($closed));
             $trip = null;
         }
         $trip ??= $this->start($driverId);
-
-        if ($trip->status === DriverTrip::STATUS_RETURNING) {
-            // A new order during the return resumes delivery in the same trip: the distance
-            // driven since the return started stays counted once, as delivery distance, and
-            // the locked return is VOIDED (kept in the history), so it is never paid twice:
-            // the driver locks a new return from wherever the trip finally ends.
-            $trip->forceFill([
-                'status' => DriverTrip::STATUS_ACTIVE,
-                'return_started_at' => null,
-                'return_actual_distance_m' => 0,
-                'return_lock_history' => array_merge($trip->return_lock_history ?? [], [[
-                    'origin' => ['lat' => $trip->return_origin_lat, 'lng' => $trip->return_origin_lng, 'source' => $trip->return_origin_source],
-                    'status' => $trip->return_lock_status, 'distance_m' => $trip->return_locked_distance_m,
-                    'locked_at' => $trip->return_locked_at?->toIso8601String(), 'voided_at' => now()->toIso8601String(),
-                    'reason' => 'new_order', 'order_id' => $order->id,
-                ]]),
-                'return_origin_lat' => null, 'return_origin_lng' => null, 'return_origin_source' => null, 'return_origin_recorded_at' => null,
-                'return_destination_lat' => null, 'return_destination_lng' => null, 'return_lock_status' => null,
-                'return_locked_distance_m' => null, 'return_locked_duration_s' => null, 'return_lock_source' => null,
-                'return_locked_at' => null, 'return_lock_attempts' => 0, 'return_straight_line_m' => null,
-                'stops' => array_merge($trip->stops ?? [], [['type' => 'return_interrupted', 'order_id' => $order->id, 'at' => now()->toIso8601String()]]),
-            ])->save();
-        }
 
         $exists = DriverTripOrder::query()->where('driver_trip_id', $trip->id)->where('order_id', $order->id)->first();
         if ($exists !== null) {
@@ -270,11 +252,17 @@ class DriverTripService
      * ------------------------------------------------------------------ */
 
     /**
-     * «العودة إلى المكتب» (2026-12-23): snapshot the driver's valid position
-     * now, then LOCK the OSRM road distance from it to the office. Idempotent:
-     * a repeated call returns the same trip and never recalculates; it only
-     * retries a lock still pending because routing was unavailable, from the
-     * same stored origin. Never a straight line as road distance.
+     * «العودة إلى المكتب» (2026-12-23, completes the trip since 2026-12-30).
+     *
+     * In ONE transaction, under the driver's row lock: no unfinished order,
+     * a valid position now, the origin and office are stored and the trip is
+     * completed. An order assigned before that refuses the return; one
+     * assigned after it starts the next trip. Then the OSRM road distance is
+     * locked once from the stored origin; while routing is unavailable it
+     * stays pending and is retried from that same origin. The driver does not
+     * have to go to the office, and nothing driven afterwards counts.
+     *
+     * Idempotent: a repeated call answers with the same trip.
      *
      * @param  array{lat?: mixed, lng?: mixed, accuracy_m?: mixed, recorded_at?: mixed, is_mocked?: mixed}  $fix
      */
@@ -283,17 +271,16 @@ class DriverTripService
         $trip = DB::transaction(function () use ($driver, $fix) {
             Driver::query()->whereKey($driver->id)->lockForUpdate()->first();
             $trip = $this->openTrip($driver->id, lock: true);
+            $this->refuseUnfinishedOrders($driver->id, 'messages.driver.trip.orders_open_return');
             if ($trip === null) {
-                throw new BusinessRuleException(__('messages.driver.trip.none'), 404);
+                return $this->lastReturn($driver->id) ?? throw new BusinessRuleException(__('messages.driver.trip.none'), 404);
             }
             if ($trip->status === DriverTrip::STATUS_RETURNING) {
-                return $trip; // idempotent: same trip, same locked distance
-            }
-            if ($trip->openTripOrders()->exists()) {
-                throw new BusinessRuleException(__('messages.driver.trip.orders_open'), 409, errorCode: 'orders_open');
+                // Chosen before 2026-12-30: same locked distance, completed now.
+                return $this->complete($trip, DriverTrip::COMPLETION_RETURN_LOCKED, $this->lastStop($trip));
             }
             if (DriverPayPolicy::office() === null && $trip->office_lat === null) {
-                throw new BusinessRuleException(__('messages.driver.trip.no_office'), 409);
+                throw new BusinessRuleException(__('messages.driver.trip.no_office'), 409, errorCode: 'office_not_configured');
             }
             if ($trip->office_lat === null) {
                 $office = DriverPayPolicy::office();
@@ -306,7 +293,6 @@ class DriverTripService
             }
             $recordedAt = $source === 'device' ? Carbon::parse((string) $fix['recorded_at']) : Carbon::parse((string) Driver::query()->whereKey($driver->id)->value('last_location_at'));
             $trip->forceFill([
-                'status' => DriverTrip::STATUS_RETURNING,
                 'return_started_at' => now(),
                 'return_origin_lat' => $origin['lat'], 'return_origin_lng' => $origin['lng'],
                 'return_origin_source' => $source, 'return_origin_recorded_at' => $recordedAt,
@@ -314,12 +300,35 @@ class DriverTripService
                 'return_lock_status' => DriverTrip::LOCK_PENDING,
                 'return_straight_line_m' => (int) round(RoutePlanner::haversine([$origin['lat'], $origin['lng']], [(float) $trip->office_lat, (float) $trip->office_lng])),
                 'stops' => array_merge($trip->stops ?? [], [['type' => 'return_start', 'lat' => $origin['lat'], 'lng' => $origin['lng'], 'at' => now()->toIso8601String()]]),
-            ])->save();
+            ]);
 
-            return $trip;
+            return $this->complete($trip, DriverTrip::COMPLETION_RETURN_LOCKED, null);
         });
 
-        return $this->lockReturnDistance($trip);
+        // Locks the distance (or leaves it pending), then computes the earnings with it.
+        return $this->finalize($trip);
+    }
+
+    /** Orders this driver is still responsible for, whatever trip they are in. Offers not accepted yet are not assigned. */
+    public static function unfinishedOrders(int $driverId): int
+    {
+        return Order::query()->where('driver_id', $driverId)->whereIn('status', OrderStatus::onTheRoad())->count();
+    }
+
+    private function refuseUnfinishedOrders(int $driverId, string $message = 'messages.driver.trip.orders_open'): void
+    {
+        $count = self::unfinishedOrders($driverId);
+        if ($count > 0) {
+            throw new BusinessRuleException(__($message), 409, errorCode: 'orders_open', current: ['unfinished_orders' => $count]);
+        }
+    }
+
+    /** The driver's latest trip when it ended with a return: the answer to a repeated tap, or to an older app's next step. */
+    private function lastReturn(int $driverId): ?DriverTrip
+    {
+        $last = DriverTrip::query()->where('driver_id', $driverId)->orderByDesc('id')->first();
+
+        return $last?->status === DriverTrip::STATUS_COMPLETED && $last->completion === DriverTrip::COMPLETION_RETURN_LOCKED ? $last : null;
     }
 
     /**
@@ -371,6 +380,10 @@ class DriverTripService
             if ($open !== null && $open->status === DriverTrip::STATUS_RETURNING) {
                 return $this->complete($open, DriverTrip::COMPLETION_RETURN_LOCKED, $this->fixOrLast($driver, $fix));
             }
+            // An older app ends the trip after "return": it is already completed.
+            if ($open === null && ($last = $this->lastReturn($driver->id)) !== null) {
+                return $last;
+            }
             $trip = $this->decisionTrip($driver);
             if ($trip->return_required) {
                 throw new BusinessRuleException(__('messages.driver.trip.return_required'), 409, errorCode: 'return_required');
@@ -388,6 +401,10 @@ class DriverTripService
         $trip = DB::transaction(function () use ($driver, $fix) {
             Driver::query()->whereKey($driver->id)->lockForUpdate()->first();
             $trip = $this->openTrip($driver->id, lock: true);
+            // An older app confirms the arrival after "return": the trip is already completed, nothing changes.
+            if ($trip === null && ($last = $this->lastReturn($driver->id)) !== null) {
+                return $last;
+            }
             if ($trip === null || $trip->status !== DriverTrip::STATUS_RETURNING) {
                 throw new BusinessRuleException(__('messages.driver.trip.not_returning'), 409);
             }
@@ -417,9 +434,7 @@ class DriverTripService
         if ($trip->status !== DriverTrip::STATUS_ACTIVE) {
             throw new BusinessRuleException(__('messages.driver.trip.already_returning'), 409, errorCode: 'already_returning');
         }
-        if ($trip->openTripOrders()->exists()) {
-            throw new BusinessRuleException(__('messages.driver.trip.orders_open'), 409, errorCode: 'orders_open');
-        }
+        $this->refuseUnfinishedOrders($driver->id);
 
         return $trip;
     }
@@ -606,6 +621,11 @@ class DriverTripService
         // 2026-12-23: a return still waiting for routing is retried once more from its stored origin.
         if ($trip->return_started_at !== null && $trip->return_lock_status === DriverTrip::LOCK_PENDING) {
             $trip = $this->lockReturnDistance($trip);
+            // Earnings wait for the return distance, so nobody approves them without it. The scheduler keeps
+            // trying; an administrator can still compute them now ("recalculate").
+            if (! $force && $trip->return_lock_status === DriverTrip::LOCK_PENDING) {
+                return $trip;
+            }
         }
         [$segments, $estimated, , $source] = $this->estimate($trip);
         $policy = DriverPayPolicy::snapshot();
@@ -787,6 +807,11 @@ class DriverTripService
     {
         DriverTrip::query()->where('status', DriverTrip::STATUS_RETURNING)->where('return_lock_status', DriverTrip::LOCK_PENDING)
             ->orderBy('id')->each(fn (DriverTrip $trip) => $this->lockReturnDistance($trip));
+
+        // 2026-12-30: completed trips whose return distance still waits for routing, from the stored origin.
+        DriverTrip::query()->where('status', DriverTrip::STATUS_COMPLETED)->whereNull('pay_policy')->where('return_lock_status', DriverTrip::LOCK_PENDING)
+            ->where('completed_at', '>=', now()->subDays(self::ROUTING_RETRY_DAYS))
+            ->orderBy('id')->each(fn (DriverTrip $trip) => $this->finalize($trip));
 
         // A process stopped between "completed" and its earnings: finish the job, for recent trips only.
         DriverTrip::query()->where('status', DriverTrip::STATUS_COMPLETED)->whereNull('pay_policy')

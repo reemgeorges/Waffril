@@ -297,6 +297,16 @@ trait WaffrliFixtures
             'order_id' => $offered->id, 'driver_id' => $driver->id, 'store_id' => $store->id, 'branch_id' => $branch->id,
             'currency_id' => $usd->id, 'amount' => '5.0000', 'confirmed_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
+        // 2027-01-02: self-pickup — a code and a settled restaurant account entry.
+        DB::table('order_pickups')->insert(['order_id' => $offered->id, 'code' => encrypt('123456', false), 'created_at' => now(), 'updated_at' => now()]);
+        $storeSettlementId = DB::table('store_settlements')->insertGetId([
+            'store_id' => $store->id, 'currency_id' => $usd->id, 'entries_count' => 1, 'amount' => '2.0000', 'idempotency_key' => 'full-dataset',
+            'settled_by_admin_id' => $admin->id, 'settled_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('store_settlement_entries')->insert([
+            'store_id' => $store->id, 'branch_id' => $branch->id, 'currency_id' => $usd->id, 'type' => 'adjustment', 'amount' => '2.0000', 'note' => 'Full dataset',
+            'idempotency_key' => 'full-dataset', 'created_by_admin_id' => $admin->id, 'store_settlement_id' => $storeSettlementId, 'created_at' => now(), 'updated_at' => now(),
+        ]);
         // Driver phase 7: a restaurant payment made offline, waiting for a decision.
         DB::table('restaurant_payment_checks')->insert(['order_id' => $offered->id, 'driver_id' => $driver->id, 'status' => 'open', 'opened_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         DB::table('restaurant_payment_claims')->insert([

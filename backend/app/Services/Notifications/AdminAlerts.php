@@ -2,6 +2,7 @@
 
 namespace App\Services\Notifications;
 
+use App\Filament\Resources\DriverCashSettlements\DriverCashSettlementResource;
 use App\Filament\Resources\OrderCancellationRequests\OrderCancellationRequestResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\PlusRequests\PlusRequestResource;
@@ -53,6 +54,8 @@ class AdminAlerts
         'trip.inconsistent' => ['orders.assign', 'heroicon-o-exclamation-triangle', 'danger'],
         // Driver phase 7: a restaurant payment made offline waits for a decision.
         'driver.restaurant_payment_claim' => ['settlements.manage', 'heroicon-o-receipt-percent', 'warning'],
+        // 2027-01-01: a driver asked for their cash to be settled and there is something to review.
+        'driver.settlement_requested' => ['settlements.manage', 'heroicon-o-scale', 'info'],
         // Driver phase 7.1: the order changed driver and nobody knows whether the restaurant was paid.
         'driver.restaurant_payment_check' => ['orders.assign', 'heroicon-o-question-mark-circle', 'warning'],
         // 2026-12-26 (phase 6): operational alerts (FulfilmentMonitor); the bell entry is the message,
@@ -68,6 +71,9 @@ class AdminAlerts
         'fulfilment.driver_late' => ['orders.assign', 'heroicon-o-truck', 'warning'],
         'fulfilment.driver_waiting' => ['orders.view', 'heroicon-o-clock', 'warning'],
         'fulfilment.ready_waiting' => ['orders.view', 'heroicon-o-shopping-bag', 'warning'],
+        'fulfilment.pickup_uncollected' => ['orders.view', 'heroicon-o-shopping-bag', 'warning'],
+        // Self-pickup: the store handed the order to its customer.
+        'order.collected' => ['orders.view', 'heroicon-o-check-circle', 'success'],
         // A change made by the store itself (no unresolved problem behind it).
         'fulfilment.estimate_changed' => ['orders.view', 'heroicon-o-arrow-path', 'info'],
         'fulfilment.order_ready' => ['orders.view', 'heroicon-o-check-circle', 'success'],
@@ -109,6 +115,7 @@ class AdminAlerts
                     $type === 'plus.request_submitted' => PlusRequestResource::getUrl('index'),
                     $type === 'order.cancellation_requested' => OrderCancellationRequestResource::getUrl('index'),
                     $type === 'driver.restaurant_payment_claim' => RestaurantPaymentClaimResource::getUrl('index'),
+                    $type === 'driver.settlement_requested' => DriverCashSettlementResource::getUrl('index'),
                     $orderId !== null => OrderResource::getUrl('view', ['record' => $orderId]),
                     default => null,
                 };

@@ -59,7 +59,7 @@ class CheckoutService
     ) {}
 
     /**
-     * @param  array{checkout_key: string, address_id?: ?int, currency_id?: ?int, wallet_amount?: string|null, use_free_delivery?: bool, scheduled_for?: ?string, notes?: ?string}  $data
+     * @param  array{checkout_key: string, address_id?: ?int, currency_id?: ?int, wallet_amount?: string|null, use_free_delivery?: bool, scheduled_for?: ?string, notes?: ?string, fulfillment_method?: ?string, pickup_branch_id?: ?int}  $data
      * @return array{order: Order, replayed: bool}
      */
     public function checkoutCart(User $user, int|string $cartId, array $data): array
@@ -119,8 +119,13 @@ class CheckoutService
         // before or fully after the catalog conversion, never in between.
         Currency::query()->default()->sharedLock()->first();
 
-        $address = $this->address($user, $data['address_id'] ?? null);
-        if ($address->city_id !== $branch->city_id || ! $branch->is_active || ! $branch->store?->is_active) {
+        // 2027-01-02: clients that send no method order a delivery, as before.
+        $pickup = ($data['fulfillment_method'] ?? null) === Order::METHOD_PICKUP;
+        $this->assertOffered($branch, $pickup, $data['pickup_branch_id'] ?? null);
+        // Self-pickup needs no address. The catalog city rule stays: a customer whose address is
+        // in another city cannot order from this branch either way.
+        $address = $pickup ? $user->addresses()->where('is_default', true)->first() : $this->address($user, $data['address_id'] ?? null);
+        if (($address !== null && $address->city_id !== $branch->city_id) || ! $branch->is_active || ! $branch->store?->is_active) {
             throw new BusinessRuleException(__('messages.customer.not_in_your_city'), 422, errorCode: 'not_in_your_city');
         }
 
@@ -132,8 +137,8 @@ class CheckoutService
 
         // PLUS (2026-11-12): like the cart preview, a free delivery is used by
         // default when one is available; an explicit false keeps it off.
-        $priced = $this->pricing->price($user, $branch, $lines, $currency, $address, (bool) ($data['use_free_delivery'] ?? true));
-        if (! $priced['delivery_covered']) {
+        $priced = $this->pricing->price($user, $branch, $lines, $currency, $pickup ? null : $address, ! $pickup && (bool) ($data['use_free_delivery'] ?? true), pickup: $pickup);
+        if (! $pickup && ! $priced['delivery_covered']) {
             throw new BusinessRuleException(__('messages.customer.delivery_not_covered'), 422, errorCode: 'delivery_not_covered');
         }
         if (! $priced['meets_min_order']) {
@@ -157,9 +162,12 @@ class CheckoutService
 
         $total = $priced['total'];
         $walletAmount = $this->walletAmount($user, $currency, $data['wallet_amount'] ?? null, $total);
-        $quote = $priced['quote'];
 
-        $order = $this->createOrderRow($user, $branch, $address, $currency, $priced, $scheduledFor, $data);
+        $order = $this->createOrderRow($user, $branch, $pickup ? null : $address, $currency, $priced, $scheduledFor, $data);
+
+        if ($pickup) {
+            app(PickupService::class)->open($order);
+        }
 
         foreach ($priced['items'] as $item) {
             $options = $item['options'];
@@ -196,19 +204,34 @@ class CheckoutService
         return $order->fresh(['items.options', 'payments.method', 'currency', 'branch.store']);
     }
 
-    protected function createOrderRow(User $user, Branch $branch, UserAddress $address, Currency $currency, array $priced, ?Carbon $scheduledFor, array $data): Order
+    /** The branch must offer the chosen method now; the customer confirms the branch they will go to. */
+    protected function assertOffered(Branch $branch, bool $pickup, ?int $confirmedBranchId): void
+    {
+        if (! in_array($pickup ? Order::METHOD_PICKUP : Order::METHOD_DELIVERY, PickupService::methods($branch), true)) {
+            throw $pickup
+                ? new BusinessRuleException(__('messages.customer.pickup_not_offered'), 422, errorCode: 'pickup_not_offered')
+                : new BusinessRuleException(__('messages.customer.delivery_not_offered'), 422, errorCode: 'delivery_not_offered');
+        }
+        if ($pickup && $confirmedBranchId !== null && $confirmedBranchId !== (int) $branch->id) {
+            throw new BusinessRuleException(__('messages.customer.pickup_branch_mismatch'), 422, errorCode: 'pickup_branch_mismatch');
+        }
+    }
+
+    /** @param ?UserAddress $address null = self-pickup: the branch's own address is snapshotted instead */
+    protected function createOrderRow(User $user, Branch $branch, ?UserAddress $address, Currency $currency, array $priced, ?Carbon $scheduledFor, array $data): Order
     {
         $attributes = [
             'user_id' => $user->id,
             'client_request_id' => $data['checkout_key'],
             'branch_id' => $branch->id,
             'city_id' => $branch->city_id,
-            'delivery_area_id' => $priced['quote']->deliveryAreaId,
-            'delivery_fee_rule_id' => $priced['quote']->deliveryFeeRuleId,
-            'user_address_id' => $address->id,
-            'delivery_address' => ['label' => $address->label, 'line' => $address->address_line, 'details' => $address->details],
-            'delivery_lat' => $address->lat, 'delivery_lng' => $address->lng,
-            'delivery_distance_km' => round($priced['quote']->distanceKm, 3), 'distance_method' => $priced['quote']->distanceMethod,
+            'fulfillment_method' => $address === null ? Order::METHOD_PICKUP : Order::METHOD_DELIVERY,
+            'delivery_area_id' => $priced['quote']?->deliveryAreaId,
+            'delivery_fee_rule_id' => $priced['quote']?->deliveryFeeRuleId,
+            'user_address_id' => $address?->id,
+            'delivery_address' => $address === null ? ['pickup' => true, 'line' => $branch->getTranslations('address')] : ['label' => $address->label, 'line' => $address->address_line, 'details' => $address->details],
+            'delivery_lat' => $address?->lat, 'delivery_lng' => $address?->lng,
+            'delivery_distance_km' => round($priced['quote']->distanceKm ?? 0, 3), 'distance_method' => $priced['quote']->distanceMethod ?? 'none',
             'type' => $scheduledFor ? Order::TYPE_SCHEDULED : Order::TYPE_IMMEDIATE,
             'scheduled_for' => $scheduledFor,
             'status' => OrderStatus::Pending->value,

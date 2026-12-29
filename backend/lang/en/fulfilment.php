@@ -19,7 +19,19 @@ return [
         'assigned' => 'Driver assigned',
         'en_route' => 'Driver on the way to the store',
         'arrived_at_store' => 'Driver at the store',
+        'customer' => 'The customer collects it',
+        'collected_by_customer' => 'Collected by the customer',
         'collected' => 'Collected by the driver',
+    ],
+    'fulfillment_methods' => ['delivery' => 'Delivery', 'pickup' => 'Pickup from the restaurant'],
+    // 2027-01-02: self-pickup.
+    'customer_pickup' => [
+        'stages' => [
+            'submitted' => 'Order sent', 'confirmed' => 'Order confirmed', 'preparing' => 'Preparing',
+            'ready_for_pickup' => 'Ready for pickup at the restaurant', 'collected' => 'Order collected', 'cancelled' => 'Cancelled',
+        ],
+        'payment' => ['cash' => 'Cash at the restaurant', 'wallet' => 'Paid from the wallet', 'mixed' => 'Part from the wallet, the rest in cash at the restaurant', 'none' => 'Nothing to pay'],
+        'verification' => ['code' => "Customer's code", 'override' => 'Exceptional handover without the code'],
     ],
     'modes' => ['app' => 'Store Application', 'manual' => 'Manual'],
     'mode_reasons' => [
@@ -75,6 +87,9 @@ return [
         'pickup_refused' => 'Pickup refused: the order was not marked ready',
         'pickup_authorized' => 'Pickup authorized without readiness',
         'taken_over' => 'Taken over by an administrator',
+        'collected_by_customer' => 'Handed over to the customer',
+        'pickup_code_refused' => 'Wrong pickup code',
+        'pickup_reminder' => 'Pickup reminder sent to the customer',
         'collected' => 'Collected by the driver',
         'cancelled' => 'Order cancelled',
     ],
@@ -109,6 +124,13 @@ return [
         'stale_revision' => 'The order changed meanwhile. Check the current time and try again.',
         'operation_id_reused' => 'This operation id was already used for another action.',
         'order_not_ready' => 'The store has not marked this order ready yet. Wait at the store or contact operations.',
+        // Self-pickup.
+        'pickup_not_ready' => 'Mark the order ready first, then hand it over.',
+        'not_a_pickup_order' => 'This order is delivered by a driver.',
+        'pickup_order_no_driver' => 'The customer collects this order from the restaurant; it has no driver.',
+        'pickup_code_invalid' => 'The pickup code is wrong. Tries left: :left.',
+        'pickup_code_locked' => 'Too many wrong tries. Try again in :minutes minutes or contact WAFFRLI.',
+        'cash_confirmation_required' => 'The customer still pays :amount in cash. Confirm that you received it first.',
         'wait_for_deadline' => 'The store can still confirm until :at. Confirming earlier needs the emergency override permission.',
         'preparation_required' => 'Choose the preparation time in minutes.',
         'preparation_out_of_range' => 'The preparation time must be between :min and :max minutes.',
@@ -144,6 +166,7 @@ return [
         'issue_reported' => 'The problem was sent to WAFFRLI operations.',
         'estimate_changed' => 'Preparation time updated.',
         'ready' => 'The order is ready for pickup.',
+        'handed_over' => 'The order was handed over to the customer.',
         'availability_changed' => 'Availability updated.',
         'paused' => 'The branch stopped accepting new orders.',
         'resumed' => 'The branch accepts orders again.',
@@ -167,6 +190,7 @@ return [
             'preparation_overdue' => ['title' => 'Order :number is late', 'body' => 'The preparation time ended. Mark it ready or update the time.'],
             'ready_by_admin' => ['title' => 'Order :number was marked ready', 'body' => 'WAFFRLI marked this order ready for pickup.'],
             'collected' => ['title' => 'Order :number was collected', 'body' => 'The driver collected the order.'],
+            'collected_by_customer' => ['title' => 'Order :number was handed over', 'body' => 'The customer collected the order.'],
             'issue_resolved' => ['title' => 'Problem resolved for :number', 'body' => 'Open the order to continue.'],
         ],
         'driver' => [
@@ -294,6 +318,7 @@ return [
             'overdue' => 'Preparation late',
             'ready_no_driver' => 'Ready, no driver',
             'ready_waiting' => 'Ready, awaiting pickup',
+            'ready_for_customer' => 'Ready, awaiting the customer',
             'driver_at_store' => 'Driver at the store',
             'on_the_road' => 'With the driver',
         ],
@@ -310,6 +335,7 @@ return [
             'overdue' => 'The expected ready time has passed.',
             'ready_no_driver' => 'The food is ready and nobody is collecting it.',
             'ready_waiting' => 'Ready and assigned; the driver has not collected it yet.',
+            'ready_for_customer' => 'The customer collects these at the restaurant.',
             'driver_at_store' => 'The driver is waiting for the order.',
             'on_the_road' => 'Collected and on the way to the customer.',
         ],
@@ -326,6 +352,7 @@ return [
         'driver_late' => 'Driver late to the store',
         'driver_waiting' => 'Driver waiting too long',
         'ready_waiting' => 'Ready order waiting too long',
+        'pickup_uncollected' => 'The customer has not come yet',
     ],
     'alert_help' => [
         'confirmation_timeout' => 'call the store, then confirm for it or cancel the order.',
@@ -339,6 +366,7 @@ return [
         'driver_late' => 'contact the driver or assign another one.',
         'driver_waiting' => 'ask the store when the order will be ready.',
         'ready_waiting' => 'make sure the driver is coming.',
+        'pickup_uncollected' => 'call the customer, then wait or cancel the order.',
     ],
     'facts' => [
         'approved_at' => 'Approved',
@@ -430,7 +458,7 @@ return [
     'report' => [
         'title' => 'Preparation reports',
         'help' => 'Orders placed in the chosen period, measured from recorded times only. An order without a needed time is left out of that line.',
-        'totals' => ':orders orders in this report · :collected collected · :cancelled cancelled',
+        'totals' => ':orders orders in this report (:pickup pickup) · :collected collected · :cancelled cancelled',
         'empty' => 'Nothing recorded for this choice.',
         'metric' => 'Time',
         'average' => 'Average',
@@ -528,6 +556,11 @@ return [
                 'label' => 'Ready order waiting',
                 'help' => 'From "ready" to pickup.',
                 'short' => 'Ready order waiting',
+            ],
+            'customer_waiting' => [
+                'label' => 'Waiting for the customer',
+                'help' => 'From "ready" until the customer collects it (pickup orders only).',
+                'short' => 'Waiting for the customer',
             ],
             'total' => [
                 'label' => 'Order to pickup',

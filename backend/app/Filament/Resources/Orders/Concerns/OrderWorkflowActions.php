@@ -20,6 +20,7 @@ use App\Services\Driver\RestaurantPaymentHoldService;
 use App\Services\Fulfilment\DispatchAdvisor;
 use App\Services\Fulfilment\FulfilmentService;
 use App\Services\Order\OrderAdminService;
+use App\Services\Order\PickupService;
 use App\Services\StoreApp\StoreAppAccess;
 use App\Support\Auth\AdminPermissions;
 use App\Support\Fulfilment\FulfilmentPolicy;
@@ -33,6 +34,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\View;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -85,7 +87,7 @@ trait OrderWorkflowActions
     protected function adviceAction(): Action
     {
         return Action::make('dispatchAdvice')->label(__('fulfilment.admin.advice'))->icon('heroicon-o-map')->color('gray')
-            ->visible(fn (Order $record) => $record->fulfilment !== null && $record->fulfilment->state->isOpen()
+            ->visible(fn (Order $record) => ! $record->isPickup() && $record->fulfilment !== null && $record->fulfilment->state->isOpen()
                 && in_array($record->status, [OrderStatus::Accepted, OrderStatus::Assigned], true) && AdminPermissions::currentAllows('orders.assign'))
             ->modalHeading(fn (Order $record) => __('fulfilment.admin.advice').' · '.$record->order_number)->modalWidth('3xl')->modalSubmitAction(false)
             ->modalCancelActionLabel(__('fulfilment.admin.close'))
@@ -191,6 +193,34 @@ trait OrderWorkflowActions
     }
 
     /**
+     * Self-pickup: the customer is at the counter. With their code the
+     * administrator hands over; without it (or before "ready") it is an
+     * exceptional, audited handover with a written reason.
+     */
+    protected function handOverAction(): Action
+    {
+        $ready = fn (Order $record) => $record->fulfilment?->state === FulfilmentState::Ready;
+        $override = fn () => AdminPermissions::currentAllows('fulfilment.override');
+
+        return Action::make('handOver')->label(__('admin.pickup.hand_over'))->icon('heroicon-o-hand-thumb-up')->color('success')
+            ->visible(fn (Order $record) => $record->isPickup() && $record->status === OrderStatus::Accepted && AdminPermissions::currentAllows('fulfilment.manage')
+                && ($ready($record) || ($override() && $record->fulfilment?->state === FulfilmentState::Preparing)))
+            ->modalDescription(fn (Order $record) => $ready($record) ? __('admin.pickup.hand_over_help') : __('admin.pickup.not_ready_help'))
+            ->schema(fn (Order $record) => [
+                Toggle::make('without_code')->label(__('admin.pickup.without_code'))->helperText(__('admin.pickup.without_code_help'))->live()
+                    ->default(! $ready($record))->disabled(! $ready($record))->dehydrated()->visible($override),
+                TextInput::make('code')->label(__('admin.pickup.code'))->required()->maxLength(12)->autocomplete(false)
+                    ->extraInputAttributes(['dir' => 'ltr', 'inputmode' => 'numeric'])->visible(fn (Get $get) => ! $get('without_code')),
+                PreparationFields::reason()->visible(fn (Get $get) => (bool) $get('without_code')),
+                Toggle::make('cash_received')->accepted()
+                    ->label(__('admin.pickup.cash_received', ['amount' => Fields::formatMoney((string) PickupService::outstanding($record), $record->currency)]))
+                    ->visible(PickupService::outstanding($record)->isPositive()),
+            ])
+            ->action(fn (Order $record, array $data) => $this->afterWorkflowAction(BusinessAction::run(
+                fn ($admin) => $this->fulfilments()->handOverByAdmin($record, $admin, ($data['without_code'] ?? false) ? null : ($data['code'] ?? null), $data['reason'] ?? null, (bool) ($data['cash_received'] ?? false)))));
+    }
+
+    /**
      * Administrative approval (phase 6). A manual store is confirmed in the
      * same step, so its preparation time is asked for; an application store
      * receives the request and its confirmation time starts.
@@ -277,7 +307,7 @@ trait OrderWorkflowActions
         return Action::make('assign')->label(fn (Order $record) => $record->driver_id ? __('admin.orders.reassign') : __('admin.orders.assign'))
             ->icon('heroicon-o-truck')->color('primary')
             // Dispatch B4: while delivery offers are enabled, drivers accept offers instead.
-            ->visible(fn (Order $record) => ! DeliveryOfferService::enabled()
+            ->visible(fn (Order $record) => ! $record->isPickup() && ! DeliveryOfferService::enabled()
                 && in_array($record->status, [OrderStatus::Accepted, OrderStatus::Assigned], true) && AdminPermissions::currentAllows('orders.assign'))
             ->schema(fn (Order $record) => [
                 $this->adviceComponent($record),
@@ -318,7 +348,7 @@ trait OrderWorkflowActions
     protected function sendOfferAction(): Action
     {
         return Action::make('sendOffer')->label(__('admin.dispatch.send_offer'))->icon('heroicon-o-paper-airplane')->color('primary')
-            ->visible(fn (Order $record) => DeliveryOfferService::enabled() && $record->status === OrderStatus::Accepted
+            ->visible(fn (Order $record) => ! $record->isPickup() && DeliveryOfferService::enabled() && $record->status === OrderStatus::Accepted
                 && $record->dispatch_round === 0 && ! $this->hasPendingOffer($record) && AdminPermissions::currentAllows('orders.assign'))
             ->schema(fn (Order $record) => [$this->adviceComponent($record), $this->offerDriverField($record)])
             ->action(function (Order $record, array $data) {
@@ -331,7 +361,7 @@ trait OrderWorkflowActions
     protected function restartDispatchAction(): Action
     {
         return Action::make('restartDispatch')->label(__('admin.dispatch.restart'))->icon('heroicon-o-arrow-path')->color('warning')
-            ->visible(fn (Order $record) => DeliveryOfferService::enabled() && $record->status === OrderStatus::Accepted
+            ->visible(fn (Order $record) => ! $record->isPickup() && DeliveryOfferService::enabled() && $record->status === OrderStatus::Accepted
                 && $record->dispatch_round > 0 && AdminPermissions::currentAllows('orders.assign'))
             ->schema(fn (Order $record) => [$this->adviceComponent($record), $this->offerDriverField($record)])
             ->requiresConfirmation()
@@ -359,7 +389,7 @@ trait OrderWorkflowActions
     protected function forceAssignAction(): Action
     {
         return Action::make('forceAssign')->label(__('admin.dispatch.force_assign'))->icon('heroicon-o-bolt')->color('danger')
-            ->visible(fn (Order $record) => DeliveryOfferService::enabled()
+            ->visible(fn (Order $record) => ! $record->isPickup() && DeliveryOfferService::enabled()
                 && in_array($record->status, [OrderStatus::Accepted, OrderStatus::Assigned], true) && AdminPermissions::currentAllows('orders.force_assign'))
             ->schema(fn (Order $record) => [
                 $this->adviceComponent($record),

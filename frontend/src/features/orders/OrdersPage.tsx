@@ -309,7 +309,12 @@ export function statusTone(status: string): 'success' | 'danger' | 'gold' | 'def
 
 /** The app's wording for a status (server label for an unknown one). */
 // eslint-disable-next-line react-refresh/only-export-components
-export function statusText(t: (k: string) => string, order: Pick<Order, 'status' | 'status_label'>): string {
+export function statusText(
+  t: (k: string) => string,
+  order: Pick<Order, 'status' | 'status_label' | 'fulfillment_method'>,
+): string {
+  // Self-pickup has the restaurant's own steps, worded by the server.
+  if (order.fulfillment_method === 'pickup') return order.status_label;
   const keys: Record<string, string> = {
     pending: 'orderStatusPending',
     accepted: 'orderStatusAccepted',
@@ -324,7 +329,7 @@ export function statusText(t: (k: string) => string, order: Pick<Order, 'status'
 }
 
 /** Status chip (app OrderStatusChip): a dot and the status, tinted by state. */
-export function OrderStatusChip({ order }: { order: Pick<Order, 'status' | 'status_label'> }) {
+export function OrderStatusChip({ order }: { order: Pick<Order, 'status' | 'status_label' | 'fulfillment_method'> }) {
   const { t } = useTranslation();
   const tone =
     order.status === 'cancelled'
@@ -385,6 +390,12 @@ function OrderCard({ order: o }: { order: Order }) {
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[15px] leading-tight font-semibold">{o.branch.store.name}</h2>
           <p className="mt-1.5 text-[11px] text-muted">{formatDateTime(o.created_at, lang)}</p>
+          {o.pickup ? (
+            <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-accent">
+              <Icon name="bag" className="size-3.5" />
+              {t('pickupTitle')}
+            </p>
+          ) : null}
         </div>
         <span className="max-w-[40%]">
           <OrderStatusChip order={o} />
@@ -426,10 +437,10 @@ function OrderCard({ order: o }: { order: Order }) {
           ) : null}
           {isActiveStatus(o.status) ? (
             <Link
-              to={`/orders/${o.id}/track`}
+              to={o.pickup ? `/orders/${o.id}` : `/orders/${o.id}/track`}
               className="btn-primary btn-sm min-h-8 rounded-full px-3.5 text-[12.5px] font-bold"
             >
-              {t('trackOrder')}
+              {o.pickup ? t('pickupShow') : t('trackOrder')}
             </Link>
           ) : null}
         </span>

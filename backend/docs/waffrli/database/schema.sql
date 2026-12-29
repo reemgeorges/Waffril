@@ -207,6 +207,8 @@ CREATE TABLE `branches` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   `store_app_enabled` tinyint(1) NOT NULL DEFAULT '0',
   `default_preparation_minutes` smallint unsigned DEFAULT NULL,
+  `delivery_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `pickup_enabled` tinyint(1) NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_branches_id_store` (`id`,`store_id`),
   KEY `idx_branches_city_status` (`city_id`,`is_active`,`is_accepting_orders`),
@@ -616,6 +618,8 @@ CREATE TABLE `driver_cash_settlements` (
   `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',
   `settled_by_admin_id` bigint unsigned DEFAULT NULL,
   `settled_at` timestamp NULL DEFAULT NULL,
+  `requested_at` timestamp NULL DEFAULT NULL,
+  `completion` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
@@ -1517,6 +1521,7 @@ CREATE TABLE `order_payments` (
   `status` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
   `paid_at` timestamp NULL DEFAULT NULL,
   `collected_by_driver_id` bigint unsigned DEFAULT NULL,
+  `collected_by_branch_id` bigint unsigned DEFAULT NULL,
   `driver_cash_settlement_id` bigint unsigned DEFAULT NULL,
   `provider` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `provider_reference` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -1530,13 +1535,40 @@ CREATE TABLE `order_payments` (
   KEY `fk_op_currency` (`currency_id`),
   KEY `fk_op_settlement` (`driver_cash_settlement_id`),
   KEY `idx_op_driver_settlement` (`collected_by_driver_id`,`status`,`driver_cash_settlement_id`),
+  KEY `fk_op_collected_branch` (`collected_by_branch_id`),
+  CONSTRAINT `fk_op_collected_branch` FOREIGN KEY (`collected_by_branch_id`) REFERENCES `branches` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_op_currency` FOREIGN KEY (`currency_id`) REFERENCES `currencies` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_op_driver` FOREIGN KEY (`collected_by_driver_id`) REFERENCES `drivers` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_op_method` FOREIGN KEY (`payment_method_id`) REFERENCES `payment_methods` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_op_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_op_settlement` FOREIGN KEY (`driver_cash_settlement_id`) REFERENCES `driver_cash_settlements` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `chk_op_amounts` CHECK (((`amount` > 0) and (`collected_amount` >= 0) and (`reversed_amount` >= 0) and (`refunded_amount` >= 0) and (`collected_amount` <= `amount`) and ((`reversed_amount` + `refunded_amount`) <= `collected_amount`))),
+  CONSTRAINT `chk_op_one_collector` CHECK (((`collected_by_driver_id` is null) or (`collected_by_branch_id` is null))),
   CONSTRAINT `chk_op_status` CHECK ((`status` in (_utf8mb4'pending',_utf8mb4'paid',_utf8mb4'failed',_utf8mb4'cancelled',_utf8mb4'reversed')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_pickups`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_pickups` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `code` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `failed_attempts` smallint unsigned NOT NULL DEFAULT '0',
+  `locked_until` timestamp NULL DEFAULT NULL,
+  `reminded_at` timestamp NULL DEFAULT NULL,
+  `collected_at` timestamp NULL DEFAULT NULL,
+  `verification` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmed_by_type` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `confirmed_by_id` bigint unsigned DEFAULT NULL,
+  `override_reason` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_opk_order` (`order_id`),
+  CONSTRAINT `fk_opk_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_opk_collected` CHECK ((((`collected_at` is null) and (`verification` is null)) or ((`collected_at` is not null) and (`verification` in (_utf8mb4'code',_utf8mb4'override')) and (`confirmed_by_type` in (_utf8mb4'store',_utf8mb4'admin')) and (`confirmed_by_id` is not null)))),
+  CONSTRAINT `chk_opk_override` CHECK (((`verification` is null) or (`verification` <> _utf8mb4'override') or ((`confirmed_by_type` = _utf8mb4'admin') and (`override_reason` is not null))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `order_ratings`;
@@ -1669,6 +1701,7 @@ CREATE TABLE `orders` (
   `delivery_distance_km` decimal(8,3) NOT NULL,
   `distance_method` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL,
   `type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fulfillment_method` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'delivery',
   `scheduled_for` timestamp NULL DEFAULT NULL,
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
   `urgent_at` timestamp NULL DEFAULT NULL,
@@ -1737,6 +1770,7 @@ CREATE TABLE `orders` (
   KEY `idx_orders_dispatch_state` (`dispatch_state`,`status`),
   KEY `idx_orders_created_at` (`created_at`),
   KEY `idx_orders_status_delivered` (`status`,`delivered_at`),
+  KEY `idx_orders_fulfillment` (`fulfillment_method`,`status`),
   CONSTRAINT `fk_orders_accepted_admin` FOREIGN KEY (`accepted_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_orders_address` FOREIGN KEY (`user_address_id`) REFERENCES `user_addresses` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_orders_area` FOREIGN KEY (`delivery_area_id`) REFERENCES `delivery_areas` (`id`) ON DELETE RESTRICT,
@@ -1755,7 +1789,9 @@ CREATE TABLE `orders` (
   CONSTRAINT `chk_orders_dispatch_accepted_only` CHECK (((`dispatch_state` is null) or (`status` = _utf8mb4'accepted'))),
   CONSTRAINT `chk_orders_dispatch_state` CHECK (((`dispatch_state` is null) or (`dispatch_state` in (_utf8mb4'offering',_utf8mb4'no_driver')))),
   CONSTRAINT `chk_orders_free_delivery` CHECK (((`free_delivery_applied` = 0) or ((`plus_cycle_id` is not null) and (`delivery_fee` = 0)))),
+  CONSTRAINT `chk_orders_fulfillment` CHECK ((`fulfillment_method` in (_utf8mb4'delivery',_utf8mb4'pickup'))),
   CONSTRAINT `chk_orders_no_driver_since` CHECK ((((coalesce(`dispatch_state`,_utf8mb4'') = _utf8mb4'no_driver') and (`no_driver_since` is not null)) or ((coalesce(`dispatch_state`,_utf8mb4'') <> _utf8mb4'no_driver') and (`no_driver_since` is null)))),
+  CONSTRAINT `chk_orders_pickup` CHECK (((`fulfillment_method` = _utf8mb4'delivery') or ((`driver_id` is null) and (`delivery_fee` = 0) and (`delivery_fee_original` = 0) and (`free_delivery_applied` = 0) and (`dispatch_state` is null) and (`status` in (_utf8mb4'pending',_utf8mb4'accepted',_utf8mb4'delivered',_utf8mb4'cancelled'))))),
   CONSTRAINT `chk_orders_rate` CHECK ((`exchange_rate` > 0)),
   CONSTRAINT `chk_orders_restaurant_terms` CHECK (((`restaurant_payable_amount` is null) or ((`restaurant_payable_amount` >= 0) and (`restaurant_discount_amount` >= 0) and (`restaurant_discount_base` >= 0) and (`platform_retained_discount_amount` >= 0) and (`platform_subsidy_amount` >= 0)))),
   CONSTRAINT `chk_orders_schedule` CHECK (((`type` = _utf8mb4'scheduled') = (`scheduled_for` is not null))),
@@ -2444,6 +2480,70 @@ CREATE TABLE `store_packages` (
   KEY `idx_sp_store_active` (`store_id`,`is_active`),
   CONSTRAINT `fk_sp_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `chk_sp_price` CHECK (((`price_amount` >= 0) and (`price_currency` in (_utf8mb4'USD',_utf8mb4'SYP'))))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `store_settlement_entries`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `store_settlement_entries` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `store_id` bigint unsigned NOT NULL,
+  `branch_id` bigint unsigned DEFAULT NULL,
+  `order_id` bigint unsigned DEFAULT NULL,
+  `currency_id` bigint unsigned NOT NULL,
+  `type` varchar(16) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `restaurant_payable` decimal(18,4) NOT NULL DEFAULT '0.0000',
+  `customer_cash` decimal(18,4) NOT NULL DEFAULT '0.0000',
+  `amount` decimal(18,4) NOT NULL,
+  `note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `idempotency_key` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `created_by_admin_id` bigint unsigned DEFAULT NULL,
+  `store_settlement_id` bigint unsigned DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_sse_key` (`idempotency_key`),
+  KEY `fk_sse_branch` (`branch_id`),
+  KEY `fk_sse_order` (`order_id`),
+  KEY `fk_sse_currency` (`currency_id`),
+  KEY `fk_sse_admin` (`created_by_admin_id`),
+  KEY `fk_sse_settlement` (`store_settlement_id`),
+  KEY `idx_sse_balance` (`store_id`,`currency_id`,`store_settlement_id`),
+  CONSTRAINT `fk_sse_admin` FOREIGN KEY (`created_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_sse_branch` FOREIGN KEY (`branch_id`) REFERENCES `branches` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_sse_currency` FOREIGN KEY (`currency_id`) REFERENCES `currencies` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_sse_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_sse_settlement` FOREIGN KEY (`store_settlement_id`) REFERENCES `store_settlements` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_sse_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_sse_adjustment` CHECK (((`type` <> _utf8mb4'adjustment') or ((`amount` <> 0) and (`note` is not null) and (`created_by_admin_id` is not null)))),
+  CONSTRAINT `chk_sse_sale` CHECK (((`type` <> _utf8mb4'pickup_sale') or ((`order_id` is not null) and (`restaurant_payable` >= 0) and (`customer_cash` >= 0) and (`amount` = (`restaurant_payable` - `customer_cash`))))),
+  CONSTRAINT `chk_sse_type` CHECK ((`type` in (_utf8mb4'pickup_sale',_utf8mb4'adjustment')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `store_settlements`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `store_settlements` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `store_id` bigint unsigned NOT NULL,
+  `currency_id` bigint unsigned NOT NULL,
+  `entries_count` int unsigned NOT NULL,
+  `amount` decimal(18,4) NOT NULL,
+  `reference` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `note` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `idempotency_key` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `settled_by_admin_id` bigint unsigned NOT NULL,
+  `settled_at` timestamp NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_ss_key` (`idempotency_key`),
+  KEY `fk_ss_store` (`store_id`),
+  KEY `fk_ss_currency` (`currency_id`),
+  KEY `fk_ss_admin` (`settled_by_admin_id`),
+  CONSTRAINT `fk_ss_admin` FOREIGN KEY (`settled_by_admin_id`) REFERENCES `admins` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_ss_currency` FOREIGN KEY (`currency_id`) REFERENCES `currencies` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_ss_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `store_store_category`;

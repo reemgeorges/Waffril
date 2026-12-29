@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '@/app/api';
 import { isApiError } from '@/shared/api/errors';
-import type { AddCartItemInput, Cart, CheckoutInput, Order } from '@/shared/api/types';
+import type { AddCartItemInput, Cart, CheckoutInput, FulfillmentMethod, Order } from '@/shared/api/types';
 import { useAuth } from '@/shared/auth/AuthProvider';
 
 export const CARTS_KEY = ['carts'] as const;
@@ -116,18 +116,39 @@ export function useCheckout() {
  */
 export type CartBlocker = 'empty' | 'unavailable' | 'issue' | 'notCovered' | 'minOrder' | null;
 
-export function cartBlocker(cart: Cart): CartBlocker {
+/** Ways this cart can be handed over; an older server knows delivery only. */
+export function cartMethods(cart: Cart): FulfillmentMethod[] {
+  return cart.fulfillment?.methods ?? ['delivery'];
+}
+
+/** The first offered way without a blocker (delivery first), else the first offered one. */
+export function defaultMethod(cart: Cart): FulfillmentMethod {
+  const methods = cartMethods(cart);
+  return methods.find((m) => cartBlocker(cart, m) === null) ?? methods[0] ?? 'delivery';
+}
+
+export function cartBlocker(cart: Cart, method: FulfillmentMethod = 'delivery'): CartBlocker {
   if (!cartLineCount(cart)) return 'empty';
   if (cart.items.some((i) => !i.is_available) || (cart.packages ?? []).some((p) => !p.is_available))
     return 'unavailable';
-  if (!cart.preview || cart.issue) return 'issue';
+  if (!cart.preview || cart.issue || !cartMethods(cart).includes(method)) return 'issue';
+  if (method === 'pickup') {
+    const quote = cart.fulfillment?.pickup?.quote;
+    if (!quote) return 'issue';
+    return quote.meets_min_order ? null : 'minOrder';
+  }
   if (!cart.preview.delivery_covered) return 'notCovered';
   if (cart.preview.meets_min_order === false) return 'minOrder';
   return null;
 }
 
 /** The total the customer is shown for a free-delivery choice (server values only). */
-export function quotedTotal(cart: Cart, useFreeDelivery: boolean): string | null {
+export function quotedTotal(
+  cart: Cart,
+  useFreeDelivery: boolean,
+  method: FulfillmentMethod = 'delivery',
+): string | null {
+  if (method === 'pickup') return cart.fulfillment?.pickup?.quote?.total ?? null;
   const p = cart.preview;
   if (!p) return null;
   if (p.free_delivery_available && !useFreeDelivery && p.without_free_delivery) return p.without_free_delivery.total;

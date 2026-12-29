@@ -10,6 +10,7 @@ use App\Models\OrderCancellationRequest;
 use App\Models\User;
 use App\Services\Order\OrderAdminService;
 use App\Services\Order\OrderItemDiscount;
+use App\Services\Order\PickupService;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
 use App\Support\Settings\PlatformSettings;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\DB;
  */
 class CustomerOrderService
 {
-    public const WITH = ['branch.store', 'currency', 'items.options', 'items.offer', 'payments.method', 'statusHistories', 'cancellation', 'cancellationRequests', 'refunds', 'driver', 'orderRating', 'driverRating'];
+    public const WITH = ['branch.store', 'currency', 'items.options', 'items.offer', 'payments.method', 'statusHistories', 'cancellation', 'cancellationRequests', 'refunds', 'driver', 'orderRating', 'driverRating', 'fulfilment', 'pickup'];
 
     public function own(User $user, int|string $orderId): Order
     {
@@ -109,7 +110,12 @@ class CustomerOrderService
             'id' => $order->id,
             'order_number' => $order->order_number,
             'status' => $order->status->value,
-            'status_label' => $order->status->publicLabel(),
+            // Self-pickup: the restaurant's own steps, never a driver's.
+            'status_label' => $order->isPickup() ? __('fulfilment.customer_pickup.stages.'.PickupService::stage($order)) : $order->status->publicLabel(),
+            // 2027-01-02: `delivery` (every older order) or `pickup`; `pickup` is null for a delivery.
+            'fulfillment_method' => $order->fulfillment_method,
+            'fulfillment_method_label' => __('fulfilment.fulfillment_methods.'.$order->fulfillment_method),
+            'pickup' => $order->isPickup() ? PickupService::forCustomer($order, withCode: $detailed) : null,
             'type' => $order->type,
             'type_label' => Label::of('order_type', $order->type),
             'scheduled_for' => $order->scheduled_for?->toIso8601String(),
@@ -175,19 +181,20 @@ class CustomerOrderService
                 'free_delivery_applied' => (bool) $order->free_delivery_applied, 'total' => $fmt($order->total),
             ],
             'payments' => $order->payments->map(fn ($p) => [
-                'method' => $p->method?->code, 'method_label' => $p->method?->name, 'amount' => $fmt($p->amount), 'status' => $p->status, 'status_label' => Label::of('payment_status', $p->status),
+                'method' => $p->method?->code, 'method_label' => PickupService::methodLabel($order, $p), 'amount' => $fmt($p->amount), 'status' => $p->status, 'status_label' => Label::of('payment_status', $p->status),
                 'collected' => $fmt($p->collected_amount), 'reversed' => $fmt($p->reversed_amount), 'refunded' => $fmt($p->refunded_amount),
             ])->values(),
             'refunds' => $order->refunds->map(fn ($r) => ['amount' => $fmt($r->amount), 'reason' => $r->reason_code, 'reason_label' => Label::of('cancellation_reason', $r->reason_code), 'created_at' => $r->created_at?->toIso8601String()])->values(),
             'delivery' => [
-                'address' => $order->delivery_address, 'lat' => $order->delivery_lat !== null ? (float) $order->delivery_lat : null,
+                // Same shape for a self-pickup order (older apps read it): it names the branch.
+                'address' => $order->isPickup() ? ['label' => __('fulfilment.fulfillment_methods.pickup'), 'line' => $order->branch?->address] : $order->delivery_address, 'lat' => $order->delivery_lat !== null ? (float) $order->delivery_lat : null,
                 'lng' => $order->delivery_lng !== null ? (float) $order->delivery_lng : null, 'distance_km' => (float) $order->delivery_distance_km,
                 'notes' => $order->customer_notes,
             ],
             'driver' => $active && $order->driver ? ['first_name' => strtok((string) $order->driver->name, ' '), 'vehicle_type' => $order->driver->vehicle_type] : null,
             'driver_arrived_at' => $order->driver_arrived_at?->toIso8601String(),
             'realtime_channel' => $active || $order->status === OrderStatus::Pending || $order->status === OrderStatus::Accepted ? 'order.'.$order->id : null,
-            'status_history' => $order->statusHistories->sortBy('id')->map(fn ($h) => ['from' => $h->from_status, 'from_label' => $h->from_status ? OrderStatus::tryFrom($h->from_status)?->publicLabel() : null, 'to' => $h->to_status, 'to_label' => OrderStatus::tryFrom((string) $h->to_status)?->publicLabel(), 'at' => $h->created_at?->toIso8601String()])->values(),
+            'status_history' => $order->statusHistories->sortBy('id')->map(fn ($h) => ['from' => $h->from_status, 'from_label' => $h->from_status ? OrderStatus::tryFrom($h->from_status)?->publicLabel() : null, 'to' => $h->to_status, 'to_label' => $order->isPickup() && $h->to_status === OrderStatus::Delivered->value ? __('fulfilment.customer_pickup.stages.collected') : OrderStatus::tryFrom((string) $h->to_status)?->publicLabel(), 'at' => $h->created_at?->toIso8601String()])->values(),
             'cancellation' => $order->cancellation ? ['by' => $order->cancellation->cancelled_by, 'by_label' => Label::of('order_actor', $order->cancellation->cancelled_by), 'reason' => $order->cancellation->reason_code, 'reason_label' => Label::of('cancellation_reason', $order->cancellation->reason_code), 'at' => $order->cancellation->created_at?->toIso8601String()] : null,
             'cancellation_requests' => $order->cancellationRequests->map(fn ($r) => ['status' => $r->status, 'status_label' => Label::of('request_status', $r->status), 'note' => $r->customer_note, 'admin_note' => $r->admin_note, 'created_at' => $r->created_at?->toIso8601String()])->values(),
         ];

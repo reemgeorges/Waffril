@@ -19,6 +19,11 @@ class Order extends BasePlatformModel
 
     public const TYPE_SCHEDULED = 'scheduled';
 
+    /** 2027-01-02: a driver brings the order, or the customer collects it from the branch. */
+    public const METHOD_DELIVERY = 'delivery';
+
+    public const METHOD_PICKUP = 'pickup';
+
     /** Dispatch (delivery offers, 2026-11-10): an offer is out or being chosen. */
     public const DISPATCH_OFFERING = 'offering';
 
@@ -40,6 +45,7 @@ class Order extends BasePlatformModel
         'delivery_distance_km' => 'delivery_distance_km',
         'distance_method' => 'distance_method',
         'type' => 'type',
+        'fulfillment_method' => 'fulfillment_method',
         'scheduled_for' => 'scheduled_for',
         'status' => 'status',
         'base_currency_id' => 'base_currency_id',
@@ -107,6 +113,29 @@ class Order extends BasePlatformModel
         'no_driver_since' => 'datetime',
         'no_driver_alerted_at' => 'datetime',
     ];
+
+    public function isPickup(): bool
+    {
+        return $this->fulfillment_method === self::METHOD_PICKUP;
+    }
+
+    /** The status in words that fit the order: a collected order was never "delivered". */
+    public function statusLabel(?string $locale = null): string
+    {
+        return $this->isPickup() && $this->status === OrderStatus::Delivered
+            ? __('fulfilment.customer_pickup.stages.collected', [], $locale) : __('admin.order_status.'.$this->status->value, [], $locale);
+    }
+
+    /** Self-pickup orders only: the code and the handover. */
+    public function pickup(): HasOne
+    {
+        return $this->hasOne(OrderPickup::class);
+    }
+
+    public function storeSettlementEntries(): HasMany
+    {
+        return $this->hasMany(StoreSettlementEntry::class);
+    }
 
     public function user(): BelongsTo
     {

@@ -130,9 +130,23 @@ return [
             'already_confirmed' => 'The restaurant payment was already confirmed with a different amount.',
         ],
         // 2026-12-20: driver trips.
+        'settlement' => [
+            'completed_automatically' => 'Settlement completed automatically. No outstanding amounts are due.',
+            'already_settled' => 'This day is already settled and nothing new has happened.',
+            'pending_review' => 'Your settlement request was sent to the administration for review.',
+            'unresolved' => [
+                'cash_to_collect' => 'Cash still to collect from customers',
+                'restaurant_payment_pending' => 'Restaurant payments not confirmed',
+                'restaurant_payment_hold' => 'Restaurant payments being checked',
+                'trip_earnings_unsettled' => 'Trip earnings not paid yet',
+            ],
+        ],
         'trip' => [
             'none' => 'You have no open trip.',
             'orders_open' => 'Finish or hand over your open orders first.',
+            'orders_open_return' => 'You still have unfinished orders. Please complete all your orders before returning to the office.',
+            'return_recorded' => 'The trip is complete and the return distance to the office is recorded.',
+            'return_pending' => 'The trip is complete. The return distance will be recorded automatically when the routing service is available.',
             'already_returning' => 'You are already returning to the office.',
             'not_returning' => 'Start the return to the office first.',
             'return_required' => 'This trip must end at the office. Choose “Return to office”.',
@@ -248,6 +262,9 @@ return [
         'wallet_insufficient' => 'Your wallet balance in :currency is :balance.',
         'currency_not_payable' => 'Orders cannot be paid in this currency.',
         'checkout_conflict' => 'This checkout key was already used for a different cart.',
+        'pickup_not_offered' => 'This branch does not offer pickup now.',
+        'delivery_not_offered' => 'This branch does not deliver. Choose pickup from the restaurant.',
+        'pickup_branch_mismatch' => 'The chosen pickup branch is not the branch of this cart. Check the branch and try again.',
         'order_placed' => 'Order placed.',
         'order_cancelled' => 'Order cancelled.',
         'cancel_not_allowed' => 'This order can no longer be cancelled directly. Send a cancellation request instead.',

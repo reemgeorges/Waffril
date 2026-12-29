@@ -82,6 +82,12 @@ export function StorePage() {
               {t('plusStoreDiscountLine', { percent: `⁦${plus}%⁩` })}
             </span>
           ) : null}
+          {b.fulfillment?.pickup ? (
+            <span className="flex items-center gap-1 text-accent">
+              <Icon name="store" className="size-4" />
+              {b.fulfillment.delivery ? t('pickupOffered') : t('pickupOnly')}
+            </span>
+          ) : null}
           {b.min_order ? (
             <span className="flex items-center gap-1 text-muted">
               <Icon name="bag" className="size-4" />

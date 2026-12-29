@@ -11,6 +11,7 @@ use App\Models\OrderFulfilmentEvent;
 use App\Models\OrderIssue;
 use App\Models\OrderItem;
 use App\Models\StoreAccount;
+use App\Services\Order\PickupService;
 use App\Support\Fulfilment\FulfilmentPolicy;
 use App\Support\Localization\Label;
 use App\Support\StoreApp\StorePermissions;
@@ -24,12 +25,13 @@ use Illuminate\Support\Collection;
  * Timestamps are UTC ISO 8601 and every payload with a countdown carries
  * `server_time`: clients compute the remaining time from the two, never
  * from the phone's clock. Never returns the customer's name, phone,
- * address, position or any amount to a store.
+ * address or position to a store, and no amount except what the customer
+ * still pays at the counter for a self-pickup order.
  */
 final class FulfilmentPresenter
 {
     /** Relations store lists and details need (no N+1). */
-    public const STORE_WITH = ['fulfilment', 'branch', 'driver', 'openIssue.item', 'items.options'];
+    public const STORE_WITH = ['fulfilment', 'branch', 'driver', 'openIssue.item', 'items.options', 'currency', 'payments.method', 'pickup'];
 
     /* ---- Shared ---- */
 
@@ -68,7 +70,7 @@ final class FulfilmentPresenter
     public static function conflict(Order $order, OrderFulfilment $f): array
     {
         return [
-            'order_id' => (int) $order->id, 'order_number' => $order->order_number, 'order_status' => $order->status->value,
+            'order_id' => (int) $order->id, 'order_number' => $order->order_number, 'order_status' => $order->status->value, 'fulfillment_method' => $order->fulfillment_method,
             'fulfilment' => self::state($f), 'server_time' => now()->toIso8601String(),
         ];
     }
@@ -81,6 +83,8 @@ final class FulfilmentPresenter
     public static function pickupProgress(Order $order, ?OrderFulfilment $f, ?bool $offerPending = null): string
     {
         return match (true) {
+            // Self-pickup: no driver will ever come.
+            $order->isPickup() => $order->status === OrderStatus::Delivered ? 'collected_by_customer' : 'customer',
             in_array($order->status, [OrderStatus::PickedUp, OrderStatus::DriverArrived, OrderStatus::Delivered], true) => 'collected',
             $order->status === OrderStatus::Assigned && $f?->store_arrived_at !== null => 'arrived_at_store',
             $order->status === OrderStatus::Assigned && $f?->store_en_route_at !== null => 'en_route',
@@ -103,6 +107,9 @@ final class FulfilmentPresenter
         $data = [
             'id' => (int) $order->id,
             'order_number' => $order->order_number,
+            // `delivery`: a driver collects it. `pickup`: the customer does (see customer_pickup).
+            'fulfillment_method' => $order->fulfillment_method,
+            'fulfillment_method_label' => __('fulfilment.fulfillment_methods.'.$order->fulfillment_method),
             'type' => $order->type,
             'type_label' => Label::of('order_type', $order->type),
             'scheduled_for' => self::iso($order->scheduled_for),
@@ -118,6 +125,7 @@ final class FulfilmentPresenter
                 'assigned_at' => $assigned ? self::iso($order->assigned_at) : null,
                 'arrived_at_store_at' => $assigned ? self::iso($f->store_arrived_at) : null,
             ],
+            'customer_pickup' => $order->isPickup() ? PickupService::forStore($order) : null,
             'issue' => self::issue($order->openIssue, $order),
             'allowed_actions' => self::storeActions($order, $f, $account),
             'server_time' => $now->toIso8601String(),
@@ -159,7 +167,10 @@ final class FulfilmentPresenter
                 in_array(StorePermissions::ORDERS_ESTIMATE, $may, true) ? 'change_estimate' : null,
                 $confirm && $order->openIssue === null ? 'report_issue' : null,
             ],
-            FulfilmentState::Ready => [$confirm && $order->openIssue === null ? 'report_issue' : null],
+            FulfilmentState::Ready => [
+                $order->isPickup() && in_array(StorePermissions::ORDERS_READY, $may, true) ? 'hand_over' : null,
+                $confirm && $order->openIssue === null ? 'report_issue' : null,
+            ],
             default => [],
         }));
     }
@@ -214,7 +225,7 @@ final class FulfilmentPresenter
      */
     public static function storeTimeline(Order $order): array
     {
-        $hidden = ['pickup_refused', 'pickup_authorized'];
+        $hidden = ['pickup_refused', 'pickup_authorized', 'pickup_code_refused'];
 
         return OrderFulfilmentEvent::query()->where('order_id', $order->id)->whereNotIn('type', $hidden)->orderBy('id')->limit(200)->get()
             ->map(fn (OrderFulfilmentEvent $e) => [

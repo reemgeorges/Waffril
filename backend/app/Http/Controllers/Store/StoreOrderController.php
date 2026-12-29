@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Store;
 
 use App\Http\Requests\Model\StoreApp\StoreConfirmRequest;
 use App\Http\Requests\Model\StoreApp\StoreEstimateRequest;
+use App\Http\Requests\Model\StoreApp\StoreHandoverRequest;
 use App\Http\Requests\Model\StoreApp\StoreIssueRequest;
 use App\Http\Requests\Model\StoreApp\StoreOrderListRequest;
 use App\Http\Requests\Model\StoreApp\StoreReadyRequest;
@@ -130,6 +131,16 @@ class StoreOrderController extends StoreController
             $this->fulfilment->markReadyByStore($this->account($request), (int) $order, $request->input('operation_id'));
 
             return ['message' => __('fulfilment.messages.ready')] + $this->present($request, (int) $order);
+        });
+    }
+
+    /** Self-pickup: the customer is at the counter and gave the order's code. */
+    public function handover(StoreHandoverRequest $request, string $order)
+    {
+        return $this->respond(function () use ($request, $order) {
+            $this->fulfilment->handOverByStore($this->account($request), (int) $order, (string) $request->input('code'), $request->boolean('cash_received'), $request->input('operation_id'));
+
+            return ['message' => __('fulfilment.messages.handed_over')] + $this->present($request, (int) $order);
         });
     }
 

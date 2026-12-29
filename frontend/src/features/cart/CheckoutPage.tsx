@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { isApiError } from '@/shared/api/errors';
-import type { Cart } from '@/shared/api/types';
+import type { Cart, FulfillmentMethod } from '@/shared/api/types';
 import { formatPercent, isPositive, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { Switch, TextArea } from '@/shared/ui/Field';
@@ -11,7 +11,17 @@ import { Icon } from '@/shared/ui/Icon';
 import { EmptyState, Img, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState, Spinner } from '@/shared/ui/states';
 import { useCustomerContext } from '../account/api';
-import { CARTS_KEY, cartBlocker, fetchCart, quotedTotal, useCarts, useCheckout } from './api';
+import { PickupLocation } from '../orders/PickupCard';
+import {
+  CARTS_KEY,
+  cartBlocker,
+  cartMethods,
+  defaultMethod,
+  fetchCart,
+  quotedTotal,
+  useCarts,
+  useCheckout,
+} from './api';
 import { AmountSummary, blockerMessage } from './CartPage';
 
 /** RFC 4122 v4 from the platform CSPRNG. */
@@ -32,6 +42,7 @@ type Problem = { kind: 'pricesChanged' } | { kind: 'retrySafe' } | { kind: 'fail
  * - one Idempotency-Key per checkout screen, reused on every retry (a replay returns the same order);
  * - the cart is re-read right before submitting; a changed total stops and shows the new prices;
  * - body = what the app sends: address_id, use_free_delivery, notes (no wallet part, as in the app);
+ * - self-pickup (2027-01-02), only when the branch offers it: no address, no fee, cash at the restaurant;
  * - payment = cash on delivery covers the whole total (the app offers no wallet part). No online payment.
  */
 export function CheckoutPage() {
@@ -46,6 +57,7 @@ export function CheckoutPage() {
   const errorMessage = useErrorMessage();
   const [idempotencyKey] = useState(newIdempotencyKey);
   const [useFreeDelivery, setUseFreeDelivery] = useState(true);
+  const [chosen, setChosen] = useState<FulfillmentMethod | null>(null);
   const [notes, setNotes] = useState('');
   const [problem, setProblem] = useState<Problem>(null);
   const [verifying, setVerifying] = useState(false);
@@ -72,12 +84,16 @@ export function CheckoutPage() {
 
   const address = context.data.selected_address;
   const preview = cart.preview;
-  const blocker = cartBlocker(cart);
-  const freeAvailable = Boolean(preview?.free_delivery_available);
+  const methods = cartMethods(cart);
+  const method = chosen && methods.includes(chosen) ? chosen : defaultMethod(cart);
+  const isPickup = method === 'pickup';
+  const place = cart.fulfillment?.pickup ?? null;
+  const blocker = cartBlocker(cart, method);
+  const freeAvailable = !isPickup && Boolean(preview?.free_delivery_available);
   const busy = verifying || checkout.isPending;
 
   async function placeOrder(current: Cart) {
-    if (!address) return;
+    if (!isPickup && !address) return;
     setProblem(null);
     setVerifying(true);
     let fresh: Cart;
@@ -91,9 +107,9 @@ export function CheckoutPage() {
       return;
     }
     setVerifying(false);
-    const before = quotedTotal(current, useFreeDelivery);
-    const after = quotedTotal(fresh, useFreeDelivery);
-    if (before !== after || cartBlocker(fresh)) {
+    const before = quotedTotal(current, useFreeDelivery, method);
+    const after = quotedTotal(fresh, useFreeDelivery, method);
+    if (before !== after || cartBlocker(fresh, method)) {
       queryClient.setQueryData<Cart[]>(CARTS_KEY, (list) => (list ?? []).map((c) => (c.id === fresh.id ? fresh : c)));
       setProblem({ kind: 'pricesChanged' });
       return;
@@ -104,8 +120,12 @@ export function CheckoutPage() {
         cartId: current.id,
         idempotencyKey,
         input: {
-          address_id: address.id,
-          use_free_delivery: freeAvailable ? useFreeDelivery : false,
+          ...(isPickup
+            ? { fulfillment_method: 'pickup' as const, pickup_branch_id: current.branch.id }
+            : {
+                ...(address ? { address_id: address.id } : {}),
+                use_free_delivery: freeAvailable ? useFreeDelivery : false,
+              }),
           ...(trimmed ? { notes: trimmed } : {}),
         },
       },
@@ -124,9 +144,9 @@ export function CheckoutPage() {
     );
   }
 
-  const quote = preview ? quotedTotal(cart, useFreeDelivery) : null;
+  const quote = preview ? quotedTotal(cart, useFreeDelivery, method) : null;
   const plusExhaustedPercent =
-    !freeAvailable && isPositive(preview?.plus_delivery_discount ?? null)
+    !isPickup && !freeAvailable && isPositive(preview?.plus_delivery_discount ?? null)
       ? formatPercent(preview?.plus_delivery_discount_percent ?? null)
       : '';
   const muted = 'text-[13px] text-muted';
@@ -135,27 +155,68 @@ export function CheckoutPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t('checkoutTitle')} eyebrow={t('checkoutEyebrow')} back="/cart" />
       <div className="relative -mt-10 flex flex-col gap-3 pb-4">
-        <section className="card rounded-[20px] p-4" aria-labelledby="co-address">
-          <div className="flex items-center gap-2">
-            <h2 id="co-address" className="flex-1 text-[15px] font-bold">
-              {address ? t('deliverTo', { label: address.label || address.city?.name || '' }) : t('checkoutNoAddress')}
+        {methods.includes('pickup') ? (
+          <fieldset className="card rounded-[20px] p-4" disabled={busy}>
+            <legend className="float-start mb-2 w-full text-[15px] font-bold">{t('fulfillmentTitle')}</legend>
+            <div className="clear-both grid gap-2 sm:grid-cols-2">
+              {methods.map((m) => (
+                <label
+                  key={m}
+                  className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-chip border p-3 text-sm font-bold ${m === method ? 'border-accent bg-chip' : 'border-line'}`}
+                >
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    value={m}
+                    checked={m === method}
+                    onChange={() => {
+                      setChosen(m);
+                      setProblem(null);
+                    }}
+                    className="size-5 accent-[var(--color-accent)]"
+                  />
+                  <span className="flex-1">{m === 'pickup' ? t('pickupTitle') : t('deliveryTitle')}</span>
+                  <Icon name={m === 'pickup' ? 'store' : 'truck'} className="size-5 text-accent" />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+        {isPickup ? (
+          <section className="card rounded-[20px] p-4" aria-labelledby="co-pickup">
+            <h2 id="co-pickup" className="mb-1 text-[15px] font-bold">
+              {t('pickupFrom')}
             </h2>
-            <Link
-              to="/account/addresses"
-              className="rounded-chip bg-chip px-2.5 py-1.5 text-[13px] font-bold text-muted"
-            >
-              {address ? t('changeAddress') : t('addressAdd')}
-            </Link>
-            <span className="flex size-9 items-center justify-center rounded-full bg-chip text-accent">
-              <Icon name={addressIcon(address?.label)} className="size-[18px]" />
-            </span>
-          </div>
-          {address ? (
-            <p className={`mt-1 font-bold ${muted}`}>
-              {[address.city?.name, address.address_line, address.details].filter(Boolean).join(' · ')}
-            </p>
-          ) : null}
-        </section>
+            <PickupLocation location={place} />
+            {place?.estimated_preparation_minutes ? (
+              <p className={`mt-2 ${muted}`}>{t('pickupEstimate', { count: place.estimated_preparation_minutes })}</p>
+            ) : null}
+          </section>
+        ) : (
+          <section className="card rounded-[20px] p-4" aria-labelledby="co-address">
+            <div className="flex items-center gap-2">
+              <h2 id="co-address" className="flex-1 text-[15px] font-bold">
+                {address
+                  ? t('deliverTo', { label: address.label || address.city?.name || '' })
+                  : t('checkoutNoAddress')}
+              </h2>
+              <Link
+                to="/account/addresses"
+                className="rounded-chip bg-chip px-2.5 py-1.5 text-[13px] font-bold text-muted"
+              >
+                {address ? t('changeAddress') : t('addressAdd')}
+              </Link>
+              <span className="flex size-9 items-center justify-center rounded-full bg-chip text-accent">
+                <Icon name={addressIcon(address?.label)} className="size-[18px]" />
+              </span>
+            </div>
+            {address ? (
+              <p className={`mt-1 font-bold ${muted}`}>
+                {[address.city?.name, address.address_line, address.details].filter(Boolean).join(' · ')}
+              </p>
+            ) : null}
+          </section>
+        )}
 
         {problem ? (
           <section role="alert" className="card flex items-start gap-3 rounded-[20px] p-4">
@@ -202,8 +263,8 @@ export function CheckoutPage() {
                 <span className="size-2.5 rounded-full bg-accent" />
               </span>
               <div className="flex-1">
-                <p className="text-sm font-bold">{t('cashOnDelivery')}</p>
-                <p className={muted}>{t('cashOnDeliveryBody')}</p>
+                <p className="text-sm font-bold">{isPickup ? t('cashAtRestaurant') : t('cashOnDelivery')}</p>
+                <p className={muted}>{isPickup ? t('cashAtRestaurantBody') : t('cashOnDeliveryBody')}</p>
               </div>
               <div className="text-end">
                 <p className="text-xs text-muted">{t('amountLabel')}</p>
@@ -273,6 +334,7 @@ export function CheckoutPage() {
         {preview ? (
           <AmountSummary
             preview={preview}
+            pickup={isPickup ? place?.quote : null}
             useFreeDelivery={useFreeDelivery}
             title={t('finalAmount')}
             totalLabel={t('finalTotal')}
@@ -292,7 +354,7 @@ export function CheckoutPage() {
         <button
           type="button"
           className="btn-primary min-h-[52px] w-full justify-between text-base"
-          disabled={busy || Boolean(blocker) || !address || !preview}
+          disabled={busy || Boolean(blocker) || (!isPickup && !address) || !preview}
           aria-busy={busy}
           onClick={() => void placeOrder(cart)}
         >

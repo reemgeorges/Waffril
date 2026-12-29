@@ -119,6 +119,8 @@ export interface BranchSummary {
   is_open_now: boolean;
   is_accepting_orders: boolean;
   min_order: Price | null;
+  /** 2027-01-02 (additive): how this branch hands over an order. */
+  fulfillment?: { delivery: boolean; pickup: boolean; estimated_preparation_minutes?: number | null };
 }
 
 export interface OpeningHour {
@@ -302,6 +304,36 @@ export interface CartPreview {
   without_free_delivery?: DeliveryQuote | null;
 }
 
+/** 2027-01-02: self-pickup. Absent on an older server = delivery only. */
+export type FulfillmentMethod = 'delivery' | 'pickup';
+
+export interface PickupPlace {
+  branch_id: number;
+  branch_name: string | null;
+  store_name: string | null;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  phone: string | null;
+  estimated_preparation_minutes?: number | null;
+}
+
+/** The same cart collected at the restaurant: server totals without any delivery fee. */
+export interface PickupQuote {
+  currency: string;
+  subtotal: string;
+  offer_discount: string | null;
+  plus_discount: string | null;
+  delivery_fee: string;
+  total: string;
+  meets_min_order: boolean;
+}
+
+export interface CartFulfillment {
+  methods: FulfillmentMethod[];
+  pickup: (PickupPlace & { quote: PickupQuote | null }) | null;
+}
+
 export interface Cart {
   id: number;
   branch: { id: number; name: string; store: StoreSummary };
@@ -310,6 +342,7 @@ export interface Cart {
   packages?: CartPackageLine[];
   preview: CartPreview | null;
   issue: string | null;
+  fulfillment?: CartFulfillment;
   updated_at?: string;
 }
 
@@ -322,8 +355,12 @@ export interface AddCartItemInput {
 }
 
 export interface CheckoutInput {
-  address_id: number;
-  use_free_delivery: boolean;
+  /** Delivery only; a self-pickup order needs none. */
+  address_id?: number;
+  use_free_delivery?: boolean;
+  fulfillment_method?: FulfillmentMethod;
+  /** The branch the customer confirmed; refused when the cart belongs to another one. */
+  pickup_branch_id?: number;
   wallet_amount?: 'max';
   notes?: string;
 }
@@ -413,6 +450,22 @@ export interface CancellationRequest {
   created_at: string;
 }
 
+export interface OrderPickup {
+  stage: 'submitted' | 'confirmed' | 'preparing' | 'ready_for_pickup' | 'collected' | 'cancelled' | string;
+  stage_label: string;
+  location: PickupPlace | null;
+  preparation_minutes: number | null;
+  expected_ready_at: string | null;
+  is_delayed: boolean;
+  ready_at: string | null;
+  collected_at: string | null;
+  payment: { method: string; method_label: string; currency: string; amount_due: string; collect_cash: boolean };
+  timeline: { key: string; label: string; done: boolean; at: string | null }[];
+  server_time: string;
+  /** Only in the order's details, while the order is open. */
+  code?: string | null;
+}
+
 export interface Order {
   id: number;
   order_number: string;
@@ -420,6 +473,9 @@ export interface Order {
   status_label: string;
   type?: string;
   type_label?: string;
+  fulfillment_method?: FulfillmentMethod;
+  fulfillment_method_label?: string;
+  pickup?: OrderPickup | null;
   scheduled_for: string | null;
   branch: { id: number; name: string; store: StoreSummary };
   currency: OrderCurrency;

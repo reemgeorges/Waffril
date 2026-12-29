@@ -7,6 +7,7 @@ use App\Filament\Resources\DriverCashSettlements\DriverCashSettlementResource;
 use App\Filament\Support\BusinessAction;
 use App\Models\Currency;
 use App\Models\Driver;
+use App\Models\DriverCashSettlement;
 use App\Models\OrderPayment;
 use App\Services\Currency\CurrencyPolicy;
 use App\Services\Driver\DriverCashSettlementService;
@@ -16,6 +17,8 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 class ListDriverCashSettlements extends ListRecords
@@ -51,6 +54,17 @@ class ListDriverCashSettlements extends ListRecords
                     Driver::findOrFail($data['driver_id']), Currency::findOrFail($data['currency_id']),
                     Carbon::parse($data['business_date'])->toDateString(), $admin,
                 ))),
+        ];
+    }
+
+    /** Waiting days first; closed ones (automatic ones included) in their own list. */
+    public function getTabs(): array
+    {
+        return [
+            'waiting' => Tab::make(__('admin.settlements.waiting'))->modifyQueryUsing(fn (Builder $query) => $query->where('status', '!=', DriverCashSettlement::STATUS_SETTLED))
+                ->badge(fn () => DriverCashSettlement::query()->where('status', '!=', DriverCashSettlement::STATUS_SETTLED)->count() ?: null)->badgeColor('warning'),
+            'completed' => Tab::make(__('admin.settlements.status_settled'))->modifyQueryUsing(fn (Builder $query) => $query->where('status', DriverCashSettlement::STATUS_SETTLED)),
+            'all' => Tab::make(__('admin.table.all')),
         ];
     }
 

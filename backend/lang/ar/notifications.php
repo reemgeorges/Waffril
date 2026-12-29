@@ -20,6 +20,13 @@ return [
             'cancellation_rejected' => 'تعذّرت الموافقة على طلب إلغاء :number.',
             'refunded' => 'تم تسجيل مبلغ مسترد لطلبك :number.',
         ],
+        'pickup' => [
+            'accepted' => 'تم تأكيد طلبك :number وبدأ تحضيره في :branch. سنخبرك عندما يجهز.',
+            'ready_for_pickup' => 'طلبك :number جاهز للاستلام من :branch. افتح الطلب وأعطِ المطعم رمز الاستلام.',
+            'pickup_time_changed' => 'تغيّر وقت جاهزية طلبك :number في :branch. افتح الطلب لمعرفة الوقت الجديد.',
+            'pickup_reminder' => 'طلبك :number ما زال بانتظارك في :branch.',
+            'collected' => 'تم استلام طلبك :number. بالهناء والعافية!',
+        ],
         'plus_title' => 'وفرلي بلس',
         'plus' => [
             'approved' => 'تمت الموافقة على طلبك في وفرلي بلس.',

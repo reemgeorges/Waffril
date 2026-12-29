@@ -15,6 +15,12 @@ class DriverCashSettlement extends BasePlatformModel
 
     public const STATUS_DISPUTED = 'disputed'; // Historical records only.
 
+    /** The driver asked, nobody owed anything: closed by the system (2027-01-01). */
+    public const COMPLETION_ZERO_AUTO = 'zero_balance_auto';
+
+    /** Nothing to hand over, closed by an administrator after a review. */
+    public const COMPLETION_ZERO_REVIEWED = 'zero_balance_reviewed';
+
     protected $fillable = [
         'driver_id' => 'driver_id',
         'currency_id' => 'currency_id',
@@ -38,6 +44,7 @@ class DriverCashSettlement extends BasePlatformModel
         'restaurant_paid_amount' => 'decimal:4',
         'reimbursed_amount' => 'decimal:4',
         'settled_at' => 'datetime',
+        'requested_at' => 'datetime',
     ];
 
     /**
@@ -68,6 +75,12 @@ class DriverCashSettlement extends BasePlatformModel
             ->minus((string) ($this->reimbursed_amount ?? '0'));
 
         return Money::toStorage($due->isLessThan(0) ? '0' : $due);
+    }
+
+    /** Neither the driver nor the platform owes anything for this day. */
+    public function isBalanced(): bool
+    {
+        return Money::of($this->remaining_amount)->isZero() && Money::of($this->reimbursement_due_amount)->isZero();
     }
 
     /** The restaurant payments attached to this day. */

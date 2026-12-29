@@ -144,6 +144,9 @@ class OrderOperationsPage extends Page implements HasTable
                 SelectFilter::make('driver')->label(__('admin.table.driver'))->searchable()
                     ->options(fn () => Driver::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $q, $id) => $q->where('orders.driver_id', $id))),
+                SelectFilter::make('fulfillment_method')->label(__('admin.pickup.method'))
+                    ->options([Order::METHOD_DELIVERY => __('fulfilment.fulfillment_methods.delivery'), Order::METHOD_PICKUP => __('fulfilment.fulfillment_methods.pickup')])
+                    ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn (Builder $q, $method) => $q->where('orders.fulfillment_method', $method))),
                 SelectFilter::make('state')->label(__('fulfilment.admin.operational_state'))->multiple()
                     ->options(collect(FulfilmentState::open())->push(FulfilmentState::Collected->value)->mapWithKeys(fn (string $s) => [$s => FulfilmentState::from($s)->label()])->all())
                     ->query(fn (Builder $query, array $data) => $query->when($data['values'] ?? null, fn (Builder $q, $values) => $q->whereIn('order_fulfilments.state', $values))),
@@ -168,6 +171,7 @@ class OrderOperationsPage extends Page implements HasTable
                 RowActions::primary($this->acceptAction()),
                 RowActions::primary($this->confirmOnBehalfAction()),
                 RowActions::primary($this->resolveIssueAction()),
+                RowActions::primary($this->handOverAction()),
                 RowActions::primary($this->assignAction()),
                 RowActions::more([
                     Action::make('open')->label(__('admin.table.view_order'))->icon('heroicon-m-eye')->url(fn (Order $record) => OrderResource::getUrl('view', ['record' => $record])),

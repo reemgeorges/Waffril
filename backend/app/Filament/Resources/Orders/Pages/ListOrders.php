@@ -36,7 +36,8 @@ class ListOrders extends ListRecords
         $pending = fn (Builder $query) => $query->awaitingReview();
         $urgent = fn (Builder $query) => $query->awaitingReview()->whereNotNull('urgent_at');
         $withStore = fn (Builder $query) => $query->where('status', OrderStatus::Pending->value)->whereHas('fulfilment');
-        $needsDriver = fn (Builder $query) => $query->where('status', OrderStatus::Accepted->value)->whereNull('driver_id');
+        $needsDriver = fn (Builder $query) => $query->where('status', OrderStatus::Accepted->value)->where('fulfillment_method', Order::METHOD_DELIVERY)->whereNull('driver_id');
+        $collecting = fn (Builder $query) => $query->where('status', OrderStatus::Accepted->value)->where('fulfillment_method', Order::METHOD_PICKUP);
         $onTheRoad = fn (Builder $query) => $query->whereIn('status', OrderStatus::onTheRoad());
 
         $tabs = [
@@ -83,6 +84,14 @@ class ListOrders extends ListRecords
                 ->icon('heroicon-o-user-plus')
                 ->badge($count($needsDriver))->badgeColor('info')
                 ->modifyQueryUsing(fn (Builder $query) => $needsDriver($query)->reorder()->orderBy('accepted_at'));
+        }
+
+        $collectingCount = $count($collecting);
+        if ($collectingCount) {
+            $tabs['customer_pickup'] = Tab::make(__('admin.pickup.tab'))
+                ->icon('heroicon-o-shopping-bag')
+                ->badge($collectingCount)->badgeColor('success')
+                ->modifyQueryUsing(fn (Builder $query) => $collecting($query)->reorder()->orderBy('accepted_at'));
         }
 
         $tabs['on_the_road'] = Tab::make(__('admin.orders.tab_on_the_road'))

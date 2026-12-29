@@ -9,6 +9,7 @@ use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\Drivers\RelationManagers\CashCollectionsRelationManager;
 use App\Filament\Resources\Drivers\RelationManagers\CashSettlementsRelationManager;
 use App\Filament\Resources\Drivers\RelationManagers\RatingsRelationManager;
+use App\Filament\Resources\DriverTrips\DriverTripResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Support\AdminResource;
 use App\Filament\Support\BusinessAction;
@@ -18,10 +19,12 @@ use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Driver;
 use App\Services\Driver\DriverAdminService;
+use App\Services\Driver\DriverDistanceTotals;
 use App\Support\Phone\PhoneNumber;
 use App\Support\Time\AdminTimezone;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
@@ -30,6 +33,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -95,9 +99,9 @@ class DriverResource extends AdminResource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn ($query) => $query->with('city')
+            ->modifyQueryUsing(fn ($query, $livewire) => DriverDistanceTotals::addTo($query->with('city')
                 ->withAvg(['ratings as public_rating_average' => fn ($q) => $q->where('is_hidden', false)], 'rating')
-                ->withCount(['ratings as public_ratings_count' => fn ($q) => $q->where('is_hidden', false)]))
+                ->withCount(['ratings as public_ratings_count' => fn ($q) => $q->where('is_hidden', false)]), ...self::distancePeriod($livewire)))
             ->columns([
                 TextColumn::make('name')->label(__('admin.fields.name'))->searchable()->sortable()->weight(FontWeight::SemiBold)
                     ->description(fn ($record) => trim(($record->vehicle_type ?? '').' '.($record->vehicle_plate ?? '')) ?: null),
@@ -115,6 +119,11 @@ class DriverResource extends AdminResource
                     ->formatStateUsing(fn ($state, Driver $record) => (int) $record->public_ratings_count > 0
                         ? '★ '.number_format((float) $state, 1).' ('.$record->public_ratings_count.')'
                         : __('order_driver_ratings.not_rated'))->visibleFrom('lg'),
+                // 2027-01-01: recorded trip distances (DriverDistanceTotals), of the chosen period or of all time.
+                TextColumn::make('delivery_total_m')->label(__('admin.drivers.delivery_total'))->sortable()->alignEnd()->formatStateUsing(fn ($state) => DriverTripResource::km((int) $state))
+                    ->description(fn (Driver $record) => (int) $record->distance_incomplete > 0 ? __('admin.drivers.distance_incomplete', ['count' => $record->distance_incomplete]) : null),
+                TextColumn::make('return_total_m')->label(__('admin.drivers.return_total'))->sortable()->alignEnd()->formatStateUsing(fn ($state) => DriverTripResource::km((int) $state)),
+                TextColumn::make('distance_total_m')->label(__('admin.drivers.distance_total'))->sortable()->alignEnd()->weight(FontWeight::SemiBold)->formatStateUsing(fn ($state) => DriverTripResource::km((int) $state)),
                 Columns::status(),
                 TextColumn::make('last_location_at')->label(__('admin.table.last_seen'))->since()->placeholder('—')->sortable()
                     ->tooltip(fn ($record) => AdminTimezone::format($record->last_location_at, TableDefaults::dateTimeFormat()))
@@ -129,6 +138,10 @@ class DriverResource extends AdminResource
                 TernaryFilter::make('on_delivery')->label(__('admin.table.delivery_state'))
                     ->trueLabel(__('admin.table.on_delivery'))->falseLabel(__('admin.table.unassigned'))
                     ->queries(true: fn ($query) => $query->has('activeOrders'), false: fn ($query) => $query->doesntHave('activeOrders')),
+                Filter::make('distance_period')->schema([
+                    DatePicker::make('from')->label(__('admin.drivers.distance_period').' — '.__('admin.fields.from')),
+                    DatePicker::make('until')->label(__('admin.fields.until')),
+                ])->indicateUsing(fn (array $data) => array_filter($data) === [] ? null : __('admin.drivers.distance_period').': '.($data['from'] ?? '…').' — '.($data['until'] ?? '…')),
                 SelectFilter::make('city_id')->label(__('admin.fields.city'))->relationship('city', 'id')->getOptionLabelFromRecordUsing(fn ($record) => $record->name),
                 TernaryFilter::make('is_active')->label(__('admin.fields.status'))
                     ->trueLabel(__('admin.table.active'))->falseLabel(__('admin.table.inactive')),
@@ -150,6 +163,14 @@ class DriverResource extends AdminResource
             ->paginationPageOptions([10, 25, 50, 100, 'all'])
             ->defaultPaginationPageOption('all')
             ->defaultSort('name');
+    }
+
+    /** @return array{0: ?string, 1: ?string} the business days the distance columns cover */
+    private static function distancePeriod(mixed $livewire): array
+    {
+        $state = method_exists($livewire, 'getTableFilterState') ? ($livewire->getTableFilterState('distance_period') ?? []) : [];
+
+        return [($state['from'] ?? null) ?: null, ($state['until'] ?? null) ?: null];
     }
 
     public static function getRelations(): array
