@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 /*
  * WAFFRLI driver API (2026-11-02) — /api/v1/driver/*.
  *
- * Only `login`, `app-version` and `support` are public (throttled). Everything else requires a DRIVER
+ * Only `login`, `login/takeover`, `app-version` and `support` are public (throttled). Everything else requires a DRIVER
  * Sanctum token: `auth:driver` + `guard.identity:driver` (customer and
  * admin tokens are rejected) + `driver.active` (deactivated or deleted
  * drivers lose access). Drivers are created by admins; there is no
@@ -27,13 +27,21 @@ use Illuminate\Support\Facades\Route;
  */
 Route::prefix('driver')->group(function () {
     Route::post('login', [DriverAuthController::class, 'login'])->middleware('throttle:driver-login');
+    // 2026-12-29: public on purpose, the single-use takeover token from login's 409 is the credential.
+    Route::post('login/takeover', [DriverAuthController::class, 'takeOver'])->middleware('throttle:driver-takeover');
     // App version check (2026-12-20): public (runs before login), advisory, throttled per IP.
     Route::middleware('throttle:app-version')->get('app-version', [AppVersionController::class, 'check'])->defaults('app', 'driver');
     // Driver phase 7: public on purpose, so a driver whose account is disabled can still reach support.
     Route::middleware('throttle:app-version')->get('support', [DriverAuthController::class, 'support']);
 
+    // 2026-12-29: outside `driver.session`, because it is how an updated app gets a device-bound session.
+    // Logout stays possible for every version too.
     Route::middleware(['auth:driver', 'guard.identity:driver', 'driver.active', 'throttle:driver-api'])->group(function () {
+        Route::post('session/bind', [DriverAuthController::class, 'bindSession']);
         Route::post('logout', [DriverAuthController::class, 'logout']);
+    });
+
+    Route::middleware(['auth:driver', 'guard.identity:driver', 'driver.active', 'driver.session', 'throttle:driver-api'])->group(function () {
         Route::post('broadcasting/auth', BroadcastAuthController::class);
         Route::get('me', [DriverAuthController::class, 'me']);
         Route::patch('profile', [DriverAuthController::class, 'updateProfile']);

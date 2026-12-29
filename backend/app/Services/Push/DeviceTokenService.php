@@ -140,6 +140,15 @@ class DeviceTokenService
             ->update(['is_active' => false, 'revoked_at' => now()]);
     }
 
+    /** One device per account (driver sessions): its push token follows the new session, every other device's is switched off. */
+    public function keepOnlyDevice(Model $owner, string $deviceId, int $sessionId): void
+    {
+        $this->ownedBy($owner)->where('is_active', true)->where(fn ($q) => $q->whereNull('device_id')->orWhere('device_id', '!=', $deviceId))
+            ->where(fn ($q) => $q->whereNull('access_token_id')->orWhere('access_token_id', '!=', $sessionId))
+            ->update(['is_active' => false, 'revoked_at' => now()]);
+        $this->moveToSession($owner, $deviceId, $sessionId);
+    }
+
     public function deactivateAll(Model $owner): void
     {
         $this->ownedBy($owner)->where('is_active', true)->update(['is_active' => false, 'revoked_at' => now()]);

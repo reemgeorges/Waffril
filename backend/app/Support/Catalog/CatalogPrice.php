@@ -72,8 +72,12 @@ final class CatalogPrice
      */
     public static function inTarget(?string $currency, mixed $amount, ?Store $store, Currency $target, mixed $legacyBase, callable $legacy): BigDecimal
     {
+        if ($currency === null ? $legacyBase === null : ($amount === null || $amount === '')) {
+            // No price is not a price of zero: the item cannot be ordered.
+            throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422, errorCode: 'item_unavailable');
+        }
         if ($currency === null) {
-            return $legacy((string) ($legacyBase ?? '0'));
+            return $legacy((string) $legacyBase);
         }
         $currency = strtoupper($currency);
         $decimals = (int) $target->decimals;

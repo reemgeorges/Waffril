@@ -225,6 +225,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->ip().'|driver|'.(string) $request->input('phone'));
         });
 
+        RateLimiter::for('driver-takeover', function (Request $request) {
+            return Limit::perMinute(10)->by('driver-takeover:'.$request->ip());
+        });
+
         RateLimiter::for('driver-api', function (Request $request) {
             return Limit::perMinute(120)->by('driver:'.($request->user('driver')?->getKey() ?? $request->ip()));
         });

@@ -17,7 +17,6 @@ use App\Models\Product;
 use App\Models\ProductOption;
 use App\Models\Store;
 use App\Models\StorePackage;
-use App\Support\Money\Denomination;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
@@ -77,12 +76,9 @@ class StorePackageResource extends AdminResource
             ]),
             Section::make(__('admin.packages.section_price'))->icon('heroicon-o-banknotes')->columns(3)->columnSpanFull()
                 ->description(__('admin.packages.price_help'))->schema([
-                    OriginalPriceFields::currency('price_currency')->required()->placeholder(null),
+                    OriginalPriceFields::currency('price_currency', 'price_amount')->required()->placeholder(null),
                     OriginalPriceFields::amount('price_amount', 'price_currency'),
-                    OriginalPriceFields::preview('price_currency', 'price_amount', fn () => null)
-                        ->state(fn (Get $get) => OriginalPriceFields::describe($get('price_currency'), $get('price_currency') === 'SYP'
-                            ? (string) (Denomination::toStored((string) $get('price_amount'), OriginalPriceFields::syp()) ?? $get('price_amount'))
-                            : $get('price_amount'), $storeOf($get)) ?? '—'),
+                    OriginalPriceFields::preview('price_currency', 'price_amount', $storeOf),
                 ]),
             Section::make(__('admin.packages.section_contents'))->icon('heroicon-o-squares-plus')->columnSpanFull()
                 ->description(__('admin.packages.contents_help'))->schema([
@@ -92,7 +88,9 @@ class StorePackageResource extends AdminResource
                             Select::make('product_id')->label(__('admin.fields.product'))->required()->searchable()->live()->columnSpan(2)
                                 ->options(fn (Get $get) => Product::query()->where('store_id', $get('../../store_id'))->orderBy('id')->get()->mapWithKeys(fn ($p) => [$p->id => $p->name])),
                             TextInput::make('quantity')->label(__('admin.fields.quantity'))->integer()->minValue(1)->maxValue(99)->default(1)->required(),
-                            Toggle::make('is_free')->label(__('admin.packages.is_free'))->inline(false),
+                            // The word "free" appears only on a product that really is marked free (2026-12-29).
+                            Toggle::make('is_free')->default(false)->live()->inline(false)
+                                ->label(fn (Get $get) => $get('is_free') ? __('admin.packages.is_free') : __('admin.packages.is_included')),
                             Repeater::make('options')->label(__('admin.packages.options'))->columnSpanFull()->defaultItems(0)->columns(2)
                                 ->addActionLabel(__('admin.packages.add_option'))
                                 ->schema([
@@ -125,7 +123,8 @@ class StorePackageResource extends AdminResource
                     ->description(fn (StorePackage $record) => $record->store?->name)
                     ->searchable(query: fn (Builder $query, string $search) => $query->where('name', 'like', "%{$search}%")),
                 TextColumn::make('price_amount')->label(__('admin.fields.price'))
-                    ->formatStateUsing(fn (StorePackage $record) => OriginalPriceFields::describe($record->price_currency, $record->price_amount, $record->store) ?? '—'),
+                    ->formatStateUsing(fn (StorePackage $record) => OriginalPriceFields::original($record->price_currency, $record->price_amount))
+                    ->tooltip(fn (StorePackage $record) => OriginalPriceFields::customerPrice($record->price_currency, $record->price_amount, $record->store)),
                 TextColumn::make('items_count')->label(__('admin.packages.contents_count'))->state(fn (StorePackage $record) => $record->items->sum('quantity')),
                 TextColumn::make('branches_count')->label(__('admin.packages.branches_count'))->state(fn (StorePackage $record) => $record->branches->where('is_available', true)->count()),
                 Columns::status('is_active', __('admin.table.active'), __('admin.table.inactive'))->label(__('admin.fields.status')),

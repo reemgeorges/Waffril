@@ -205,7 +205,8 @@ class StorePricingTest extends CustomerTestCase
         $this->assertSame(['USD', '2.0000'], [$bp->price_currency, (string) $bp->price_amount]);
         $this->assertSame('251.00', $this->card($this->loginCustomer($this->demoCustomer(6)))['price']['amount'], '2 × 125.50');
         $this->actingAs($admin, 'admin_web');
-        $prices()->assertSee('2 USD × 125.5 = 251.00');
+        // The table shows the original price; what customers pay is in its tooltip (2026-12-29).
+        $prices()->assertSee('2.00')->assertSee(__('admin.pricing.preview', ['price' => '251.00 '.__('admin.pricing.syp_unit.new'), 'rate' => '125.5']))->assertDontSee('× 125.5');
 
         // A SYP price is typed in new pounds too.
         $prices()->callAction(TestAction::make('edit')->table($bp), ['price_currency' => 'SYP', 'price_amount' => '300.50'])->assertHasNoFormErrors();

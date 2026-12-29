@@ -65,6 +65,8 @@ erDiagram
     driver_ratings }o--o| admins : "hidden_by_admin_id"
     driver_ratings |o--|| orders : "order_id"
     driver_ratings }o--|| users : "user_id"
+    driver_session_takeovers }o--|| drivers : "driver_id"
+    driver_sessions }o--|| drivers : "driver_id"
     driver_trip_orders }o--|| driver_trips : "driver_trip_id"
     driver_trip_orders }o--|| orders : "order_id"
     driver_trips }o--o| admins : "approved_by_admin_id"
@@ -978,6 +980,8 @@ erDiagram
     driver_ratings }o--o| admins : "hidden_by_admin_id"
     driver_ratings |o--|| orders : "order_id"
     driver_ratings }o--|| users : "user_id"
+    driver_session_takeovers }o--|| drivers : "driver_id"
+    driver_sessions }o--|| drivers : "driver_id"
     driver_trip_orders }o--|| driver_trips : "driver_trip_id"
     driver_trip_orders }o--|| orders : "order_id"
     driver_trips }o--o| admins : "approved_by_admin_id"
@@ -1367,6 +1371,32 @@ erDiagram
         timestamp hidden_at
         varchar_255 hidden_reason
         bigint hidden_by_admin_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    driver_session_takeovers {
+        bigint id PK
+        bigint driver_id FK
+        char_64 challenge_hash
+        char_64 installation_hash
+        char_64 credential_hash
+        json access_token_ids
+        timestamp expires_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    driver_sessions {
+        bigint id PK
+        bigint driver_id FK
+        bigint active_driver_id
+        bigint access_token_id
+        char_64 token_hash
+        char_64 installation_hash
+        varchar_40 channel_key
+        varchar_100 device_name
+        timestamp started_at
+        timestamp ended_at
+        varchar_20 end_reason
         timestamp created_at
         timestamp updated_at
     }

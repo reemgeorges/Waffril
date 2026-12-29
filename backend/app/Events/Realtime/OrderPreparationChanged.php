@@ -4,6 +4,7 @@ namespace App\Events\Realtime;
 
 use App\Models\Order;
 use App\Models\OrderFulfilment;
+use App\Support\Realtime\DriverChannel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -39,7 +40,7 @@ class OrderPreparationChanged implements ShouldBroadcast
 
     public function broadcastOn(): array
     {
-        return [new PrivateChannel('driver.'.$this->driverId)];
+        return [new PrivateChannel(DriverChannel::name($this->driverId))];
     }
 
     public function broadcastAs(): string

@@ -20,11 +20,13 @@ Base path `/api/v1/driver`. Responses use the standard envelope `{data, status, 
 
 ## Endpoints
 
-All routes except `login` require `Authorization: Bearer <driver token>`.
+All routes except `login` and `login/takeover` require `Authorization: Bearer <driver token>`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/login` | `{phone, password, device_name?}` → `{token, token_type, driver}` |
+| POST | `/login` | `{phone, password, device_name?, installation_id?}` → `{token, token_type, driver, session}`; 409 when another device is signed in (2026-12-29, see "One device per driver") |
+| POST | `/login/takeover` | `{takeover_token, installation_id, device_name?}`: the driver confirmed; public, single use |
+| POST | `/session/bind` | `{installation_id, device_name?}`: an updated app links the session it already has |
 | POST | `/logout` | revokes the current token and stops push to the device: send `device_id` (the one used for `device-tokens`) to stop only this device; without it, all of this driver's push tokens are deactivated (2026-11-13) |
 | GET | `/me` | profile, city, vehicle, account state, availability, active orders, last location |
 | PATCH | `/profile` | `{language: ar\|en}`: the only self-editable field |
@@ -388,3 +390,23 @@ readiness. Examples: `WAFFRLI_PHASE_7_DRIVER_MOBILE_HANDOFF.md` in the repositor
   app restart; a completed trip is in `GET /trips`, not in `GET /trip`.
 * **`not_at_office`** (422) when the sent position is too far from the office; **`account_inactive`**
   (403) when an inactive driver signs in with the right password. Statuses and texts are unchanged.
+
+## One device per driver (2026-12-29)
+
+Code: `DriverSessionService`, `DriverChannel`, tables `driver_sessions` and `driver_session_takeovers`. App instructions: `WAFFRLI_DRIVER_SINGLE_DEVICE_FLUTTER_PROMPT.md` (repository root).
+
+* The app sends `installation_id`, a random id per installation. Only its SHA-256 is stored.
+* **Same installation:** the session is renewed without a question. **Another live session:** the password is checked first, then 409 `driver_active_session_exists` with a takeover token. Nothing is revoked.
+* **Takeover token:** random, stored hashed, valid 3 minutes, used once. It works only for the same driver, installation and password, and only while no session has started since the question. Otherwise 422 `driver_takeover_invalid`.
+* **Confirming** deletes the old tokens, switches off their push tokens and starts the new session in one transaction with the driver row locked. A unique index allows one active session per driver. Orders, trips, GPS history, payments and settlements are not touched.
+* **Old device:** every driver route answers 401 `driver_session_replaced`. Ended sessions are remembered for 90 days for this message.
+* **Realtime:** deleting a token does not close an open socket. A linked session therefore has its own channel, `private-driver.{id}.{key}`, returned as `session.realtime_channel`. The channel is chosen when an event is sent, so the old device's subscription is silent after a takeover, apart from `driver.session_replaced`. A linked session cannot use `private-order.{id}`: the same events arrive on its own channel.
+* **Remaining gap for old app versions:** an old app that had already opened `private-order.{id}` keeps hearing that order's status changes (number and state only) until its socket closes. This ends once drivers have the new version.
+
+### Rollout
+
+1. Deploy. `drivers.single_device_required` is off: apps without `installation_id` work as before. The one change: such an app gets 409 while a linked session is active.
+2. Release the new app. It links existing sessions with `session/bind`.
+3. When every driver has it, turn the setting on (Platform settings → dispatch). Unlinked sessions then get 403 `driver_app_update_required`; `session/bind` and `logout` still work.
+
+A lost phone: sign in with the new app version on another phone and confirm. Deactivating the account also ends its session, but is refused during an active delivery.

@@ -72,7 +72,7 @@ If an app *does* send an Origin header (some WebView-based apps send their schem
 | cluster | any placeholder (`mt1`); Reverb ignores it | same |
 | auth endpoint | `POST {API}/api/v1/customer/broadcasting/auth` | `POST {API}/api/v1/driver/broadcasting/auth` |
 | auth headers | `Authorization: Bearer <customer token>`, `Accept: application/json` | `Authorization: Bearer <driver token>`, `Accept: application/json` |
-| channels | `private-user.{customerId}`, `private-order.{orderId}` | `private-driver.{driverId}`, `private-order.{orderId}` (while assigned or picked up) |
+| channels | `private-user.{customerId}`, `private-order.{orderId}` | `session.realtime_channel` from login; without it `private-driver.{driverId}` and `private-order.{orderId}` (while assigned or picked up) |
 | events | `order.status_changed`, `Illuminate\Notifications\Events\BroadcastNotificationCreated` (**no `driver.location` since 2026-12-24**) | `order.status_changed`, notifications |
 
 - **Reconnect:** Pusher clients reconnect automatically. After a reconnect they must re-authorize every private channel, which the libraries do; this is verified as WS.3 in the E2E run.
@@ -101,8 +101,9 @@ Names are declared without the prefix. Clients subscribe to `private-…`, or wi
 | Channel | Who may subscribe | Re-checked when publishing |
 |---|---|---|
 | `private-user.{id}` | that customer, active (not suspended, deleted or anonymized) | — (own data only) |
-| `private-driver.{id}` | that driver, active | — |
-| `private-order.{id}` | its customer while pending, accepted, assigned or picked up; its **current** driver while assigned or picked up | order events only — never driver GPS (2026-12-24) |
+| `private-driver.{id}` | that driver, active, while no device-linked session exists (older apps) | the channel is chosen when the event is sent (`DriverChannel`) |
+| `private-driver.{id}.{key}` | the driver's one device-linked session (2026-12-29); name in `session.realtime_channel` | same |
+| `private-order.{id}` | its customer while pending, accepted, assigned or picked up; its **current** driver while assigned or picked up (not a device-linked session: it gets the same events on its own channel) | order events only — never driver GPS (2026-12-24) |
 | `private-store-account.{id}` | that store account, usable, password changed, store application on (phase 6, 2026-12-26) | — (identifiers and times only) |
 | `private-admin.orders` | admin with `orders.view` | — (identifiers only) |
 | `private-admin.drivers-map` | admin with `drivers.track` | the map re-reads the DB with the viewer's permission |

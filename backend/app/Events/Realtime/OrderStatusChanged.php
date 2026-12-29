@@ -4,6 +4,7 @@ namespace App\Events\Realtime;
 
 use App\Models\Order;
 use App\Support\Localization\Label;
+use App\Support\Realtime\DriverChannel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -52,7 +53,7 @@ class OrderStatusChanged implements ShouldBroadcast
             new PrivateChannel('admin.orders'),
         ];
         foreach (array_unique(array_filter([$this->driverId, $this->previousDriverId])) as $driverId) {
-            $channels[] = new PrivateChannel('driver.'.$driverId);
+            $channels[] = new PrivateChannel(DriverChannel::name((int) $driverId));
         }
 
         return $channels;

@@ -97,6 +97,15 @@ return [
         'invalid_version' => 'The version must look like 1.4.2.',
     ],
     'driver' => [
+        // 2026-12-29: one device per driver.
+        'session' => [
+            'active_elsewhere' => 'Your account is signed in on another device. Do you want to sign out of the previous device and continue on this one?',
+            'active_elsewhere_old_app' => 'Your account is signed in on another device. Sign out there, or update the app on this device to continue here.',
+            'replaced' => 'Your account was signed in from another device, so you were signed out of this one.',
+            'takeover_invalid' => 'This confirmation has expired. Sign in again.',
+            'update_required' => 'Update the driver app to the latest version to continue.',
+            'other_installation' => 'This session belongs to another device. Sign in again.',
+        ],
         // 2026-12-23: restaurant payment confirmation at pickup.
         'restaurant_payment_claim' => [
             'submitted' => 'Your payment was sent for review.',

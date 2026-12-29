@@ -6873,7 +6873,7 @@
           "value": "application/json"
          }
         ],
-        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        },
        "401 — Customer token on a driver endpoint - refused": {
         "name": "401 — Customer token on a driver endpoint - refused",
@@ -7630,7 +7630,7 @@
           "value": "application/json"
          }
         ],
-        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        },
        "400 — Login - validation error": {
         "name": "400 — Login - validation error",
@@ -7689,6 +7689,35 @@
          }
         ],
         "body": "{\n  \"data\": null,\n  \"status\": false,\n  \"error\": \"The phone number or password is incorrect.\",\n  \"statusCode\": 401\n}"
+       },
+       "409 — Login - another device is signed in": {
+        "name": "409 — Login - another device is signed in",
+        "originalRequest": {
+         "v": "6",
+         "name": "409 — Login - another device is signed in",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Conflict",
+        "code": 409,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"takeover\": {\n      \"token\": \"<redacted>\",\n      \"expires_at\": \"2026-12-29T18:03:00+00:00\",\n      \"expires_in_seconds\": 180\n    }\n  },\n  \"status\": false,\n  \"error\": \"Your account is signed in on another device. Do you want to sign out of the previous device and continue on this one?\",\n  \"statusCode\": 409,\n  \"error_code\": \"driver_active_session_exists\"\n}"
        }
       },
       "description": "Route: `POST /api/v1/driver/login`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Login - invalid credentials.bru`."
@@ -7739,7 +7768,7 @@
           "value": "application/json"
          }
         ],
-        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        },
        "400 — Login - validation error": {
         "name": "400 — Login - validation error",
@@ -7798,6 +7827,35 @@
          }
         ],
         "body": "{\n  \"data\": null,\n  \"status\": false,\n  \"error\": \"The phone number or password is incorrect.\",\n  \"statusCode\": 401\n}"
+       },
+       "409 — Login - another device is signed in": {
+        "name": "409 — Login - another device is signed in",
+        "originalRequest": {
+         "v": "6",
+         "name": "409 — Login - another device is signed in",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Conflict",
+        "code": 409,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"takeover\": {\n      \"token\": \"<redacted>\",\n      \"expires_at\": \"2026-12-29T18:03:00+00:00\",\n      \"expires_in_seconds\": 180\n    }\n  },\n  \"status\": false,\n  \"error\": \"Your account is signed in on another device. Do you want to sign out of the previous device and continue on this one?\",\n  \"statusCode\": 409,\n  \"error_code\": \"driver_active_session_exists\"\n}"
        }
       },
       "description": "Route: `POST /api/v1/driver/login`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Login - validation error.bru`."
@@ -7810,7 +7868,7 @@
       "params": [],
       "headers": [],
       "preRequestScript": "",
-      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\nif (res.getStatus() === 200) {\n  bru.setVar(\"driver_token\", res.getBody().data.token);\n  bru.setVar(\"driver_id\", String(res.getBody().data.driver.id));\n}\ntest(\"HTTP 200\", function () {\n  expect(res.getStatus()).to.equal(200);\n});\ntest(\"status flag is true\", function () {\n  expect(res.getBody().status).to.equal(true);\n});\n\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.have.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});\n\ntest(\"returns a bearer token and the driver\", function () {\n  const d = res.getBody().data;\n  expect(d.token).to.be.a(\"string\").and.not.empty;\n  expect(d.token_type).to.equal(\"Bearer\");\n  expect(d.driver.phone).to.equal(bru.interpolate(\"{{driver_phone}}\"));\n});\ntest(\"never returns credentials\", function () {\n  const raw = JSON.stringify(res.getBody().data.driver).toLowerCase();\n  expect(raw).to.not.contain(\"password\");\n});",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\nif (res.getStatus() === 200) {\n  bru.setVar(\"driver_token\", res.getBody().data.token);\n  bru.setVar(\"realtime_channel\", res.getBody().data.session.realtime_channel);\n  bru.setVar(\"driver_id\", String(res.getBody().data.driver.id));\n}\ntest(\"HTTP 200\", function () {\n  expect(res.getStatus()).to.equal(200);\n});\ntest(\"status flag is true\", function () {\n  expect(res.getBody().status).to.equal(true);\n});\n\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.have.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});\n\ntest(\"returns a bearer token and the driver\", function () {\n  const d = res.getBody().data;\n  expect(d.token).to.be.a(\"string\").and.not.empty;\n  expect(d.token_type).to.equal(\"Bearer\");\n  expect(d.driver.phone).to.equal(bru.interpolate(\"{{driver_phone}}\"));\n});\ntest(\"never returns credentials\", function () {\n  const raw = JSON.stringify(res.getBody().data.driver).toLowerCase();\n  expect(raw).to.not.contain(\"password\");\n});",
       "auth": {
        "authType": "none",
        "authActive": true
@@ -7848,7 +7906,7 @@
           "value": "application/json"
          }
         ],
-        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        },
        "400 — Login - validation error": {
         "name": "400 — Login - validation error",
@@ -7907,9 +7965,38 @@
          }
         ],
         "body": "{\n  \"data\": null,\n  \"status\": false,\n  \"error\": \"The phone number or password is incorrect.\",\n  \"statusCode\": 401\n}"
+       },
+       "409 — Login - another device is signed in": {
+        "name": "409 — Login - another device is signed in",
+        "originalRequest": {
+         "v": "6",
+         "name": "409 — Login - another device is signed in",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Conflict",
+        "code": 409,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"takeover\": {\n      \"token\": \"<redacted>\",\n      \"expires_at\": \"2026-12-29T18:03:00+00:00\",\n      \"expires_in_seconds\": 180\n    }\n  },\n  \"status\": false,\n  \"error\": \"Your account is signed in on another device. Do you want to sign out of the previous device and continue on this one?\",\n  \"statusCode\": 409,\n  \"error_code\": \"driver_active_session_exists\"\n}"
        }
       },
-      "description": "Captures driver_token and driver_id as runtime variables (never saved to disk).\n\nRoute: `POST /api/v1/driver/login`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Login (success).bru`."
+      "description": "Without installation_id, like an older app version: the session is not linked to a device.\nCaptures driver_token and driver_id as runtime variables (never saved to disk).\n\nRoute: `POST /api/v1/driver/login`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Login (success).bru`."
      },
      {
       "v": "17",
@@ -7982,6 +8069,355 @@
        }
       },
       "description": "Public, throttled per IP: works before sign-in and for disabled accounts. The contacts the administrators publish under Platform settings > Support; null or empty when not set. Labels follow Accept-Language (ar, en).\n\nRoute: `GET /api/v1/driver/support`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Support contacts (public).bru`."
+     },
+     {
+      "v": "17",
+      "name": "Login - another device is signed in",
+      "method": "POST",
+      "endpoint": "<<base_url>>/api/v1/driver/login",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\nif (res.getStatus() === 409) {\n  bru.setVar(\"takeover_token\", res.getBody().data.takeover.token);\n}\ntest(\"HTTP 409\", function () {\n  expect(res.getStatus()).to.equal(409);\n});\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.have.all.keys(\"data\", \"status\", \"error\", \"statusCode\", \"error_code\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});\ntest(\"asks before signing the other device out\", function () {\n  expect(res.getBody().error_code).to.equal(\"driver_active_session_exists\");\n  expect(res.getBody().data.takeover.token).to.have.lengthOf(64);\n});",
+      "auth": {
+       "authType": "none",
+       "authActive": true
+      },
+      "body": {
+       "contentType": "application/json",
+       "body": "{\n  \"phone\": \"<<driver_phone>>\",\n  \"password\": \"<<driver_password>>\",\n  \"device_name\": \"Bruno\",\n  \"installation_id\": \"bruno-installation-0001\"\n}"
+      },
+      "requestVariables": [],
+      "responses": {
+       "200 — Login (success)": {
+        "name": "200 — Login (success)",
+        "originalRequest": {
+         "v": "6",
+         "name": "200 — Login (success)",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "OK",
+        "code": 200,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+       },
+       "400 — Login - validation error": {
+        "name": "400 — Login - validation error",
+        "originalRequest": {
+         "v": "6",
+         "name": "400 — Login - validation error",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Bad Request",
+        "code": 400,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": null,\n  \"status\": false,\n  \"error\": \"The phone number field format is invalid.\",\n  \"statusCode\": 400\n}"
+       },
+       "401 — Login - invalid credentials": {
+        "name": "401 — Login - invalid credentials",
+        "originalRequest": {
+         "v": "6",
+         "name": "401 — Login - invalid credentials",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Unauthorized",
+        "code": 401,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": null,\n  \"status\": false,\n  \"error\": \"The phone number or password is incorrect.\",\n  \"statusCode\": 401\n}"
+       },
+       "409 — Login - another device is signed in": {
+        "name": "409 — Login - another device is signed in",
+        "originalRequest": {
+         "v": "6",
+         "name": "409 — Login - another device is signed in",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Conflict",
+        "code": 409,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"takeover\": {\n      \"token\": \"<redacted>\",\n      \"expires_at\": \"2026-12-29T18:03:00+00:00\",\n      \"expires_in_seconds\": 180\n    }\n  },\n  \"status\": false,\n  \"error\": \"Your account is signed in on another device. Do you want to sign out of the previous device and continue on this one?\",\n  \"statusCode\": 409,\n  \"error_code\": \"driver_active_session_exists\"\n}"
+       }
+      },
+      "description": "Run after \"Login (success)\". Nothing is revoked; stopping here is the \"Cancel\" button.\n\nRoute: `POST /api/v1/driver/login`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Login - another device is signed in.bru`."
+     },
+     {
+      "v": "17",
+      "name": "Take over the session",
+      "method": "POST",
+      "endpoint": "<<base_url>>/api/v1/driver/login/takeover",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\nif (res.getStatus() === 200) {\n  bru.setVar(\"driver_token\", res.getBody().data.token);\n  bru.setVar(\"realtime_channel\", res.getBody().data.session.realtime_channel);\n}\ntest(\"HTTP 200\", function () {\n  expect(res.getStatus()).to.equal(200);\n});\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.have.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});\ntest(\"a session linked to this device\", function () {\n  expect(res.getBody().data.token).to.be.a(\"string\").and.not.empty;\n  expect(res.getBody().data.session.device_bound).to.equal(true);\n});",
+      "auth": {
+       "authType": "none",
+       "authActive": true
+      },
+      "body": {
+       "contentType": "application/json",
+       "body": "{\n  \"takeover_token\": \"<<takeover_token>>\",\n  \"installation_id\": \"bruno-installation-0001\",\n  \"device_name\": \"Bruno\"\n}"
+      },
+      "requestVariables": [],
+      "responses": {
+       "200 — Take over the session": {
+        "name": "200 — Take over the session",
+        "originalRequest": {
+         "v": "6",
+         "name": "200 — Take over the session",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login/takeover",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "OK",
+        "code": 200,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+       },
+       "422 — Take over again (single use)": {
+        "name": "422 — Take over again (single use)",
+        "originalRequest": {
+         "v": "6",
+         "name": "422 — Take over again (single use)",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login/takeover",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Unprocessable Entity",
+        "code": 422,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": null,\n  \"status\": false,\n  \"error\": \"This confirmation has expired. Sign in again.\",\n  \"statusCode\": 422,\n  \"error_code\": \"driver_takeover_invalid\"\n}"
+       }
+      },
+      "description": "The driver confirmed. Signs the other device out and replaces driver_token.\n\nRoute: `POST /api/v1/driver/login/takeover`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Take over the session.bru`."
+     },
+     {
+      "v": "17",
+      "name": "Take over again (single use)",
+      "method": "POST",
+      "endpoint": "<<base_url>>/api/v1/driver/login/takeover",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\n\ntest(\"HTTP 422\", function () {\n  expect(res.getStatus()).to.equal(422);\n});\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.have.all.keys(\"data\", \"status\", \"error\", \"statusCode\", \"error_code\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});\ntest(\"the question can be answered once\", function () {\n  expect(res.getBody().error_code).to.equal(\"driver_takeover_invalid\");\n});",
+      "auth": {
+       "authType": "none",
+       "authActive": true
+      },
+      "body": {
+       "contentType": "application/json",
+       "body": "{\n  \"takeover_token\": \"<<takeover_token>>\",\n  \"installation_id\": \"bruno-installation-0001\",\n  \"device_name\": \"Bruno\"\n}"
+      },
+      "requestVariables": [],
+      "responses": {
+       "200 — Take over the session": {
+        "name": "200 — Take over the session",
+        "originalRequest": {
+         "v": "6",
+         "name": "200 — Take over the session",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login/takeover",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "OK",
+        "code": 200,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"token\": \"<redacted>\",\n    \"token_type\": \"Bearer\",\n    \"driver\": {\n      \"id\": 3,\n      \"name\": \"Fadi Driver\",\n      \"phone\": \"+963900550203\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"car\",\n        \"plate\": \"DEMO-C-103\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 45,\n            \"order_number\": \"WFBUH6YY\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5065,\n        \"lng\": 36.247,\n        \"recorded_at\": \"2026-12-24T19:57:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+       },
+       "422 — Take over again (single use)": {
+        "name": "422 — Take over again (single use)",
+        "originalRequest": {
+         "v": "6",
+         "name": "422 — Take over again (single use)",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/login/takeover",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "Unprocessable Entity",
+        "code": 422,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": null,\n  \"status\": false,\n  \"error\": \"This confirmation has expired. Sign in again.\",\n  \"statusCode\": 422,\n  \"error_code\": \"driver_takeover_invalid\"\n}"
+       }
+      },
+      "description": "Expired, already used, another installation, or a newer sign-in: log in again.\n\nRoute: `POST /api/v1/driver/login/takeover`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Take over again (single use).bru`."
+     },
+     {
+      "v": "17",
+      "name": "Link this session to the device",
+      "method": "POST",
+      "endpoint": "<<base_url>>/api/v1/driver/session/bind",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\n\ntest(\"HTTP 200\", function () {\n  expect(res.getStatus()).to.equal(200);\n});\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.have.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});\ntest(\"linked\", function () {\n  expect(res.getBody().data.session.device_bound).to.equal(true);\n});",
+      "auth": {
+       "authType": "inherit",
+       "authActive": true
+      },
+      "body": {
+       "contentType": "application/json",
+       "body": "{\n  \"installation_id\": \"bruno-installation-0001\",\n  \"device_name\": \"Bruno\"\n}"
+      },
+      "requestVariables": [],
+      "responses": {
+       "200 — Link this session to the device": {
+        "name": "200 — Link this session to the device",
+        "originalRequest": {
+         "v": "6",
+         "name": "200 — Link this session to the device",
+         "method": "POST",
+         "endpoint": "<<base_url>>/api/v1/driver/session/bind",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "OK",
+        "code": 200,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+       }
+      },
+      "description": "For an app updated while signed in: links the current token to this installation. Repeating it is harmless.\n\nRoute: `POST /api/v1/driver/session/bind`. Same request in Bruno: `WAFFRLI-Driver/01 Authentication/Link this session to the device.bru`."
      }
     ],
     "auth": {
@@ -8045,7 +8481,7 @@
           "value": "application/json"
          }
         ],
-        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        },
        "401 — Customer token on a driver endpoint - refused": {
         "name": "401 — Customer token on a driver endpoint - refused",
@@ -10532,7 +10968,7 @@
           "value": "application/json"
          }
         ],
-        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        },
        "401 — Customer token on a driver endpoint - refused": {
         "name": "401 — Customer token on a driver endpoint - refused",
@@ -10619,7 +11055,7 @@
           "value": "application/json"
          }
         ],
-        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        },
        "401 — Customer token on a driver endpoint - refused": {
         "name": "401 — Customer token on a driver endpoint - refused",
@@ -11046,7 +11482,7 @@
       },
       "body": {
        "contentType": "application/json",
-       "body": "{\n  \"socket_id\": \"1234.5678\",\n  \"channel_name\": \"private-driver.<<driver_id>>\"\n}"
+       "body": "{\n  \"socket_id\": \"1234.5678\",\n  \"channel_name\": \"<<realtime_channel>>\"\n}"
       },
       "requestVariables": [],
       "responses": {
@@ -11922,7 +12358,7 @@
           "value": "application/json"
          }
         ],
-        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+        "body": "{\n  \"data\": {\n    \"driver\": {\n      \"id\": 1,\n      \"name\": \"Samer Driver\",\n      \"phone\": \"+12025550101\",\n      \"language\": \"ar\",\n      \"city\": {\n        \"id\": 1,\n        \"name\": \"Damascus\"\n      },\n      \"vehicle\": {\n        \"type\": \"motorcycle\",\n        \"plate\": \"DEMO-M-101\"\n      },\n      \"account\": {\n        \"is_active\": true\n      },\n      \"availability\": {\n        \"status\": \"available\",\n        \"status_label\": \"Available\",\n        \"has_active_delivery\": true,\n        \"can_go_offline\": false,\n        \"active_orders\": [\n          {\n            \"id\": 31,\n            \"order_number\": \"DEMO-0031\",\n            \"status_label\": \"Driver assigned\",\n            \"status\": \"assigned\"\n          }\n        ]\n      },\n      \"last_location\": {\n        \"lat\": 33.5038,\n        \"lng\": 36.2478,\n        \"recorded_at\": \"2026-10-31T18:05:00+00:00\"\n      },\n      \"editable_fields\": [\n        \"language\"\n      ]\n    },\n    \"session\": {\n      \"device_bound\": true,\n      \"realtime_channel\": \"private-driver.3.k3v9x0q7m2c8n5t1r6w4y8z0a2b4d6f8\"\n    }\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
        },
        "401 — Customer token on a driver endpoint - refused": {
         "name": "401 — Customer token on a driver endpoint - refused",

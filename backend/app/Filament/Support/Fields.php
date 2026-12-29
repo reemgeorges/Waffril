@@ -374,14 +374,14 @@ final class Fields
      * LEFT of the number in both languages ("ل.س 15,000", "SYP 15,000",
      * "USD 3.34"); was "15,000 ل.س".
      */
-    public static function formatMoney(mixed $amount, ?Currency $currency): string
+    public static function formatMoney(mixed $amount, ?Currency $currency, bool $exact = false): string
     {
         if ($amount === null || $amount === '') {
             return '—';
         }
         $label = self::currencyLabel($currency);
 
-        $number = self::formatAmount($amount, $currency);
+        $number = self::formatAmount($amount, $currency, $exact);
 
         // The label is isolated on its own (FSI…PDI): otherwise the digits after
         // Arabic letters count as Arabic numbers (bidi rule W2) and are drawn to
@@ -390,7 +390,7 @@ final class Fields
     }
 
     /** The number only, at the currency's decimals with thousands separators ("66,127", "−2.50"). */
-    public static function formatAmount(mixed $amount, ?Currency $currency): string
+    public static function formatAmount(mixed $amount, ?Currency $currency, bool $exact = false): string
     {
         if ($amount === null || $amount === '') {
             return '—';
@@ -398,6 +398,10 @@ final class Fields
         // Stored units → displayed denomination (old → new SYP), exactly once.
         $presented = Denomination::present((string) $amount, $currency);
         $decimals = (int) Denomination::decimals($currency);
+        if ($exact) {
+            // A typed price is shown with every decimal it really has (1.2345 USD), never rounded.
+            $decimals = max($decimals, $presented->stripTrailingZeros()->getScale());
+        }
         $value = (string) Money::roundTo($presented, $decimals);
         [$int, $fraction] = array_pad(explode('.', ltrim($value, '-')), 2, '');
         $grouped = strrev(implode(',', str_split(strrev($int), 3)));

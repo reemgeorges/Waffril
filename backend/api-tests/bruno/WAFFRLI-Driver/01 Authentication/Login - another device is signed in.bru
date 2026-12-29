@@ -1,0 +1,45 @@
+meta {
+  name: Login - another device is signed in
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{base_url}}/api/v1/driver/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "phone": "{{driver_phone}}",
+    "password": "{{driver_password}}",
+    "device_name": "Bruno",
+    "installation_id": "bruno-installation-0001"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 409) {
+    bru.setVar("takeover_token", res.getBody().data.takeover.token);
+  }
+}
+
+tests {
+  test("HTTP 409", function () {
+    expect(res.getStatus()).to.equal(409);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.have.all.keys("data", "status", "error", "statusCode", "error_code");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+  test("asks before signing the other device out", function () {
+    expect(res.getBody().error_code).to.equal("driver_active_session_exists");
+    expect(res.getBody().data.takeover.token).to.have.lengthOf(64);
+  });
+}
+
+docs {
+  Run after "Login (success)". Nothing is revoked; stopping here is the "Cancel" button.
+}

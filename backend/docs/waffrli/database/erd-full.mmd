@@ -53,6 +53,8 @@ erDiagram
     driver_ratings }o--o| admins : "hidden_by_admin_id"
     driver_ratings |o--|| orders : "order_id"
     driver_ratings }o--|| users : "user_id"
+    driver_session_takeovers }o--|| drivers : "driver_id"
+    driver_sessions }o--|| drivers : "driver_id"
     driver_trip_orders }o--|| driver_trips : "driver_trip_id"
     driver_trip_orders }o--|| orders : "order_id"
     driver_trips }o--o| admins : "approved_by_admin_id"

@@ -2,7 +2,9 @@
 
 namespace App\Exceptions;
 
+use App\Http\Middleware\SetRequestLocale;
 use App\Http\Traits\GeneralTrait;
+use App\Services\Driver\DriverSessionService;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
@@ -21,6 +23,12 @@ class Handler extends ExceptionHandler
     {
         // ✅ اعتبر أي مسار يبدأ بـ api/* طلب JSON حتى لو ما فيه Accept
         if ($request->expectsJson() || $request->is('api/*')) {
+            // 2026-12-29: a driver signed out by another device learns why. Only the holder of that old token can see it.
+            if ($e instanceof AuthenticationException && $request->is('api/v1/driver/*') && DriverSessionService::wasReplaced($request->bearerToken())) {
+                SetRequestLocale::applyFrom($request);
+                $e = new BusinessRuleException(__('messages.driver.session.replaced'), 401, errorCode: 'driver_session_replaced');
+            }
+
             return $this->handleException($e);
         }
 

@@ -5,6 +5,7 @@ namespace App\Events\Realtime;
 use App\Http\Resources\Model\Driver\DriverOfferResource;
 use App\Models\DeliveryOffer;
 use App\Models\Driver;
+use App\Support\Realtime\DriverChannel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -58,7 +59,7 @@ class DeliveryOfferChanged implements ShouldBroadcast
 
     public function broadcastOn(): array
     {
-        return [new PrivateChannel('driver.'.$this->driverId)];
+        return [new PrivateChannel(DriverChannel::name($this->driverId))];
     }
 
     public function broadcastAs(): string
