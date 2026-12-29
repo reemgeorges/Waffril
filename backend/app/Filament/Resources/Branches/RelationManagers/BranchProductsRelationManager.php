@@ -55,7 +55,7 @@ class BranchProductsRelationManager extends RelationManager
                     ->where('branch_id', $this->getOwnerRecord()->id)->ignore($record?->id))
                 ->disabled(fn (?BranchProduct $record) => $record !== null),
             // 2026-12-23: original currency (USD × store rate, or SYP); empty = the existing base price.
-            OriginalPriceFields::currency('price_currency'),
+            OriginalPriceFields::currency('price_currency', 'price_amount'),
             OriginalPriceFields::amount('price_amount', 'price_currency'),
             OriginalPriceFields::preview('price_currency', 'price_amount', fn () => $this->getOwnerRecord()->store),
             Fields::money('price')->visible(fn ($get) => blank($get('price_currency')))->required(fn ($get) => blank($get('price_currency'))),
@@ -72,14 +72,13 @@ class BranchProductsRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('product.categories'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['product.categories', 'store']))
             ->columns([
                 Columns::picture('product.image', fn (BranchProduct $record) => $record->product?->name, 36),
                 TextColumn::make('product.name')->label(__('admin.fields.product'))->weight(FontWeight::SemiBold)
                     ->description(fn (BranchProduct $record) => $record->product?->categories->map->name->implode(' · ') ?: null)
                     ->searchable(),
-                Fields::catalogMoneyColumn(TextColumn::make('price')->label(__('admin.fields.price'))->sortable()->weight(FontWeight::SemiBold))
-                    ->description(fn (BranchProduct $record) => OriginalPriceFields::describe($record->price_currency, $record->price_amount, $record->store)),
+                OriginalPriceFields::column(TextColumn::make('price')->label(__('admin.fields.price'))->sortable()->weight(FontWeight::SemiBold), 'price_currency', 'price_amount'),
                 Columns::status('is_available', __('admin.table.available'), __('admin.table.unavailable'))->label(__('admin.table.availability')),
             ])
             ->searchPlaceholder(__('admin.table.search_product'))

@@ -138,8 +138,6 @@ class AdminPanelProvider extends PanelProvider
             ->persistentMiddleware([SetAdminPanelLocale::class, SetAdminDisplayTimezone::class])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.time.browser-timezone'))
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.realtime.operations-listener'))
-            // 2026-11-16: open the table filter panel on wide screens (display only).
-            ->renderHook(PanelsRenderHook::BODY_END, fn () => view('filament.tables.filters-open'))
             ->authMiddleware([
                 Authenticate::class,
             ]);

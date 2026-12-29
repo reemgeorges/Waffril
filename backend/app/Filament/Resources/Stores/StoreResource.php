@@ -64,7 +64,8 @@ class StoreResource extends AdminResource
 
     /**
      * UX redesign (2026-11-11): what the store is (main column) beside how it
-     * shows in the app (side column). A missing store category can be created
+     * shows in the app (side column); the money terms and the store application
+     * follow in full-width rows (2026-12-29), so no column is left empty. A missing store category can be created
      * right here, with the same fields and rules as the category page, by
      * staff allowed to create categories.
      */
@@ -112,43 +113,46 @@ class StoreResource extends AdminResource
                         TextInput::make('sort_order')->label(__('admin.fields.sort_order'))->integer()->minValue(0)->default(0)
                             ->helperText(__('admin.help.store_sort_order')),
                     ]),
-                    // 2026-12-26 (phase 6): does this store confirm orders in its own application?
-                    StoreAppFields::storeSection(),
-                    // 2026-12-23: this store's own USD→SYP rate (USD-priced products and packages).
-                    Section::make(__('admin.pricing.section'))->icon('heroicon-o-currency-dollar')->schema([
-                        OriginalPriceFields::storeRate(),
-                    ]),
                     Section::make(__('admin.fields.logo'))->icon('heroicon-o-photo')->schema([
                         OptimizedImageUpload::apply(FileUpload::make('logo'), 'logo')->hiddenLabel()->image()->imageEditor(false)->disk('public')->directory('stores')->maxSize(2048)
                             ->helperText(__('admin.help.logo')),
                     ]),
-                    // WAFFRLI PLUS (2026-11-12): discount on the merchandise subtotal for
-                    // ACTIVE members only (never delivery). A plan rule or an approved
-                    // member exception for this store takes precedence.
-                    // 2026-12-23: internal restaurant terms (never shown to customers).
-                    Section::make(__('admin.restaurant_terms.section'))->icon('heroicon-o-building-storefront')
-                        ->description(__('admin.restaurant_terms.section_help'))->schema([
-                            TextInput::make('restaurant_discount_percent')->label(__('admin.fields.restaurant_discount_percent'))
-                                ->numeric()->minValue(0)->maxValue(100)->step(0.01)->rule('decimal:0,2')->suffix('%')->live(onBlur: true)
-                                ->helperText(__('admin.restaurant_terms.percent_help')),
-                        ]),
-                    Section::make(__('admin.stores.section_plus'))->icon('heroicon-o-star')->schema([
-                        TextInput::make('plus_discount_percent')->label(__('admin.fields.plus_discount_percent'))
-                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->rule('decimal:0,2')->default(0)->suffix('%')->required()
-                            // 2026-12-23: the PLUS benefit is funded by the restaurant discount: PLUS% ≤ restaurant%.
-                            ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
-                                $plus = is_numeric($value) ? (float) $value : 0.0;
-                                $restaurant = is_numeric($get('restaurant_discount_percent')) ? (float) $get('restaurant_discount_percent') : 0.0;
-                                if ($plus > 0 && $plus > $restaurant + 1e-9) {
-                                    $fail(__('admin.restaurant_terms.plus_exceeds', ['plus' => $value, 'restaurant' => $restaurant]));
-                                }
-                            })
-                            // The value lives in the plan's store-discount row (shared with PLUS Management), not on the store.
-                            ->afterStateHydrated(fn ($component, ?Store $record) => $component->state($record?->plus_discount_percent ?? 0))
-                            ->helperText(__('admin.help.plus_discount_percent')),
-                    ]),
                 ]),
             ]),
+            // Money terms side by side (one short field each).
+            Grid::make(['default' => 1, 'md' => 2, 'xl' => 3])->columnSpanFull()->schema([
+                // 2026-12-23: this store's own USD→SYP rate (USD-priced products and packages).
+                Section::make(__('admin.pricing.section'))->icon('heroicon-o-currency-dollar')->schema([
+                    OriginalPriceFields::storeRate(),
+                ]),
+                // 2026-12-23: internal restaurant terms (never shown to customers).
+                Section::make(__('admin.restaurant_terms.section'))->icon('heroicon-o-building-storefront')
+                    ->description(__('admin.restaurant_terms.section_help'))->schema([
+                        TextInput::make('restaurant_discount_percent')->label(__('admin.fields.restaurant_discount_percent'))
+                            ->numeric()->minValue(0)->maxValue(100)->step(0.01)->rule('decimal:0,2')->suffix('%')->live(onBlur: true)
+                            ->helperText(__('admin.restaurant_terms.percent_help')),
+                    ]),
+                // WAFFRLI PLUS (2026-11-12): discount on the merchandise subtotal for
+                // ACTIVE members only (never delivery). A plan rule or an approved
+                // member exception for this store takes precedence.
+                Section::make(__('admin.stores.section_plus'))->icon('heroicon-o-star')->schema([
+                    TextInput::make('plus_discount_percent')->label(__('admin.fields.plus_discount_percent'))
+                        ->numeric()->minValue(0)->maxValue(100)->step(0.01)->rule('decimal:0,2')->default(0)->suffix('%')->required()
+                        // 2026-12-23: the PLUS benefit is funded by the restaurant discount: PLUS% ≤ restaurant%.
+                        ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                            $plus = is_numeric($value) ? (float) $value : 0.0;
+                            $restaurant = is_numeric($get('restaurant_discount_percent')) ? (float) $get('restaurant_discount_percent') : 0.0;
+                            if ($plus > 0 && $plus > $restaurant + 1e-9) {
+                                $fail(__('admin.restaurant_terms.plus_exceeds', ['plus' => $value, 'restaurant' => $restaurant]));
+                            }
+                        })
+                        // The value lives in the plan's store-discount row (shared with PLUS Management), not on the store.
+                        ->afterStateHydrated(fn ($component, ?Store $record) => $component->state($record?->plus_discount_percent ?? 0))
+                        ->helperText(__('admin.help.plus_discount_percent')),
+                ]),
+            ]),
+            // 2026-12-26 (phase 6): does this store confirm orders in its own application?
+            StoreAppFields::storeSection()->columnSpanFull(),
             Fields::moreSettings([Fields::slug('stores')])->columnSpanFull(),
         ]);
     }

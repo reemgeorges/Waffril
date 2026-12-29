@@ -6,6 +6,7 @@ use App\Models\BranchProduct;
 use App\Models\BranchProductOption;
 use App\Models\Currency;
 use App\Models\Store;
+use App\Services\Currency\OperationalMoney;
 use App\Support\Catalog\CatalogPrice;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
@@ -13,6 +14,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Tables\Columns\TextColumn;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -29,11 +32,28 @@ final class OriginalPriceFields
         return Currency::query()->where('code', CatalogPrice::SYP)->first();
     }
 
-    public static function currency(string $name): Select
+    /** The unit staff type and read SYP in: "ل.س جديدة" / "new SYP" (never the internal key "new"). */
+    public static function sypLabel(): string
+    {
+        $name = Denomination::displayName(self::syp());
+
+        return $name === null ? 'SYP' : __('admin.pricing.syp_unit.'.$name);
+    }
+
+    /**
+     * Changing the currency empties the amount: the same number in another
+     * currency is another price (2.5 USD is not 2.5 SYP), so it is typed again.
+     */
+    public static function currency(string $name, string $amountField): Select
     {
         return Select::make($name)->label(__('admin.pricing.original_currency'))->live()
             ->placeholder(__('admin.pricing.legacy_base'))
             ->options([CatalogPrice::SYP => __('admin.pricing.currencies.SYP'), CatalogPrice::USD => __('admin.pricing.currencies.USD')])
+            ->afterStateUpdated(function ($state, $old, Set $set) use ($amountField): void {
+                if ($state !== $old) {
+                    $set($amountField, null);
+                }
+            })
             ->helperText(__('admin.pricing.currency_help'));
     }
 
@@ -43,7 +63,7 @@ final class OriginalPriceFields
             ->visible(fn (Get $get) => filled($get($currencyField)))
             ->required(fn (Get $get) => filled($get($currencyField)))
             ->live(onBlur: true)
-            ->suffix(fn (Get $get) => $get($currencyField) === CatalogPrice::SYP ? (Denomination::displayName(self::syp()) ?? 'SYP') : $get($currencyField))
+            ->suffix(fn (Get $get) => $get($currencyField) === CatalogPrice::SYP ? self::sypLabel() : $get($currencyField))
             ->rule(fn (Get $get) => $get($currencyField) === CatalogPrice::SYP ? 'decimal:0,'.(int) Denomination::decimals(self::syp()) : 'decimal:0,4')
             ->afterStateHydrated(function (TextInput $component, $state, ?Model $record) use ($currencyField) {
                 if ($state !== null && $state !== '' && $record?->{$currencyField} === CatalogPrice::SYP) {
@@ -72,43 +92,77 @@ final class OriginalPriceFields
                 }
                 $syp = self::syp();
                 $amount = $currency === CatalogPrice::SYP ? (string) (Denomination::toStored((string) $typed, $syp) ?? $typed) : (string) $typed;
-                $s = $store();
+                $s = $store($get);
                 $stored = CatalogPrice::sypStored($currency, $amount, $s);
                 if ($stored === null) {
                     return __('admin.pricing.store_rate_required');
                 }
 
-                return __('admin.pricing.preview', [
-                    'price' => Denomination::presentString(Money::roundTo($stored, (int) ($syp?->decimals ?? 0)), $syp).' '.(Denomination::displayName($syp) ?? 'SYP'),
-                    'rate' => $currency === CatalogPrice::USD ? Denomination::presentRate((string) CatalogPrice::rate($s), $syp) : '—',
-                ]);
+                return $currency === CatalogPrice::USD
+                    ? self::customerPrice($currency, $amount, $s)
+                    : __('admin.pricing.preview_syp', ['price' => Denomination::presentString(Money::roundTo($stored, (int) ($syp?->decimals ?? 0)), $syp).' '.self::sypLabel()]);
             });
     }
 
-    /** Table description: "2 USD × 120 = 240.00 ل.س" / "300.00 ل.س (SYP)" / null for base prices. */
-    public static function describe(?string $currency, mixed $amount, ?Store $store): ?string
+    /**
+     * A price exactly as it was entered: "USD 2.50" for a USD price, the SYP
+     * price (displayed denomination) for a SYP one. No exchange rate is ever
+     * applied; a missing price is a dash, never zero.
+     */
+    public static function original(?string $currency, mixed $amount): string
     {
-        if ($currency === null) {
+        if ($currency === null || $amount === null || $amount === '') {
+            return '—';
+        }
+        $code = strtoupper($currency);
+
+        return Fields::formatMoney((string) $amount, once(fn () => Currency::query()->where('code', $code)->first()) ?? new Currency(['code' => $code, 'decimals' => 2]), exact: true);
+    }
+
+    /** What customers pay for a USD price: "= 240.00 ل.س جديدة للعملاء …" (null for SYP prices: the same number). */
+    public static function customerPrice(?string $currency, mixed $amount, ?Store $store): ?string
+    {
+        if ($currency === null || strtoupper($currency) !== CatalogPrice::USD || $amount === null || $amount === '') {
             return null;
         }
         $syp = self::syp();
         $stored = CatalogPrice::sypStored($currency, $amount, $store);
-        $name = Denomination::displayName($syp) ?? 'SYP';
-        if ($stored === null) {
-            return $amount.' USD — '.__('admin.pricing.store_rate_required');
-        }
-        $price = Denomination::presentString(Money::roundTo($stored, (int) ($syp?->decimals ?? 0)), $syp).' '.$name;
 
-        return $currency === CatalogPrice::USD
-            ? Money::of((string) $amount)->stripTrailingZeros().' USD × '.Denomination::presentRate((string) CatalogPrice::rate($store), $syp).' = '.$price
-            : $price.' (SYP)';
+        return $stored === null ? __('admin.pricing.store_rate_required') : __('admin.pricing.preview', [
+            'price' => Denomination::presentString(Money::roundTo($stored, (int) ($syp?->decimals ?? 0)), $syp).' '.self::sypLabel(),
+            'rate' => Denomination::presentRate((string) CatalogPrice::rate($store), $syp),
+        ]);
+    }
+
+    /**
+     * Price column of the branch tables: the price in the currency it was
+     * entered in. A row without an original currency was entered through the
+     * base price field, so it follows that field: the operational currency
+     * when staff type in it, otherwise the base currency. Display only.
+     */
+    public static function column(TextColumn $column, string $currencyField, string $amountField, bool $signed = false): TextColumn
+    {
+        $name = $column->getName();
+        $sign = fn (mixed $value) => $signed && is_numeric($value) && (float) $value > 0 ? '+' : '';
+
+        return $column
+            ->formatStateUsing(fn ($state, Model $record) => match (true) {
+                $record->{$currencyField} !== null => $sign($record->{$amountField}).self::original($record->{$currencyField}, $record->{$amountField}),
+                OperationalMoney::inputEnabled() => $sign($state).Fields::catalogMoney($state),
+                default => $sign($state).Fields::formatMoney($state, OperationalMoney::base(), exact: true),
+            })
+            ->tooltip(fn (?Model $record, $livewire) => match (true) {
+                $record === null => null,
+                $record->{$currencyField} !== null => self::customerPrice($record->{$currencyField}, $record->{$amountField}, $record->store ?? $livewire->getOwnerRecord()->store),
+                default => Fields::storedTooltip($record->getRawOriginal($name)),
+            });
     }
 
     /** The store's USD→SYP rate, typed per 1 USD in the displayed denomination. */
     public static function storeRate(): TextInput
     {
         return TextInput::make('usd_to_syp_rate')->label(__('admin.pricing.store_rate'))->numeric()->minValue(0)
-            ->suffix(fn () => (Denomination::displayName(self::syp()) ?? 'SYP').' / 1 USD')
+            ->suffix(fn () => self::sypLabel().' / 1 USD')
             ->helperText(__('admin.pricing.store_rate_help'))
             ->rule('gt:0')
             ->afterStateHydrated(fn (TextInput $component, $state) => $component->state($state !== null && $state !== '' ? Denomination::presentRate((string) $state, self::syp()) : null))

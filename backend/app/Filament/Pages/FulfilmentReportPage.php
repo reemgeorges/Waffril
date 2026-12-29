@@ -78,21 +78,24 @@ class FulfilmentReportPage extends Page
     public function form(Schema $schema): Schema
     {
         return $schema->statePath('data')->components([
-            Section::make()->columns(['default' => 2, 'md' => 4])->schema([
-                DatePicker::make('from')->label(__('admin.fields.from'))->required()->live(),
-                DatePicker::make('until')->label(__('admin.fields.until'))->required()->live(),
-                Select::make('store_id')->label(__('admin.resources.store.singular'))->searchable()->live()
-                    ->options(fn () => Store::query()->get(['id', 'name'])->mapWithKeys(fn (Store $s) => [$s->id => $s->name])->all())
-                    ->afterStateUpdated(fn ($set) => $set('branch_id', null)),
-                Select::make('branch_id')->label(__('admin.fields.branch'))->searchable()->live()
-                    ->options(fn (Get $get) => Branch::query()->with('store:id,name')->when($get('store_id'), fn ($q, $id) => $q->where('store_id', $id))->get(['id', 'name', 'store_id'])
-                        ->mapWithKeys(fn (Branch $b) => [$b->id => $get('store_id') ? $b->name : $b->store?->name.' · '.$b->name])->all()),
-                Select::make('driver_id')->label(__('admin.table.driver'))->searchable()->live()->options(fn () => Driver::query()->orderBy('name')->pluck('name', 'id')->all()),
-                Select::make('mode')->label(__('fulfilment.admin.processing_mode'))->live()
-                    ->options([OrderFulfilment::MODE_APP => __('fulfilment.modes.app'), OrderFulfilment::MODE_MANUAL => __('fulfilment.modes.manual')]),
-                Select::make('statuses')->label(__('admin.fields.status'))->multiple()->live()
-                    ->options(collect(OrderStatus::cases())->reject(fn (OrderStatus $s) => $s === OrderStatus::Pending)->mapWithKeys(fn (OrderStatus $s) => [$s->value => $s->label()])->all()),
-            ]),
+            // Closed until opened, like every table filter panel; the header keeps the chosen days visible.
+            Section::make(__('admin.table.filters'))->icon('heroicon-o-funnel')->collapsible()->collapsed()
+                ->description(fn () => implode(' — ', array_filter([$this->day($this->data['from'] ?? null), $this->day($this->data['until'] ?? null)])))
+                ->columns(['default' => 2, 'md' => 4])->schema([
+                    DatePicker::make('from')->label(__('admin.fields.from'))->required()->live(),
+                    DatePicker::make('until')->label(__('admin.fields.until'))->required()->live(),
+                    Select::make('store_id')->label(__('admin.resources.store.singular'))->searchable()->live()
+                        ->options(fn () => Store::query()->get(['id', 'name'])->mapWithKeys(fn (Store $s) => [$s->id => $s->name])->all())
+                        ->afterStateUpdated(fn ($set) => $set('branch_id', null)),
+                    Select::make('branch_id')->label(__('admin.fields.branch'))->searchable()->live()
+                        ->options(fn (Get $get) => Branch::query()->with('store:id,name')->when($get('store_id'), fn ($q, $id) => $q->where('store_id', $id))->get(['id', 'name', 'store_id'])
+                            ->mapWithKeys(fn (Branch $b) => [$b->id => $get('store_id') ? $b->name : $b->store?->name.' · '.$b->name])->all()),
+                    Select::make('driver_id')->label(__('admin.table.driver'))->searchable()->live()->options(fn () => Driver::query()->orderBy('name')->pluck('name', 'id')->all()),
+                    Select::make('mode')->label(__('fulfilment.admin.processing_mode'))->live()
+                        ->options([OrderFulfilment::MODE_APP => __('fulfilment.modes.app'), OrderFulfilment::MODE_MANUAL => __('fulfilment.modes.manual')]),
+                    Select::make('statuses')->label(__('admin.fields.status'))->multiple()->live()
+                        ->options(collect(OrderStatus::cases())->reject(fn (OrderStatus $s) => $s === OrderStatus::Pending)->mapWithKeys(fn (OrderStatus $s) => [$s->value => $s->label()])->all()),
+                ]),
         ]);
     }
 

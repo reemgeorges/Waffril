@@ -32,6 +32,7 @@ final class StoreAppFields
         return Section::make(__('fulfilment.store_app.section'))->icon('heroicon-o-device-phone-mobile')
             ->description(fn () => PlatformSettings::get('fulfilment.store_app_enabled') ? __('fulfilment.store_app.section_help') : __('fulfilment.store_app.platform_off'))
             ->visible(fn () => AdminPermissions::currentAllows('store_app.manage'))
+            ->columns(['default' => 1, 'md' => 2, 'xl' => 3])
             ->schema([
                 Toggle::make('store_app_enabled')->label(__('fulfilment.store_app.enable_store'))->default(false)->live()->dehydrated(false)
                     ->afterStateHydrated(fn (Toggle $component, ?Store $record) => $component->state((bool) $record?->store_app_enabled))
@@ -55,7 +56,7 @@ final class StoreAppFields
                         app(StoreAccountService::class)->configure($record, (bool) $state, $branches,
                             filled($get('store_default_minutes')) ? (int) $get('store_default_minutes') : null, AdminPermissions::current());
                     }),
-                CheckboxList::make('store_app_branches')->label(__('fulfilment.store_app.branches'))->dehydrated(false)->bulkToggleable()
+                CheckboxList::make('store_app_branches')->label(__('fulfilment.store_app.branches'))->dehydrated(false)->bulkToggleable()->columns(['default' => 1, 'sm' => 2])
                     ->options(fn (?Store $record) => $record?->branches()->get()->mapWithKeys(fn (Branch $b) => [$b->id => $b->name])->all() ?? [])
                     ->afterStateHydrated(fn (CheckboxList $component, ?Store $record) => $component->state($record?->branches()->where('store_app_enabled', true)->pluck('id')->map(fn ($id) => (string) $id)->all() ?? []))
                     ->visible(fn (?Store $record, Get $get) => $record !== null && $get('store_app_enabled'))

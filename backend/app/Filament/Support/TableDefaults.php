@@ -95,12 +95,10 @@ final class TableDefaults
         //    behind a labelled "Filters" button with the active count;
         //  - search waits for a short pause in typing;
         //  - 25 rows per page by default, 10 / 25 / 50 / 100 to choose.
-        //  - 2026-11-16 (Phase 2): filters sit ABOVE the table with a
-        //    "Reset" link (they were hidden in a dropdown whose button was
-        //    clipped on wide tables). The panel is open on wide screens and
-        //    whenever a filter is active (resources/views/filament/tables/
-        //    filters-open.blade.php); phones keep the table first behind a
-        //    "Filters · n" button. Active filters also show as chips.
+        //  - filters sit ABOVE the table with a "Reset" link (2026-11-16),
+        //    and the panel is always closed until the admin presses the
+        //    "Filters · n" button (2026-12-29). Closing it never clears a
+        //    filter: active ones also show as removable chips.
         Table::configureUsing(fn (Table $table) => $table
             ->stackedOnMobile()
             ->filtersLayout(FiltersLayout::AboveContentCollapsible)
