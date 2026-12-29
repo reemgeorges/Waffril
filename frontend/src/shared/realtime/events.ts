@@ -11,6 +11,15 @@ export interface StatusChangedEvent {
   at: string;
 }
 
+/** 2027-01-02: `order.pickup_changed`, a self-pickup order moved (confirmed, new time, ready, collected). */
+export interface PickupChangedEvent {
+  order_id: number;
+  stage: string;
+  revision: number;
+}
+
+export const pickupKey = (e: PickupChangedEvent): string => `pickup:${e.order_id}:${e.stage}@${e.revision}`;
+
 export interface DriverLocationEvent {
   driver_id: number;
   lat: number | string;

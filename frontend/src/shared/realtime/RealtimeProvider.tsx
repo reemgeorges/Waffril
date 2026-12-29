@@ -10,9 +10,11 @@ import {
   Deduper,
   locationKey,
   NOTIFICATION_EVENT,
+  pickupKey,
   statusKey,
   type DriverLocationEvent,
   type NotificationCreatedEvent,
+  type PickupChangedEvent,
   type StatusChangedEvent,
 } from './events';
 
@@ -145,6 +147,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       const user: Channel = instance.subscribe(`private-user.${userId}`);
       user.bind('order.status_changed', (e: StatusChangedEvent) => {
         if (!dedupe.current.first(statusKey(e))) return;
+        void queryClient.invalidateQueries({ queryKey: ['orders'] });
+      });
+      user.bind('order.pickup_changed', (e: PickupChangedEvent) => {
+        if (!dedupe.current.first(pickupKey(e))) return;
         void queryClient.invalidateQueries({ queryKey: ['orders'] });
       });
       user.bind(NOTIFICATION_EVENT, (n: NotificationCreatedEvent) => {

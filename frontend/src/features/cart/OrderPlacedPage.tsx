@@ -9,6 +9,7 @@ import { ErrorState } from '@/shared/ui/states';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import Big from 'big.js';
 import { useOrderIdParam } from '../orders/OrderDetailPage';
+import { PickupCards } from '../orders/PickupCard';
 import { statusText } from '../orders/OrdersPage';
 import { LinePrice, OrderReference, STEPS, StatusTimeline, useLiveOrder } from '../orders/shared';
 import { addressIcon } from './CheckoutPage';
@@ -47,10 +48,13 @@ export function OrderPlacedPage() {
           {replayed || o.status === 'pending' ? (
             <p className={muted}>{replayed ? t('orderAlreadyPlaced') : t('orderPlacedBody')}</p>
           ) : null}
-          <div className="mt-3">
-            <StatusTimeline current={STEPS.indexOf(o.status as (typeof STEPS)[number])} />
-          </div>
+          {o.pickup ? null : (
+            <div className="mt-3">
+              <StatusTimeline current={STEPS.indexOf(o.status as (typeof STEPS)[number])} />
+            </div>
+          )}
         </section>
+        {o.pickup ? <PickupCards pickup={o.pickup} /> : null}
 
         <section className="card rounded-[20px] p-3">
           <div className="mb-1 flex items-center gap-2">
@@ -78,7 +82,7 @@ export function OrderPlacedPage() {
           </ul>
           <dl className="mt-1 flex flex-col gap-1.5 border-t border-line pt-2 text-sm">
             <SummaryRow label={t('subtotalLabel')} value={m(a?.subtotal ?? o.total)} />
-            <SummaryRow label={t('deliveryLabel')} value={m(a?.delivery_fee)} />
+            {o.pickup ? null : <SummaryRow label={t('deliveryLabel')} value={m(a?.delivery_fee)} />}
             <SummaryRow
               label={t('discountsLabel')}
               value={`− ${m(discounts)}`}
@@ -96,7 +100,7 @@ export function OrderPlacedPage() {
           </dl>
         </section>
 
-        {o.delivery?.address.line || o.delivery?.address.label || o.delivery?.address.details ? (
+        {!o.pickup && (o.delivery?.address.line || o.delivery?.address.label || o.delivery?.address.details) ? (
           <section className="card flex items-center gap-3 rounded-[20px] p-3">
             <span className="flex size-[38px] shrink-0 items-center justify-center rounded-full bg-chip text-accent">
               <Icon name={addressIcon(o.delivery.address.label)} className="size-[18px]" />

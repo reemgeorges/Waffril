@@ -67,6 +67,27 @@ test('checkout sends one Idempotency-Key with the CSRF header and opens the orde
   expect(unexpected).toEqual([]);
 });
 
+for (const language of ['ar', 'en'] as const) {
+  test(`self-pickup checkout and order page are accessible (${language})`, async ({ page }) => {
+    const { writes, unexpected } = await mockCustomer(page, { pickup: true });
+    await page.addInitScript((l) => localStorage.setItem('waffrli.language', l), language);
+    await page.goto('/checkout/1');
+    await page
+      .getByRole('radio', { name: language === 'ar' ? 'استلام من المطعم' : 'Pick up from the restaurant' })
+      .check();
+    await checkPage(page);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/co-${language}.png`, fullPage: true });
+    await page.getByRole('button', { name: language === 'ar' ? /أرسل|تأكيد|اطلب/ : /^Place order/ }).click();
+    await expect(page).toHaveURL(/\/order-placed\/\d+$/);
+    expect(writes[0]?.body).toEqual({ fulfillment_method: 'pickup', pickup_branch_id: 1 });
+    await page.goto('/orders/90');
+    await expect(page.getByTestId('pickup-code')).toHaveText('482913');
+    await checkPage(page);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/od-${language}.png`, fullPage: true });
+    expect(unexpected).toEqual([]);
+  });
+}
+
 test('the dark theme passes axe on the order page', async ({ page }) => {
   await mockCustomer(page);
   await page.addInitScript(() => {

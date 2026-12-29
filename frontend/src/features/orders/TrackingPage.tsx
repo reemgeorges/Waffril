@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import trackClock from '@resources/assets/icons/track_clock.svg';
 import trackConfirmed from '@resources/assets/icons/track_confirmed.svg';
 import trackDelivered from '@resources/assets/icons/track_delivered.svg';
@@ -60,6 +60,8 @@ export function TrackingPage() {
   if (order.isPending) return <ListSkeleton rows={4} className="h-32" />;
   if (order.isError) return <ErrorState message={errorMessage(order.error)} onRetry={() => void order.refetch()} />;
   const o = order.data;
+  // A self-pickup order has no driver to follow: its details page is the live page.
+  if (o.pickup) return <Navigate to={`/orders/${o.id}`} replace />;
   const delivering = o.status === 'assigned' || o.status === 'picked_up' || o.status === 'driver_arrived';
   const items = (o.items ?? []).reduce((n, l) => n + l.quantity, 0);
   const methods = (o.payments ?? []).map((p) => localized(p.method_label, lang)).join(t('listSeparator'));

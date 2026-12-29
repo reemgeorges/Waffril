@@ -2,7 +2,7 @@ import Big from 'big.js';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import type { Cart, CartItem, CartPackageLine, CartPreview } from '@/shared/api/types';
+import type { Cart, CartItem, CartPackageLine, CartPreview, PickupQuote } from '@/shared/api/types';
 import { formatPercent, isPositive, ltr, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { ConfirmDialog } from '@/shared/ui/Dialog';
@@ -12,7 +12,15 @@ import { ErrorState } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 import { PackageContentsList } from '../catalog/components';
 import { Stepper } from '../catalog/pages';
-import { cartBlocker, cartUnits, useCartMutations, useCarts, type CartBlocker } from './api';
+import {
+  cartBlocker,
+  cartMethods,
+  cartUnits,
+  defaultMethod,
+  useCartMutations,
+  useCarts,
+  type CartBlocker,
+} from './api';
 
 /**
  * F26/F27, as the app's cart tab: one server cart per branch, grouped by store in expandable cards
@@ -135,7 +143,7 @@ export function blockerMessage(blocker: CartBlocker, cart: Cart, t: (k: string) 
 
 function CheckoutButton({ cart }: { cart: Cart }) {
   const { t } = useTranslation();
-  const blocked = cartBlocker(cart) !== null;
+  const blocked = cartBlocker(cart, defaultMethod(cart)) !== null;
   const body = (
     <>
       <span className="flex-1 text-center">{t('cartCheckoutCta')}</span>
@@ -266,7 +274,8 @@ function ClearButton({ cart }: { cart: Cart }) {
 /** The lines, blocker, server summary and (with several carts) the checkout of one cart. */
 function CartBody({ cart, sole }: { cart: Cart; sole: boolean }) {
   const { t } = useTranslation();
-  const blocker = cartBlocker(cart);
+  const method = defaultMethod(cart);
+  const blocker = cartBlocker(cart, method);
   const message = blockerMessage(blocker, cart, t);
   return (
     <div className="flex flex-col gap-3">
@@ -288,7 +297,20 @@ function CartBody({ cart, sole }: { cart: Cart; sole: boolean }) {
         </p>
       ) : null}
       {cart.preview ? (
-        <AmountSummary preview={cart.preview} title={t('orderSummary')} totalLabel={t('summaryExpectedTotal')} />
+        <AmountSummary
+          preview={cart.preview}
+          pickup={method === 'pickup' ? cart.fulfillment?.pickup?.quote : null}
+          title={t('orderSummary')}
+          totalLabel={t('summaryExpectedTotal')}
+        />
+      ) : null}
+      {cartMethods(cart).includes('pickup') ? (
+        <p className="flex items-start gap-2 rounded-chip bg-chip p-3 text-[13px] font-semibold">
+          <Icon name="bag" className="mt-0.5 size-4 text-accent" />
+          {method === 'pickup'
+            ? t('pickupOnlyNote', { branch: cart.branch.name })
+            : t('pickupAvailableNote', { branch: cart.branch.name })}
+        </p>
       ) : null}
       {!sole ? <CheckoutButton cart={cart} /> : null}
     </div>
@@ -390,8 +412,11 @@ export function AmountSummary({
   title,
   totalLabel,
   icon = 'receipt',
+  pickup,
 }: {
   preview: CartPreview;
+  /** Self-pickup: the server's quote for it; no delivery line is shown. */
+  pickup?: PickupQuote | null;
   useFreeDelivery?: boolean;
   title?: string;
   totalLabel?: string;
@@ -421,7 +446,9 @@ export function AmountSummary({
       </div>
       <dl className="flex flex-col gap-1.5 text-sm">
         <SummaryRow label={t('summaryProducts')} value={m(preview.subtotal)} />
-        {hasPlusDelivery ? (
+        {pickup ? (
+          <SummaryRow label={t('pickupTitle')} value={t('pickupNoFee')} tone="success" />
+        ) : hasPlusDelivery ? (
           <>
             <SummaryRow label={t('summaryDeliveryOriginal')} value={m(quote.delivery_fee_original)} strike />
             {freeApplied ? (
@@ -456,9 +483,9 @@ export function AmountSummary({
           suffix={<PlusTag />}
         />
         <div className="my-2 border-t-[0.6px] border-line" />
-        <SummaryRow label={totalLabel ?? t('summaryExpectedTotal')} value={m(quote.total)} strong />
+        <SummaryRow label={totalLabel ?? t('summaryExpectedTotal')} value={m(pickup?.total ?? quote.total)} strong />
       </dl>
-      {hasPlusDelivery ? (
+      {hasPlusDelivery && !pickup ? (
         <div className="mt-2 flex items-start gap-1.5 rounded-chip bg-chip p-2.5 text-[13px] font-semibold">
           <Icon name="crown" className="mt-0.5 size-3.5 text-gold" />
           <div>
