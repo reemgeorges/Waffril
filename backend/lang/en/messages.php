@@ -130,9 +130,23 @@ return [
             'already_confirmed' => 'The restaurant payment was already confirmed with a different amount.',
         ],
         // 2026-12-20: driver trips.
+        'settlement' => [
+            'completed_automatically' => 'Settlement completed automatically. No outstanding amounts are due.',
+            'already_settled' => 'This day is already settled and nothing new has happened.',
+            'pending_review' => 'Your settlement request was sent to the administration for review.',
+            'unresolved' => [
+                'cash_to_collect' => 'Cash still to collect from customers',
+                'restaurant_payment_pending' => 'Restaurant payments not confirmed',
+                'restaurant_payment_hold' => 'Restaurant payments being checked',
+                'trip_earnings_unsettled' => 'Trip earnings not paid yet',
+            ],
+        ],
         'trip' => [
             'none' => 'You have no open trip.',
             'orders_open' => 'Finish or hand over your open orders first.',
+            'orders_open_return' => 'You still have unfinished orders. Please complete all your orders before returning to the office.',
+            'return_recorded' => 'The trip is complete and the return distance to the office is recorded.',
+            'return_pending' => 'The trip is complete. The return distance will be recorded automatically when the routing service is available.',
             'already_returning' => 'You are already returning to the office.',
             'not_returning' => 'Start the return to the office first.',
             'return_required' => 'This trip must end at the office. Choose “Return to office”.',

@@ -144,7 +144,8 @@ class DriverFinancialCorrectnessTest extends AdminPanelTestCase
         $trips->startReturn($this->driverModel->fresh());
         $this->drive(5); // the return itself is paid from the locked road distance only
         $trip = $trips->finishWithoutReturn($this->driverModel->fresh());
-        $this->refused(fn () => $trips->finishWithoutReturn($this->driverModel->fresh()), 'A second finish finds no open trip.');
+        $this->assertSame($trip->id, $trips->finishWithoutReturn($this->driverModel->fresh())->id, 'Repeated steps answer with the same completed trip.');
+        $this->assertSame($trip->id, $trips->arriveAtOffice($this->driverModel->fresh())->id);
         $trips->closeIdleTrips();
 
         $this->assertSame(1, DriverTrip::query()->count());

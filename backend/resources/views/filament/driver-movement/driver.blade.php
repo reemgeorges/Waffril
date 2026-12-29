@@ -1,5 +1,12 @@
 @php($km = fn ($m) => number_format((int) $m / 1000, 2).' km')
 <div class="space-y-4 text-sm">
+    <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        @foreach (['delivery_m' => 'delivery_total', 'return_m' => 'return_total', 'total_m' => 'distance_total'] as $key => $label)
+            <div class="rounded-lg border p-3 dark:border-gray-700"><div>{{ __('admin.drivers.'.$label) }}</div><div class="text-lg font-semibold" dir="ltr">{{ $km($report['trips'][$key]) }}</div></div>
+        @endforeach
+    </div>
+    @if ($report['trips']['incomplete_trips'])<p>{{ __('admin.drivers.distance_incomplete', ['count' => $report['trips']['incomplete_trips']]) }}</p>@endif
+    <h3 class="font-semibold">{{ __('admin.drivers.gps_movement') }}</h3>
     <div class="text-gray-500 dark:text-gray-400">{{ $report['dates'][0] }} — {{ $report['dates'][1] }} · {{ __('driver_movement.notice') }}</div>
     @if (!$report['totals']['segments'])
         <div class="rounded-lg border p-3 dark:border-gray-700">{{ __('driver_movement.no_data') }}</div>

@@ -35,6 +35,7 @@ final class Label
         'account_status' => 'admin.customers.status_%s',
         'driver_availability' => 'admin.drivers.availability_%s',
         'settlement_status' => 'admin.settlements.status_%s',
+        'settlement_completion' => 'admin.settlements.completion_%s',
         'hours_kind' => 'admin.branches.kind_%s',
         'problem_type' => 'messages.driver.problem_types.%s',
         // 2026-12-20: driver trips.

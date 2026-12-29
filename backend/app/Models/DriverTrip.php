@@ -113,6 +113,34 @@ class DriverTrip extends BasePlatformModel
     }
 
     /**
+     * 2026-12-30 — the recorded delivery distance: validated GPS metres before the return, or the road
+     * estimate when the pay policy of this trip used it. Null when neither exists (nothing is invented).
+     */
+    public function deliveryMeters(): ?int
+    {
+        if ($this->distance_basis === 'estimated') {
+            return $this->estimated_distance_m;
+        }
+        $gps = max(0, (int) $this->actual_distance_m - (int) $this->return_actual_distance_m);
+
+        return $gps > 0 || $this->gps_segments > 0 ? $gps : null;
+    }
+
+    /** The return was chosen but its road distance is not known (routing unavailable, or a trip from before 2026-12-23). */
+    public function returnDistanceMissing(): bool
+    {
+        return $this->return_started_at !== null && $this->return_lock_status !== self::LOCK_LOCKED;
+    }
+
+    /** Recorded delivery + locked return; null when nothing is recorded. */
+    public function totalMeters(): ?int
+    {
+        $parts = array_filter([$this->deliveryMeters(), $this->payableReturnMeters()], fn ($m) => $m !== null);
+
+        return $parts === [] ? null : array_sum($parts);
+    }
+
+    /**
      * How the confirmed arrival at the office was checked (null = the driver never confirmed an
      * arrival). Read from the stored arrival: the distance is saved only when a position passed the
      * radius check, so the answer is the same after an app restart and for older trips.

@@ -11,15 +11,16 @@ use App\Models\DriverCashSettlement;
 use App\Models\Order;
 use App\Models\OrderPayment;
 use App\Services\Driver\DriverDeliveryService;
+use App\Services\Driver\DriverSettlementRequestService;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 
 /**
- * WAFFRLI driver API (2026-11-02) — read-only cash views for the
- * authenticated driver. Recording cash happens only in the delivery
- * workflow; reconciling it is an admin action in Filament.
+ * WAFFRLI driver API (2026-11-02) — cash views of the authenticated driver.
+ * Recording cash happens only in the delivery workflow; receiving it is an
+ * admin action in Filament. A driver may ask for a settlement (2027-01-01).
  */
 class DriverCashController extends Controller
 {
@@ -85,6 +86,28 @@ class DriverCashController extends Controller
             return $this->apiResponse([
                 'collections' => DriverCashCollectionResource::collection($page->getCollection()),
                 'pagination' => ['current_page' => $page->currentPage(), 'per_page' => $page->perPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
+            ]);
+        } catch (\Exception $e) {
+            return $this->handleException($e);
+        }
+    }
+
+    /**
+     * 2027-01-01: the driver asks for a settlement. `outcome` is authoritative: completed_automatically
+     * (nobody owes anything), already_settled, or pending_review (an administrator continues).
+     */
+    public function requestSettlement(Request $request, DriverSettlementRequestService $service)
+    {
+        try {
+            $result = $service->request($request->user('driver'));
+
+            return $this->apiResponse([
+                'message' => __('messages.driver.settlement.'.$result['outcome']),
+                'outcome' => $result['outcome'],
+                'settlements' => DriverSettlementResource::collection($result['settlements']),
+                'unresolved' => collect($result['unresolved'])->map(fn (int $count, string $code) => [
+                    'code' => $code, 'label' => __('messages.driver.settlement.unresolved.'.$code), 'count' => $count,
+                ])->values(),
             ]);
         } catch (\Exception $e) {
             return $this->handleException($e);

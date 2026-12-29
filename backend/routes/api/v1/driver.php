@@ -85,6 +85,7 @@ Route::prefix('driver')->group(function () {
         Route::get('cash/summary', [DriverCashController::class, 'summary']);
         Route::get('cash/collections', [DriverCashController::class, 'collections']);
         Route::get('cash/settlements', [DriverCashController::class, 'settlements']);
+        Route::post('cash/settlements', [DriverCashController::class, 'requestSettlement']);
 
         // Driver phase 7: restaurant payments made offline whose normal confirmation is no longer possible; an administrator decides.
         Route::get('restaurant-payment-claims', [DriverRestaurantPaymentClaimController::class, 'index']);

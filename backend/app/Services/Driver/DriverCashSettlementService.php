@@ -28,6 +28,26 @@ class DriverCashSettlementService
         $businessDate = Carbon::parse($businessDate, PlatformSettings::timezone())->toDateString();
 
         return DB::transaction(function () use ($driver, $currency, $businessDate, $admin) {
+            [$settlement, $added, $wasSettled] = $this->refreshDay($driver, $currency, $businessDate);
+            // Refresh a closed day only when genuinely new collections arrived.
+            if ($wasSettled && $added === 0) {
+                throw new BusinessRuleException(__('admin.errors.settlement_closed'));
+            }
+            AdminAudit::log('settlement.prepared', $settlement, ['expected' => $settlement->expected_amount, 'restaurant_paid' => $settlement->restaurant_paid_amount], $admin);
+
+            return $settlement;
+        }, 3);
+    }
+
+    /**
+     * Attaches the day's customer cash and restaurant payments and recomputes its totals; a closed day with
+     * a new amount due opens again. Shared by the administrator's "prepare" and the driver's request.
+     *
+     * @return array{0: DriverCashSettlement, 1: int, 2: bool} the day, what was newly attached, whether it was settled before
+     */
+    public function refreshDay(Driver $driver, Currency $currency, string $businessDate): array
+    {
+        return DB::transaction(function () use ($driver, $currency, $businessDate) {
             // Serialize prepare calls even before a settlement row exists.
             Driver::withTrashed()->whereKey($driver->id)->lockForUpdate()->firstOrFail();
 
@@ -67,9 +87,9 @@ class DriverCashSettlementService
                 ->where('confirmed_at', '>=', $start)->where('confirmed_at', '<', $end)
                 ->update(['driver_cash_settlement_id' => $settlement->id, 'updated_at' => now()]);
 
-            // Refresh a closed day only when genuinely new collections arrived.
-            if ($settlement->status === DriverCashSettlement::STATUS_SETTLED && $added === 0) {
-                throw new BusinessRuleException(__('admin.errors.settlement_closed'));
+            $wasSettled = $settlement->status === DriverCashSettlement::STATUS_SETTLED;
+            if ($wasSettled && $added === 0) {
+                return [$settlement, 0, true];
             }
             $total = Money::of('0');
             foreach ($settlement->payments()->lockForUpdate()->get(['collected_amount']) as $payment) {
@@ -86,11 +106,11 @@ class DriverCashSettlementService
                 $settlement->status = DriverCashSettlement::STATUS_OPEN;
                 $settlement->settled_by_admin_id = null;
                 $settlement->settled_at = null;
+                $settlement->completion = null;
             }
             $settlement->save();
-            AdminAudit::log('settlement.prepared', $settlement, ['expected' => $expected, 'restaurant_paid' => $settlement->restaurant_paid_amount], $admin);
 
-            return $settlement->refresh();
+            return [$settlement->refresh(), $added, $wasSettled];
         }, 3);
     }
 

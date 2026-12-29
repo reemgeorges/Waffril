@@ -5,6 +5,7 @@ namespace App\Http\Resources\Model\Driver;
 use App\Http\Resources\Basic\BasicResource;
 use App\Models\DriverTrip;
 use App\Models\DriverTripOrder;
+use App\Services\Driver\DriverTripService;
 use App\Services\Fulfilment\FulfilmentPresenter;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
@@ -85,7 +86,14 @@ class DriverTripResource extends BasicResource
                 'destination' => ['lat' => $trip->return_destination_lat, 'lng' => $trip->return_destination_lng],
                 'straight_line_reference_m' => $trip->return_straight_line_m,
             ] : null,
+            // Orders the driver must finish before "return to office" (all of them, not only this trip's).
+            'unfinished_orders' => $trip->isOpen() ? DriverTripService::unfinishedOrders((int) $trip->driver_id) : 0,
             'distances' => [
+                // 2026-12-30: the three figures to show. null = not recorded; the return is pending while routing is unavailable.
+                'delivery_m' => $trip->deliveryMeters(),
+                'return_m' => $trip->payableReturnMeters(),
+                'total_m' => $trip->totalMeters(),
+                'return_pending' => $trip->returnDistanceMissing(),
                 'actual_m' => (int) $trip->actual_distance_m,
                 'actual_kind' => 'gps_validated',
                 'delivery_actual_m' => max(0, (int) $trip->actual_distance_m - (int) $trip->return_actual_distance_m),

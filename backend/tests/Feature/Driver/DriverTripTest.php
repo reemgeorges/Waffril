@@ -5,6 +5,7 @@ namespace Tests\Feature\Driver;
 use App\Enums\OrderStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Filament\Pages\DriverMapPage;
+use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\DriverTrips\Pages\ListDriverTrips;
 use App\Filament\Resources\DriverTrips\Pages\ViewDriverTrip;
 use App\Models\AdminAuditLog;
@@ -13,6 +14,7 @@ use App\Models\Driver;
 use App\Models\DriverTrip;
 use App\Models\DriverTripOrder;
 use App\Models\Order;
+use App\Services\Driver\DriverDistanceTotals;
 use App\Services\Driver\DriverMovementService;
 use App\Services\Driver\DriverRecommendationService;
 use App\Services\Driver\DriverTripService;
@@ -171,6 +173,19 @@ class DriverTripTest extends AdminPanelTestCase
         return DriverTrip::query()->sole();
     }
 
+    /** A return chosen before 2026-12-30: locked, but the trip still open until the driver arrives or ends it. */
+    protected function returningFromAnOlderVersion(array $fix): DriverTrip
+    {
+        $trip = app(DriverTripService::class)->startReturn($this->driverModel, $fix);
+        DriverTrip::query()->whereKey($trip->id)->update([
+            'status' => DriverTrip::STATUS_RETURNING, 'completion' => null, 'completed_at' => null, 'end_lat' => null, 'end_lng' => null,
+            'pay_policy' => null, 'payable_distance_m' => null, 'distance_basis' => null, 'earnings_breakdown' => null,
+            'earnings_amount' => null, 'total_amount' => null, 'settlement_status' => DriverTrip::SETTLEMENT_NA,
+        ]);
+
+        return $trip->refresh();
+    }
+
     protected function fix(float $lat = 33.502, float $lng = 36.3): array
     {
         return ['lat' => $lat, 'lng' => $lng, 'accuracy_m' => 8, 'recorded_at' => now()->toIso8601String()];
@@ -184,33 +199,35 @@ class DriverTripTest extends AdminPanelTestCase
 
         $token = $this->token();
         $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk()
-            ->assertJsonPath('data.trip.phase', 'returning')
-            ->assertJsonPath('data.trip.current_destination.kind', 'office')
+            ->assertJsonPath('data.message', __('messages.driver.trip.return_recorded'))
+            ->assertJsonPath('data.trip.status', 'completed')
+            ->assertJsonPath('data.trip.completion', 'return_locked')
+            ->assertJsonPath('data.trip.current_destination', null)
             ->assertJsonPath('data.trip.return_lock.status', 'locked')
             ->assertJsonPath('data.trip.return_lock.distance_m', 2346)
             ->assertJsonPath('data.trip.return_lock.source', 'osrm')
             ->assertJsonPath('data.trip.return_lock.origin.lat', 33.502)
             ->assertJsonPath('data.trip.return_lock.origin.source', 'device')
-            ->assertJsonPath('data.trip.distances.return_locked_m', 2346)
-            ->assertJsonPath('data.trip.allowed_actions', ['arrived_at_office', 'finish_trip']);
-        $this->withToken($token)->getJson('/api/v1/driver/trip/route')->assertOk()
-            ->assertJsonPath('data.route.leg', 'to_office')->assertJsonPath('data.route.destination.kind', 'office');
+            ->assertJsonPath('data.trip.distances.delivery_m', 222)
+            ->assertJsonPath('data.trip.distances.return_m', 2346)
+            ->assertJsonPath('data.trip.distances.total_m', 2568)
+            ->assertJsonPath('data.trip.distances.return_pending', false)
+            ->assertJsonPath('data.trip.distances.payable_m', 2568)
+            ->assertJsonPath('data.trip.unfinished_orders', 0)
+            ->assertJsonPath('data.trip.allowed_actions', []);
+        $this->withToken($token)->getJson('/api/v1/driver/trip')->assertOk()->assertJsonPath('data.trip', null);
 
-        $this->move(33.501);  // back: 111 m while returning (informational)
+        $this->move(33.501);  // driving on afterwards, to the office or anywhere else
         $this->move(33.5);
         $trip = DriverTrip::query()->sole();
-        $this->assertSame(222, $trip->return_actual_distance_m);
-        $this->assertSame(2346, $trip->return_locked_distance_m, 'GPS movement never changes the lock.');
-
-        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', ['lat' => 33.6, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()])->assertStatus(422);
-        $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', ['lat' => 33.5001, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()])
-            ->assertOk()->assertJsonPath('data.trip.completion', 'returned_to_office')
-            ->assertJsonPath('data.trip.distances.delivery_actual_m', 222)
-            ->assertJsonPath('data.trip.distances.post_return_actual_m', 222)
-            ->assertJsonPath('data.trip.distances.payable_m', 2568);
+        // Older apps still send the next step: answered with the same completed trip.
+        foreach (['arrived-office', 'finish'] as $step) {
+            $this->withToken($token)->postJson('/api/v1/driver/trip/'.$step, $this->fix(33.6))->assertOk()->assertJsonPath('data.trip.id', $trip->id)->assertJsonPath('data.trip.completion', 'return_locked');
+        }
 
         $trip->refresh();
-        $this->assertSame(444, $trip->actual_distance_m);
+        $this->assertSame(222, $trip->actual_distance_m, 'Driving after the return never counts.');
+        $this->assertSame(0, $trip->return_actual_distance_m);
         $this->assertSame(2568, $trip->payable_distance_m, 'Delivery 222 m (GPS) + locked return 2346 m.');
         $this->assertSame('actual', $trip->distance_basis);
         // 500 base + 1000 × 2.568 km + 100 × 2 deliveries = 3268
@@ -234,7 +251,7 @@ class DriverTripTest extends AdminPanelTestCase
         }
         $trip = app(DriverTripService::class)->finishWithoutReturn($this->driverModel, $this->fix(33.508));
         $this->assertSame(DriverTrip::COMPLETION_RETURN_LOCKED, $trip->completion, 'Physical arrival is not required.');
-        $this->assertSame(666, $trip->return_actual_distance_m);
+        $this->assertSame(0, $trip->return_actual_distance_m, 'The detour belongs to no trip.');
         $this->assertSame(2568, $trip->payable_distance_m, 'Still delivery 222 m + locked 2346 m.');
         $this->assertAmount('3268', $trip->total_amount);
     }
@@ -282,12 +299,19 @@ class DriverTripTest extends AdminPanelTestCase
         $this->withToken($this->token())->postJson('/api/v1/driver/trip/return', ['lat' => 33.502, 'lng' => 36.3, 'accuracy_m' => 400, 'recorded_at' => now()->toIso8601String()])->assertStatus(422);
         $this->assertSame(DriverTrip::STATUS_ACTIVE, DriverTrip::query()->sole()->status);
 
-        // Routing off (driver none): the return starts, the lock waits; nothing paid for the return yet.
+        // Routing off (driver none): the trip is completed, the lock and the earnings wait.
         config(['waffrli.routing.driver' => 'none']);
         $this->withToken($this->token())->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk()
             ->assertJsonPath('data.trip.return_lock.status', 'pending_routing')
-            ->assertJsonPath('data.trip.return_lock.distance_m', null);
+            ->assertJsonPath('data.message', __('messages.driver.trip.return_pending'))
+            ->assertJsonPath('data.trip.return_lock.distance_m', null)->assertJsonPath('data.trip.distances.return_m', null)
+            ->assertJsonPath('data.trip.distances.return_pending', true)->assertJsonPath('data.trip.earnings', null);
         $trip = DriverTrip::query()->sole();
+        $this->assertSame(DriverTrip::STATUS_COMPLETED, $trip->status);
+        // The driver works on; a later order and a later position never touch the waiting return.
+        $this->move(33.51);
+        $this->assignedOrder();
+        $this->assertSame(2, DriverTrip::query()->count());
         $this->assertGreaterThan(0, $trip->return_straight_line_m, 'Straight line kept as a labelled reference only.');
 
         // Routing comes back: the scheduled sweep locks it from the SAME stored origin.
@@ -297,6 +321,11 @@ class DriverTripTest extends AdminPanelTestCase
         $this->assertSame(DriverTrip::LOCK_LOCKED, $trip->return_lock_status);
         $this->assertSame(2346, $trip->return_locked_distance_m);
         $this->assertSame(33.502, $trip->return_origin_lat);
+        $this->assertSame(2568, $trip->payable_distance_m);
+        $this->assertAmount('3268', $trip->total_amount);
+        $calls = $this->osrmCalls;
+        $this->artisan('waffrli:trips-close-idle')->assertSuccessful();
+        $this->assertSame($calls, $this->osrmCalls, 'Recorded once.');
     }
 
     public function test_disabled_return_compensation_records_the_lock_but_pays_delivery_only(): void
@@ -304,7 +333,7 @@ class DriverTripTest extends AdminPanelTestCase
         $this->enablePay(['driver_pay.pay_return_distance' => false]);
         $this->osrm();
         $this->deliveredTrip();
-        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix());
+        $this->returningFromAnOlderVersion($this->fix());
         $trip = app(DriverTripService::class)->arriveAtOffice($this->driverModel, ['lat' => 33.5001, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()]);
         $this->assertSame(2346, $trip->return_locked_distance_m);
         $this->assertSame(222, $trip->payable_distance_m);
@@ -375,7 +404,7 @@ class DriverTripTest extends AdminPanelTestCase
             ->assertJsonPath('data.trip.completion', 'return_locked')->assertJsonPath('data.trip.distances.payable_m', 2568);
     }
 
-    public function test_a_new_order_during_the_return_resumes_the_same_trip_and_never_pays_the_return_twice(): void
+    public function test_a_new_order_after_the_return_starts_the_next_trip_and_keeps_the_recorded_return(): void
     {
         $this->enablePay();
         $this->osrm();
@@ -383,31 +412,121 @@ class DriverTripTest extends AdminPanelTestCase
         $first = $this->assignedOrder();
         $this->move(33.501);
         $this->deliver($first);
-        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix(33.501));
-        $this->move(33.5005);
-        $trip = DriverTrip::query()->sole();
-        $this->assertSame(DriverTrip::STATUS_RETURNING, $trip->status);
-        $this->assertSame(2346, $trip->return_locked_distance_m);
-        $before = $trip->actual_distance_m;
+        $done = app(DriverTripService::class)->startReturn($this->driverModel, $this->fix(33.501));
+        $before = $done->fresh()->getAttributes();
 
         $second = $this->assignedOrder();
-        $trip->refresh();
-        $this->assertSame(1, DriverTrip::query()->count(), 'Same trip.');
-        $this->assertSame(DriverTrip::STATUS_ACTIVE, $trip->status);
-        $this->assertSame($before, $trip->actual_distance_m, 'Nothing lost.');
-        $this->assertSame(0, $trip->return_actual_distance_m, 'The interrupted return is delivery distance now, counted once.');
-        $this->assertNull($trip->return_locked_distance_m, 'The first lock is voided.');
-        $this->assertSame(2346, $trip->return_lock_history[0]['distance_m']);
-        $this->assertSame('new_order', $trip->return_lock_history[0]['reason']);
-        $this->assertSame([$first->id, $second->id], $trip->tripOrders()->pluck('order_id')->all());
+        $trips = DriverTrip::query()->orderBy('id')->get();
+        $this->assertCount(2, $trips);
+        $this->assertSame($before, $trips[0]->getAttributes(), 'The finished trip, its return and its earnings are untouched.');
+        $this->assertSame([$second->id], $trips[1]->tripOrders()->pluck('order_id')->all());
+        $this->assertNull($trips[1]->return_locked_distance_m);
 
-        // The final return is locked once from where the trip finally ends.
+        $this->withToken($this->token())->postJson('/api/v1/driver/trip/return', $this->fix(33.501))->assertStatus(409)->assertJsonPath('error_code', 'orders_open');
         $this->deliver($second);
         $this->osrm(1000.0);
-        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix(33.5005));
-        $done = app(DriverTripService::class)->finishWithoutReturn($this->driverModel, $this->fix(33.5005));
-        $this->assertSame(1000, $done->return_locked_distance_m);
-        $this->assertSame($done->actual_distance_m + 1000, $done->payable_distance_m, 'Only the final lock is paid, once.');
+        $this->assertSame(1000, app(DriverTripService::class)->startReturn($this->driverModel, $this->fix(33.501))->return_locked_distance_m);
+        $this->assertSame(3346, (int) DriverTrip::query()->sum('return_locked_distance_m'), 'One return per trip.');
+    }
+
+    public function test_an_order_during_a_return_from_an_older_version_closes_that_trip_with_its_return(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $this->deliveredTrip();
+        $old = $this->returningFromAnOlderVersion($this->fix());
+        $this->assignedOrder();
+        $old->refresh();
+        $this->assertSame(DriverTrip::STATUS_COMPLETED, $old->status);
+        $this->assertSame(DriverTrip::COMPLETION_RETURN_LOCKED, $old->completion);
+        $this->assertSame(2346, $old->return_locked_distance_m);
+        $this->artisan('waffrli:trips-close-idle')->assertSuccessful();
+        $this->assertSame(2568, $old->fresh()->payable_distance_m);
+        $this->assertSame(1, DriverTrip::query()->open()->count());
+    }
+
+    public function test_the_return_is_refused_while_any_order_is_unfinished(): void
+    {
+        $this->osrm();
+        app(DriverMovementService::class)->record($this->driverModel, $this->sample(33.5));
+        $orders = app(OrderAdminService::class);
+        [$first, $second, $third] = [$this->assignedOrder(), $this->assignedOrder(), $this->assignedOrder()];
+        $token = $this->token();
+        $refused = fn (int $count) => $this->withToken($token)->withHeaders(['Accept-Language' => 'ar'])->postJson('/api/v1/driver/trip/return', $this->fix(33.5))
+            ->assertStatus(409)->assertJsonPath('error_code', 'orders_open')->assertJsonPath('data.unfinished_orders', $count)
+            ->assertJsonPath('error', 'لديك طلبات لم يتم إكمالها بعد. يرجى إكمال جميع طلباتك قبل العودة إلى المكتب.');
+        $calls = $this->osrmCalls;
+        $refused(3);
+        $this->deliver($first);
+        $refused(2);
+        $orders->assignDriver($second->fresh(), $this->driver($this->cityModel), $this->superAdmin());   // reassigned: no longer this driver's
+        $orders->markPickedUp($third->fresh(), $this->driverModel);
+        $refused(1);
+        $orders->markArrived($third->fresh(), $this->driverModel);
+        $refused(1);
+        // An active order whose trip link was lost still counts.
+        DriverTripOrder::query()->where('order_id', $third->id)->update(['outcome' => 'delivered']);
+        $refused(1);
+        $this->assertSame($calls, $this->osrmCalls, 'A refused return never asks for a route.');
+        $orders->markDelivered($third->fresh(), $this->driverModel);
+
+        // Cancelled orders do not block, and neither does an offer nobody accepted yet.
+        $cancelled = $this->assignedOrder();
+        $orders->cancelByAdmin($cancelled->fresh(), $this->superAdmin(), ['reason_code' => 'customer_request']);
+        $this->withToken($token)->withHeaders(['Accept-Language' => 'en'])->postJson('/api/v1/driver/trip/return', $this->fix(33.5))->assertOk()
+            ->assertJsonPath('data.trip.status', 'completed')->assertJsonPath('data.trip.return_lock.distance_m', 2346);
+    }
+
+    public function test_the_drivers_and_trips_screens_show_delivery_return_and_total_apart(): void
+    {
+        $this->enablePay();
+        $this->osrm();
+        $this->deliveredTrip();
+        $trip = app(DriverTripService::class)->startReturn($this->driverModel, $this->fix());
+        $idle = $this->driver($this->cityModel);
+        config(['waffrli.routing.driver' => 'none']);
+        $this->travel(2)->days();
+        $this->deliver($this->assignedOrder());
+        $pending = app(DriverTripService::class)->startReturn($this->driverModel, $this->fix());
+
+        $this->actingAsAdmin($this->employee(['drivers.view', 'trips.view']));
+        app()->setLocale('en');
+        $list = Livewire::test(ListDrivers::class)->assertSee(['Total delivery distance', 'Total return distance'])
+            ->assertTableColumnFormattedStateSet('delivery_total_m', '0.22 km', $this->driverModel)->assertTableColumnFormattedStateSet('return_total_m', '2.35 km', $this->driverModel)
+            ->assertTableColumnFormattedStateSet('distance_total_m', '2.57 km', $this->driverModel)->assertTableColumnFormattedStateSet('distance_total_m', '0.00 km', $idle)
+            ->assertSee(__('admin.drivers.distance_incomplete', ['count' => 1]));
+        $today = now(PlatformSettings::timezone())->toDateString();
+        $list->filterTable('distance_period', ['from' => $today, 'until' => $today])->assertTableColumnFormattedStateSet('distance_total_m', '0.00 km', $this->driverModel);
+
+        Livewire::test(ListDriverTrips::class)->set('activeTab', 'all')->assertCanSeeTableRecords([$trip, $pending])
+            ->assertTableColumnStateSet('delivery_distance', '0.22 km', $trip)->assertTableColumnStateSet('return_distance', '2.35 km', $trip)->assertTableColumnStateSet('total_distance', '2.57 km', $trip)
+            ->assertTableColumnStateSet('return_distance', null, $pending)->assertSee(__('admin.trips.return_pending'))
+            ->assertDontSee('33.502');
+        // Positions and routing details only for whoever handles returns or earnings.
+        Livewire::test(ViewDriverTrip::class, ['record' => $trip->getRouteKey()])->assertSee(['0.22 km', '2.35 km', '2.57 km'])->assertDontSee('33.502, 36.3')->assertDontSee(__('admin.trips.advanced'));
+        $this->actingAsAdmin($this->employee(['trips.view', 'trips.manage']));
+        Livewire::test(ViewDriverTrip::class, ['record' => $trip->getRouteKey()])->assertSee(__('admin.trips.advanced'))->assertSee('33.502, 36.3');
+    }
+
+    public function test_the_trips_list_carries_the_same_totals_as_the_dashboard(): void
+    {
+        $this->osrm();
+        $this->deliveredTrip();
+        app(DriverTripService::class)->startReturn($this->driverModel, $this->fix());
+        // From before the return lock existed: the return distance is unknown, and it is said so.
+        DriverTrip::query()->create(['driver_id' => $this->driverModel->id, 'status' => 'completed', 'start_source' => 'office', 'started_at' => now()->subDays(3),
+            'completed_at' => now()->subDays(3), 'return_started_at' => now()->subDays(3), 'actual_distance_m' => 1500, 'return_actual_distance_m' => 500, 'gps_segments' => 9]);
+        DriverTrip::query()->create(['driver_id' => $this->driverModel->id, 'status' => 'cancelled', 'start_source' => 'office', 'started_at' => now(), 'completed_at' => now(), 'actual_distance_m' => 7000, 'gps_segments' => 4]);
+
+        $all = ['trips' => 2, 'delivery_m' => 1222, 'return_m' => 2346, 'total_m' => 3568, 'incomplete_trips' => 1];
+        $this->assertSame($all, $this->withToken($this->token())->getJson('/api/v1/driver/trips')->assertOk()->json('data.totals'));
+        $row = DriverDistanceTotals::addTo(Driver::query())->findOrFail($this->driverModel->id);
+        $this->assertSame([1222, 2346, 3568, 1], [(int) $row->delivery_total_m, (int) $row->return_total_m, (int) $row->distance_total_m, (int) $row->distance_incomplete]);
+
+        $today = now(PlatformSettings::timezone())->toDateString();
+        $response = $this->withToken($this->token())->getJson("/api/v1/driver/trips?from={$today}&until={$today}")->assertOk();
+        $this->assertSame(['trips' => 1, 'delivery_m' => 222, 'return_m' => 2346, 'total_m' => 2568, 'incomplete_trips' => 0], $response->json('data.totals'));
+        $this->assertSame(1, $response->json('data.pagination.total'));
     }
 
     public function test_settlement_is_reviewed_approved_settled_once_and_adjustments_are_audited(): void
@@ -523,7 +642,7 @@ class DriverTripTest extends AdminPanelTestCase
         $order = $this->assignedOrder();
         $this->move(33.501);
         $this->deliver($order);
-        app(DriverTripService::class)->startReturn($this->driverModel);
+        $this->returningFromAnOlderVersion([]);
 
         $this->actingAsAdmin($this->employee(['drivers.track', 'trips.view']));
         $page = Livewire::test(DriverMapPage::class)->assertOk()->assertSee(__('admin.driver_map.route_to_office'));
@@ -618,7 +737,7 @@ class DriverTripTest extends AdminPanelTestCase
         $this->osrm();
         $this->deliveredTrip();
         $token = $this->token();
-        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk();
+        $this->returningFromAnOlderVersion($this->fix());
 
         $atOffice = ['lat' => 33.5001, 'lng' => 36.3, 'accuracy_m' => 5, 'recorded_at' => now()->toIso8601String()];
         $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', $atOffice + ['is_mocked' => true])
@@ -646,8 +765,7 @@ class DriverTripTest extends AdminPanelTestCase
 
         // Too far: a stable code, the trip stays open and nothing counts as verified.
         $this->deliveredTrip();
-        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk()
-            ->assertJsonPath('data.trip.return.arrival_verification', null)->assertJsonPath('data.trip.return.arrival_verification_label', null);
+        $this->returningFromAnOlderVersion($this->fix());
         $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office', ['lat' => 33.55] + $atOffice())
             ->assertStatus(422)->assertJsonPath('error_code', 'not_at_office')->assertJsonPath('data', null);
         $this->withToken($token)->getJson('/api/v1/driver/trip')->assertOk()
@@ -659,7 +777,7 @@ class DriverTripTest extends AdminPanelTestCase
         // A second trip confirmed without any position.
         $this->travel(10)->minutes();
         $this->deliver($this->assignedOrder());
-        $this->withToken($token)->postJson('/api/v1/driver/trip/return', $this->fix())->assertOk();
+        $this->returningFromAnOlderVersion($this->fix());
         $this->travel(10)->minutes();
         $this->withToken($token)->postJson('/api/v1/driver/trip/arrived-office')->assertOk()
             ->assertJsonPath('data.trip.return.arrival_verification', 'admin_review');

@@ -91,7 +91,7 @@ class DriverMovementAccuracyTest extends AdminPanelTestCase
         $this->assertEqualsWithDelta(2340, (int) DB::table('driver_order_distances')->where('order_id', $order->id)->sum('to_customer_m'), 100);
     }
 
-    public function test_a_departure_confirmed_after_the_return_started_stays_delivery_distance(): void
+    public function test_nothing_measured_after_the_return_was_chosen_changes_the_completed_trip(): void
     {
         $this->office();
         [$driver, $orders, $order] = $this->assignedOrder();
@@ -103,13 +103,14 @@ class DriverMovementAccuracyTest extends AdminPanelTestCase
         $orders->markDelivered($order->fresh(), $driver);
         $this->advanceNorth($driver, $lat, 1, 100); // leaves: held until the next reading
         $this->assertSame(300, (int) $this->trip($driver)->actual_distance_m);
-        app(DriverTripService::class)->startReturn($driver->fresh());
+        $done = app(DriverTripService::class)->startReturn($driver->fresh());
+        $row = fn () => collect(DB::table('driver_trips')->where('id', $done->id)->first())->except(['return_lock_attempts', 'updated_at'])->all();
+        $frozen = $row();
         $this->advanceNorth($driver, $lat, 2, 100);
-        $trip = $this->trip($driver);
-        $this->assertSame(600, (int) $trip->actual_distance_m);
-        $this->assertSame(200, (int) $trip->return_actual_distance_m); // the 100 m before the return stay payable
-        $done = app(DriverTripService::class)->finishWithoutReturn($driver->fresh());
-        $this->assertSame(400, (int) $done->earnings_breakdown['delivery_m']);
+        app(DriverTripService::class)->finishWithoutReturn($driver->fresh()); // an older app's next step
+        $this->assertEquals($frozen, $row());
+        $this->assertSame(300, (int) $done->deliveryMeters());
+        $this->assertSame(0, (int) $done->return_actual_distance_m);
     }
 
     public function test_nothing_is_added_to_a_completed_trip_nor_carried_into_the_next_one(): void

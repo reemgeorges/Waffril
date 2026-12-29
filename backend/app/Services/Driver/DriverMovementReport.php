@@ -8,6 +8,7 @@ use App\Support\Settings\PlatformSettings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 final class DriverMovementReport
 {
@@ -21,7 +22,7 @@ final class DriverMovementReport
             $start = Carbon::parse($valid['from'], $today->timezone)->startOfDay();
             $end = Carbon::parse($valid['to'], $today->timezone)->startOfDay();
             if ($start->diffInDays($end) > 365 || $end->gt($today)) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['to' => __('driver_movement.range_error')]);
+                throw ValidationException::withMessages(['to' => __('driver_movement.range_error')]);
             }
         } else {
             $start = match ($period) {
@@ -48,7 +49,7 @@ final class DriverMovementReport
         $completed = Order::query()->where('driver_id', $driverId)->where('status', OrderStatus::Delivered->value)
             ->where('delivered_at', '>=', $start->copy()->utc())->where('delivered_at', '<', $end->copy()->addDay()->utc())->count();
 
-        return ['dates' => $dates, 'totals' => array_map('intval', $totals), 'daily' => $daily->orderByDesc('business_date')->get(), 'orders' => $rows->take(200), 'truncated' => $rows->count() > 200, 'completed' => $completed];
+        return ['dates' => $dates, 'trips' => DriverDistanceTotals::for($driverId, ...$dates), 'totals' => array_map('intval', $totals), 'daily' => $daily->orderByDesc('business_date')->get(), 'orders' => $rows->take(200), 'truncated' => $rows->count() > 200, 'completed' => $completed];
     }
 
     /** Includes former assignees; total is observed distance, never the quote distance. */
@@ -56,6 +57,7 @@ final class DriverMovementReport
     {
         $rows = DB::table('driver_order_distances as d')->join('drivers as v', 'v.id', '=', 'd.driver_id')->where('d.order_id', $orderId)
             ->groupBy('d.driver_id', 'v.name')->selectRaw('d.driver_id, v.name, SUM(d.to_pickup_m) AS to_pickup_m, SUM(d.to_customer_m) AS to_customer_m, SUM(d.shared_m) AS shared_m, SUM(d.segments) AS segments')->get();
+
         return ['rows' => $rows, 'to_pickup_m' => (int) $rows->sum('to_pickup_m'), 'to_customer_m' => (int) $rows->sum('to_customer_m'), 'shared_m' => (int) $rows->sum('shared_m'), 'segments' => (int) $rows->sum('segments')];
     }
 }
