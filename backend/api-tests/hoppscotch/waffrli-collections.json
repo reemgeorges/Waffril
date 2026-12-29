@@ -3157,7 +3157,7 @@
       },
       "requestVariables": [],
       "responses": {},
-      "description": "2026-12-23 — the store packages (bundles) offered at a branch: active packages listed for this branch. Each: {id, kind: \"package\", name, image_url, price {amount, currency, display} (SYP for customers: USD price × the store's own rate, or SYP), is_available, unavailable_reason (inactive | not_at_branch | unpriceable | component_unavailable | null), stock_left (always null: packages are unlimited), contents [{product_id, name, quantity, is_free, options [{id, name, quantity}]}]}. Sold as ONE item at the package price; public offers never apply to it. Internal restaurant terms are never included.\n\nRoute: `GET /api/v1/customer/branches/{branch}/packages`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Store packages.bru`."
+      "description": "2026-12-23 — the store packages (bundles) offered at a branch: active packages listed for this branch. Each: {id, kind: \"package\", name, image_url, price {amount, currency, display} (SYP for customers: USD price × the store's own rate, or SYP), is_available, unavailable_reason (inactive | not_at_branch | unpriceable | component_unavailable | null), stock_left (always null: packages are unlimited), contents [{product_id, name, quantity, is_free, options [{id, name, quantity}]}]}. Sold as ONE item at the package price; public offers never apply to it. Internal restaurant terms are never included. Also original_price / savings_amount / savings_percent (or null) and a picture of each product (image_url, image_thumb_url) since 2026-12-29.\n\nRoute: `GET /api/v1/customer/branches/{branch}/packages`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Store packages.bru`."
      },
      {
       "v": "17",
@@ -3178,7 +3178,58 @@
       },
       "requestVariables": [],
       "responses": {},
-      "description": "2026-12-23 — one package of the branch: the list fields plus description and branch {id, name, store {id, name}}. 404 when the package is not offered at this branch.\n\nRoute: `GET /api/v1/customer/branches/{branch}/packages/{package}`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Store package details.bru`."
+      "description": "2026-12-23 — one package of the branch: the list fields plus description and branch {id, name, store {id, name}}. Also original_price / savings_amount / savings_percent (or null) and a picture of each product (image_url, image_thumb_url) since 2026-12-29. 404 when the package is not offered at this branch.\n\nRoute: `GET /api/v1/customer/branches/{branch}/packages/{package}`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Store package details.bru`."
+     },
+     {
+      "v": "17",
+      "name": "Packages of all restaurants",
+      "method": "GET",
+      "endpoint": "<<base_url>>/api/v1/customer/packages?page=1&per_page=20",
+      "params": [],
+      "headers": [],
+      "preRequestScript": "",
+      "testScript": "// --- WAFFRLI Bruno compatibility shim (generated) ---\nconst __vars = (k) => { const v = pw.env.get(k); return v === undefined || v === null ? '' : String(v); };\nconst bru = {\n  setVar: (k, v) => pw.env.set(k, String(v)),\n  getVar: (k) => __vars(k),\n  interpolate: (s) => String(s).replace(/{{\\s*([\\w.]+)\\s*}}/g, (m, k) => __vars(k)),\n};\nconst __rand = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('');\nconst require = () => ({\n  randomUUID: () => { const h = __rand(16); return h.slice(0, 8) + '-' + h.slice(8, 12) + '-4' + h.slice(13, 16) + '-a' + h.slice(17, 20) + '-' + h.slice(20, 32); },\n  randomBytes: (n) => ({ toString: () => __rand(n) }),\n});\nconst res = { getStatus: () => pw.response.status, getBody: () => pw.response.body };\nconst __chain = (actual, negate) => {\n  const check = (ok, what) => { pw.expect(negate ? !ok : ok).toBe(true); return api; };\n  const keysOf = (o) => (o && typeof o === 'object' ? Object.keys(o) : []);\n  const api = {\n    equal: (e) => check(actual === e, 'equal'), eql: (e) => check(JSON.stringify(actual) === JSON.stringify(e), 'eql'),\n    oneOf: (list) => check(list.includes(actual), 'oneOf'), match: (re) => check(re.test(String(actual)), 'match'),\n    contain: (s) => check(String(actual).includes(s), 'contain'), include: (s) => check(Array.isArray(actual) ? actual.includes(s) : String(actual).includes(s), 'include'),\n    greaterThan: (n) => check(actual > n, 'gt'), lessThan: (n) => check(actual < n, 'lt'), most: (n) => check(actual <= n, 'most'), least: (n) => check(actual >= n, 'least'),\n    a: (t) => check(t === 'array' ? Array.isArray(actual) : typeof actual === t, 'a'), an: (t) => api.a(t),\n    property: (k) => check(actual != null && k in actual, 'property'),\n    keys: (...ks) => check(ks.flat().every((k) => keysOf(actual).includes(k)), 'keys'),\n    get empty() { return check(actual == null || (typeof actual === 'string' || Array.isArray(actual) ? actual.length === 0 : keysOf(actual).length === 0), 'empty'); },\n    get true() { return check(actual === true, 'true'); }, get false() { return check(actual === false, 'false'); },\n    get null() { return check(actual === null, 'null'); }, get undefined() { return check(actual === undefined, 'undefined'); },\n  };\n  for (const w of ['to', 'be', 'been', 'is', 'that', 'which', 'and', 'has', 'have', 'with', 'at', 'of', 'same', 'all', 'deep']) Object.defineProperty(api, w, { get: () => api });\n  Object.defineProperty(api, 'not', { get: () => __chain(actual, !negate) });\n  api.include.all = api;\n  return api;\n};\nconst expect = (actual) => __chain(actual, false);\nconst test = (name, fn) => pw.test(name, fn);\n\n\ntest(\"HTTP 200\", function () {\n  expect(res.getStatus()).to.equal(200);\n});\ntest(\"standard envelope\", function () {\n  const b = res.getBody();\n  expect(b).to.include.all.keys(\"data\", \"status\", \"error\", \"statusCode\");\n  expect(b.statusCode).to.equal(res.getStatus());\n});\ntest(\"a page of orderable packages with branch, restaurants and pagination\", function () {\n  const d = res.getBody().data;\n  expect(d.stores).to.be.an(\"array\");\n  expect(d.pagination).to.include.all.keys(\"current_page\", \"per_page\", \"total\", \"last_page\");\n  d.packages.forEach(function (p) {\n    expect(p.kind).to.equal(\"package\");\n    expect(p.is_available).to.equal(true);\n    expect(p).to.include.all.keys(\"price\", \"original_price\", \"savings_amount\", \"savings_percent\", \"contents\");\n    expect(p.branch).to.include.all.keys(\"id\", \"name\", \"is_open_now\", \"is_accepting_orders\", \"store\");\n  });\n});\ntest(\"no package twice\", function () {\n  const ids = res.getBody().data.packages.map(function (p) { return p.id; });\n  expect(new Set(ids).size).to.equal(ids.length);\n});",
+      "auth": {
+       "authType": "inherit",
+       "authActive": true
+      },
+      "body": {
+       "contentType": null,
+       "body": null
+      },
+      "requestVariables": [],
+      "responses": {
+       "200 — Packages of all restaurants": {
+        "name": "200 — Packages of all restaurants",
+        "originalRequest": {
+         "v": "6",
+         "name": "200 — Packages of all restaurants",
+         "method": "GET",
+         "endpoint": "<<base_url>>/api/v1/customer/packages?page=1&per_page=20",
+         "headers": [],
+         "params": [],
+         "body": {
+          "contentType": null,
+          "body": null
+         },
+         "auth": {
+          "authType": "inherit",
+          "authActive": true
+         },
+         "requestVariables": []
+        },
+        "status": "OK",
+        "code": 200,
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "body": "{\n  \"data\": {\n    \"packages\": [\n      {\n        \"id\": 2,\n        \"kind\": \"package\",\n        \"name\": \"Snack box\",\n        \"image_url\": null,\n        \"image_thumb_url\": null,\n        \"price\": {\n          \"amount\": \"400.00\",\n          \"currency\": \"SYP\",\n          \"display\": null\n        },\n        \"original_price\": null,\n        \"savings_amount\": null,\n        \"savings_percent\": null,\n        \"is_available\": true,\n        \"unavailable_reason\": null,\n        \"stock_left\": null,\n        \"contents\": [\n          {\n            \"product_id\": 9,\n            \"name\": \"Cola\",\n            \"quantity\": 1,\n            \"is_free\": false,\n            \"options\": [],\n            \"image_url\": \"http://localhost:8080/storage/demo/products/demo-pizza-roma-cola.svg\",\n            \"image_thumb_url\": \"http://localhost:8080/storage/demo/products/demo-pizza-roma-cola.svg\"\n          },\n          {\n            \"product_id\": 8,\n            \"name\": \"Garlic bread\",\n            \"quantity\": 1,\n            \"is_free\": false,\n            \"options\": [],\n            \"image_url\": \"http://localhost:8080/storage/demo/products/demo-pizza-roma-garlic-bread.svg\",\n            \"image_thumb_url\": \"http://localhost:8080/storage/demo/products/demo-pizza-roma-garlic-bread.svg\"\n          }\n        ],\n        \"branch\": {\n          \"id\": 4,\n          \"name\": \"West Mazzeh branch\",\n          \"is_open_now\": true,\n          \"is_accepting_orders\": true,\n          \"store\": {\n            \"id\": 2,\n            \"name\": \"Pizza Roma\",\n            \"logo_url\": null,\n            \"logo_thumb_url\": null\n          }\n        }\n      }\n    ],\n    \"pagination\": {\n      \"current_page\": 1,\n      \"per_page\": 20,\n      \"total\": 1,\n      \"last_page\": 1\n    },\n    \"stores\": [\n      {\n        \"id\": 1,\n        \"name\": \"Shami Grill\",\n        \"logo_url\": null,\n        \"logo_thumb_url\": null\n      },\n      {\n        \"id\": 2,\n        \"name\": \"Pizza Roma\",\n        \"logo_url\": null,\n        \"logo_thumb_url\": null\n      }\n    ]\n  },\n  \"status\": true,\n  \"error\": null,\n  \"statusCode\": 200\n}"
+       }
+      },
+      "description": "2026-12-29 — the orderable packages of every restaurant in the customer's delivery city. Optional: page, per_page (1–50, default 20), store_id (one restaurant). Each package appears once, at an open branch when it has one; open first, then the package's display order, then id. stores: every restaurant with such packages, whatever the page or store_id. Restaurants are the stores in a category listed in waffrli.restaurant_category_slugs. original_price / savings_amount / savings_percent: against the same contents bought one by one at that branch, or null when that is not certain or not higher. 409 delivery_address_required without a default address.\n\nRoute: `GET /api/v1/customer/packages`. Same request in Bruno: `WAFFRLI-Customer/06 Products and Search/Packages of all restaurants.bru`."
      }
     ],
     "auth": {

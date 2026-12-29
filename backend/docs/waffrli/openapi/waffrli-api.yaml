@@ -7822,6 +7822,125 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
       x-throttle:
         - customer-api
+  /api/v1/customer/packages:
+    get:
+      tags:
+        - Customer
+      operationId: customer.packages.get
+      summary: 'Packages of all restaurants'
+      description: |-
+        Requires a `user` token.
+        Throttle: `customer-api`.
+        Handler: `Customer\CustomerCatalogController@restaurantPackages`.
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+        -
+          name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: '1'
+        -
+          name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: '20'
+        -
+          name: store_id
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: '2'
+      security:
+        -
+          customerToken: []
+      responses:
+        200:
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Envelope'
+              example:
+                data:
+                  packages:
+                    -
+                      id: 2
+                      kind: package
+                      name: 'Snack box'
+                      image_url: null
+                      image_thumb_url: null
+                      price:
+                        amount: '400.00'
+                        currency: SYP
+                        display: null
+                      original_price: null
+                      savings_amount: null
+                      savings_percent: null
+                      is_available: true
+                      unavailable_reason: null
+                      stock_left: null
+                      contents:
+                        -
+                          product_id: 9
+                          name: Cola
+                          quantity: 1
+                          is_free: false
+                          options: []
+                          image_url: 'http://localhost:8080/storage/demo/products/demo-pizza-roma-cola.svg'
+                          image_thumb_url: 'http://localhost:8080/storage/demo/products/demo-pizza-roma-cola.svg'
+                        -
+                          product_id: 8
+                          name: 'Garlic bread'
+                          quantity: 1
+                          is_free: false
+                          options: []
+                          image_url: 'http://localhost:8080/storage/demo/products/demo-pizza-roma-garlic-bread.svg'
+                          image_thumb_url: 'http://localhost:8080/storage/demo/products/demo-pizza-roma-garlic-bread.svg'
+                      branch:
+                        id: 4
+                        name: 'West Mazzeh branch'
+                        is_open_now: true
+                        is_accepting_orders: true
+                        store:
+                          id: 2
+                          name: 'Pizza Roma'
+                          logo_url: null
+                          logo_thumb_url: null
+                  pagination:
+                    current_page: 1
+                    per_page: 20
+                    total: 1
+                    last_page: 1
+                  stores:
+                    -
+                      id: 1
+                      name: 'Shami Grill'
+                      logo_url: null
+                      logo_thumb_url: null
+                    -
+                      id: 2
+                      name: 'Pizza Roma'
+                      logo_url: null
+                      logo_thumb_url: null
+                status: true
+                error: null
+                statusCode: 200
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
   /api/v1/customer/payments:
     get:
       tags:

@@ -8852,5 +8852,97 @@
    "operation_id": "3f0b6f0e-6a7e-4b55-9d0a-0e5a4a3c1f11"
   },
   "query": null
+ },
+ "GET /api/v1/customer/packages": {
+  "responses": {
+   "200": {
+    "summary": "Packages of all restaurants",
+    "value": {
+     "data": {
+      "packages": [
+       {
+        "id": 2,
+        "kind": "package",
+        "name": "Snack box",
+        "image_url": null,
+        "image_thumb_url": null,
+        "price": {
+         "amount": "400.00",
+         "currency": "SYP",
+         "display": null
+        },
+        "original_price": null,
+        "savings_amount": null,
+        "savings_percent": null,
+        "is_available": true,
+        "unavailable_reason": null,
+        "stock_left": null,
+        "contents": [
+         {
+          "product_id": 9,
+          "name": "Cola",
+          "quantity": 1,
+          "is_free": false,
+          "options": [],
+          "image_url": "http://localhost:8080/storage/demo/products/demo-pizza-roma-cola.svg",
+          "image_thumb_url": "http://localhost:8080/storage/demo/products/demo-pizza-roma-cola.svg"
+         },
+         {
+          "product_id": 8,
+          "name": "Garlic bread",
+          "quantity": 1,
+          "is_free": false,
+          "options": [],
+          "image_url": "http://localhost:8080/storage/demo/products/demo-pizza-roma-garlic-bread.svg",
+          "image_thumb_url": "http://localhost:8080/storage/demo/products/demo-pizza-roma-garlic-bread.svg"
+         }
+        ],
+        "branch": {
+         "id": 4,
+         "name": "West Mazzeh branch",
+         "is_open_now": true,
+         "is_accepting_orders": true,
+         "store": {
+          "id": 2,
+          "name": "Pizza Roma",
+          "logo_url": null,
+          "logo_thumb_url": null
+         }
+        }
+       }
+      ],
+      "pagination": {
+       "current_page": 1,
+       "per_page": 20,
+       "total": 1,
+       "last_page": 1
+      },
+      "stores": [
+       {
+        "id": 1,
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
+       },
+       {
+        "id": 2,
+        "name": "Pizza Roma",
+        "logo_url": null,
+        "logo_thumb_url": null
+       }
+      ]
+     },
+     "status": true,
+     "error": null,
+     "statusCode": 200
+    }
+   }
+  },
+  "request": null,
+  "query": {
+   "page": "1",
+   "per_page": "20",
+   "store_id": "2"
+  }
  }
 }

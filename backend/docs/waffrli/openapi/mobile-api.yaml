@@ -1838,6 +1838,31 @@ paths:
       security:
         -
           bearerAuth: []
+  /api/v1/customer/packages:
+    get:
+      tags:
+        - customer
+      operationId: customer.packages.get
+      summary: 'Customercatalogcontroller Restaurantpackages'
+      parameters:
+        -
+          $ref: '#/components/parameters/AcceptLanguage'
+      responses:
+        200:
+          $ref: '#/components/responses/Ok'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthenticated'
+        403:
+          $ref: '#/components/responses/Forbidden'
+        429:
+          $ref: '#/components/responses/TooManyRequests'
+      x-throttle:
+        - customer-api
+      security:
+        -
+          bearerAuth: []
   /api/v1/customer/payments:
     get:
       tags:

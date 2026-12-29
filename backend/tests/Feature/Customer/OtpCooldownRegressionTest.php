@@ -21,6 +21,7 @@ class OtpCooldownRegressionTest extends CustomerTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->freezeSecond(); // exact waits: a second passing between two requests must not change them
         config([
             'waffrli.messaging.driver' => 'lightotp',
             'waffrli.messaging.lightotp' => [

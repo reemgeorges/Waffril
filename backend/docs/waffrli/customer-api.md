@@ -212,6 +212,27 @@ Additive; older apps keep working unchanged.
   Repeating the customer's own successful cancellation answers 200 with the cancelled order
   (before: 409, or 422 when two taps overlapped) and changes nothing again.
 
+## Packages of all restaurants (2026-12-29)
+
+Additive; the cart, checkout, offers and PLUS are unchanged. Flutter: `WAFFRLI_RESTAURANT_PACKAGES_MOBILE_HANDOFF.md`
+(repository root).
+
+* **`GET packages`** (`page`, `per_page` 1–50, default 20, `store_id`) — `packages[]`, `stores[]`,
+  `pagination`. The packages of every **restaurant** in the delivery city that can be ordered now, by the
+  rules of `StorePackageService::unavailableReason()`, decided before pagination. Each appears once, at an
+  open branch when it has one. Order: open first, `store_packages.sort_order`, `id`. `stores` depends on
+  neither the page nor `store_id`.
+* **Which stores are restaurants** — those in at least one store category whose slug is in
+  `config('waffrli.restaurant_category_slugs')`: `restaurants`, `hama-restaurants`, `hama-grills`,
+  `hama-pizza-fast-food`, `hama-sweets-bakeries`, `hama-cafes-juices`, `demo-restaurants`, `demo-bakeries`. To change the list, set `WAFFRLI_RESTAURANT_CATEGORY_SLUGS`
+  (the complete list, comma-separated). Slugs: `GET store-categories`.
+* **Comparison price** — `original_price`, `savings_amount` (price objects) and `savings_percent` (text,
+  rounded down) on packages: the same contents bought one by one at that branch, options and quantities
+  included, free items at their normal price. All `null` when it is not higher, when an item has no price,
+  when one of the products has a running public offer, or when the display currency is not SYP. Display only.
+* **Pictures** — `contents[].image_url` and `image_thumb_url` in the package endpoints (not in the cart).
+* **Performance** — a fixed number of queries whatever the number of packages, components or branches.
+
 ## Endpoint inventory
 
 Generated from `php artisan route:list --path=api/v1/customer` (63 routes). "token" = `auth:user` + `guard.identity:user` + `customer.active` + `throttle:customer-api`.
@@ -267,6 +288,7 @@ Generated from `php artisan route:list --path=api/v1/customer` (63 routes). "tok
 | GET | `/api/v1/customer/orders/{order}` | token | customer-api |
 | POST | `/api/v1/customer/orders/{order}/cancel` | token | customer-api |
 | POST | `/api/v1/customer/orders/{order}/cancellation-request` | token | customer-api |
+| GET | `/api/v1/customer/packages` | token | customer-api |
 | GET | `/api/v1/customer/payments` | token | customer-api |
 | GET | `/api/v1/customer/plus/eligible-discounts` | token | customer-api |
 | GET | `/api/v1/customer/plus/membership` | token | customer-api |

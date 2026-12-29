@@ -93,6 +93,8 @@ Route::prefix('customer')->group(function () {
         // 2026-12-23: store packages (bundles) offered at a branch.
         Route::get('branches/{branch}/packages', [CustomerCatalogController::class, 'packages'])->whereNumber('branch');
         Route::get('branches/{branch}/packages/{package}', [CustomerCatalogController::class, 'package'])->whereNumber(['branch', 'package']);
+        // 2026-12-29: the packages of every restaurant in the delivery city.
+        Route::get('packages', [CustomerCatalogController::class, 'restaurantPackages']);
         Route::get('search', [CustomerCatalogController::class, 'search'])->middleware('throttle:60,1');
         Route::get('products/featured', [CustomerCatalogController::class, 'featuredProducts']);
         Route::get('offers', [CustomerCatalogController::class, 'offers']);

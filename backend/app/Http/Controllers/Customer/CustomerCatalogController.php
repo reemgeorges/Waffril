@@ -71,6 +71,18 @@ class CustomerCatalogController extends CustomerController
         return $this->respond(fn () => ['package' => app(CustomerPackageService::class)->show($this->customer($request), $branch, $package)]);
     }
 
+    /** 2026-12-29: the packages of every restaurant in the delivery city, with the restaurants for the filter. */
+    public function restaurantPackages(Request $request)
+    {
+        return $this->respond(function () use ($request) {
+            $request->validate(['store_id' => ['nullable', 'integer', 'min:1']]);
+            $storeId = $request->query('store_id');
+            [$page, $stores] = app(CustomerPackageService::class)->forCity($this->customer($request), $storeId === null ? null : (int) $storeId, $this->perPage($request));
+
+            return $this->paginated($page, 'packages', fn ($row) => $row) + ['stores' => $stores];
+        });
+    }
+
     public function search(Request $request)
     {
         return $this->respond(function () use ($request) {
