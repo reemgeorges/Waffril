@@ -1,0 +1,730 @@
+{
+  "@@locale": "ar",
+  "appTitle": "وفّرلي",
+  "launchTitle": "كل اللي بتحبه… صار أقرب",
+  "launchSubtitle": "مطاعم، تسوّق وعروض بتوفّر عليك\nمع توصيل سهل وسريع لباب البيت",
+  "launchStart": "ابدأ",
+  "launchSkip": "تخطي",
+  "navHome": "الرئيسية",
+  "navCategories": "التصنيفات",
+  "navCart": "سلتي",
+  "navOrders": "طلباتي",
+  "navAccount": "حسابي",
+  "preferencesTitle": "التفضيلات",
+  "languageLabel": "اللغة",
+  "languageArabic": "العربية",
+  "languageEnglish": "English",
+  "themeLabel": "المظهر",
+  "themeLight": "الوضع الفاتح",
+  "themeDark": "الوضع الليلي",
+  "themeHelper": "اختر المظهر اللي بريحك",
+  "languageHelper": "لغة التطبيق والإشعارات",
+  "languageArabicShort": "ع",
+  "languageEnglishShort": "En",
+  "accountEditProfile": "تعديل الملف",
+  "accountFavoritesSubtitle": "أصنافك المفضلة",
+  "accountPlusShort": "PLUS",
+  "accountPlusSubtitle": "مزايا حصرية",
+  "authEyebrow": "حسابك بخطوات بسيطة",
+  "loginTitle": "أهلاً في وفّرلي",
+  "phoneHint": "رقم الموبايل",
+  "loginHelper": "رح نرسل رمز التحقق برسالة قصيرة",
+  "loginSubmit": "إرسال رمز التحقق",
+  "phoneInvalid": "رقم الموبايل غير صحيح",
+  "countryPickerTitle": "اختر الدولة",
+  "countryName": "{code, select, SY{سوريا} LB{لبنان} JO{الأردن} IQ{العراق} SA{السعودية} AE{الإمارات} TR{تركيا} DE{ألمانيا} US{الولايات المتحدة} other{{code}}}",
+  "otpTitle": "تأكيد رقم الهاتف",
+  "otpSentTo": "أرسلنا الرمز إلى {phone}",
+  "otpResendIn": "إعادة الإرسال بعد {time}",
+  "otpResend": "إعادة إرسال الرمز",
+  "otpResent": "أرسلنا رمزاً جديداً",
+  "otpSubmit": "تأكيد الرمز",
+  "otpIncomplete": "أدخل الرمز كاملاً",
+  "otpExpired": "انتهت صلاحية الرمز. اطلب رمزاً جديداً.",
+  "changeNumber": "تغيير الرقم",
+  "registerSubtitle": "أدخل اسمك لنكمل إعداد حسابك.",
+  "registerTitle": "خلينا نتعرف عليك",
+  "firstNameHint": "الاسم الأول",
+  "lastNameHint": "اسم العائلة",
+  "nameRequired": "الاسم الأول واسم العائلة مطلوبان",
+  "registerSubmit": "حفظ ومتابعة",
+  "verifyAgain": "تأكيد الرقم من جديد",
+  "recoveryTitle": "استرجاع الحساب",
+  "recoverAction": "استرجاع الحساب",
+  "cancel": "إلغاء",
+  "sessionEnded": "انتهت جلستك أو سجّلت الدخول من جهاز آخر. سجّل الدخول من جديد.",
+  "errorNetwork": "تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.",
+  "errorGeneric": "صار خطأ غير متوقع. حاول مرة أخرى.",
+  "logout": "تسجيل الخروج",
+  "logoutConfirmTitle": "تسجيل الخروج؟",
+  "logoutConfirmBody": "رح تحتاج رمز تحقق جديد لتدخل مرة ثانية.",
+  "retry": "إعادة المحاولة",
+  "save": "حفظ",
+  "confirm": "تأكيد",
+  "delete": "حذف",
+  "fieldRequired": "مطلوب",
+  "fieldOptional": "اختياري",
+  "fieldRequiredError": "هذا الحقل مطلوب",
+  "accountSubtitle": "إدارة حسابك وتفضيلاتك بسهولة",
+  "accountPlusMember": "عضو WAFFRLI PLUS",
+  "accountGreeting": "أهلاً، {name}",
+  "accountAddresses": "عناويني المحفوظة",
+  "settingsTitle": "الإعدادات",
+  "profileTitle": "ملفي الشخصي",
+  "profileSubtitle": "خلّي معلوماتك محدّثة",
+  "profileSaved": "تم حفظ الملف الشخصي",
+  "profileNoChanges": "ما في تغييرات للحفظ",
+  "emailLabel": "البريد الإلكتروني",
+  "emailInvalid": "أدخل بريداً إلكترونياً صحيحاً",
+  "emailVerifiedLabel": "البريد مؤكَّد",
+  "emailNotVerified": "البريد غير مؤكَّد",
+  "emailVerifyAction": "تأكيد",
+  "emailCodeTitle": "أدخل الرمز المرسل إلى بريدك",
+  "emailCodeHint": "رمز التحقق",
+  "emailVerified": "تم تأكيد بريدك الإلكتروني",
+  "avatarChoose": "اختر صورة",
+  "avatarRemove": "إزالة الصورة",
+  "avatarUpdated": "تم تحديث الصورة",
+  "addressesTitle": "عناويني",
+  "addressesSubtitle": "إدارة عناوين التوصيل المحفوظة",
+  "addressAdd": "+ إضافة عنوان جديد",
+  "addressesEmptyTitle": "لا توجد عناوين محفوظة",
+  "addressesEmptyBody": "أضف عنوان التوصيل لتبدأ الطلب.",
+  "addressSelected": "العنوان المحدد",
+  "addressUntitled": "عنوان",
+  "addressEdit": "تعديل العنوان",
+  "addressSetDefault": "اجعله العنوان المحدد",
+  "addressAddTitle": "إضافة عنوان جديد",
+  "addressEditTitle": "تعديل العنوان",
+  "addressFormSubtitle": "سمِّ العنوان لتصل إليه بسرعة",
+  "addressFormHelper": "تساعد الحقول المطلوبة المندوب على الوصول إليك.",
+  "addressTypeLabel": "نوع العنوان",
+  "addressTypeHome": "المنزل",
+  "addressTypeWork": "العمل",
+  "addressTypeFamily": "العائلة",
+  "addressTypeCustom": "اسم مخصص",
+  "addressNameLabel": "اسم العنوان",
+  "addressLocationLabel": "الموقع على الخريطة",
+  "addressPickOnMap": "حدّد الموقع على الخريطة",
+  "addressLocationSet": "تم تحديد الموقع · {city}",
+  "addressLocationRequired": "حدّد موقع التوصيل على الخريطة",
+  "addressLineLabel": "المنطقة والشارع",
+  "addressLineHint": "مثلاً: المزة، شارع الجلاء",
+  "addressDetailsLabel": "تفاصيل إضافية",
+  "addressDetailsHint": "البناء، الطابق، الشقة أو تعليمات للمندوب",
+  "addressMakeDefault": "اجعله عنواني المحدد",
+  "addressSave": "حفظ العنوان",
+  "addressSaved": "تم حفظ العنوان",
+  "addressDelete": "حذف العنوان",
+  "addressDeleteTitle": "حذف هذا العنوان؟",
+  "addressDeleteBody": "لا يمكن التراجع عن هذا الإجراء. تحتفظ الطلبات السابقة بنسختها من العنوان.",
+  "addressDeleted": "تم حذف العنوان",
+  "locationTitle": "اختر موقع التوصيل",
+  "locationConfirm": "تأكيد الموقع",
+  "locationUseMine": "استخدم موقعي الحالي",
+  "locationChecking": "جارٍ التحقق من المنطقة…",
+  "locationOutside": "لا نوصّل إلى هذه المنطقة حالياً. حرّك الدبوس إلى داخل منطقة الخدمة.",
+  "locationInCity": "منطقة التوصيل: {city}",
+  "locationMoveMap": "حرّك الخريطة لوضع الدبوس على عنوانك",
+  "locationServiceOff": "خدمة الموقع متوقفة على هذا الجهاز.",
+  "locationDenied": "لم يُمنح إذن الموقع. يمكنك تحريك الخريطة يدوياً.",
+  "locationDeniedForever": "إذن الموقع محظور. فعّله من الإعدادات.",
+  "locationUnavailable": "تعذّر تحديد موقعك. حاول مجدداً أو حرّك الخريطة.",
+  "locationFinding": "جارٍ تحديد موقعك…",
+  "mapAttribution": "© مساهمو OpenStreetMap",
+  "mapTilesFailed": "تعذّر تحميل الخريطة.",
+  "openSettings": "الإعدادات",
+  "openNow": "مفتوح الآن",
+  "storeCardOpen": "مفتوح",
+  "closedNow": "مغلق",
+  "minOrder": "الحد الأدنى",
+  "unavailable": "غير متوفر",
+  "view": "عرض",
+  "noAddressTitle": "أضف عنوان التوصيل",
+  "noAddressBody": "تختلف المتاجر والأسعار بحسب مدينة التوصيل. أضف عنوانك لتبدأ التصفح.",
+  "homeNoAddressBody": "أضف عنوانك لتظهر المتاجر القريبة منك",
+  "addressNameHint": "مثلاً: بيت العائلة",
+  "homeAddressLabel": "العنوان المحدد",
+  "homeNoAddress": "حدّد موقع التوصيل",
+  "searchHint": "شو عبالك تطلب اليوم؟",
+  "plusTitle": "توفير أكبر مع كل طلب",
+  "plusBody": "خصومات خاصة وتوصيلات مجانية",
+  "plusCta": "اكتشف المميزات",
+  "notifications": "الإشعارات",
+  "notificationsSubtitle": "آخر التحديثات",
+  "notificationsMarkAllRead": "تعليم الكل كمقروء",
+  "notificationsEmptyTitle": "ما في إشعارات",
+  "notificationsEmptyBody": "تحديثات طلباتك وعروضك رح توصلك هون.",
+  "notificationsToday": "اليوم",
+  "notificationsYesterday": "أمس",
+  "notificationsEmptyRecentBody": "ما في إشعارات من اليوم أو أمس. رح تظهر هون تحديثات طلباتك وعروضك الجديدة.",
+  "notificationUnread": "غير مقروء",
+  "notificationsUnreadCount": "{count, plural, =1{الإشعارات، إشعار واحد غير مقروء} =2{الإشعارات، إشعاران غير مقروءين} few{الإشعارات، {count} إشعارات غير مقروءة} many{الإشعارات، {count} إشعاراً غير مقروء} other{الإشعارات، {count} إشعار غير مقروء}}",
+  "@notificationsUnreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsPermissionOff": "الإشعارات متوقفة. فعّلها لتوصلك تحديثات طلباتك.",
+  "notificationsPermissionAllow": "تفعيل",
+  "pushChannelName": "تحديثات الطلبات والعروض",
+  "pushChannelDescription": "حالة طلباتك وعروض وفّرلي",
+  "shopByCategory": "تسوّق حسب القسم",
+  "offersTitle": "عروض مميزة",
+  "homeDiscoverTitle": "اكتشف شي جديد",
+  "homeMoreStoresTitle": "متاجر تستحق التجربة",
+  "homeExploreTitle": "بعدك جوعان؟",
+  "homeExploreBody": "تصفّح كل المتاجر والتصنيفات بمدينتك.",
+  "homeExploreStores": "كل المتاجر",
+  "homeExploreCategories": "التصنيفات",
+  "categoriesMore": "المزيد",
+  "categoriesNotSure": "مو عارف شو تختار؟",
+  "categoriesExploreStores": "استكشف المتاجر",
+  "seeAll": "عرض الكل",
+  "offerBadge": "خصم خاص",
+  "storesInCity": "محلات بتوصل لعندك",
+  "storesCount": "{count, plural, =0{لا يوجد محلات} =1{محل واحد} =2{محلّان} few{{count} محلات} many{{count} محلاً} other{{count} محل}}",
+  "categoriesEyebrow": "كل اللي بدك ياه",
+  "storesEyebrow": "متاجر قريبة، خيارات أكثر",
+  "storesTitle": "اكتشف المحلات",
+  "storesSearchHint": "ابحث عن محل",
+  "allFilter": "الكل",
+  "storesEmptyTitle": "ما في محلات هون بعد",
+  "storesEmptyBody": "لا توجد محلات لهذا الاختيار في مدينة التوصيل.",
+  "deliveryByArea": "التوصيل حسب المنطقة",
+  "menuSections": "أقسام المنيو",
+  "productsTitle": "المنتجات",
+  "menuOtherItems": "أصناف أخرى",
+  "menuItemCount": "{count, plural, =0{لا أصناف} =1{صنف واحد} =2{صنفان} few{{count} أصناف} many{{count} صنفًا} other{{count} صنف}}",
+  "productsEmptyTitle": "لا توجد منتجات",
+  "productsEmptyBody": "هذا القسم لا يحتوي منتجات حالياً.",
+  "productTitle": "تفاصيل المنتج",
+  "productEyebrow": "خياراتك على ذوقك",
+  "basePrice": "السعر الأساسي",
+  "productOptions": "إضافات المنتج",
+  "noOptions": "بدون إضافات حاليًا",
+  "optionRequired": "مطلوب",
+  "optionChooseOne": "اختر واحداً",
+  "optionChooseUpTo": "اختر حتى {count}",
+  "totalPreview": "المجموع",
+  "searchTitle": "البحث",
+  "searchMinChars": "اكتب حرفين على الأقل",
+  "searchEmptyTitle": "لا توجد نتائج",
+  "searchEmptyBody": "جرّب كلمة أخرى أو تأكد من الإملاء.",
+  "searchStores": "المحلات",
+  "searchProducts": "المنتجات",
+  "favoritesTitle": "المفضلة",
+  "favoritesSubtitle": "اللي بتحبه بمكان واحد",
+  "favoritesEmptyTitle": "ما في مفضلة بعد",
+  "favoritesEmptyBody": "اضغط على القلب بأي منتج لتحفظه هون.",
+  "favoriteAdd": "أضف إلى المفضلة",
+  "favoriteRemove": "إزالة من المفضلة",
+  "favoriteAdded": "أُضيف إلى المفضلة",
+  "favoriteRemoved": "أُزيل من المفضلة",
+  "loadMoreFailed": "تعذّر تحميل المزيد",
+  "openingHours": "أوقات الدوام",
+  "currencyLabel": "عملة العرض",
+  "currencyDefault": "الافتراضية ({code})",
+  "currencySaved": "تم تحديث عملة العرض",
+  "currencyHelper": "الأسعار تظهر والطلبات تُدفع بهذه العملة.",
+  "accountFavorites": "المفضلة",
+  "offerPercent": "خصم {percent}%",
+  "listSeparator": "، ",
+  "cartTitle": "سلتي",
+  "cartEyebrowSingle": "{store} · {branch}",
+  "cartEyebrowMany": "{count} سلات · كل محل بطلب منفصل",
+  "cartItemsCount": "{count, plural, =1{منتج واحد في سلتك} =2{منتجان في سلتك} few{{count} منتجات في سلتك} many{{count} منتجاً في سلتك} other{{count} منتج في سلتك}}",
+  "cartRemove": "حذف",
+  "cartClear": "إفراغ",
+  "cartClearTitle": "إفراغ هذه السلة؟",
+  "cartClearBody": "رح تنحذف كل المنتجات من {store}.",
+  "cartUnavailableItem": "غير متوفر حالياً. احذفه للمتابعة.",
+  "cartIncrease": "زيادة الكمية",
+  "cartDecrease": "إنقاص الكمية",
+  "orderSummary": "ملخص الطلب",
+  "summaryProducts": "المنتجات",
+  "summaryDelivery": "رسوم التوصيل",
+  "summaryDiscounts": "الخصومات",
+  "summaryPlus": "توفير PLUS",
+  "summaryPlusStore": "خصم وفرلي بلس من المتجر",
+  "cartGroupItems": "{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}",
+  "cartGroupShow": "عرض منتجات {store}",
+  "cartGroupHide": "إخفاء منتجات {store}",
+  "summaryExpectedTotal": "الإجمالي المتوقع",
+  "cartCheckoutCta": "متابعة لتأكيد الطلب",
+  "cartPricesNote": "تقدير على عنوانك الافتراضي. المبلغ النهائي يتأكد عند إرسال الطلب.",
+  "blockerUnavailable": "احذف المنتجات غير المتوفرة للمتابعة.",
+  "blockerNotCovered": "عنوانك الافتراضي خارج منطقة توصيل هذا المحل.",
+  "blockerMinOrder": "طلبك أقل من الحد الأدنى لهذا المحل.",
+  "blockerIssue": "تعذّر تسعير هذه السلة حالياً.",
+  "cartEmptyTitle": "سلتك فارغة",
+  "cartEmptyBody": "لم تضف أي منتجات إلى سلتك بعد. استكشف المتاجر واختر ما يناسبك.",
+  "cartBrowse": "تصفّح المتاجر",
+  "cartUpdateFailed": "تعذّر تحديث السلة",
+  "addToCart": "أضف إلى السلة",
+  "addedToCart": "انضاف لسلتك",
+  "viewCart": "عرض السلة",
+  "quantity": "الكمية",
+  "itemNotesHint": "ملاحظة للمحل (اختياري)",
+  "optionMissing": "اختر من {group}",
+  "checkoutTitle": "تأكيد الطلب",
+  "checkoutEyebrow": "راجع المعلومات قبل الإرسال",
+  "deliverTo": "التوصيل إلى {label}",
+  "changeAddress": "تعديل",
+  "checkoutAddressHint": "رسوم التوصيل محسوبة على عنوانك الافتراضي. للتوصيل لعنوان آخر اجعله الافتراضي.",
+  "checkoutNoAddress": "أضف عنوان توصيل أولاً",
+  "paymentMethod": "طريقة الدفع",
+  "cashOnDelivery": "كاش عند الاستلام",
+  "cashOnDeliveryBody": "الدفع للمندوب عند الاستلام",
+  "amountLabel": "المبلغ",
+  "walletPay": "الدفع من المحفظة",
+  "walletBalance": "الرصيد: {balance}",
+  "walletNoBalance": "لا يوجد رصيد بعملة {currency}. المحفظة تُشحن من المبالغ المستردة فقط.",
+  "walletCovers": "حتى {amount} من المحفظة، والباقي كاش",
+  "freeDelivery": "استخدم توصيلة PLUS مجانية",
+  "orderNotesHint": "ملاحظات للطلب (اختياري)",
+  "finalAmount": "المبلغ النهائي",
+  "finalTotal": "المجموع النهائي",
+  "placeOrder": "تأكيد الطلب",
+  "editCart": "تعديل السلة",
+  "checkoutServerNote": "المبلغ النهائي يتأكد من الخادم.",
+  "pricesChanged": "تحدّثت الأسعار. راجع المجموع الجديد ثم أكّد من جديد.",
+  "checkoutFailedTitle": "تعذّر إرسال الطلب",
+  "checkoutFailedBody": "لم يتم إنشاء الطلب. سلتك وعنوانك محفوظان.",
+  "orderPlacedTitle": "تم استلام طلبك بنجاح",
+  "orderPlacedBody": "طلبك بانتظار قبول المحل.",
+  "orderAlreadyPlaced": "هذا الطلب مُرسل مسبقاً.",
+  "orderStatusTitle": "حالة الطلب",
+  "receiptTitle": "إيصال الطلب",
+  "subtotalLabel": "المجموع الفرعي",
+  "deliveryLabel": "التوصيل",
+  "discountsLabel": "خصومات",
+  "paymentLabel": "الدفع",
+  "backHome": "العودة إلى الرئيسية",
+  "myOrders": "طلباتي",
+  "statusPending": "تم الطلب",
+  "statusAccepted": "تم القبول",
+  "statusAssigned": "تم تعيين مندوب",
+  "statusPickedUp": "مع المندوب",
+  "statusDelivered": "تم التسليم",
+  "lineOfferDiscount": "خصم العرض {amount}",
+  "@lineOfferDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lineOfferDiscountPercent": "خصم العرض {percent} ({amount})",
+  "@lineOfferDiscountPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lineAfterDiscount": "بعد الخصم {amount}",
+  "@lineAfterDiscount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "lineEquation": "{quantity} × {unit} = {total}",
+  "checkoutRetrySafe": "انقطع الاتصال. إعادة المحاولة آمنة: الطلب لا يُرسل مرتين.",
+  "ordersTitle": "طلباتي",
+  "ordersEyebrow": "تابع طلباتك بسهولة",
+  "tabActive": "جارية",
+  "tabCompleted": "مكتملة",
+  "tabCancelled": "ملغاة",
+  "ordersEmptyActiveTitle": "ما في طلبات جارية",
+  "ordersEmptyCompletedTitle": "ما في طلبات مكتملة بعد",
+  "ordersEmptyCancelledTitle": "ما في طلبات ملغاة",
+  "ordersEmptyBody": "طلباتك رح تظهر هون.",
+  "orderDetailsCta": "تفاصيل الطلب",
+  "detailsShort": "التفاصيل",
+  "orderDetailTitle": "تفاصيل الطلب",
+  "orderStatusPending": "بانتظار قبول المحل",
+  "orderStatusAccepted": "قبل المحل طلبك",
+  "orderStatusAssigned": "تم تعيين مندوب",
+  "statusDriverChanged": "تغيّر المندوب",
+  "orderStatusPickedUp": "بالطريق إليك",
+  "orderStatusDelivered": "تم التسليم",
+  "orderStatusCancelled": "ملغى",
+  "orderProgress": "مسار الطلب",
+  "deliveryAddressTitle": "عنوان التوصيل",
+  "amountSummary": "ملخص المبلغ",
+  "freeDeliveryApplied": "توصيل مجاني (PLUS)",
+  "refundsTitle": "المبالغ المستردة",
+  "cancellationTitle": "تم إلغاء الطلب",
+  "cancelOrder": "إلغاء الطلب",
+  "cancelOrderTitle": "إلغاء الطلب؟",
+  "cancelOrderBody": "الإلغاء ممكن فقط قبل ما يقبل المحل الطلب.",
+  "cancelReasonHint": "السبب (اختياري)",
+  "keepOrder": "إبقاء الطلب",
+  "orderCancelled": "تم إلغاء الطلب",
+  "requestCancellation": "طلب إلغاء",
+  "requestCancellationTitle": "إرسال طلب إلغاء؟",
+  "requestCancellationBody": "المحل قبل طلبك، لذلك الإلغاء بحاجة موافقة.",
+  "cancellationRequested": "تم إرسال طلب الإلغاء",
+  "cancellationRequestsTitle": "طلبات الإلغاء",
+  "send": "إرسال",
+  "driverLine": "المندوب: {name}",
+  "scheduledFor": "مجدول: {time}",
+  "orderItemsCount": "{count, plural, =1{منتج واحد} =2{منتجان} few{{count} منتجات} many{{count} منتجاً} other{{count} منتج}}",
+  "refresh": "تحديث",
+  "orderNumberDate": "{number} · {date}",
+  "trackOrder": "تتبع الطلب",
+  "trackingTitle": "تتبّع الطلب {number}",
+  "trackingEyebrow": "تحديثات الطلب المباشرة",
+  "liveConnected": "التحديث المباشر يعمل",
+  "liveConnecting": "جارٍ الاتصال بالتحديث المباشر…",
+  "liveReconnecting": "جارٍ إعادة الاتصال… اسحب للتحديث",
+  "liveOff": "التحديث المباشر متوقف. اسحب للتحديث.",
+  "lastUpdate": "آخر تحديث {time}",
+  "waitingDriverLocation": "بانتظار موقع المندوب",
+  "driverLocationAt": "موقع المندوب · {time}",
+  "trackingMapTitle": "خريطة التوصيل",
+  "yourAddress": "عنوانك",
+  "driverMarker": "المندوب",
+  "trackingNoMapYet": "الخريطة بتظهر لما يكون المندوب بالطريق.",
+  "stepPendingBody": "المحل رح يأكد طلبك",
+  "stepAcceptedBody": "قبل المحل طلبك",
+  "stepAssignedBody": "المندوب متجه للمحل",
+  "stepPickedUpBody": "المندوب متجه إلى عنوانك",
+  "stepDeliveredBody": "تم تسليم طلبك",
+  "stepLater": "لاحقاً",
+  "driverTitle": "المندوب",
+  "vehicleMotorcycle": "دراجة نارية",
+  "vehicleCar": "سيارة",
+  "vehicleBicycle": "دراجة هوائية",
+  "orderFinished": "هذا الطلب انتهى، والتتبع المباشر توقف.",
+  "accountWallet": "محفظتي",
+  "accountPlus": "وفّرلي PLUS",
+  "walletTitle": "محفظتي",
+  "walletSubtitle": "رصيدك ومدفوعاتك",
+  "walletBalanceLabel": "الرصيد المتاح",
+  "walletUseAtCheckout": "تقدر تستخدمه عند تأكيد الطلب",
+  "walletFundingNote": "المحفظة تُشحن تلقائياً من المبالغ المستردة وإلغاء المدفوعات فقط، وما في شحن يدوي.",
+  "walletRatesTitle": "أسعار الصرف (للعرض فقط)",
+  "walletTabTransactions": "الحركات",
+  "walletTabPayments": "المدفوعات",
+  "walletTabRefunds": "المستردات",
+  "walletEmptyTransactions": "ما في حركات بالمحفظة",
+  "walletEmptyPayments": "ما في مدفوعات",
+  "walletEmptyRefunds": "ما في مبالغ مستردة",
+  "walletEmptyBody": "رح تظهر هون أول ما يصير في حركة.",
+  "walletOrderRef": "طلب {order}",
+  "@walletOrderRef": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      }
+    }
+  },
+  "walletDirection": "نوع الحركة",
+  "walletAmount": "المبلغ",
+  "walletBalanceAfter": "الرصيد بعدها",
+  "walletOrder": "الطلب",
+  "walletDate": "التاريخ",
+  "walletMethod": "طريقة الدفع",
+  "walletStatus": "الحالة",
+  "walletCollected": "المحصّل",
+  "walletReversed": "المُعاد للمحفظة",
+  "walletRefunded": "المسترد",
+  "walletPaidAt": "وقت الدفع",
+  "plusScreenTitle": "وفّرلي PLUS",
+  "plusScreenSubtitle": "اشتراك يوفر معك بكل طلب",
+  "plusApprovalNote": "مزايا شهرية بعد موافقة الإدارة",
+  "plusUnavailableTitle": "الاشتراك غير متاح حالياً",
+  "plusUnavailableBody": "ما في باقات متاحة هلأ. جرّب لاحقاً.",
+  "plusIntroTitle": "وفّر مع كل طلب",
+  "plusPendingTitle": "طلب الاشتراك قيد المراجعة",
+  "plusRejectedTitle": "لم تتم الموافقة على الطلب",
+  "plusActiveTitle": "اشتراكك مفعل",
+  "plusStoppedTitle": "الاشتراك متوقف",
+  "plusExpiredTitle": "انتهت مدة الاشتراك",
+  "plusDaysLeft": "الأيام المتبقية",
+  "plusDaysOf": "{value} يوم",
+  "@plusDaysOf": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusFreeDeliveriesLeft": "التوصيل المجاني المتبقي",
+  "plusValidUntil": "صالح حتى",
+  "plusNextCycle": "الدورة الجاية تبدأ",
+  "plusPlanDuration": "مدة الباقة",
+  "plusDays": "{count, plural, =1{يوم واحد} =2{يومان} few{{count} أيام} many{{count} يوماً} other{{count} يوم}}",
+  "@plusDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plusFreeDelivery": "التوصيل المجاني",
+  "plusFreeDeliveriesPerCycle": "{count, plural, =0{بدون توصيل مجاني} =1{توصيلة مجانية واحدة بكل دورة} =2{توصيلتان مجانيتان بكل دورة} few{{count} توصيلات مجانية بكل دورة} many{{count} توصيلة مجانية بكل دورة} other{{count} توصيلة مجانية بكل دورة}}",
+  "@plusFreeDeliveriesPerCycle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plusSubscription": "الاشتراك",
+  "plusByAdminApproval": "بموافقة الإدارة",
+  "plusPriceOffApp": "{price} (يُدفع خارج التطبيق بعد الموافقة)",
+  "@plusPriceOffApp": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "plusRequestReviewNote": "سيتم إرسال طلبك للإدارة للمراجعة",
+  "plusSend": "إرسال",
+  "plusRequestSent": "انبعت طلبك للمراجعة",
+  "plusShowDiscounts": "عرض خصومات Plus",
+  "plusSubmitRequest": "تقديم طلب اشتراك",
+  "plusResubmit": "إعادة تقديم طلب",
+  "plusRenewRequest": "طلب تجديد",
+  "plusFollowRequest": "متابعة حالة الطلب",
+  "plusRenewQuestion": "بدك تطلب تجديد الاشتراك؟",
+  "plusCancelQuestion": "بدك تطلب إلغاء الاشتراك؟",
+  "plusCancelRequest": "طلب إلغاء الاشتراك",
+  "plusMyRequests": "طلباتي لـ PLUS",
+  "plusPendingRequestNote": "عندك طلب ({type}) قيد المراجعة.",
+  "@plusPendingRequestNote": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "plusBenefitsTitle": "مزايا PLUS",
+  "plusBenefitsSubtitle": "اعرف كيف تستفيد",
+  "plusBenefitFreeDeliveries": "توصيلات مجانية حسب الباقة",
+  "plusBenefitDiscounts": "خصومات خاصة للمشتركين",
+  "plusBenefitDashboard": "لوحة توضح الاستهلاك والمتبقي",
+  "plusSubscribeNow": "اشترك الآن",
+  "plusRequestTitle": "طلب اشتراك PLUS",
+  "plusSendRequest": "إرسال طلب الاشتراك",
+  "plusCheckDuration": "مدة الباقة: {value}",
+  "@plusCheckDuration": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusCheckFreeDeliveries": "الرصيد: {value}",
+  "@plusCheckFreeDeliveries": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusCheckDiscountsAfter": "الخصومات تظهر بعد التفعيل",
+  "plusRequestNotPossible": "ما فيك تقدم هالطلب هلأ.",
+  "plusDiscountsTitle": "خصومات PLUS",
+  "plusDiscountsSubtitle": "متاجر مشمولة بالعرض",
+  "plusShowMembership": "عرض العضوية",
+  "plusNoDiscounts": "ما في خصومات متاجر بهالباقة",
+  "plusDiscountAtCheckout": "الخصم يوضح عند الدفع حسب شروط العرض",
+  "plusDiscountPercent": "خصم {value}",
+  "@plusDiscountPercent": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusDiscountFixed": "خصم {amount}",
+  "@plusDiscountFixed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plusDiscountUpTo": "حتى {amount}",
+  "@plusDiscountUpTo": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plusDiscountMinOrder": "حد أدنى {amount}",
+  "@plusDiscountMinOrder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "plusNoRequests": "ما قدمت أي طلب لسا",
+  "suggestedStores": "المتاجر المقترحة",
+  "offersEmpty": "ما في عروض حالياً. رح تظهر هون أول ما تنزل عروض جديدة.",
+  "onboard1Title": "أشهى الأكلات بين إيديك",
+  "onboard1Body": "من مطاعمك المفضلة مباشرة\nلباب بيتك وبأسرع وقت",
+  "onboard2Title": "خيارات متنوعة تناسبك",
+  "onboard2Body": "اطلب اللي بتحبه من مطاعم ومقاهي\nوحلويات بجودة عالية",
+  "onboard3Title": "تجربة سهلة ومريحة",
+  "onboard3Body": "تابع طلبك لحظة بلحظة\nلحد ما يوصلك",
+  "next": "التالي",
+  "addPlus": "إضافة +",
+  "cartQuantityUpdated": "تم تحديث الكمية",
+  "cartLineRemoved": "انحذف المنتج من السلة",
+  "plusStoreBadge": "PLUS -{percent}",
+  "@plusStoreBadge": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plusStoreBadgeSemantics": "خصم {percent} لمشتركي وفّرلي PLUS",
+  "@plusStoreBadgeSemantics": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plusBenefitFreeTitle": "{count, plural, =1{توصيلة مجانية واحدة} =2{توصيلتان مجانيتان} few{{count} توصيلات مجانية} many{{count} توصيلة مجانية} other{{count} توصيلة مجانية}}",
+  "@plusBenefitFreeTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plusBenefitFreeBody": "في كل دورة اشتراك",
+  "plusBenefitDeliveryTitle": "خصم {percent} على أجور التوصيل",
+  "@plusBenefitDeliveryTitle": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plusBenefitDeliveryBody": "بعد انتهاء توصيلاتك المجانية",
+  "plusBenefitStoresTitle": "خصومات حصرية من المتاجر",
+  "plusBenefitStoresBody": "ابحث عن شارة PLUS على المتاجر المشاركة",
+  "plusFreeExhausted": "انتهت توصيلاتك المجانية، واستمتع الآن بخصم {percent} على أجور التوصيل",
+  "@plusFreeExhausted": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "plusFreeExhaustedNoDiscount": "انتهت توصيلاتك المجانية لهذه الدورة",
+  "plusFreeDeliveriesRemaining": "{count, plural, =0{لا توصيلات مجانية متبقية} =1{متبقٍ توصيلة مجانية واحدة} =2{متبقٍ توصيلتان مجانيتان} few{متبقٍ {count} توصيلات مجانية} many{متبقٍ {count} توصيلة مجانية} other{متبقٍ {count} توصيلة مجانية}}",
+  "@plusFreeDeliveriesRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "plusWhatsappSubscribe": "اشترك عبر واتساب",
+  "plusWhatsappContact": "تواصل معنا عبر واتساب",
+  "plusWhatsappNote": "سيُفتح واتساب برسالة جاهزة. فتح واتساب لا يفعّل اشتراكك، تفعّله الإدارة بعد تأكيد الاشتراك.",
+  "plusWhatsappUnavailable": "الاشتراك عبر واتساب غير متاح حاليًا.",
+  "plusWhatsappFailed": "تعذّر فتح واتساب.",
+  "summaryPlusPercent": "خصم وفرلي بلس من المتجر ({percent})",
+  "@summaryPlusPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryPlusFreeDelivery": "توصيل مجاني مع وفرلي بلس",
+  "summaryPlusDeliveryDiscount": "خصم وفرلي بلس على التوصيل",
+  "summaryPlusDeliveryDiscountPercent": "خصم وفرلي بلس على التوصيل ({percent})",
+  "@summaryPlusDeliveryDiscountPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryDeliveryOriginal": "رسوم التوصيل الأصلية",
+  "summaryDeliveryFinal": "رسوم التوصيل النهائية",
+  "plusDeliverySaved": "وفّرت على التوصيل",
+  "plusFreeDeliveriesLeftCount": "التوصيلات المجانية المتبقية: {count}",
+  "@plusFreeDeliveriesLeftCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeDeliverTo": "التوصيل إلى",
+  "startupLoading": "جارٍ تحميل وفّرلي",
+  "startupErrorTitle": "تعذّر تشغيل التطبيق",
+  "startupErrorBody": "حدث خطأ أثناء التحميل. حاول مرة أخرى.",
+  "contentTermsTitle": "الشروط والأحكام",
+  "contentFaqTitle": "الأسئلة الشائعة",
+  "contentTermsEmptyTitle": "لم تُنشر الشروط بعد",
+  "contentFaqEmptyTitle": "لا توجد أسئلة منشورة بعد",
+  "contentEmptyBody": "يرجى المحاولة لاحقًا.",
+  "contentUpdatedOn": "آخر تحديث {date}",
+  "homeSlidesLabel": "العروض",
+  "homeSlideOpenStore": "اطلب الآن",
+  "homeSlidePosition": "الشريحة {index} من {count}",
+  "orderNumberCopy": "نسخ رقم الطلب",
+  "orderNumberCopied": "تم نسخ رقم الطلب",
+  "plusFreeDeliveriesByPlan": "حسب باقتك، ويتأكد العدد عند تأكيد اشتراكك",
+  "plusFreeDeliveriesPlanShort": "حسب باقتك",
+  "ratingScreenTitle": "قيّم تجربتك",
+  "ratingDeliveredTitle": "تم توصيل طلبك بنجاح!",
+  "ratingDeliveredSubtitle": "نتمنى تكون تجربتك معنا حلوة!",
+  "ratingInstructions": "قيّم الطلب والسائق كل واحد لحاله. فيك تتخطى أي تقييم وترجع له بعدين.",
+  "rateOrderTitle": "قيّم طلبك",
+  "rateOrderSubtitle": "كيف كانت تجربتك مع هالطلب؟",
+  "rateDriverTitle": "قيّم السائق",
+  "rateDriverSubtitle": "كيف كانت تجربتك مع سائق التوصيل؟",
+  "ratingStar1": "سيئ جداً",
+  "ratingStar2": "سيئ",
+  "ratingStar3": "متوسط",
+  "ratingStar4": "جيد",
+  "ratingStar5": "ممتاز",
+  "ratingPickStars": "اضغط على نجمة لتقيّم",
+  "ratingStarSemantics": "{count} من 5 نجوم",
+  "ratingCommentHint": "اكتب ملاحظة (اختياري)",
+  "ratingCommentTooLong": "الملاحظة طويلة (الحد الأقصى 1000 حرف).",
+  "ratingSubmitOrder": "إرسال تقييم الطلب",
+  "ratingSubmitDriver": "إرسال تقييم السائق",
+  "ratingSaveChanges": "حفظ التعديل",
+  "ratingSavedFeedback": "شكراً! انحفظ تقييمك.",
+  "ratingSavedLabel": "محفوظ",
+  "ratingEdit": "تعديل التقييم",
+  "ratingCancelEdit": "إلغاء",
+  "ratingDone": "تم",
+  "ratingLater": "لاحقاً",
+  "rateOrderAction": "تقييم الطلب",
+  "rateDriverAction": "تقييم السائق",
+  "ratingUnavailable": "التقييم غير متاح حالياً.",
+  "ratingNotYetDelivered": "فيك تقيّم الطلب بعد ما يوصلك.",
+  "ratingsCardTitle": "تقييماتك",
+  "ratingOrderLabel": "الطلب",
+  "ratingDriverLabel": "السائق",
+  "ratingNotRated": "لسا ما قيّمت",
+  "ratingDriverName": "السائق: {name}",
+  "trackingRatePrompt": "وصل طلبك! كيف كانت التجربة؟",
+  "trackingRateAction": "قيّم الآن"
+}

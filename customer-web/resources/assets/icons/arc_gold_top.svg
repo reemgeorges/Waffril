@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="360" height="210" viewBox="0 0 360 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="stroke0_0_6" fill="white">
+<path d="M360 105C360 162.99 279.411 210 180 210C80.5887 210 0 162.99 0 105C0 47.0101 80.5887 0 180 0C279.411 0 360 47.0101 360 105Z"/>
+</mask>
+<ellipse id="BulkRedesign / gold arc top" cx="180" cy="105" rx="180" ry="105" stroke-width="4" stroke="#D8AC55" stroke-opacity="0.85" mask="url(#stroke0_0_6)"/>
+</svg>
