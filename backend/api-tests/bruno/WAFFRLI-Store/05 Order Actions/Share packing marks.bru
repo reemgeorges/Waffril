@@ -1,0 +1,36 @@
+meta {
+  name: Share packing marks
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{base_url}}/api/v1/store/orders/{{order_id}}/packed
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "lines": [
+      { "item_id": {{order_item_id}}, "index": null, "packed": true }
+    ]
+  }
+}
+
+tests {
+  test("HTTP 200, or refused with a stable code", function () {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 404, 409, 422]);
+  });
+  test("standard envelope", function () {
+    const b = res.getBody();
+    expect(b).to.include.all.keys("data", "status", "error", "statusCode");
+    expect(b.statusCode).to.equal(res.getStatus());
+  });
+}
+
+docs {
+  Only during preparation (409 packing_closed otherwise). Each line names its final state, so a repeated request is safe.
+  `index` is null for a product and the component's index for a package. `expected_version` is optional: send it when
+  marks kept offline are reconciled; 409 packing_version_conflict then means a colleague changed them meanwhile.
+}

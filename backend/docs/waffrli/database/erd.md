@@ -123,6 +123,9 @@ erDiagram
     order_items }o--|| orders : "order_id"
     order_items }o--o| products : "product_id"
     order_items }o--o| store_packages : "store_package_id"
+    order_packed_lines }o--|| orders : "order_id"
+    order_packed_lines }o--|| order_items : "order_item_id"
+    order_packed_lines }o--o| store_accounts : "packed_by"
     order_payments }o--o| branches : "collected_by_branch_id"
     order_payments }o--o| drivers : "collected_by_driver_id"
     order_payments }o--|| currencies : "currency_id"
@@ -327,6 +330,7 @@ erDiagram
         bigint store_id FK
         bigint city_id FK
         json name
+        text search_text
         json address
         decimal_10_7 lat
         decimal_10_7 lng
@@ -630,6 +634,7 @@ erDiagram
     stores {
         bigint id PK
         json name
+        text search_text
         varchar_120 slug
         varchar_255 logo
         varchar_255 logo_thumb
@@ -896,6 +901,7 @@ erDiagram
     stores {
         bigint id PK
         json name
+        text search_text
         varchar_120 slug
         varchar_255 logo
         varchar_255 logo_thumb
@@ -1081,6 +1087,9 @@ erDiagram
     order_items }o--|| orders : "order_id"
     order_items }o--o| products : "product_id"
     order_items }o--o| store_packages : "store_package_id"
+    order_packed_lines }o--|| orders : "order_id"
+    order_packed_lines }o--|| order_items : "order_item_id"
+    order_packed_lines }o--o| store_accounts : "packed_by"
     order_payments }o--o| branches : "collected_by_branch_id"
     order_payments }o--o| drivers : "collected_by_driver_id"
     order_payments }o--|| currencies : "currency_id"
@@ -1232,6 +1241,7 @@ erDiagram
         bigint store_id FK
         bigint city_id FK
         json name
+        text search_text
         json address
         decimal_10_7 lat
         decimal_10_7 lng
@@ -1693,6 +1703,7 @@ erDiagram
         timestamp next_due_at
         timestamp created_at
         timestamp updated_at
+        int packing_version
     }
     order_issues {
         bigint id PK
@@ -1751,6 +1762,14 @@ erDiagram
         timestamp package_stock_released_at
         varchar_255 notes
         timestamp created_at
+    }
+    order_packed_lines {
+        bigint id PK
+        bigint order_id FK
+        bigint order_item_id FK
+        smallint component_index
+        bigint packed_by FK
+        timestamp packed_at
     }
     order_payments {
         bigint id PK
@@ -1986,6 +2005,7 @@ erDiagram
         bigint id PK
         bigint store_id FK
         json name
+        text search_text
         json description
         varchar_255 image
         varchar_255 image_thumb
@@ -2113,6 +2133,7 @@ erDiagram
     stores {
         bigint id PK
         json name
+        text search_text
         varchar_120 slug
         varchar_255 logo
         varchar_255 logo_thumb

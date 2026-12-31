@@ -195,6 +195,7 @@ CREATE TABLE `branches` (
   `store_id` bigint unsigned NOT NULL,
   `city_id` bigint unsigned NOT NULL,
   `name` json NOT NULL,
+  `search_text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
   `address` json NOT NULL,
   `lat` decimal(10,7) NOT NULL,
   `lng` decimal(10,7) NOT NULL,
@@ -1383,6 +1384,7 @@ CREATE TABLE `order_fulfilments` (
   `next_due_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL,
+  `packing_version` int unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_of_order` (`order_id`),
   KEY `fk_of_approved_admin` (`approved_by_admin_id`),
@@ -1504,6 +1506,26 @@ CREATE TABLE `order_items` (
   CONSTRAINT `chk_oi_quantity` CHECK ((`quantity` >= 1)),
   CONSTRAINT `chk_oi_unit_price` CHECK ((`unit_price` = (`base_unit_price` + `options_unit_price`))),
   CONSTRAINT `chk_order_items_line_kind` CHECK (((`product_id` is not null) or (`store_package_id` is not null) or (`package_snapshot` is not null)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_packed_lines`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_packed_lines` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `order_id` bigint unsigned NOT NULL,
+  `order_item_id` bigint unsigned NOT NULL,
+  `component_index` smallint NOT NULL DEFAULT '-1',
+  `packed_by` bigint unsigned DEFAULT NULL,
+  `packed_at` timestamp NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_opl_line` (`order_id`,`order_item_id`,`component_index`),
+  KEY `fk_opl_item` (`order_item_id`),
+  KEY `fk_opl_account` (`packed_by`),
+  CONSTRAINT `fk_opl_account` FOREIGN KEY (`packed_by`) REFERENCES `store_accounts` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_opl_item` FOREIGN KEY (`order_item_id`) REFERENCES `order_items` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_opl_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_opl_index` CHECK ((`component_index` >= -(1)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `order_payments`;
@@ -2183,6 +2205,7 @@ CREATE TABLE `products` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `store_id` bigint unsigned NOT NULL,
   `name` json NOT NULL,
+  `search_text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
   `description` json DEFAULT NULL,
   `image` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `image_thumb` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -2564,6 +2587,7 @@ DROP TABLE IF EXISTS `stores`;
 CREATE TABLE `stores` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `name` json NOT NULL,
+  `search_text` text CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
   `slug` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
   `logo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `logo_thumb` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
