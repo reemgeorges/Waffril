@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Driver;
 
+use App\Events\Realtime\DeliveryOfferChanged;
 use App\Http\Resources\Model\Driver\DriverOfferResource;
 use App\Models\DeliveryOffer;
 use App\Models\Driver;
@@ -132,6 +133,39 @@ class DriverOrderDetailsTest extends TestCase
         $this->assertNull($data['store']['logo_thumb_url']);
         $this->assertSame($this->read('orders/'.$this->order->id)['order']['payment']['delivery_fee'], $data['payment']['delivery_fee']);
         $this->assertArrayNotHasKey('items', $data);
+    }
+
+    public function test_the_live_offer_is_the_same_as_the_offer_read_over_http(): void
+    {
+        DB::table('stores')->where('id', $this->order->branch->store_id)->update(['logo' => 'stores/a.webp', 'logo_thumb' => 'stores/thumbs/a.webp']);
+        $offer = new DeliveryOffer;
+        $offer->forceFill(['status' => 'pending', 'driver_id' => $this->driver->id, 'order_id' => $this->order->id, 'offered_at' => now(), 'expires_at' => now()->addMinutes(5), 'round' => 1, 'attempt' => 1, 'source' => 'auto'])->save();
+        $live = json_decode((string) json_encode((new DeliveryOfferChanged('offer.created', $offer->id, $this->driver->id, $this->order->id, 'pending', null, now()->toIso8601String()))->broadcastWith()), true)['offer'];
+        $read = $this->read('offers/current', $this->driver->language ?? 'ar')['offer'];
+        foreach ([$live, $read] as $data) {
+            $this->assertSame([$this->picture('stores/a.webp'), $this->picture('stores/thumbs/a.webp')], [$data['store']['logo_url'], $data['store']['logo_thumb_url']]);
+        }
+        $this->assertSame($read['payment'], $live['payment']);
+        $this->assertArrayHasKey('delivery_fee', $live['payment']);
+        $this->assertSame([$read['order']['items_count'], $read['order']['lines_count']], [$live['order']['items_count'], $live['order']['lines_count']]);
+    }
+
+    public function test_an_order_still_names_a_store_that_left_the_catalog(): void
+    {
+        DB::table('stores')->where('id', $this->order->branch->store_id)->update(['logo' => 'stores/a.webp', 'deleted_at' => now()]);
+        DB::table('branches')->where('id', $this->order->branch_id)->update(['deleted_at' => now()]);
+        $expected = [$this->order->branch->store_id, $this->picture('stores/a.webp')];
+        $store = $this->read('orders/'.$this->order->id)['order']['store'];
+        $this->assertSame($expected, [$store['id'], $store['logo_url']]);
+        $this->assertNotNull($store['name']);
+
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->order->user->createToken('t', ['user', '*'])->plainTextToken]);
+        foreach (['orders/'.$this->order->id => 'data.order', 'orders?per_page=50' => 'data.orders'] as $path => $key) {
+            $data = $this->getJson('/api/v1/customer/'.$path)->assertOk()->json($key);
+            $order = array_is_list($data) ? collect($data)->firstWhere('id', $this->order->id) : $data;
+            $this->assertSame($expected, [$order['branch']['store']['id'], $order['branch']['store']['logo_url']]);
+        }
     }
 
     public function test_the_vehicle_type_is_translated_when_it_is_a_known_word(): void

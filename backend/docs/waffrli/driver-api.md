@@ -427,9 +427,10 @@ A lost phone: sign in with the new app version on another phone and confirm. Dea
 
 ## Pictures, free package items, delivery charge, vehicle label (2026-12-31)
 
-Additive, no migration. App instructions: `WAFFRLI_BACKEND_REQUESTS_FLUTTER_HANDOFF.md` (repository root).
+Additive, no migration. App instructions: `WAFFRLI_FINAL_BACKEND_FLUTTER_HANDOFF.md` (repository root).
 
-* **Orders and offers:** `store.logo_url`, `store.logo_thumb_url`; `null` without a picture.
+* **Orders and offers:** `store.logo_url`, `store.logo_thumb_url`; `null` without a picture. An order keeps the store's name
+  and picture after the store was removed from the catalog (2027-01-04; also in the customer's orders).
 * **Order items:** `image_url`, `image_thumb_url`: the current picture of the product, or of the package for a package
   line. Still sent when the product was removed from the menu. Offers carry no items.
 * **`items[].package_contents[].is_free`:** a free item of the package, from the checkout snapshot.

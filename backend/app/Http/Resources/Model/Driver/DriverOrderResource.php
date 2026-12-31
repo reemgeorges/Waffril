@@ -49,11 +49,11 @@ class DriverOrderResource extends BasicResource
             'type_label' => Label::of('order_type', $order->type),
             'scheduled_for' => $order->scheduled_for?->toIso8601String(),
             'store' => [
-                'id' => $order->branch?->store?->id,
-                'name' => $order->branch?->store?->name,
+                'id' => $order->branch?->storeOfRecord?->id,
+                'name' => $order->branch?->storeOfRecord?->name,
                 // 2026-12-31: as in the Customer API; null without a picture.
-                'logo_url' => PublicFile::url($order->branch?->store?->logo),
-                'logo_thumb_url' => PublicFile::url($order->branch?->store?->logo_thumb),
+                'logo_url' => PublicFile::url($order->branch?->storeOfRecord?->logo),
+                'logo_thumb_url' => PublicFile::url($order->branch?->storeOfRecord?->logo_thumb),
             ],
             'branch' => [
                 'id' => $order->branch?->id,

@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class CustomerOrderService
 {
-    public const WITH = ['branch.store', 'currency', 'items.options', 'items.offer', 'payments.method', 'statusHistories', 'cancellation', 'cancellationRequests', 'refunds', 'driver', 'orderRating', 'driverRating', 'fulfilment', 'pickup'];
+    public const WITH = ['branch.storeOfRecord', 'currency', 'items.options', 'items.offer', 'payments.method', 'statusHistories', 'cancellation', 'cancellationRequests', 'refunds', 'driver', 'orderRating', 'driverRating', 'fulfilment', 'pickup'];
 
     public function own(User $user, int|string $orderId): Order
     {
@@ -126,9 +126,9 @@ class CustomerOrderService
             'type_label' => Label::of('order_type', $order->type),
             'scheduled_for' => $order->scheduled_for?->toIso8601String(),
             'branch' => ['id' => $order->branch?->id, 'name' => $order->branch?->name, 'store' => [
-                'id' => $order->branch?->store?->id, 'name' => $order->branch?->store?->name,
+                'id' => $order->branch?->storeOfRecord?->id, 'name' => $order->branch?->storeOfRecord?->name,
                 // 2026-12-31: the store's picture, as in the store lists.
-                'logo_url' => $this->fileUrl($order->branch?->store?->logo), 'logo_thumb_url' => $this->fileUrl($order->branch?->store?->logo_thumb),
+                'logo_url' => $this->fileUrl($order->branch?->storeOfRecord?->logo), 'logo_thumb_url' => $this->fileUrl($order->branch?->storeOfRecord?->logo_thumb),
             ]],
             'currency' => Denomination::currencyPayload($c),
             'total' => $fmt($order->total),

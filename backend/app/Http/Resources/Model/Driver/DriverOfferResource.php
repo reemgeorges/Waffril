@@ -30,7 +30,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class DriverOfferResource extends JsonResource
 {
     /** Relations the resource reads (eager-load them). */
-    public const WITH = ['driver', 'order.branch.store', 'order.city', 'order.deliveryArea', 'order.currency', 'order.items', 'order.payments.method', 'order.fulfilment'];
+    public const WITH = ['driver', 'order.branch.storeOfRecord', 'order.city', 'order.deliveryArea', 'order.currency', 'order.items', 'order.payments.method', 'order.fulfilment'];
 
     public function toArray(Request $request): array
     {
@@ -57,11 +57,11 @@ class DriverOfferResource extends JsonResource
                 'lines_count' => $order->items->count(),
             ],
             'store' => [
-                'id' => $order->branch?->store?->id,
-                'name' => $order->branch?->store?->name,
+                'id' => $order->branch?->storeOfRecord?->id,
+                'name' => $order->branch?->storeOfRecord?->name,
                 // 2026-12-31: as in the Customer API; null without a picture.
-                'logo_url' => PublicFile::url($order->branch?->store?->logo),
-                'logo_thumb_url' => PublicFile::url($order->branch?->store?->logo_thumb),
+                'logo_url' => PublicFile::url($order->branch?->storeOfRecord?->logo),
+                'logo_thumb_url' => PublicFile::url($order->branch?->storeOfRecord?->logo_thumb),
             ],
             'pickup' => [
                 'branch_id' => $order->branch?->id,
