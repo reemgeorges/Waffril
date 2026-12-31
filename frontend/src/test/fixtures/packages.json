@@ -1,0 +1,202 @@
+{
+  "packages": [
+    {
+      "id": 11,
+      "kind": "package",
+      "name": "باقة العائلة",
+      "image_url": "/fixtures/pkg11.jpg",
+      "image_thumb_url": "/fixtures/pkg11-thumb.jpg",
+      "price": {
+        "amount": "950.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "original_price": {
+        "amount": "1200.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "savings_amount": {
+        "amount": "250.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "savings_percent": "20",
+      "is_available": true,
+      "unavailable_reason": null,
+      "stock_left": null,
+      "contents": [
+        {
+          "product_id": 1,
+          "quantity": 2,
+          "name": "شاورما دجاج",
+          "options": [
+            {
+              "id": 1,
+              "group": "نوع الخبز",
+              "name": "خبز صاج",
+              "quantity": 1
+            }
+          ],
+          "is_free": false,
+          "image_url": "/fixtures/p1.jpg",
+          "image_thumb_url": null
+        },
+        {
+          "product_id": 2,
+          "quantity": 1,
+          "name": "بطاطا مقلية",
+          "options": [],
+          "is_free": false,
+          "image_url": "/fixtures/p2.jpg",
+          "image_thumb_url": null
+        },
+        {
+          "product_id": 3,
+          "quantity": 2,
+          "name": "كولا",
+          "options": [],
+          "is_free": true,
+          "image_url": "/fixtures/p3.jpg",
+          "image_thumb_url": null
+        },
+        {
+          "product_id": 4,
+          "quantity": 1,
+          "name": "ثومية",
+          "options": [],
+          "is_free": false,
+          "image_url": "/fixtures/p4.jpg",
+          "image_thumb_url": null
+        }
+      ],
+      "branch": {
+        "id": 1,
+        "name": "فرع المزة",
+        "is_open_now": true,
+        "is_accepting_orders": true,
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي",
+          "logo_url": null,
+          "logo_thumb_url": null
+        }
+      }
+    },
+    {
+      "id": 12,
+      "kind": "package",
+      "name": "وجبة لشخصين",
+      "image_url": "/fixtures/pkg12.jpg",
+      "image_thumb_url": "/fixtures/pkg12-thumb.jpg",
+      "price": {
+        "amount": "600.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "original_price": null,
+      "savings_amount": null,
+      "savings_percent": null,
+      "is_available": true,
+      "unavailable_reason": null,
+      "stock_left": null,
+      "contents": [
+        {
+          "product_id": 1,
+          "quantity": 2,
+          "name": "شاورما دجاج",
+          "options": [],
+          "is_free": false,
+          "image_url": "/fixtures/p1.jpg",
+          "image_thumb_url": null
+        }
+      ],
+      "branch": {
+        "id": 1,
+        "name": "فرع المزة",
+        "is_open_now": true,
+        "is_accepting_orders": true,
+        "store": {
+          "id": 1,
+          "name": "مشاوي الشامي",
+          "logo_url": null,
+          "logo_thumb_url": null
+        }
+      }
+    },
+    {
+      "id": 21,
+      "kind": "package",
+      "name": "فطور الصباح",
+      "image_url": "/fixtures/pkg21.jpg",
+      "image_thumb_url": "/fixtures/pkg21-thumb.jpg",
+      "price": {
+        "amount": "420.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "original_price": {
+        "amount": "500.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "savings_amount": {
+        "amount": "80.00",
+        "currency": "SYP",
+        "display": null
+      },
+      "savings_percent": "16",
+      "is_available": true,
+      "unavailable_reason": null,
+      "stock_left": null,
+      "contents": [
+        {
+          "product_id": 5,
+          "quantity": 4,
+          "name": "كرواسان",
+          "options": [],
+          "is_free": false,
+          "image_url": "/fixtures/p5.jpg",
+          "image_thumb_url": null
+        },
+        {
+          "product_id": 6,
+          "quantity": 2,
+          "name": "قهوة",
+          "options": [],
+          "is_free": true,
+          "image_url": "/fixtures/p6.jpg",
+          "image_thumb_url": null
+        }
+      ],
+      "branch": {
+        "id": 6,
+        "name": "فرع الشعلان",
+        "is_open_now": true,
+        "is_accepting_orders": false,
+        "store": {
+          "id": 3,
+          "name": "السوق الطازج",
+          "logo_url": null,
+          "logo_thumb_url": null
+        }
+      }
+    }
+  ],
+  "pagination": {
+    "current_page": 1,
+    "per_page": 20,
+    "total": 3,
+    "last_page": 1
+  },
+  "stores": [
+    {
+      "id": 1,
+      "name": "مشاوي الشامي"
+    },
+    {
+      "id": 3,
+      "name": "السوق الطازج"
+    }
+  ]
+}

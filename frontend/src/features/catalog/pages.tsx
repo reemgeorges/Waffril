@@ -1,23 +1,36 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { localized } from '@/shared/format/format';
+import { isApiError } from '@/shared/api/errors';
+import { isPositive, localized, percentNumber } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
+import { shownPrice } from '@/shared/money/money';
 import { TextArea } from '@/shared/ui/Field';
 import { Icon } from '@/shared/ui/Icon';
 import { EmptyState, Img, ListSkeleton, LoadMore, PageHeader, QueryView, useErrorMessage } from '@/shared/ui/kit';
-import { ErrorState, Spinner } from '@/shared/ui/states';
+import { ErrorState } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 import { useCartMutations } from '../cart/api';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { estimateTotal } from './estimate';
 import { useBranch, useBranches, useFavorites, useOffers, useProduct, useSearch, useStoreCategories } from './api';
-import { BranchCard, FavoriteButton, PriceTag, priceText } from './components';
-import { OfferCard } from './HomePage';
+import {
+  AddToCartBar,
+  BranchCard,
+  CartShortcut,
+  FavoriteButton,
+  PhotoOfferBadge,
+  PriceTag,
+  priceText,
+  Stepper,
+  useStoreStateText,
+} from './components';
+import { OfferTile } from './OfferTile';
 import { MenuProductRow } from './StorePage';
+import { useCurrencies } from '../account/api';
 import { usePlusMembership } from '../plus/api';
 import type { StoreCategory } from '@/shared/api/types';
-import { firstUnmetGroup, initialSelection, toCartOptions, toggleOption, type Selection } from './options';
+import { firstUnmetGroup, initialSelection, optionLimit, toCartOptions, toggleOption, type Selection } from './options';
 
 function useDebounced<T>(value: T, ms = 350): T {
   const [v, setV] = useState(value);
@@ -172,9 +185,10 @@ export function StoresPage() {
 
   return (
     <div>
-      <PageHeader title={t('storesTitle')} eyebrow={t('storesEyebrow')} />
+      <PageHeader title={t('storesTitle')} eyebrow={t('storesEyebrow')} back={true} />
       <div className="relative -mt-10 mb-4 flex flex-col gap-3">
         <label className="flex h-[54px] items-center gap-2 rounded-[18px] border border-line bg-surface px-4 shadow-[0_4px_18px_-6px_rgba(11,42,28,0.12)]">
+          <Icon name="search" className="text-muted" />
           <span className="sr-only">{t('storesSearchHint')}</span>
           <input
             type="search"
@@ -183,7 +197,6 @@ export function StoresPage() {
             placeholder={t('storesSearchHint')}
             className="min-h-12 min-w-0 flex-1 bg-transparent outline-none"
           />
-          <Icon name="search" className="text-muted" />
         </label>
         {categories.data?.length ? (
           <div
@@ -194,7 +207,7 @@ export function StoresPage() {
             <button
               type="button"
               aria-pressed={!categoryId}
-              className={`shrink-0 rounded-[17px] border px-4 py-1.5 text-sm font-semibold ${!categoryId ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface'}`}
+              className={`filter-chip ${!categoryId ? 'filter-chip-on' : ''}`}
               onClick={() => setCategory(null)}
             >
               {t('allFilter')}
@@ -204,7 +217,7 @@ export function StoresPage() {
                 key={c.id}
                 type="button"
                 aria-pressed={categoryId === c.id}
-                className={`shrink-0 rounded-[17px] border px-4 py-1.5 text-sm font-semibold ${categoryId === c.id ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface'}`}
+                className={`filter-chip ${categoryId === c.id ? 'filter-chip-on' : ''}`}
                 onClick={() => setCategory(c.id)}
               >
                 {c.name}
@@ -222,7 +235,7 @@ export function StoresPage() {
       ) : (
         <>
           <div className="mb-3 flex items-baseline justify-between gap-2">
-            <h2 className="text-[17px] font-bold">{t('storesInCity')}</h2>
+            <h2 className="border-b-2 border-gold pb-0.5 text-[17px] font-bold">{t('storesInCity')}</h2>
             {total !== undefined ? (
               <span className="text-[13px] text-muted">{t('storesCount', { count: total })}</span>
             ) : null}
@@ -238,6 +251,7 @@ export function StoresPage() {
           <LoadMore query={branches} />
         </>
       )}
+      <CartShortcut />
     </div>
   );
 }
@@ -250,11 +264,16 @@ export function ProductPage() {
   const productId = positiveId(params.productId);
   const product = useProduct(branchId ?? 0, productId ?? 0);
   const branch = useBranch(branchId ?? 0);
+  const membership = usePlusMembership();
+  const offers = useOffers();
+  const currencies = useCurrencies();
   const { add } = useCartMutations();
   const toast = useToast();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
+  const stateText = useStoreStateText();
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [counts, setCounts] = useState<Record<number, number>>({});
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState('');
   const [unmet, setUnmet] = useState<number | null>(null);
@@ -267,7 +286,23 @@ export function ProductPage() {
   const p = product.data;
   const groups = p.option_groups ?? [];
   const sel = selection ?? initialSelection(groups);
-  const estimate = estimateTotal(p, groups, sel, quantity);
+  // As the server: an active member's PLUS discount on this store replaces product offers.
+  const cycle = membership.data?.current_cycle;
+  const plusApplies = Boolean(
+    cycle &&
+    branch.data &&
+    (isPositive(percentNumber(branch.data.store.plus_discount_percent)) ||
+      cycle.store_discounts.some((d) => d.store.id === branch.data.store.id)),
+  );
+  const code = p.price ? shownPrice(p.price).currency : null;
+  const estimate = estimateTotal(p, groups, sel, quantity, {
+    quantities: counts,
+    productId: p.id,
+    branchId: p.branch.id,
+    offers: offers.data ?? [],
+    plusReplacesOffers: plusApplies,
+    decimals: currencies.data?.find((c) => c.code === code)?.decimals ?? 2,
+  });
   const branchClosed = branch.data ? !(branch.data.is_open_now && branch.data.is_accepting_orders) : false;
 
   function submit() {
@@ -285,13 +320,17 @@ export function ProductPage() {
         branch_id: p.branch.id,
         product_id: p.id,
         quantity,
-        ...(groups.length ? { options: toCartOptions(sel) } : {}),
+        ...(groups.length ? { options: toCartOptions(sel, counts) } : {}),
         ...(trimmed ? { notes: trimmed } : {}),
       },
       {
         onSuccess: () =>
           toast.show(t('addedToCart'), 'success', { label: t('viewCart'), onClick: () => void navigate('/cart') }),
-        onError: (e) => setError(errorMessage(e)),
+        onError: (e) => {
+          setError(errorMessage(e));
+          // Sold out, or its options changed: show the product as it is now.
+          if (isApiError(e) && (e.status === 409 || e.status === 422)) void product.refetch();
+        },
       },
     );
   }
@@ -311,6 +350,7 @@ export function ProductPage() {
         <div className="relative h-[188px] overflow-hidden rounded-[20px] sm:h-64">
           <Img src={p.image_url} alt={p.name} icon="tag" className="size-full" />
           <FavoriteButton product={favorite} className="absolute end-3 top-3 size-10" />
+          <PhotoOfferBadge offer={p.offer} className="absolute start-3 bottom-3" />
         </div>
         <section className="card rounded-[20px] p-3">
           <div className="flex items-start gap-2">
@@ -331,7 +371,9 @@ export function ProductPage() {
               {t('unavailable')}
             </span>
           ) : null}
-          {branchClosed ? <p className="mt-2 text-sm font-semibold text-danger">{t('closedNow')}</p> : null}
+          {branchClosed && branch.data ? (
+            <p className="mt-2 text-sm font-semibold text-danger">{stateText(branch.data)}</p>
+          ) : null}
         </section>
 
         {groups.length ? (
@@ -368,9 +410,9 @@ export function ProductPage() {
                     const delta =
                       o.price_delta && /[1-9]/.test(o.price_delta.amount) ? `+ ${priceText(o.price_delta)}` : '';
                     return (
-                      <li key={o.id}>
+                      <li key={o.id} className="flex items-center gap-2">
                         <label
-                          className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border px-3 transition-colors ${on ? 'border-accent bg-chip' : 'border-line'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+                          className={`flex flex-1 min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border px-3 transition-colors ${on ? 'border-accent bg-chip' : 'border-line'} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
                         >
                           <span className="flex-1 text-sm font-semibold">{o.name}</span>
                           {disabled ? (
@@ -397,6 +439,15 @@ export function ProductPage() {
                             }}
                           />
                         </label>
+                        {on && optionLimit(o) > 1 ? (
+                          <Stepper
+                            value={counts[o.id] ?? 1}
+                            min={1}
+                            max={optionLimit(o)}
+                            label={`${t('quantity')}: ${o.name}`}
+                            onChange={(n) => setCounts((c) => ({ ...c, [o.id]: n }))}
+                          />
+                        ) : null}
                       </li>
                     );
                   })}
@@ -430,72 +481,11 @@ export function ProductPage() {
           </p>
         ) : null}
       </div>
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 pt-1 pb-3 lg:bottom-0">
-        <button
-          type="button"
-          className={`flex h-[58px] w-full items-center gap-2 rounded-[29px] bg-primary px-2.5 text-on-primary shadow-[0_10px_20px_-10px_rgba(7,92,61,0.6)] ${p.is_available ? '' : 'opacity-55'}`}
-          disabled={!p.is_available || add.isPending}
-          aria-busy={add.isPending}
-          onClick={submit}
-        >
-          <span className="flex size-[38px] items-center justify-center rounded-full bg-white/25">
-            {add.isPending ? <Spinner className="size-[18px]" /> : <Icon name="cart" className="size-5" />}
-          </span>
-          <span className="flex-1 truncate text-center text-base font-bold" aria-live="polite">
-            {t('addToCart')}
-            {estimate ? ` · ${priceText(estimate)}` : ''}
-          </span>
-          <span className="w-10" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function Stepper({
-  value,
-  onChange,
-  min,
-  max,
-  disabled,
-  label,
-}: {
-  value: number;
-  onChange: (value: number) => void;
-  min: number;
-  max: number;
-  disabled?: boolean;
-  label?: string;
-}) {
-  const { t } = useTranslation();
-  // The app's QuantityStepper: a compact hairline track, a tonal − key, the count, a filled + key.
-  return (
-    <div
-      role="group"
-      aria-label={label ?? t('quantity')}
-      className="inline-flex h-9 items-center gap-1 rounded-full border-[0.8px] border-line bg-surface p-[3px]"
-    >
-      <button
-        type="button"
-        className="flex size-[30px] items-center justify-center rounded-full bg-chip text-accent transition-transform active:scale-90 disabled:opacity-40"
-        aria-label={t('cartDecrease')}
-        disabled={disabled || value <= min}
-        onClick={() => onChange(value - 1)}
-      >
-        <Icon name="minus" className="size-[18px]" />
-      </button>
-      <output aria-live="polite" className="min-w-7 text-center text-[15px] font-bold" dir="ltr">
-        {value}
-      </output>
-      <button
-        type="button"
-        className="flex size-[30px] items-center justify-center rounded-full bg-primary text-on-primary transition-transform active:scale-90 disabled:opacity-40"
-        aria-label={t('cartIncrease')}
-        disabled={disabled || value >= max}
-        onClick={() => onChange(value + 1)}
-      >
-        <Icon name="plus" className="size-[18px]" />
-      </button>
+      {plusApplies ? <p className="mt-1 text-center text-xs text-muted">{t('productPlusNote')}</p> : null}
+      <AddToCartBar disabled={!p.is_available} busy={add.isPending} onClick={submit}>
+        {t('addToCart')}
+        {estimate ? ` · ${priceText(estimate)}` : ''}
+      </AddToCartBar>
     </div>
   );
 }
@@ -516,7 +506,7 @@ export function SearchPage() {
   const tooShort = debounced.trim().length < 2;
   return (
     <div>
-      <PageHeader title={t('searchTitle')} eyebrow={t('storesEyebrow')} />
+      <PageHeader title={t('searchTitle')} eyebrow={t('storesEyebrow')} back={true} />
       <label className="relative -mt-10 mb-5 flex h-[54px] items-center gap-2 rounded-[18px] border border-line bg-surface px-4 shadow-[0_4px_18px_-6px_rgba(11,42,28,0.12)]">
         <Icon name="search" className="text-muted" />
         <span className="sr-only">{t('searchTitle')}</span>
@@ -587,7 +577,7 @@ export function FavoritesPage() {
   const favorites = useFavorites();
   return (
     <div>
-      <PageHeader title={t('favoritesTitle')} eyebrow={t('favoritesSubtitle')} />
+      <PageHeader title={t('favoritesTitle')} eyebrow={t('favoritesSubtitle')} back={true} />
       <div className="relative -mt-10">
         <QueryView
           query={favorites}
@@ -608,7 +598,13 @@ export function FavoritesPage() {
             <ul className="grid gap-3 md:grid-cols-2">
               {list.map((f) => (
                 <li key={f.id} className="card relative flex items-center gap-3 rounded-card p-2.5">
-                  <Img src={f.image_url} alt="" icon="tag" className="h-[84px] w-[92px] shrink-0 rounded-[12px]" />
+                  <Img
+                    src={f.image_url}
+                    thumb={f.image_thumb_url}
+                    alt=""
+                    icon="tag"
+                    className="h-[84px] w-[92px] shrink-0 rounded-[12px]"
+                  />
                   <Link
                     to={`/search?q=${encodeURIComponent(f.name)}`}
                     className="min-w-0 flex-1 after:absolute after:inset-0"
@@ -636,20 +632,22 @@ export function OffersPage() {
   const offers = useOffers();
   return (
     <div>
-      <PageHeader title={t('offersTitle')} subtitle={t('offersPageSubtitle')} />
-      <QueryView
-        query={offers}
-        isEmpty={(l) => l.length === 0}
-        empty={<EmptyState title={t('offersEmptyTitle')} body={t('offersEmptyBody')} />}
-      >
-        {(list) => (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((o) => (
-              <OfferCard key={o.id} offer={o} wide />
-            ))}
-          </div>
-        )}
-      </QueryView>
+      <PageHeader title={t('offersTitle')} eyebrow={t('offersPageSubtitle')} back={true} />
+      <div className="relative -mt-10">
+        <QueryView
+          query={offers}
+          isEmpty={(l) => l.length === 0}
+          empty={<EmptyState title={t('offersEmptyTitle')} body={t('offersEmptyBody')} />}
+        >
+          {(list) => (
+            <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-3 lg:grid-cols-4">
+              {[...new Map(list.map((o) => [o.id, o])).values()].map((o) => (
+                <OfferTile key={o.id} offer={o} />
+              ))}
+            </div>
+          )}
+        </QueryView>
+      </div>
     </div>
   );
 }

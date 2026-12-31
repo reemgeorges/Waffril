@@ -1,5 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '@/app/api';
+import { isApiError } from '@/shared/api/errors';
 import type {
   BranchDetail,
   BranchSummary,
@@ -9,6 +10,7 @@ import type {
   ProductCategory,
   ProductDetail,
   ProductSummary,
+  RestaurantOffersPageData,
   Slider,
   StoreCategory,
   StorePackage,
@@ -121,7 +123,6 @@ export function useBranchProducts(
   });
 }
 
-/** E26. */
 /** 2026-12-23: the store packages (bundles) offered at a branch (empty on older servers' 404). */
 export function useBranchPackages(branchId: number) {
   return useQuery({
@@ -132,9 +133,42 @@ export function useBranchPackages(branchId: number) {
   });
 }
 
+/** 2027-01-01: one package with its description and store. */
+export function useBranchPackage(branchId: number, packageId: number) {
+  return useQuery({
+    queryKey: [C, 'branch-package', branchId, packageId],
+    enabled: branchId > 0 && packageId > 0,
+    queryFn: async ({ signal }) =>
+      (await http.get<{ package: StorePackage }>(`branches/${branchId}/packages/${packageId}`, { signal })).package,
+  });
+}
+
+/** 2027-01-01: every restaurant's packages in the delivery city (none on an older server: 404). */
+export function useRestaurantOffers(storeId: number | null) {
+  return useInfiniteQuery({
+    queryKey: [C, 'restaurant-offers', storeId],
+    initialPageParam: 1,
+    placeholderData: keepPreviousData,
+    queryFn: async ({ pageParam, signal }): Promise<RestaurantOffersPageData> => {
+      try {
+        return await http.get<RestaurantOffersPageData>('packages', {
+          signal,
+          query: { page: pageParam, per_page: 20, store_id: storeId ?? undefined },
+        });
+      } catch (error) {
+        if (!isApiError(error) || error.status !== 404) throw error;
+        return { packages: [], pagination: { current_page: 1, per_page: 20, total: 0, last_page: 1 } };
+      }
+    },
+    getNextPageParam: (last) => nextPage(last.pagination),
+  });
+}
+
+/** E26. */
 export function useProduct(branchId: number, productId: number) {
   return useQuery({
     queryKey: [C, 'product', branchId, productId],
+    enabled: branchId > 0 && productId > 0,
     queryFn: async ({ signal }) =>
       (await http.get<{ product: ProductDetail }>(`branches/${branchId}/products/${productId}`, { signal })).product,
   });

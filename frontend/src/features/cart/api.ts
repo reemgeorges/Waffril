@@ -3,6 +3,7 @@ import { http } from '@/app/api';
 import { isApiError } from '@/shared/api/errors';
 import type { AddCartItemInput, Cart, CheckoutInput, FulfillmentMethod, Order } from '@/shared/api/types';
 import { useAuth } from '@/shared/auth/AuthProvider';
+import { submitCheckout } from './attempts';
 
 export const CARTS_KEY = ['carts'] as const;
 
@@ -12,9 +13,13 @@ export function useCarts() {
   return useQuery({
     queryKey: CARTS_KEY,
     enabled: status === 'authenticated',
-    queryFn: async ({ signal }) =>
-      (await http.get<{ carts: Cart[] }>('carts', { signal })).carts.filter((c) => cartLineCount(c) > 0),
+    queryFn: ({ signal }) => fetchCarts(signal),
   });
+}
+
+export async function fetchCarts(signal?: AbortSignal): Promise<Cart[]> {
+  const { carts } = await http.get<{ carts: Cart[] }>('carts', signal ? { signal } : {});
+  return carts.filter((c) => cartLineCount(c) > 0);
 }
 
 /** `GET carts/{id}`: re-read right before checkout to catch price/availability changes. */
@@ -63,7 +68,7 @@ export function useCartMutations() {
       onError,
     }),
     addPackage: useMutation({
-      mutationFn: (input: { branch_id: number; package_id: number; quantity: number }) =>
+      mutationFn: (input: { branch_id: number; package_id: number; quantity: number; notes?: string }) =>
         http.post<{ cart: Cart }>('cart/packages', input),
       onSuccess: apply,
       onError,
@@ -94,12 +99,12 @@ export interface CheckoutResult {
   order: Order;
 }
 
-/** E38. The caller owns the idempotency key (one per checkout screen, reused on every retry). */
+/** E38. The caller owns the idempotency key; an unknown result is kept and settled later (attempts.ts). */
 export function useCheckout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ cartId, input, idempotencyKey }: { cartId: number; input: CheckoutInput; idempotencyKey: string }) =>
-      http.post<CheckoutResult>(`carts/${cartId}/checkout`, input, { idempotencyKey }),
+    mutationFn: (args: { cartId: number; input: CheckoutInput; idempotencyKey: string; storeName: string }) =>
+      submitCheckout(args),
     onSuccess: (result) => {
       queryClient.setQueryData(['orders', 'detail', result.order.id], result.order);
       void queryClient.invalidateQueries({ queryKey: CARTS_KEY });
@@ -114,23 +119,41 @@ export function useCheckout() {
  * Blocker order mirrors the backend (handoff 02 F29): empty → unavailable item
  * → no preview/issue → delivery not covered → below minimum order.
  */
-export type CartBlocker = 'empty' | 'unavailable' | 'issue' | 'notCovered' | 'minOrder' | null;
+export type CartBlocker = 'empty' | 'unavailable' | 'noMethod' | 'issue' | 'notCovered' | 'minOrder' | null;
 
 /** Ways this cart can be handed over; an older server knows delivery only. */
 export function cartMethods(cart: Cart): FulfillmentMethod[] {
   return cart.fulfillment?.methods ?? ['delivery'];
 }
 
-/** The first offered way without a blocker (delivery first), else the first offered one. */
+/**
+ * What is shown before the customer chose: delivery where there is one, also when it is not
+ * possible (the page then suggests collecting it). Nothing is switched silently, as in the app.
+ */
 export function defaultMethod(cart: Cart): FulfillmentMethod {
-  const methods = cartMethods(cart);
-  return methods.find((m) => cartBlocker(cart, m) === null) ?? methods[0] ?? 'delivery';
+  return cartMethods(cart)[0] ?? 'delivery';
+}
+
+/** It cannot be delivered to this address, but it can be collected. */
+export function onlyPickupPossible(cart: Cart): boolean {
+  return (
+    cartMethods(cart).length > 1 &&
+    cartBlocker(cart, 'delivery') === 'notCovered' &&
+    cartBlocker(cart, 'pickup') === null
+  );
+}
+
+/** What blocks every way of ordering this cart; null while one way is open. */
+export function anyMethodBlocker(cart: Cart): CartBlocker {
+  const first = cartBlocker(cart, defaultMethod(cart));
+  return first && cartMethods(cart).some((m) => cartBlocker(cart, m) === null) ? null : first;
 }
 
 export function cartBlocker(cart: Cart, method: FulfillmentMethod = 'delivery'): CartBlocker {
   if (!cartLineCount(cart)) return 'empty';
   if (cart.items.some((i) => !i.is_available) || (cart.packages ?? []).some((p) => !p.is_available))
     return 'unavailable';
+  if (cart.fulfillment && !cartMethods(cart).length) return 'noMethod';
   if (!cart.preview || cart.issue || !cartMethods(cart).includes(method)) return 'issue';
   if (method === 'pickup') {
     const quote = cart.fulfillment?.pickup?.quote;

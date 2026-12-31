@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type React
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { BranchSummary, Slider, StoreCategory } from '@/shared/api/types';
-import { percentNumber } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { Icon } from '@/shared/ui/Icon';
 import { Img } from '@/shared/ui/kit';
 import { useAutoAdvance } from '@/shared/ui/motion';
+import { PlusBadge, storeState } from './components';
 
 /**
  * Home promotional carousel, as in the app (home_slider.dart): full-width 2.15:1 banners that
@@ -228,8 +228,7 @@ export function CategoryWheel({ categories }: { categories: StoreCategory[] }) {
 export function HomeStoreTile({ branch }: { branch: BranchSummary }) {
   const { t } = useTranslation();
   const categories = branch.store.categories?.map((c) => c.name).join(' · ');
-  const open = branch.is_open_now;
-  const plus = percentNumber(branch.store.plus_discount_percent);
+  const state = storeState(branch);
   return (
     <Link
       to={`/stores/${branch.id}`}
@@ -237,6 +236,7 @@ export function HomeStoreTile({ branch }: { branch: BranchSummary }) {
     >
       <Img
         src={branch.store.logo_url}
+        thumb={branch.store.logo_thumb_url}
         alt=""
         icon="store"
         className="absolute inset-0 size-full transition-transform duration-[380ms] group-hover:scale-105"
@@ -244,19 +244,11 @@ export function HomeStoreTile({ branch }: { branch: BranchSummary }) {
       <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[#07120e] via-[#07120e]/80 to-transparent" />
       <span className="absolute top-2 start-2 inline-flex items-center gap-1.5 rounded-[10px] border border-white/20 bg-gradient-to-b from-[#14201b]/60 to-[#0b1410]/70 px-2 py-0.5 text-xs font-semibold text-white">
         <span
-          className={`size-[7px] rounded-full ${open ? 'bg-[#3ccb7f] shadow-[0_0_4px_#3ccb7f]' : 'bg-[#e5484d] shadow-[0_0_4px_#e5484d]'}`}
+          className={`size-[7px] rounded-full ${state === 'open' ? 'bg-[#3ccb7f] shadow-[0_0_4px_#3ccb7f]' : state === 'paused' ? 'bg-gold shadow-[0_0_4px_#d8ac55]' : 'bg-[#e5484d] shadow-[0_0_4px_#e5484d]'}`}
         />
-        {open ? t('storeCardOpen') : t('closedNow')}
+        {state === 'open' ? t('storeCardOpen') : state === 'paused' ? t('storeNotTakingOrders') : t('closedNow')}
       </span>
-      {plus && plus !== '0' ? (
-        <span
-          className="absolute top-2 end-2 inline-flex items-center gap-1 rounded-[10px] bg-gold px-2 py-0.5 text-xs font-bold text-on-gold"
-          aria-label={t('plusStoreBadgeSemantics', { percent: `${plus}%` })}
-        >
-          <Icon name="crown" className="size-3.5" />
-          <span dir="ltr">{`${plus}%`}</span>
-        </span>
-      ) : null}
+      <PlusBadge percent={branch.store.plus_discount_percent} className="absolute end-2 top-2" />
       <span className="absolute inset-x-0 bottom-0 p-2.5">
         <span className="block truncate text-sm font-bold text-white">{branch.store.name}</span>
         <span className="block truncate text-xs text-[#e3c88e]">

@@ -21,6 +21,7 @@ import order1 from './fixtures/order-1.json';
 import order25 from './fixtures/order-25.json';
 import order32 from './fixtures/order-32.json';
 import orders from './fixtures/orders.json';
+import packages from './fixtures/packages.json';
 import payments from './fixtures/payments.json';
 import plusEligible from './fixtures/plus-eligible.json';
 import plusMembership from './fixtures/plus-membership.json';
@@ -55,6 +56,7 @@ export const fixtures = {
   order25,
   order32,
   orders,
+  packages,
   payments,
   plusEligible,
   plusMembership,
@@ -87,6 +89,10 @@ export const customerHandlers: HttpHandler[] = [
   http.get(api('branches/:id'), () => ok(branch)),
   http.get(api('branches/:id/products'), () => ok(branchProducts)),
   http.get(api('branches/:id/products/:pid'), () => ok(product)),
+  // Synthetic (2027-01-01 packages), in the shape of CustomerPackageService.
+  http.get(api('packages'), () => ok(packages)),
+  http.get(api('branches/:id/packages'), () => ok(packages)),
+  http.get(api('branches/:id/packages/:pid'), () => ok({ package: packages.packages[0] })),
   http.get(api('search'), () => ok(search)),
   http.get(api('offers'), () => ok(offers)),
   http.get(api('favorites'), () => ok(favorites)),

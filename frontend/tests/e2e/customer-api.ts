@@ -12,6 +12,7 @@ const load = (name: string): unknown => JSON.parse(readFileSync(`${dir}${name}.j
 const envelope = (data: unknown) => ({ data, status: true, error: null, statusCode: 200 });
 const notFound = { data: null, status: false, error: 'Not found', statusCode: 404 };
 
+const packages = load('packages') as { packages: { branch: { id: number } }[] };
 const cart = (load('cart-add') as { cart: unknown }).cart;
 const orders: Record<string, unknown> = { '1': load('order-1'), '25': load('order-25'), '32': load('order-32') };
 
@@ -89,8 +90,13 @@ const GET: Array<[RegExp, () => unknown]> = [
   [/^branches\/\d+$/, () => load('branch')],
   [/^branches\/\d+\/products$/, () => load('branch-products')],
   [/^branches\/\d+\/products\/\d+$/, () => load('product')],
-  // 2026-12-23: store packages (bundles); the captured store has none.
-  [/^branches\/\d+\/packages$/, () => ({ packages: [] })],
+  // 2027-01-01: store packages (synthetic, in the shape of CustomerPackageService).
+  [/^packages$/, () => packages],
+  [/^branches\/\d+\/packages$/, () => ({ packages: packages.packages.filter((p) => p.branch.id === 1) })],
+  [
+    /^branches\/\d+\/packages\/\d+$/,
+    () => ({ package: { ...packages.packages[0], description: 'تكفي أربعة أشخاص.' } }),
+  ],
   [/^search$/, () => load('search')],
   [/^offers$/, () => load('offers')],
   [/^favorites$/, () => load('favorites')],

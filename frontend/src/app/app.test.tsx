@@ -79,7 +79,7 @@ describe('route protection', () => {
       ...customerHandlers.filter((h) => !h.info.header.includes('content/faqs')),
     );
     const { router } = renderApp('/', 'en');
-    await screen.findByRole('link', { name: /Notifications/ }); // session known: signed in
+    await screen.findAllByRole('link', { name: /Notifications/ }); // session known: signed in
     await router.navigate('/faq');
     // Wait for the FAQ page itself: the home page also has an (empty) alert, and on a busy machine it
     // stays on screen for over a second while the navigation renders.

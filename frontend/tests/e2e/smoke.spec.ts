@@ -109,7 +109,7 @@ test.describe('public shell', () => {
       await page.goto(path);
       await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
     }
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('أهلاً في وفّرلي');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('أهلاً في وفرلي');
     await axe(page);
   });
 

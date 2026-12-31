@@ -43,7 +43,18 @@ export function firstUnmetGroup(groups: readonly OptionGroup[], selection: Selec
   return groups.find((g) => (selection[g.id]?.length ?? 0) < g.min_select) ?? null;
 }
 
-/** Cart payload: one of each selected option (as the app sends). */
-export function toCartOptions(selection: Selection): { id: number; quantity: number }[] {
-  return Object.values(selection).flatMap((ids) => ids.map((id) => ({ id, quantity: 1 })));
+/** How many of one option (option id -> count); missing = 1. */
+export type OptionQuantities = Readonly<Record<number, number>>;
+
+/** The most of one option the store allows, within what the API accepts (`options.*.quantity` 1–50). */
+export function optionLimit(option: { max_quantity?: number }): number {
+  return Math.min(Math.max(option.max_quantity ?? 1, 1), 50);
+}
+
+/** Cart payload: every selected option with its count. */
+export function toCartOptions(
+  selection: Selection,
+  quantities: OptionQuantities = {},
+): { id: number; quantity: number }[] {
+  return Object.values(selection).flatMap((ids) => ids.map((id) => ({ id, quantity: quantities[id] ?? 1 })));
 }

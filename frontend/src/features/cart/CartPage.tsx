@@ -1,5 +1,5 @@
 import Big from 'big.js';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Cart, CartItem, CartPackageLine, CartPreview, PickupQuote } from '@/shared/api/types';
@@ -10,13 +10,18 @@ import { Icon, type IconName } from '@/shared/ui/Icon';
 import { Img, ListSkeleton, PageHeader, PlusTag, SummaryRow, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
-import { PackageContentsList } from '../catalog/components';
-import { Stepper } from '../catalog/pages';
+import { useCurrencies } from '../account/api';
+import { useBranch } from '../catalog/api';
+import { PackageContentsList, Stepper } from '../catalog/components';
+import { usePlusMembership, usePlusPlans } from '../plus/api';
+import { CheckoutRecoveryNotice } from './CheckoutRecovery';
+import { plusPotential } from './plus-potential';
 import {
-  cartBlocker,
+  anyMethodBlocker,
   cartMethods,
   cartUnits,
   defaultMethod,
+  onlyPickupPossible,
   useCartMutations,
   useCarts,
   type CartBlocker,
@@ -60,6 +65,7 @@ export function CartPage() {
         }
       />
       <div className="relative -mt-10">
+        <CheckoutRecoveryNotice />
         {carts.isPending ? (
           <ListSkeleton rows={3} className="h-28" />
         ) : carts.isError ? (
@@ -130,6 +136,8 @@ export function blockerMessage(blocker: CartBlocker, cart: Cart, t: (k: string) 
   switch (blocker) {
     case 'unavailable':
       return t('blockerUnavailable');
+    case 'noMethod':
+      return t('noMethod');
     case 'issue':
       return cart.issue ?? t('blockerIssue');
     case 'notCovered':
@@ -143,7 +151,7 @@ export function blockerMessage(blocker: CartBlocker, cart: Cart, t: (k: string) 
 
 function CheckoutButton({ cart }: { cart: Cart }) {
   const { t } = useTranslation();
-  const blocked = cartBlocker(cart, defaultMethod(cart)) !== null;
+  const blocked = anyMethodBlocker(cart) !== null;
   const body = (
     <>
       <span className="flex-1 text-center">{t('cartCheckoutCta')}</span>
@@ -180,6 +188,8 @@ function StoreGroupCard({
   const [open, setOpen] = useState(initiallyOpen);
   const single = group.carts.length === 1 ? group.carts[0] : undefined;
   const count = group.carts.reduce((n, c) => n + cartUnits(c), 0);
+  const hasPackages = group.carts.some((c) => c.packages?.length);
+  const store = group.carts[0]?.branch.store;
   const currency = group.carts[0]?.preview?.currency;
   const subtotal =
     currency && group.carts.every((c) => c.preview && c.preview.currency === currency)
@@ -195,14 +205,20 @@ function StoreGroupCard({
           title={open ? t('cartGroupHide', { store: group.storeName }) : t('cartGroupShow', { store: group.storeName })}
           onClick={() => setOpen((o) => !o)}
         >
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-chip text-accent">
-            <Icon name="store" className="size-6" />
+          <span className="relative -my-3 -ms-3 w-[92px] shrink-0 self-stretch [mask-image:linear-gradient(to_left,#000_45%,transparent)] ltr:[mask-image:linear-gradient(to_right,#000_45%,transparent)]">
+            <Img
+              src={store?.logo_url}
+              thumb={store?.logo_thumb_url ?? null}
+              alt=""
+              icon="store"
+              className="absolute inset-0 size-full"
+            />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-bold">{group.storeName}</span>
             {single ? <span className="block truncate text-[13px] text-muted">{single.branch.name}</span> : null}
             <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[13px] text-muted">
-              {t('cartGroupItems', { count })}
+              {t(hasPackages ? 'menuItemCount' : 'cartGroupItems', { count })}
               {subtotal && currency ? (
                 <>
                   <span>·</span>
@@ -211,7 +227,10 @@ function StoreGroupCard({
               ) : null}
             </span>
           </span>
-          <Icon name="chevron" className={`size-5 text-muted transition-transform ${open ? 'rotate-90' : ''}`} />
+          <Icon
+            name="chevron"
+            className={`size-5 text-muted transition-transform ${open ? '-rotate-90' : 'rotate-90'}`}
+          />
         </button>
         {single ? <ClearButton cart={single} /> : null}
       </div>
@@ -271,12 +290,23 @@ function ClearButton({ cart }: { cart: Cart }) {
   );
 }
 
+/** For a customer without PLUS: what the store's PLUS rate would take off this cart (display only). */
+function usePlusPotential(cart: Cart) {
+  const membership = usePlusMembership();
+  const plans = usePlusPlans();
+  const branch = useBranch(cart.branch.id);
+  const currencies = useCurrencies();
+  if (!membership.isSuccess || membership.data || !branch.data) return null;
+  const decimals = currencies.data?.find((c) => c.code === cart.preview?.currency)?.decimals ?? 2;
+  return plusPotential(cart, branch.data.store.plus_discount_percent ?? null, plans.data?.plans[0] ?? null, decimals);
+}
+
 /** The lines, blocker, server summary and (with several carts) the checkout of one cart. */
 function CartBody({ cart, sole }: { cart: Cart; sole: boolean }) {
   const { t } = useTranslation();
   const method = defaultMethod(cart);
-  const blocker = cartBlocker(cart, method);
-  const message = blockerMessage(blocker, cart, t);
+  const blocker = anyMethodBlocker(cart);
+  const potential = usePlusPotential(cart);
   return (
     <div className="flex flex-col gap-3">
       <ul className="flex flex-col gap-3">
@@ -287,29 +317,24 @@ function CartBody({ cart, sole }: { cart: Cart; sole: boolean }) {
           <CartPackageRow key={`package-${line.id}`} line={line} />
         ))}
       </ul>
-      {message ? (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-chip bg-danger/10 p-3 text-sm font-semibold text-danger"
-        >
-          <Icon name="info" className="mt-0.5 size-4" />
-          {message}
-        </p>
-      ) : null}
+      {blocker ? <BlockerNote blocker={blocker} cart={cart} /> : null}
       {cart.preview ? (
         <AmountSummary
           preview={cart.preview}
           pickup={method === 'pickup' ? cart.fulfillment?.pickup?.quote : null}
           title={t('orderSummary')}
           totalLabel={t('summaryExpectedTotal')}
+          plusPotential={potential}
         />
       ) : null}
       {cartMethods(cart).includes('pickup') ? (
         <p className="flex items-start gap-2 rounded-chip bg-chip p-3 text-[13px] font-semibold">
           <Icon name="bag" className="mt-0.5 size-4 text-accent" />
           {method === 'pickup'
-            ? t('pickupOnlyNote', { branch: cart.branch.name })
-            : t('pickupAvailableNote', { branch: cart.branch.name })}
+            ? t('pickupOnlyNote')
+            : onlyPickupPossible(cart)
+              ? t('pickupSuggestion')
+              : t('pickupAvailable')}
         </p>
       ) : null}
       {!sole ? <CheckoutButton cart={cart} /> : null}
@@ -317,88 +342,162 @@ function CartBody({ cart, sole }: { cart: Cart; sole: boolean }) {
   );
 }
 
-/** Cart line, as the app's "Cart item": photo at the start, name, options, price, stepper and remove. */
+/**
+ * One line, as the app's cart line: photo, name, options, notes and the server's price, with the
+ * quantity keys centred at the far end. The minus key at 1 removes the line; something that cannot
+ * be bought again can only be removed.
+ */
+function LineCard({
+  name,
+  imageUrl,
+  thumbUrl,
+  icon,
+  quantity,
+  available,
+  unavailableText,
+  mayLower = false,
+  busy,
+  onQuantity,
+  onRemove,
+  children,
+  below,
+}: {
+  name: string;
+  imageUrl: string | null;
+  thumbUrl?: string | null | undefined;
+  icon: IconName;
+  quantity: number;
+  available: boolean;
+  unavailableText: string;
+  mayLower?: boolean;
+  busy: boolean;
+  onQuantity: (quantity: number) => void;
+  onRemove: () => void;
+  children?: ReactNode;
+  below?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const onlyRemove = !available && !mayLower;
+  return (
+    <li className="rounded-[20px] border border-line bg-surface p-2">
+      <div className="flex items-center gap-2.5">
+        <Img
+          src={imageUrl}
+          thumb={thumbUrl ?? null}
+          alt=""
+          icon={icon}
+          className={`size-[72px] shrink-0 self-start rounded-[14px] max-[340px]:size-[60px] ${available ? '' : 'opacity-40'}`}
+        />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[15px] leading-snug font-bold break-words">{name}</h3>
+          {children}
+          {!available ? <p className="mt-1 text-[13px] font-bold text-danger">{unavailableText}</p> : null}
+        </div>
+        <Stepper
+          value={quantity}
+          min={onlyRemove ? quantity : 1}
+          max={available ? 99 : quantity}
+          disabled={busy}
+          label={`${t('quantity')}: ${name}`}
+          onChange={onQuantity}
+          onRemove={onRemove}
+        />
+      </div>
+      {below}
+    </li>
+  );
+}
+
+function useLineFeedback() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const errorMessage = useErrorMessage();
+  const onError = (e: unknown) => toast.show(errorMessage(e) || t('cartUpdateFailed'), 'error');
+  return {
+    changed: { onSuccess: () => toast.show(t('cartQuantityUpdated')), onError },
+    removed: (text: string) => ({ onSuccess: () => toast.show(text), onError }),
+  };
+}
+
 function CartLine({ item }: { item: CartItem }) {
   const { t } = useTranslation();
   const lang = currentLanguage();
   const { setQuantity, removeItem } = useCartMutations();
-  const toast = useToast();
-  const errorMessage = useErrorMessage();
-  const busy = setQuantity.isPending || removeItem.isPending;
+  const feedback = useLineFeedback();
   const currency = item.currency ?? null;
-  const options = item.options.map((o) => o.name).join(t('listSeparator'));
+  const options = item.options
+    .map((o) => ((o.quantity ?? 1) > 1 ? `${o.name} ×${o.quantity}` : o.name))
+    .join(t('listSeparator'));
   const discounted = isPositive(item.offer_discount);
   return (
-    <li className={`rounded-[22px] border border-line bg-surface p-2.5 ${item.is_available ? '' : 'opacity-80'}`}>
-      <div className="flex gap-3">
-        <Img src={item.image_url} alt="" icon="tag" className="size-[84px] shrink-0 rounded-[17px]" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className="leading-snug font-bold break-words">{item.name}</h3>
-          {options ? <p className="truncate text-[13px] text-muted">{options}</p> : null}
-          {item.notes ? <p className="text-[13px] text-muted">{item.notes}</p> : null}
-          {item.unit_price && currency ? (
-            <div className="mt-0.5 text-[13px]">
-              <p dir="ltr" className="text-primary rtl:text-right">
-                {t('lineEquation', {
-                  quantity: item.quantity,
-                  unit: money(item.unit_price, currency, lang),
-                  total: money(
-                    discounted ? (item.line_subtotal ?? null) : (item.line_total ?? item.line_subtotal ?? null),
-                    currency,
-                    lang,
-                  ),
-                })}
+    <LineCard
+      name={item.name}
+      imageUrl={item.image_url}
+      thumbUrl={item.image_thumb_url}
+      icon="fork"
+      quantity={item.quantity}
+      available={item.is_available}
+      unavailableText={t('cartUnavailableItem')}
+      busy={setQuantity.isPending || removeItem.isPending}
+      onQuantity={(quantity) => setQuantity.mutate({ itemId: item.id, quantity }, feedback.changed)}
+      onRemove={() => removeItem.mutate(item.id, feedback.removed(t('cartLineRemoved')))}
+    >
+      {options ? <p className="text-xs text-muted">{options}</p> : null}
+      {item.notes ? <p className="line-clamp-2 text-xs text-muted italic">{item.notes}</p> : null}
+      {item.unit_price && currency ? (
+        <div className="mt-1 text-[13px]">
+          <LineEquation
+            quantity={item.quantity}
+            unit={money(item.unit_price, currency, lang)}
+            total={money(
+              discounted ? (item.line_subtotal ?? null) : (item.line_total ?? item.line_subtotal ?? null),
+              currency,
+              lang,
+            )}
+          />
+          {discounted ? (
+            <>
+              <p className="text-accent">
+                {t('lineOfferDiscount', { amount: `−${money(item.offer_discount ?? null, currency, lang)}` })}
               </p>
-              {discounted ? (
-                <>
-                  <p className="text-accent">
-                    {t('lineOfferDiscount', { amount: `−${money(item.offer_discount ?? null, currency, lang)}` })}
-                  </p>
-                  <p className="font-bold">
-                    {t('lineAfterDiscount', { amount: ltr(money(item.line_total ?? null, currency, lang)) })}
-                  </p>
-                </>
-              ) : null}
-            </div>
+              <p className="font-bold">
+                {t('lineAfterDiscount', { amount: ltr(money(item.line_total ?? null, currency, lang)) })}
+              </p>
+            </>
           ) : null}
-          {!item.is_available ? (
-            <p className="text-[13px] font-semibold text-danger">{t('cartUnavailableItem')}</p>
-          ) : null}
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <Stepper
-              value={item.quantity}
-              min={1}
-              max={99}
-              disabled={busy}
-              label={`${t('quantity')}: ${item.name}`}
-              onChange={(quantity) =>
-                setQuantity.mutate(
-                  { itemId: item.id, quantity },
-                  {
-                    onSuccess: () => toast.show(t('cartQuantityUpdated')),
-                    onError: (e) => toast.show(errorMessage(e) || t('cartUpdateFailed'), 'error'),
-                  },
-                )
-              }
-            />
-            <button
-              type="button"
-              className="flex size-9 items-center justify-center rounded-full border border-[#c2413b]/25 bg-[#c2413b]/10 text-[#c2413b] disabled:opacity-50"
-              aria-label={`${t('cartRemove')}: ${item.name}`}
-              disabled={busy}
-              onClick={() =>
-                removeItem.mutate(item.id, {
-                  onSuccess: () => toast.show(t('cartLineRemoved')),
-                  onError: (e) => toast.show(errorMessage(e), 'error'),
-                })
-              }
-            >
-              <Icon name="trash" className="size-5" />
-            </button>
-          </div>
         </div>
-      </div>
-    </li>
+      ) : null}
+    </LineCard>
+  );
+}
+
+/** "2 × 500 = 1,000", or the unit price alone for a single one. */
+function LineEquation({ quantity, unit, total }: { quantity: number; unit: string; total: string }) {
+  const { t } = useTranslation();
+  return (
+    <p dir="ltr" className="font-semibold text-primary rtl:text-right">
+      {quantity > 1 ? t('lineEquation', { quantity, unit, total }) : unit}
+    </p>
+  );
+}
+
+/** What is wrong with the cart, with the way to an address when that is what is missing. */
+export function BlockerNote({ blocker, cart }: { blocker: CartBlocker; cart: Cart }) {
+  const { t } = useTranslation();
+  const reason = blocker === 'notCovered' ? cart.preview?.delivery_unavailable_reason : null;
+  const nowhere = reason === 'delivery_address_required';
+  const message = nowhere ? t('checkoutNoAddress') : blockerMessage(blocker, cart, t);
+  if (!message) return null;
+  return (
+    <div role="alert" className="flex items-start gap-2 rounded-chip bg-danger/10 p-3 text-sm font-bold">
+      <Icon name="info" className="mt-0.5 size-4 shrink-0 text-danger" />
+      <span className="flex-1">{message}</span>
+      {blocker === 'notCovered' ? (
+        <Link to="/account/addresses" className="shrink-0 text-accent underline">
+          {nowhere ? t('addressAdd') : t('changeAddress')}
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
@@ -413,6 +512,7 @@ export function AmountSummary({
   totalLabel,
   icon = 'receipt',
   pickup,
+  plusPotential,
 }: {
   preview: CartPreview;
   /** Self-pickup: the server's quote for it; no delivery line is shown. */
@@ -421,6 +521,8 @@ export function AmountSummary({
   title?: string;
   totalLabel?: string;
   icon?: IconName;
+  /** Not a member: what PLUS would take off here. A struck-through hint, never part of the total. */
+  plusPotential?: { amount: string; percent: string } | null;
 }) {
   const { t } = useTranslation();
   const lang = currentLanguage();
@@ -433,7 +535,10 @@ export function AmountSummary({
   const saving = freeApplied
     ? new Big(quote.delivery_fee_original ?? '0').minus(quote.delivery_fee ?? '0').toFixed(2)
     : (quote.plus_delivery_discount ?? '0');
-  const percent = formatPercent(preview.plus_discount_percent);
+  const percent = formatPercent(preview.plus_discount_percent) || (plusPotential?.percent ?? '');
+  const hint = isPositive(preview.plus_discount) ? null : (plusPotential?.amount ?? null);
+  // Everything this quote saves with PLUS: server amounts, each counted once.
+  const saved = new Big(!pickup && hasPlusDelivery ? saving : '0').plus(preview.plus_discount ?? '0').toFixed(2);
   const deliveryPercent = formatPercent(quote.plus_delivery_discount_percent ?? null);
   const m = (v: string | null | undefined) => money(v ?? '0', c, lang);
   return (
@@ -478,21 +583,22 @@ export function AmountSummary({
         <SummaryRow label={t('summaryDiscounts')} value={`− ${m(preview.offer_discount)}`} tone="success" />
         <SummaryRow
           label={percent ? t('summaryPlusPercent', { percent }) : t('summaryPlusStore')}
-          value={isPositive(preview.plus_discount) ? `− ${m(preview.plus_discount)}` : m('0')}
+          value={hint ? `− ${m(hint)}` : isPositive(preview.plus_discount) ? `− ${m(preview.plus_discount)}` : m('0')}
+          strike={hint !== null}
           {...(isPositive(preview.plus_discount) ? { tone: 'success' as const } : {})}
           suffix={<PlusTag />}
         />
         <div className="my-2 border-t-[0.6px] border-line" />
         <SummaryRow label={totalLabel ?? t('summaryExpectedTotal')} value={m(pickup?.total ?? quote.total)} strong />
       </dl>
-      {hasPlusDelivery && !pickup ? (
+      {isPositive(saved) ? (
         <div className="mt-2 flex items-start gap-1.5 rounded-chip bg-chip p-2.5 text-[13px] font-semibold">
           <Icon name="crown" className="mt-0.5 size-3.5 text-gold" />
           <div>
             <p>
-              {t('plusDeliverySaved')} {m(saving)}
+              {t('cartSavedWithUs')} {m(saved)}
             </p>
-            {preview.free_delivery_available && typeof preview.free_deliveries_remaining === 'number' ? (
+            {!pickup && preview.free_delivery_available && typeof preview.free_deliveries_remaining === 'number' ? (
               <p className="text-muted">
                 {t('plusFreeDeliveriesLeftCount', { count: preview.free_deliveries_remaining })}
               </p>
@@ -504,69 +610,39 @@ export function AmountSummary({
   );
 }
 
-/** 2026-12-23: a package line — one item at the package price, its contents listed, stepper and remove. */
+/** 2026-12-23: a package line — one item at the package price, its contents over the card's width. */
 function CartPackageRow({ line }: { line: CartPackageLine }) {
   const { t } = useTranslation();
   const lang = currentLanguage();
   const { setPackageQuantity, removePackage } = useCartMutations();
-  const toast = useToast();
-  const errorMessage = useErrorMessage();
-  const busy = setPackageQuantity.isPending || removePackage.isPending;
-  const name = line.name ?? t('packageTitle');
+  const feedback = useLineFeedback();
+  const mayLower = line.unavailable_reason === 'out_of_stock' && line.quantity > 1;
   return (
-    <li className={`rounded-[22px] border border-line bg-surface p-2.5 ${line.is_available ? '' : 'opacity-80'}`}>
-      <div className="flex gap-3">
-        <Img src={line.image_url} alt="" icon="bag" className="size-[84px] shrink-0 rounded-[17px]" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <p className="text-[12px] font-bold text-accent">{t('packageBadge')}</p>
-          <h3 className="leading-snug font-bold break-words">{name}</h3>
-          <PackageContentsList contents={line.contents} />
-          {line.unit_price && line.currency ? (
-            <p dir="ltr" className="mt-0.5 text-[13px] text-primary rtl:text-right">
-              {t('lineEquation', {
-                quantity: line.quantity,
-                unit: money(line.unit_price, line.currency, lang),
-                total: money(line.line_total ?? null, line.currency, lang),
-              })}
-            </p>
-          ) : null}
-          {!line.is_available ? (
-            <p className="text-[13px] font-semibold text-danger">{t('packageUnavailable')}</p>
-          ) : null}
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <Stepper
-              value={line.quantity}
-              min={1}
-              max={99}
-              disabled={busy}
-              label={`${t('quantity')}: ${name}`}
-              onChange={(quantity) =>
-                setPackageQuantity.mutate(
-                  { lineId: line.id, quantity },
-                  {
-                    onSuccess: () => toast.show(t('cartQuantityUpdated')),
-                    onError: (e) => toast.show(errorMessage(e) || t('cartUpdateFailed'), 'error'),
-                  },
-                )
-              }
-            />
-            <button
-              type="button"
-              className="flex size-9 items-center justify-center rounded-full border border-[#c2413b]/25 bg-[#c2413b]/10 text-[#c2413b] disabled:opacity-50"
-              aria-label={`${t('cartRemove')}: ${name}`}
-              disabled={busy}
-              onClick={() =>
-                removePackage.mutate(line.id, {
-                  onSuccess: () => toast.show(t('cartLineRemoved')),
-                  onError: (e) => toast.show(errorMessage(e), 'error'),
-                })
-              }
-            >
-              <Icon name="trash" className="size-5" />
-            </button>
-          </div>
+    <LineCard
+      name={line.name ?? t('unavailable')}
+      imageUrl={line.image_url}
+      thumbUrl={line.image_thumb_url}
+      icon="bag"
+      quantity={line.quantity}
+      available={line.is_available}
+      unavailableText={mayLower ? t('packageQuantityUnavailable') : t('packageUnavailable')}
+      mayLower={mayLower}
+      busy={setPackageQuantity.isPending || removePackage.isPending}
+      onQuantity={(quantity) => setPackageQuantity.mutate({ lineId: line.id, quantity }, feedback.changed)}
+      onRemove={() => removePackage.mutate(line.id, feedback.removed(t('packageRemoved')))}
+      below={<PackageContentsList contents={line.contents} />}
+    >
+      <p className="my-0.5 w-fit rounded-full bg-chip px-2 text-[11px] font-bold text-accent">{t('packageBadge')}</p>
+      {line.notes ? <p className="line-clamp-2 text-xs text-muted italic">{line.notes}</p> : null}
+      {line.unit_price && line.currency ? (
+        <div className="mt-1 text-[13px]">
+          <LineEquation
+            quantity={line.quantity}
+            unit={money(line.unit_price, line.currency, lang)}
+            total={money(line.line_total ?? null, line.currency, lang)}
+          />
         </div>
-      </div>
-    </li>
+      ) : null}
+    </LineCard>
   );
 }
