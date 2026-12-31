@@ -276,6 +276,9 @@ trait WaffrliFixtures
             'created_by_admin_id' => $admin->id, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
+        // 2027-01-04: a packing mark on a line of that order.
+        DB::table('order_packed_lines')->insert(['order_id' => $offered->id, 'order_item_id' => DB::table('order_items')->where('order_id', $offered->id)->value('id'), 'packed_at' => now()]);
+
         // Catalog taxonomies and a stored (never sent) admin notification.
         $storeCategory = StoreCategory::create(['name' => ['en' => 'Restaurants', 'ar' => 'مطاعم'], 'slug' => 'restaurants']);
         $store->categories()->attach($storeCategory->id);

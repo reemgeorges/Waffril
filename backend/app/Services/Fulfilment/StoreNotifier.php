@@ -3,6 +3,7 @@
 namespace App\Services\Fulfilment;
 
 use App\Events\Realtime\StoreOrderChanged;
+use App\Events\Realtime\StoreOrderPacked;
 use App\Models\Order;
 use App\Models\OrderFulfilment;
 use App\Models\StoreAccount;
@@ -69,6 +70,19 @@ final class StoreNotifier
         $accounts ??= self::audience($f);
         if ($accounts->isNotEmpty()) {
             Realtime::publish(StoreOrderChanged::for($order, $f, $kind, $accounts->modelKeys()));
+        }
+    }
+
+    /**
+     * 2027-01-04: packing marks. Live only: no stored notification, no push, no administration event.
+     *
+     * @param  list<array{item_id: int, index: ?int, packed: bool}>  $lines
+     */
+    public static function packed(Order $order, OrderFulfilment $f, array $lines): void
+    {
+        $accounts = self::audience($f);
+        if ($accounts->isNotEmpty()) {
+            Realtime::publish(StoreOrderPacked::for($order, $f, $lines, $accounts->modelKeys()));
         }
     }
 }

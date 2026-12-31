@@ -191,6 +191,7 @@ class WaffrliMySqlSchemaTest extends AdminPanelTestCase
             'chk_orders_fulfillment' => ['orders', ['fulfillment_method' => 'drone']],
             'chk_orders_pickup' => ['orders', ['fulfillment_method' => 'pickup'], ['status' => 'delivered']],
             'chk_op_one_collector' => ['order_payments', ['collected_by_driver_id' => $raw('(SELECT MIN(id) FROM drivers)'), 'collected_by_branch_id' => $data['branch']->id]],
+            'chk_opl_index' => ['order_packed_lines', ['component_index' => -2]],
             'chk_opk_collected' => ['order_pickups', ['collected_at' => $raw('created_at')]],
             'chk_opk_override' => ['order_pickups', ['collected_at' => $raw('created_at'), 'verification' => 'override', 'confirmed_by_type' => 'admin', 'confirmed_by_id' => $data['admin']->id]],
             'chk_sse_type' => ['store_settlement_entries', ['type' => 'gift']],

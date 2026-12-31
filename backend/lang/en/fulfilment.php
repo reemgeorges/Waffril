@@ -124,6 +124,10 @@ return [
         'stale_revision' => 'The order changed meanwhile. Check the current time and try again.',
         'operation_id_reused' => 'This operation id was already used for another action.',
         'order_not_ready' => 'The store has not marked this order ready yet. Wait at the store or contact operations.',
+        // Packing marks.
+        'packing_closed' => 'This order is not being prepared, so its packing marks cannot change.',
+        'packing_line_invalid' => 'One of the chosen lines is not part of this order.',
+        'packing_version_conflict' => 'The packing marks changed on another device. Check the order and try again.',
         // Self-pickup.
         'pickup_not_ready' => 'Mark the order ready first, then hand it over.',
         'not_a_pickup_order' => 'This order is delivered by a driver.',

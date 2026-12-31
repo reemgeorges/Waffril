@@ -59,6 +59,7 @@ class FulfilmentService
         protected OrderStateMachine $machine,
         protected FulfilmentMonitor $monitor,
         protected StoreAppAccess $access,
+        protected OrderPacking $packing,
     ) {}
 
     /* ------------------------------------------------------------------
@@ -453,6 +454,29 @@ class FulfilmentService
             });
     }
 
+    /**
+     * 2027-01-04: packing marks shared by the store's devices, only during preparation. Serialized with "ready",
+     * cancellation and takeover by the same locks; changes none of what they change (see OrderPacking).
+     *
+     * @param  list<array<string, mixed>>  $lines
+     * @return array{packing: array<string, mixed>, lines: list<array<string, mixed>>}
+     */
+    public function setPackedByStore(StoreAccount $account, int $orderId, array $lines, ?int $expectedVersion = null): array
+    {
+        $result = [];
+        $this->storeAction($account, $orderId, StorePermissions::ORDERS_READY, null, 'packed',
+            function (Order $order, OrderFulfilment $f) use ($account, $lines, $expectedVersion, &$result) {
+                if ($f->state !== FulfilmentState::Preparing) {
+                    throw $this->conflict('packing_closed', $order, $f);
+                }
+                $result = $this->packing->apply($order, $f, $account, $lines, $expectedVersion);
+
+                return $order;
+            });
+
+        return $result;
+    }
+
     /** For stores without the application, and for one that forgot (then with a reason). */
     public function markReadyByAdmin(Order $order, Admin $admin, ?string $reason = null): Order
     {
@@ -815,8 +839,12 @@ class FulfilmentService
             throw new BusinessRuleException(__('fulfilment.errors.store_forbidden'), 403, errorCode: 'permission_denied');
         }
 
-        return DB::transaction(function () use ($account, $orderId, $operationId, $type, $action) {
-            $order = Order::query()->whereIn('branch_id', $this->access->branchIds($account))->lockForUpdate()->find($orderId);
+        // Read before the transaction: on MySQL the first plain read inside it would fix what every later plain read
+        // sees, and a request that waited for the lock would then decide on the state before the winner's change.
+        $branchIds = $this->access->branchIds($account);
+
+        return DB::transaction(function () use ($account, $branchIds, $orderId, $operationId, $type, $action) {
+            $order = Order::query()->whereIn('branch_id', $branchIds)->lockForUpdate()->find($orderId);
             $f = $order !== null ? OrderFulfilment::query()->where('order_id', $order->id)->where('processing_mode', OrderFulfilment::MODE_APP)->lockForUpdate()->first() : null;
             if ($order === null || $f === null) {
                 throw new BusinessRuleException(__('fulfilment.errors.order_not_found'), 404, errorCode: 'order_not_found');
