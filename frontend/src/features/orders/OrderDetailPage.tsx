@@ -94,7 +94,7 @@ export function OrderDetailPage() {
             </span>
           </div>
         </BrandCard>
-        {o.pickup ? <PickupCards pickup={o.pickup} /> : null}
+        {o.pickup ? <PickupCards order={o} /> : null}
         {active && !o.pickup ? (
           <Link to={`/orders/${o.id}/track`} className="btn-primary min-h-11">
             {t('trackOrder')}

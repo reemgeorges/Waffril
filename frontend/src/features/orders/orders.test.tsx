@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import type { AppNotification } from '@/shared/api/types';
@@ -118,5 +118,32 @@ describe('small rules', () => {
     expect(notificationTarget(n('order.status_changed'))).toBe('/orders');
     expect(notificationTarget(n('plus.request_approved'))).toBe('/plus');
     expect(notificationTarget(n('marketing'))).toBeNull();
+  });
+});
+
+describe('orders filter', () => {
+  it('asks the server for the chosen statuses and days, and clears each on its own', async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    server.use(
+      http.get('*/api/v1/customer/orders', ({ request }) => {
+        asked.push(new URL(request.url).search);
+        return ok({ ...fixtures.orders, orders: [] });
+      }),
+    );
+    renderApp('/orders', 'en');
+    await user.click(await screen.findByRole('button', { name: 'Filter orders' }));
+    await user.click(screen.getByRole('button', { name: 'Delivered' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelled' }));
+    fireEvent.change(screen.getByLabelText('From date'), { target: { value: '2026-12-01' } });
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('To date'), { target: { value: '2026-12-05' } });
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByText('No matching orders')).toBeInTheDocument();
+    expect(decodeURIComponent(asked.at(-1) ?? '')).toBe(
+      '?scope=all&page=1&per_page=20&status=delivered,cancelled&from=2026-12-01&to=2026-12-05',
+    );
+    await user.click(screen.getByRole('button', { name: 'Clear filter: By status' }));
+    await waitFor(() => expect(asked.at(-1)).toBe('?scope=current&page=1&per_page=20&from=2026-12-01&to=2026-12-05'));
   });
 });

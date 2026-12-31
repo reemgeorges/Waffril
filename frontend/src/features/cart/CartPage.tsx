@@ -552,7 +552,7 @@ export function AmountSummary({
       <dl className="flex flex-col gap-1.5 text-sm">
         <SummaryRow label={t('summaryProducts')} value={m(preview.subtotal)} />
         {pickup ? (
-          <SummaryRow label={t('pickupTitle')} value={t('pickupNoFee')} tone="success" />
+          <SummaryRow label={t('methodPickup')} value={t('pickupNoFee')} tone="success" />
         ) : hasPlusDelivery ? (
           <>
             <SummaryRow label={t('summaryDeliveryOriginal')} value={m(quote.delivery_fee_original)} strike />

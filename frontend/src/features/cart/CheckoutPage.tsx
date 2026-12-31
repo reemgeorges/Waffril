@@ -14,7 +14,7 @@ import { useToast } from '@/shared/ui/Toast';
 import { ME_KEY, useCustomerContext, useMe } from '../account/api';
 import { PackageContentsList } from '../catalog/components';
 import { SupportContactsCard } from '../content/SupportContacts';
-import { PickupLocation } from '../orders/PickupCard';
+import { PickupPlaceCard } from '../orders/PickupCard';
 import { foundSeen, isResultUnknown, useCheckoutAttempts } from './attempts';
 import {
   CARTS_KEY,
@@ -244,15 +244,7 @@ export function CheckoutPage() {
           </fieldset>
         ) : null}
         {isPickup ? (
-          <section className="card rounded-[20px] p-4" aria-labelledby="co-pickup">
-            <h2 id="co-pickup" className="mb-1 text-[15px] font-bold">
-              {t('pickupFrom')}
-            </h2>
-            <PickupLocation location={place} />
-            {place?.estimated_preparation_minutes ? (
-              <p className={`mt-2 ${muted}`}>{t('pickupEstimate', { count: place.estimated_preparation_minutes })}</p>
-            ) : null}
-          </section>
+          <PickupPlaceCard place={place} showEstimate />
         ) : (
           <section className="card rounded-[20px] p-4" aria-labelledby="co-address">
             <div className="flex items-center gap-2">

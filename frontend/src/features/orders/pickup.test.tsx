@@ -151,8 +151,8 @@ describe('self-pickup order', () => {
     server.use(http.get(api('orders/32'), () => ok({ order: pickupOrder() })));
     renderApp('/orders/32', 'en');
     expect(await screen.findByTestId('pickup-code')).toHaveTextContent('482913');
-    expect(screen.getByText(/To pay at the restaurant/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open map' })).toHaveAttribute(
+    expect(screen.getByText(/^Pay .* at the restaurant$/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in maps' })).toHaveAttribute(
       'href',
       'https://www.google.com/maps/search/?api=1&query=33.49,36.29',
     );
@@ -180,7 +180,7 @@ describe('self-pickup order', () => {
       ),
     );
     renderApp('/orders/32', 'en');
-    expect(await screen.findByText('Pickup location')).toBeInTheDocument();
+    expect(await screen.findByText('Pickup place')).toBeInTheDocument();
     expect(screen.queryByTestId('pickup-code')).not.toBeInTheDocument();
   });
 

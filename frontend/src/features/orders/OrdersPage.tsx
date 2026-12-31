@@ -11,83 +11,69 @@ import { Icon } from '@/shared/ui/Icon';
 import { EmptyState, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState, Spinner } from '@/shared/ui/states';
 import { isActiveStatus } from './api';
+import { historyText, OrderReference, STEPS } from './shared';
 
 type Tab = 'active' | 'completed' | 'cancelled';
 
-/** Whole local days, both included (the app's OrdersRange). */
+/** Whole calendar days in Syria time, both included; the server filters. */
 interface Range {
   from: string; // yyyy-mm-dd
   to: string;
 }
-const dayStart = (d: string) => new Date(`${d}T00:00:00`).getTime();
-const rangeEnd = (r: Range) => dayStart(r.to) + 86_400_000;
+interface Filter {
+  range: Range | null;
+  /** Empty = no status chosen: the tab decides. */
+  statuses: string[];
+}
+const NO_FILTER: Filter = { range: null, statuses: [] };
 
 /** The app's default Completed view: only the latest delivered orders. */
 const LATEST_COMPLETED = 4;
 
-function includes(tab: Tab, o: Order): boolean {
-  if (tab === 'active') return isActiveStatus(o.status);
-  if (tab === 'completed') return o.status === 'delivered';
-  return o.status === 'cancelled';
-}
+const FILTER_STATUSES = [...STEPS, 'cancelled'] as const;
+const TAB_STATUS: Record<Tab, string | null> = { active: null, completed: 'delivered', cancelled: 'cancelled' };
 
 /**
- * Orders of one tab (and an optional date range), read exactly like the app's OrderList: the API
- * has no status or date filter, so Completed and Cancelled share `scope=previous` and are split
- * here; the default Completed view stops at the latest 4 delivered orders; a range reads large
- * pages from the newest and stops at the first order older than it.
+ * Orders of one tab, or of the statuses chosen in the filter, optionally within a date range. The
+ * server filters (`scope`, `status`, `from`, `to`) and pages; Completed alone shows the latest 4.
  */
-function useOrderList(tab: Tab, range: Range | null) {
-  const scope = tab === 'active' ? 'current' : 'previous';
-  const latestOnly = !range && tab === 'completed';
-  const perPage = range ? 50 : latestOnly ? 8 : 20;
+function useOrderList(tab: Tab, { range, statuses }: Filter) {
+  const chosen = statuses.length > 0;
+  const scope = chosen ? 'all' : tab === 'active' ? 'current' : 'previous';
+  const status = chosen ? statuses.join(',') : TAB_STATUS[tab];
+  const latestOnly = !chosen && !range && tab === 'completed';
+  const perPage = latestOnly ? LATEST_COMPLETED : 20;
   const query = useInfiniteQuery({
-    queryKey: ['orders', 'list', scope, perPage, range?.from ?? null, range?.to ?? null],
+    queryKey: ['orders', 'list', scope, status, perPage, range?.from ?? null, range?.to ?? null],
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       http.get<{ orders: Order[]; pagination: Pagination }>('orders', {
         signal,
-        query: { scope, page: pageParam, per_page: perPage },
+        query: {
+          scope,
+          page: pageParam,
+          per_page: perPage,
+          ...(status ? { status } : {}),
+          ...(range ? { from: range.from, to: range.to } : {}),
+        },
       }),
-    getNextPageParam: (last) => {
-      if (range) {
-        const oldest = last.orders.at(-1);
-        if (oldest && new Date(oldest.created_at).getTime() < dayStart(range.from)) return undefined;
-      }
-      return last.pagination.current_page < last.pagination.last_page ? last.pagination.current_page + 1 : undefined;
-    },
+    getNextPageParam: (last) =>
+      last.pagination.current_page < last.pagination.last_page ? last.pagination.current_page + 1 : undefined,
   });
-  const all = query.data?.pages.flatMap((p) => p.orders) ?? [];
-  const seen = new Set<number>();
-  let items = all.filter((o) => {
-    if (seen.has(o.id) || !includes(tab, o)) return false;
-    seen.add(o.id);
-    if (!range) return true;
-    const at = new Date(o.created_at).getTime();
-    return at >= dayStart(range.from) && at < rangeEnd(range);
-  });
-  if (latestOnly) items = items.slice(0, LATEST_COMPLETED);
-  const pages = query.data?.pages.length ?? 0;
-  // Keep reading like the app: the latest view until 4 are found, a range until it is complete.
-  const wantMore =
-    query.hasNextPage &&
-    !query.isFetchingNextPage &&
-    !query.isFetchNextPageError &&
-    ((latestOnly && items.length < LATEST_COMPLETED && pages < 4) || (range !== null && pages < 10));
-  useEffect(() => {
-    if (wantMore) void query.fetchNextPage();
-  }, [wantMore, query]);
-  return { query, items, latestOnly, hasMore: !latestOnly && !range && Boolean(query.hasNextPage) };
+  // A new order moves the pages while they are read: the same one is listed once.
+  const items = [...new Map((query.data?.pages.flatMap((p) => p.orders) ?? []).map((o) => [o.id, o])).values()];
+  return { query, items, latestOnly, hasMore: !latestOnly && query.hasNextPage };
 }
 
-/** F36, as the app's orders tab: header with the date filter, three pill tabs and compact cards. */
+/** F36, as the app's orders tab: header with the status and date filter, three pill tabs and compact cards. */
 export function OrdersPage() {
   const { t } = useTranslation();
   const lang = currentLanguage();
   const [tab, setTab] = useState<Tab>('active');
-  const [range, setRange] = useState<Range | null>(null);
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const { range, statuses } = filter;
   const [picking, setPicking] = useState(false);
-  const { query, items, latestOnly, hasMore } = useOrderList(tab, range);
+  const { query, items, latestOnly, hasMore } = useOrderList(tab, filter);
   const errorMessage = useErrorMessage();
   const tabs: { id: Tab; label: string; empty: string }[] = [
     { id: 'active', label: t('tabActive'), empty: t('ordersEmptyActiveTitle') },
@@ -100,7 +86,12 @@ export function OrdersPage() {
         to: formatDate(`${range.to}T00:00:00`, lang),
       })
     : '';
-  const loading = query.isPending || (items.length === 0 && query.isFetchingNextPage);
+  const filtered = range !== null || statuses.length > 0;
+  const byStatus = statuses.length > 0;
+  const statusesText = FILTER_STATUSES.filter((s) => statuses.includes(s))
+    .map((s) => historyText(t, s, s))
+    .join(t('listSeparator'));
+  const filterText = [statusesText, rangeText].filter(Boolean).join(t('listSeparator'));
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -111,12 +102,12 @@ export function OrdersPage() {
           <button
             type="button"
             onClick={() => setPicking(true)}
-            aria-label={range ? `${t('ordersDateFilter')}: ${rangeText}` : t('ordersDateFilter')}
-            title={t('ordersDateFilter')}
-            className={`relative flex size-[42px] items-center justify-center rounded-full border bg-gradient-to-b ${range ? 'border-gold/70 from-white/25 to-white/10' : 'border-white/25 from-white/20 to-white/5'}`}
+            aria-label={filtered ? `${t('ordersFilterTitle')}: ${filterText}` : t('ordersFilterTitle')}
+            title={t('ordersFilterTitle')}
+            className={`relative flex size-[42px] items-center justify-center rounded-full border bg-gradient-to-b ${filtered ? 'border-gold/70 from-white/25 to-white/10' : 'border-white/25 from-white/20 to-white/5'}`}
           >
             <Icon name="calendar" className="size-[21px]" />
-            {range ? (
+            {filtered ? (
               <span className="absolute top-0 end-0 size-2.5 rounded-full border-2 border-hero bg-gold" />
             ) : null}
           </button>
@@ -125,7 +116,7 @@ export function OrdersPage() {
       <div
         role="tablist"
         aria-label={t('ordersTitle')}
-        className="-mt-10 mb-3 grid grid-cols-3 gap-1 rounded-[16px] border border-line bg-surface p-1 shadow-[0_4px_18px_-6px_rgba(11,42,28,0.12)] relative"
+        className="-mt-10 mb-3 grid grid-cols-3 gap-1 rounded-[16px] border border-line bg-chip p-1 shadow-[0_4px_18px_-6px_rgba(11,42,28,0.12)] relative"
       >
         {tabs.map((item) => (
           <button
@@ -133,40 +124,49 @@ export function OrdersPage() {
             role="tab"
             type="button"
             id={`tab-${item.id}`}
-            aria-selected={tab === item.id}
+            aria-selected={!byStatus && tab === item.id}
             aria-controls="orders-panel"
-            onClick={() => setTab(item.id)}
-            className={`min-h-10 rounded-[14px] px-2 text-sm font-semibold transition-colors ${tab === item.id ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:text-ink'}`}
+            onClick={() => {
+              setTab(item.id);
+              setFilter((f) => ({ ...f, statuses: [] }));
+            }}
+            className={`min-h-10 rounded-[14px] px-2 text-sm font-semibold transition-colors ${!byStatus && tab === item.id ? 'bg-surface text-ink shadow-[0_2px_8px_-2px_rgba(11,42,28,0.18)]' : 'text-muted hover:text-ink'}`}
           >
             {item.label}
           </button>
         ))}
       </div>
-      {range ? (
-        <div className="mb-3 flex items-center gap-2 rounded-chip border border-line bg-surface px-3 py-1.5 text-sm">
-          <Icon name="calendar" className="size-4 text-accent" />
-          <span className="flex-1 font-semibold">{rangeText}</span>
-          <button
-            type="button"
-            className="btn-ghost min-h-8 min-w-8 p-1"
-            aria-label={t('ordersDateClear')}
-            onClick={() => setRange(null)}
-          >
-            <Icon name="close" className="size-[18px] text-muted" />
-          </button>
+      {filtered ? (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {byStatus ? (
+            <FilterTag
+              icon="tune"
+              text={statusesText}
+              clearLabel={`${t('ordersDateClear')}: ${t('ordersFilterStatus')}`}
+              onClear={() => setFilter((f) => ({ ...f, statuses: [] }))}
+            />
+          ) : null}
+          {range ? (
+            <FilterTag
+              icon="calendar"
+              text={rangeText}
+              clearLabel={`${t('ordersDateClear')}: ${t('ordersDateFilter')}`}
+              onClear={() => setFilter((f) => ({ ...f, range: null }))}
+            />
+          ) : null}
         </div>
       ) : null}
-      <div id="orders-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {loading ? (
+      <div id="orders-panel" role="tabpanel" aria-label={t('ordersTitle')}>
+        {query.isPending ? (
           <ListSkeleton rows={3} className="h-28" />
         ) : query.isError ? (
           <ErrorState message={errorMessage(query.error)} onRetry={() => void query.refetch()} />
-        ) : items.length === 0 && !query.hasNextPage ? (
+        ) : items.length === 0 ? (
           <EmptyState
-            title={tabs.find((x) => x.id === tab)?.empty ?? ''}
-            body={range ? t('ordersEmptyRangeBody') : t('ordersEmptyBody')}
+            title={byStatus ? t('ordersEmptyFilterTitle') : (tabs.find((x) => x.id === tab)?.empty ?? '')}
+            body={byStatus ? t('ordersEmptyFilterBody') : range ? t('ordersEmptyRangeBody') : t('ordersEmptyBody')}
             action={
-              tab === 'active' && !range ? (
+              tab === 'active' && !filtered ? (
                 <Link to="/categories" className="btn-primary">
                   {t('cartBrowse')}
                 </Link>
@@ -188,11 +188,6 @@ export function OrdersPage() {
                 {t('ordersLatestNote')}
               </p>
             ) : null}
-            {range && query.isFetchingNextPage ? (
-              <div className="mt-4 flex justify-center">
-                <Spinner className="size-5" />
-              </div>
-            ) : null}
             {hasMore ? (
               <div className="mt-4 flex justify-center">
                 <button
@@ -209,16 +204,12 @@ export function OrdersPage() {
           </>
         )}
       </div>
-      <RangeDialog
+      <FilterDialog
         open={picking}
-        initial={range}
+        initial={filter}
         onClose={() => setPicking(false)}
-        onApply={(r) => {
-          setRange(r);
-          setPicking(false);
-        }}
-        onClear={() => {
-          setRange(null);
+        onApply={(f) => {
+          setFilter(f);
           setPicking(false);
         }}
       />
@@ -226,40 +217,78 @@ export function OrdersPage() {
   );
 }
 
-/** The app's range sheet: From / To days (both included, by the date the order was placed). */
-function RangeDialog({
+function FilterTag({
+  icon,
+  text,
+  clearLabel,
+  onClear,
+}: {
+  icon: 'tune' | 'calendar';
+  text: string;
+  clearLabel: string;
+  onClear: () => void;
+}) {
+  return (
+    <div className="flex max-w-full items-center gap-2 rounded-chip border border-accent/25 bg-chip ps-3 text-[13px]">
+      <Icon name={icon} className="size-4 shrink-0 text-accent" />
+      <span className="min-w-0 font-semibold break-words">{text}</span>
+      <button type="button" className="btn-ghost min-h-10 min-w-10 p-1" aria-label={clearLabel} onClick={onClear}>
+        <Icon name="close" className="size-4 text-muted" />
+      </button>
+    </div>
+  );
+}
+
+/** The app's filter sheet: any statuses, and from / to days (both included). */
+function FilterDialog({
   open,
   initial,
   onClose,
   onApply,
-  onClear,
 }: {
   open: boolean;
-  initial: Range | null;
+  initial: Filter;
   onClose: () => void;
-  onApply: (r: Range) => void;
-  onClear: () => void;
+  onApply: (f: Filter) => void;
 }) {
   const { t } = useTranslation();
   const today = new Date().toISOString().slice(0, 10);
-  const [from, setFrom] = useState(initial?.from ?? '');
-  const [to, setTo] = useState(initial?.to ?? '');
+  const [statuses, setStatuses] = useState(initial.statuses);
+  const [from, setFrom] = useState(initial.range?.from ?? '');
+  const [to, setTo] = useState(initial.range?.to ?? '');
   useEffect(() => {
-    if (open) {
-      setFrom(initial?.from ?? '');
-      setTo(initial?.to ?? '');
-    }
+    if (!open) return;
+    setStatuses(initial.statuses);
+    setFrom(initial.range?.from ?? '');
+    setTo(initial.range?.to ?? '');
   }, [open, initial]);
-  const valid = Boolean(from && to && from <= to);
+  const rangeOk = (!from && !to) || Boolean(from && to && from <= to);
+  const input = 'min-h-12 rounded-input border border-line bg-surface px-3 font-normal';
   return (
-    <Modal
-      open={open}
-      onOpenChange={(o) => !o && onClose()}
-      title={t('ordersDateFilter')}
-      description={t('ordersDateBasis')}
-    >
+    <Modal open={open} onOpenChange={(o) => !o && onClose()} title={t('ordersFilterTitle')}>
       <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <h3 className="text-sm font-bold">{t('ordersFilterStatus')}</h3>
+        <div className="flex flex-wrap gap-2">
+          {FILTER_STATUSES.map((s) => {
+            const on = statuses.includes(s);
+            return (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={on}
+                className={`filter-chip ${on ? 'filter-chip-on' : ''}`}
+                onClick={() => setStatuses(on ? statuses.filter((x) => x !== s) : [...statuses, s])}
+              >
+                {historyText(t, s, s)}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-2">
+          <h3 className="text-sm font-bold">{t('ordersDateFilter')}</h3>
+          <p className="text-xs text-muted">{t('ordersDateBasis')}</p>
+        </div>
+        <label className="flex flex-col gap-1 text-[13px] text-muted">
           {t('ordersDateFrom')}
           <input
             type="date"
@@ -267,10 +296,10 @@ function RangeDialog({
             max={to || today}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="min-h-12 rounded-input border border-line bg-surface px-3 font-normal"
+            className={`${input} text-ink`}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">
+        <label className="flex flex-col gap-1 text-[13px] text-muted">
           {t('ordersDateTo')}
           <input
             type="date"
@@ -278,18 +307,23 @@ function RangeDialog({
             max={today}
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="min-h-12 rounded-input border border-line bg-surface px-3 font-normal"
+            className={`${input} text-ink`}
           />
         </label>
-        <button type="button" className="btn-primary mt-2" disabled={!valid} onClick={() => onApply({ from, to })}>
+        <button
+          type="button"
+          className="btn-primary mt-2"
+          disabled={!rangeOk}
+          onClick={() => onApply({ statuses, range: from && to ? { from, to } : null })}
+        >
           {t('ordersDateApply')}
         </button>
         <div className="flex justify-between">
           <button type="button" className="btn-ghost" onClick={onClose}>
             {t('cancel')}
           </button>
-          {initial ? (
-            <button type="button" className="btn-ghost text-danger" onClick={onClear}>
+          {initial.range || initial.statuses.length ? (
+            <button type="button" className="btn-ghost text-accent" onClick={() => onApply(NO_FILTER)}>
               {t('ordersDateClear')}
             </button>
           ) : null}
@@ -320,7 +354,7 @@ export function statusText(
     accepted: 'orderStatusAccepted',
     assigned: 'orderStatusAssigned',
     picked_up: 'orderStatusPickedUp',
-    driver_arrived: 'orderStatusDriverArrived',
+    driver_arrived: 'statusDriverArrived',
     delivered: 'orderStatusDelivered',
     cancelled: 'orderStatusCancelled',
   };
@@ -393,7 +427,7 @@ function OrderCard({ order: o }: { order: Order }) {
           {o.pickup ? (
             <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-accent">
               <Icon name="bag" className="size-3.5" />
-              {t('pickupTitle')}
+              {o.fulfillment_method_label ?? t('methodPickup')}
             </p>
           ) : null}
         </div>
@@ -402,7 +436,9 @@ function OrderCard({ order: o }: { order: Order }) {
         </span>
       </div>
       <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] text-muted">
-        <span dir="ltr" className="font-semibold tracking-wide">{`#${o.order_number}`}</span>
+        <span className="relative">
+          <OrderReference number={o.order_number} className="font-semibold" />
+        </span>
         {canRate && r ? (
           <span className="flex flex-wrap items-center gap-3">
             {r.order ? (
