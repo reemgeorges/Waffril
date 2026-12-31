@@ -24,8 +24,10 @@ use App\Support\Fulfilment\FulfilmentPolicy;
 use App\Support\Localization\Label;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
+use App\Support\Search\NameSearch;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -134,10 +136,16 @@ class CustomerCatalogService
         $seed = $filters['sort_seed'] ?? StoreDisplayOrder::currentSeed($user->id);
         // Open stores first (snapshot refreshed on page 1 of a listing, reused on later pages).
         $open = $this->openSnapshot($user, $city, $seed, (int) ($filters['page'] ?? 1) <= 1);
-        $page = $this->orderBranchesByStore($this->branchQuery($city), $seed, $open)
-            ->when($filters['store_category_id'] ?? null, fn ($q, $id) => $q->whereHas('store.categories', fn ($c) => $c->whereKey($id)))
-            ->when($filters['search'] ?? null, fn ($q, $term) => $q->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
-                ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term))))
+        $eligible = fn () => $this->branchQuery($city)
+            ->when($filters['store_category_id'] ?? null, fn ($q, $id) => $q->whereHas('store.categories', fn ($c) => $c->whereKey($id)));
+        if (filled($filters['search'] ?? null)) {
+            $names = NameSearch::for(mb_substr((string) $filters['search'], 0, 60));
+            $matches = $this->namedBranches($eligible(), $names, $seed, $open);
+            if (! (clone $matches)->reorder()->exists()) {
+                $matches = $this->namedBranches($eligible(), $names, $seed, $open, similar: true);
+            }
+        }
+        $page = ($matches ?? $this->orderBranchesByStore($eligible(), $seed, $open))
             ->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())])
             ->paginate($perPage);
 
@@ -234,27 +242,106 @@ class CustomerCatalogService
         ];
     }
 
+    /**
+     * 2026-12-31 — names are compared as SearchText writes them. Best match first (NameSearch::order),
+     * then the store order of the customer's session. Spelling mistakes are only allowed when neither
+     * list has a match.
+     *
+     * @return array{branches: Collection, products: Collection, totals: array{products: int, branches: int}}
+     */
     public function search(User $user, string $term, int $limit = 20, ?string $sortSeed = null): array
+    {
+        ['branches' => $branches, 'products' => $products, 'totals' => $totals] = $this->searchQueries($user, $term, $sortSeed);
+
+        return [
+            'branches' => $this->searchedBranches($branches->limit($limit)->get()),
+            'products' => $this->searchedProducts($products->limit($limit)->get(), $user),
+            'totals' => $totals,
+        ];
+    }
+
+    /** One list of the search, page by page. $type is `products` or `branches`. */
+    public function searchPage(User $user, string $term, string $type, int $perPage, ?string $sortSeed = null): LengthAwarePaginator
+    {
+        $page = $this->searchQueries($user, $term, $sortSeed)[$type]->paginate($perPage);
+
+        return $page->setCollection($type === 'branches' ? $this->searchedBranches($page->getCollection()) : $this->searchedProducts($page->getCollection(), $user));
+    }
+
+    /** @return array{branches: Builder, products: Builder, totals: array{products: int, branches: int}} */
+    protected function searchQueries(User $user, string $term, ?string $sortSeed): array
     {
         $city = $this->deliveryCity($user);
         // Search keeps the customer's current session order (open first, fair, no fixed priority).
         $seed = $sortSeed ?? StoreDisplayOrder::currentSeed($user->id);
-        $branches = $this->orderBranchesByStore($this->branchQuery($city), $seed, $this->openSnapshot($user, $city, $seed, false))->where(fn ($w) => JsonSearch::apply($w, 'name', $term)
-            ->orWhereHas('store', fn ($s) => JsonSearch::apply($s, 'name', $term)))
-            ->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())])->limit($limit)->get();
-
-        $products = BranchProduct::query()->where('is_available', true)
-            ->whereIn('branch_id', $this->branchQuery($city)->select('id'))
-            ->whereHas('product', fn ($p) => JsonSearch::apply($p->where('is_active', true), 'name', $term))
-            ->with(['product.categories', 'product.optionGroups', 'branch.store'])->limit($limit)->get();
-        $offers = Offer::query()->currentlyActive()->whereIn('store_id', $products->pluck('store_id')->unique())->whereNotNull('product_id')->get();
+        $open = $this->openSnapshot($user, $city, $seed, false);
+        $names = NameSearch::for($term);
+        foreach ([false, true] as $similar) {
+            $branches = $this->namedBranches($this->branchQuery($city), $names, $seed, $open, $similar);
+            $products = $this->namedProducts($city, $names, $seed, $open, $similar);
+            $totals = [
+                'products' => $products->toBase()->getCountForPagination(),
+                'branches' => $branches->toBase()->getCountForPagination(),
+            ];
+            if (array_sum($totals) > 0) {
+                break;
+            }
+        }
 
         return [
-            'branches' => $branches->map(fn ($b) => $this->branchSummary($b))->values(),
-            'products' => $products->map(fn ($bp) => $this->productSummary($bp, $offers->where('product_id', $bp->product_id)->filter(fn ($o) => $o->branch_id === null || $o->branch_id === $bp->branch_id), $user) + [
-                'branch' => ['id' => $bp->branch->id, 'name' => $bp->branch->name, 'store' => ['id' => $bp->branch->store->id, 'name' => $bp->branch->store->name]],
-            ])->values(),
+            'branches' => $branches->with(['store.categories', 'openingHours', 'hourExceptions' => fn ($q) => $q->where('ends_at', '>', now())]),
+            'products' => $products->with(['product.categories', 'product.optionGroups', 'branch.store']),
+            'totals' => $totals,
         ];
+    }
+
+    /** The branches of $eligible found by their own or their store's name; $similar allows spelling mistakes. */
+    protected function namedBranches(Builder $eligible, NameSearch $names, ?string $seed, array $open, bool $similar = false): Builder
+    {
+        $columns = ['branches.search_text', 'display_store.search_text'];
+        $query = $eligible->join('stores as display_store', 'display_store.id', '=', 'branches.store_id')->select('branches.*');
+        if ($similar) {
+            $rows = (clone $query)->toBase()->select(['branches.id', 'branches.search_text as branch_text', 'display_store.search_text as store_text'])->get()
+                ->map(fn ($row) => (object) ['id' => $row->id, 'own' => $row->branch_text.$row->store_text, 'other' => null]);
+            NameSearch::whereSimilar($query, 'branches.id', $names->similar($rows));
+        } else {
+            $names->order($names->where($query, $columns), $columns);
+        }
+
+        return StoreDisplayOrder::orderBy($query, $seed, $open, 'display_store.id', 'branches.id');
+    }
+
+    /** The products on sale in the city found by name; the store's name may complete it ("shawarma shami"). */
+    protected function namedProducts(City $city, NameSearch $names, ?string $seed, array $open, bool $similar = false): Builder
+    {
+        $query = BranchProduct::query()->where('branch_products.is_available', true)
+            ->whereIn('branch_products.branch_id', $this->branchQuery($city)->select('branches.id'))
+            ->whereHas('product', fn ($p) => $p->where('is_active', true))
+            ->join('products as named_product', 'named_product.id', '=', 'branch_products.product_id')
+            ->join('stores as display_store', 'display_store.id', '=', 'named_product.store_id')
+            ->select('branch_products.*');
+        if ($similar) {
+            $rows = (clone $query)->toBase()->select(['branch_products.id', 'named_product.search_text as own', 'display_store.search_text as other'])->get();
+            NameSearch::whereSimilar($query, 'branch_products.id', $names->similar($rows));
+        } else {
+            $names->order($names->where($query, ['named_product.search_text'], ['display_store.search_text']), ['named_product.search_text']);
+        }
+
+        return StoreDisplayOrder::orderBy($query, $seed, $open, 'display_store.id', 'branch_products.branch_id')->orderBy('branch_products.id');
+    }
+
+    protected function searchedBranches(Collection $branches): Collection
+    {
+        return $branches->map(fn ($b) => $this->branchSummary($b))->values()->toBase();
+    }
+
+    protected function searchedProducts(Collection $products, User $user): Collection
+    {
+        $offers = Offer::query()->currentlyActive()->whereIn('store_id', $products->pluck('store_id')->unique())->whereNotNull('product_id')->get();
+
+        return $products->map(fn ($bp) => $this->productSummary($bp, $offers->where('product_id', $bp->product_id)->filter(fn ($o) => $o->branch_id === null || $o->branch_id === $bp->branch_id), $user) + [
+            'branch' => ['id' => $bp->branch->id, 'name' => $bp->branch->name, 'store' => ['id' => $bp->branch->store->id, 'name' => $bp->branch->store->name]],
+        ])->values()->toBase();
     }
 
     /**

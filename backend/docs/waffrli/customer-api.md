@@ -25,7 +25,7 @@ The legacy email/password user routes (`routes/api/v1/user.php`) are **off** unl
 - **City scope:** the default address decides the delivery city. Branches of other cities answer 404. A customer without an address gets 409 (choose an address).
 - **Catalog:**
   - branch-specific prices, availability and option deltas; hours and exceptions;
-  - offers, search (ar/en, case-insensitive on MySQL and SQLite);
+  - offers, search (ar/en, spelling-tolerant: see "Search by name");
   - aggregate ratings only, with hidden ratings excluded and the placeholder kept separate;
   - `requires_options` tells the app whether a product can be added directly.
 - **Store display order** (`GET /branches`: store list, Home suggested stores, category listing; `GET /search` branches):
@@ -332,11 +332,30 @@ Additive: without `fulfillment_method` an order is a delivery, as before. App in
 * **Told to the customer:** `order.accepted`, `order.pickup_time_changed`, `order.ready_for_pickup`, `order.pickup_reminder`,
   `order.collected`, and the live event `order.pickup_changed`. Readiness of a delivery order stays internal.
 
+## Search by name, and the store's picture with an order (2026-12-31)
+
+Additive; older apps keep working.
+
+* **Compared text:** `GET search?q=` and `GET branches?search=` compare normalized names: `أ إ آ ٱ` = `ا`, `ى` = `ي`, no
+  diacritics or tatweel, Arabic and Persian digits = `0-9`, lower case, punctuation = space. Stored in `search_text` on
+  `stores`, `branches` and `products` (both languages), written on save; the migration fills existing rows.
+* **Several words:** all must match, in any order. A product may be completed by its store's name, but at least one word
+  must be in its own name.
+* **Order:** exact name, name begins with the text, a word begins with it, contains it, words apart; then the store order
+  of the session (open first, `sort_seed`).
+* **Small mistakes:** only when nothing matches: one letter in words of 4–6 letters, two from 7 (at most 200 rows).
+  `GET search` decides this for both lists together.
+* **Answer of `GET search`:** `branches` and `products` (first 20 each, as before) plus `totals {products, branches}`.
+  With `type=products|branches`: that list only, with `pagination`; `page`, `per_page` (1–50, default 20). Send the same
+  `sort_seed` for every page. Another `type` answers 422.
+* **Orders** (list, details, checkout): `branch.store` also has `logo_url` and `logo_thumb_url` (null without a logo).
+
 ## Tests
 
 - `tests/Feature/Customer/*`:
   - `CustomerIdentityTest` (9)
   - `CustomerCatalogTest` (7, includes an N+1 query ceiling)
   - `CustomerCommerceTest` (9)
+  - `ArabicSearchTest`
 - `tests/Feature/Push`, `tests/Feature/Realtime`, `tests/Feature/Currency`: see `realtime-and-push.md` and `currency-switch.md`.
 - Bruno: `api-tests/bruno/WAFFRLI-Customer` (README inside).

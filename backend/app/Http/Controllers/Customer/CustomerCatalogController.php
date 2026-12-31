@@ -6,6 +6,7 @@ use App\Services\Customer\CustomerCatalogService;
 use App\Services\Customer\CustomerPackageService;
 use App\Support\Catalog\StoreDisplayOrder;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 /** WAFFRLI customer API (2026-11-03) — browsing limited to the delivery city. */
 class CustomerCatalogController extends CustomerController
@@ -86,13 +87,24 @@ class CustomerCatalogController extends CustomerController
     public function search(Request $request)
     {
         return $this->respond(function () use ($request) {
-            $request->validate(['sort_seed' => StoreDisplayOrder::SEED_RULE]);
+            // 2026-12-31: `type` pages one list; without it the answer is both lists (first 20) and their totals.
+            $request->validate(['sort_seed' => StoreDisplayOrder::SEED_RULE, 'type' => ['nullable', 'string', 'in:products,branches']]);
             $term = trim((string) $request->query('q'));
-            if (mb_strlen($term) < 2) {
-                return ['branches' => [], 'products' => []];
+            $type = $request->query('type');
+            $tooShort = mb_strlen($term) < 2;
+            $term = mb_substr($term, 0, 60);
+            if ($type !== null && $type !== '') {
+                $page = $tooShort
+                    ? new LengthAwarePaginator([], 0, $this->perPage($request))
+                    : $this->catalog->searchPage($this->customer($request), $term, $type, $this->perPage($request), $request->query('sort_seed'));
+
+                return $this->paginated($page, $type, fn ($row) => $row);
+            }
+            if ($tooShort) {
+                return ['branches' => [], 'products' => [], 'totals' => ['products' => 0, 'branches' => 0]];
             }
 
-            return $this->catalog->search($this->customer($request), mb_substr($term, 0, 60), 20, $request->query('sort_seed'));
+            return $this->catalog->search($this->customer($request), $term, 20, $request->query('sort_seed'));
         });
     }
 

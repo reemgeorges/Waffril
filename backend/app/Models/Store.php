@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasImageThumbnails;
+use App\Models\Concerns\HasSearchText;
 use App\Services\Plus\StorePlusDiscounts;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Store extends BaseModel
 {
-    use HasImageThumbnails;
+    use HasImageThumbnails, HasSearchText;
 
     protected $fillable = [
         'name' => 'name',

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSearchText;
 use App\Services\StoreApp\BranchPauseService;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class Branch extends BaseModel
 {
+    use HasSearchText;
+
     protected $fillable = [
         'store_id' => 'store_id',
         'city_id' => 'city_id',
