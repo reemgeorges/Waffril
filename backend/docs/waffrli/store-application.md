@@ -124,6 +124,8 @@ Store accounts: roles `manager` and `employee`; permissions `orders.confirm`, `o
 
 A store account sees only application orders of its own enabled branches. Everything else answers 404, also when the order exists. It never receives the customer's name, phone, address or position, an amount, or the driver's phone or position.
 
+`account.store` (sign-in, `GET store/me`, `PATCH store/profile`, password change) is `{id, name, logo_url, logo_thumb_url}`; both links are built as in the Customer API and are `null` without a picture (2026-12-31).
+
 ## 4. Settings
 
 Platform settings, sections "Store Application and preparation" and "Driver and pickup alerts".
