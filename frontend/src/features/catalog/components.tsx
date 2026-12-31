@@ -159,7 +159,7 @@ export function CartShortcut() {
   return (
     <Link
       to="/cart"
-      aria-label={`${t('navCart')} (${count})`}
+      aria-label={`${t('navCart')} ${count > 99 ? '99+' : count}`}
       className="fixed end-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-30 flex size-14 items-center justify-center rounded-full border-[0.8px] border-white/20 bg-gradient-to-b from-[#1d6b4e] to-[#053d2e] text-white shadow-[0_6px_16px_rgba(5,61,46,0.35)] lg:end-8 lg:bottom-8"
     >
       <Icon name="cart" className="size-6" />

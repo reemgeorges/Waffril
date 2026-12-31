@@ -93,12 +93,27 @@ Notes:
    the BFF, then one REST re-read.
 4. The deployed backend's rating endpoints (backend PR #12) are unverified.
 
+## Synchronised with the customer app on 2026-12-31
+
+Compared screen by screen with the app's source and golden screenshots. The app's texts come from its
+ARB files (`frontend/resources/l10n`, 662 keys).
+
+- Home: section order, restaurant offers row, category wheel; `/restaurant-offers` and `/stores/:id/packages/:packageId`.
+- Store: header card, category tabs with Offers, package cards, option quantities.
+- Cart and checkout: `expected_total` is sent, recovery of a checkout whose answer was lost, delivery or
+  self-pickup as the server offers it, PLUS hint.
+- Orders: status and date filters (`status`, `from`, `to`), pickup code card with countdown and stages, tracking steps.
+- Account: tiles and rows, contact information (`/contact`), settings with currency cards and the privacy section,
+  notification ages, phone field, WhatsApp help on the code step, PLUS request tiles.
+
 ## Deviations (documented, not silent)
 
 | Item              | Website behaviour                                             | Why                                                                              |
 | ----------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | F45 push          | In-page toasts + unread polling                               | Web Push needs a backend subscription endpoint that does not exist               |
-| Account deletion  | Not built                                                     | `DELETE me` exists, but Flutter has no deletion flow                             |
+| Driver position   | Never shown (the old map was removed)                         | The backend stopped sending it to customers; the app has no driver map either    |
+| Bottom bar        | Stays on inner pages                                          | A browser has no app shell; it keeps every section one tap away                  |
+| Pickup code       | Needs a connection                                            | The app keeps an offline copy in secure storage; a browser has no equivalent     |
 | Muted text colour | `#5d6c72` instead of the app's `#65747a` on light backgrounds | WCAG AA contrast (4.5:1); the app's value measures 4.32:1 on the page background |
 | Onboarding photos | Not used                                                      | Image rights unconfirmed; licensed branding only                                 |
 

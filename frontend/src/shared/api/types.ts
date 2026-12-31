@@ -55,6 +55,8 @@ export interface Profile {
   account_status?: string;
   /** False while the management has blocked new orders for this account. */
   can_place_orders?: boolean;
+  /** Days a deleted account can be restored. */
+  recovery_days?: number;
   account_status_label?: string;
   profile_completed?: boolean;
   display_currency: { id: number; code: string } | null;

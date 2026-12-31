@@ -102,3 +102,18 @@ export function durationLabel(t: TFunction, seconds: number): string {
   if (m > 0) return s === 0 ? t('durationMinutes', { m }) : t('durationMinutesSeconds', { m, s });
   return t('durationSeconds', { s });
 }
+
+/** "Just now", "5 minutes ago"… as the app's relativeTime; a time in the future reads "just now". */
+export function relativeTime(t: TFunction, iso: string, now: number): string {
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  if (Number.isNaN(minutes)) return '';
+  if (minutes < 1) return t('timeJustNow');
+  if (hours < 1) return t('timeMinutesAgo', { count: minutes });
+  if (days < 1) return t('timeHoursAgo', { count: hours });
+  if (days < 7) return t('timeDaysAgo', { count: days });
+  if (days < 30) return t('timeWeeksAgo', { count: Math.floor(days / 7) });
+  if (days < 365) return t('timeMonthsAgo', { count: Math.floor(days / 30) });
+  return t('timeYearsAgo', { count: Math.floor(days / 365) });
+}

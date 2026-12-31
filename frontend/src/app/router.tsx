@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { AccountPage, ProfilePage, SettingsPage } from '@/features/account/AccountPages';
+import { ContactPage } from '@/features/content/ContactPage';
 import { DeleteAccountPage } from '@/features/account/DeleteAccountPage';
 import { AddressesPage } from '@/features/addresses/AddressesPage';
 import { LoginPage } from '@/features/auth/LoginPage';
@@ -54,6 +55,7 @@ export const routes: RouteObject[] = [
       { path: 'login', element: <LoginPage /> },
       { path: 'terms', element: <TermsPage /> },
       { path: 'faq', element: <FaqPage /> },
+      { path: 'contact', element: <ContactPage /> },
       { path: 'credits', element: <CreditsPage /> },
       // 2026-12-24 (phase 5): public pages required by Google Play.
       { path: 'privacy-policy', element: <PrivacyPolicyPage /> },

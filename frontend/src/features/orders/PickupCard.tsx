@@ -87,10 +87,11 @@ function PickupCodeBox({ code, ready }: { code: string; ready: boolean }) {
       <p className="text-[13px] font-bold">{t('pickupCode')}</p>
       <p
         dir="ltr"
-        data-testid="pickup-code"
         className={`leading-tight font-bold tracking-[0.2em] text-primary ${ready ? 'text-[44px]' : 'text-[30px]'}`}
       >
-        <span aria-hidden="true">{code}</span>
+        <span aria-hidden="true" data-testid="pickup-code">
+          {code}
+        </span>
         <span className="sr-only">{t('pickupCodeSpoken', { digits: [...code].join(' ') })}</span>
       </p>
       <p className="text-[13px] text-muted">{t('codeHint')}</p>

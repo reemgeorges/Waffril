@@ -37,7 +37,8 @@ export function AccountPage() {
     ],
     [
       { to: '/faq', icon: 'help', tint: '#3f6e8c', label: t('contentFaqTitle') },
-      { to: '/terms', icon: 'doc', tint: '#7a6a4f', label: t('contentTermsTitle') },
+      { to: '/terms', icon: 'doc', tint: '#8a4553', label: t('contentTermsTitle') },
+      { to: '/contact', icon: 'chat', tint: '#2e6b4e', label: t('contactInfoTitle') },
     ],
   ];
   return (
@@ -54,12 +55,7 @@ export function AccountPage() {
           <span
             className={`rounded-full p-[3px] ${member ? 'bg-[conic-gradient(#e3cb8e,transparent_60%,#e3cb8e)]' : 'bg-[conic-gradient(var(--wf-accent),transparent_60%,var(--wf-accent))]'}`}
           >
-            <Img
-              src={me.data?.avatar_url}
-              alt=""
-              icon="user"
-              className="size-16 rounded-full border-2 border-surface"
-            />
+            <Avatar src={me.data?.avatar_url} name={name} className="size-16 border-2 border-surface text-xl" />
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-lg font-bold">{name || t('accountGreeting', { name: '' })}</h2>
@@ -95,28 +91,29 @@ export function AccountPage() {
         ) : null}
       </section>
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+      {/* Two tiles side by side, as in the app; one under the other only on very narrow screens. */}
+      <div className="mb-4 grid gap-3 min-[340px]:grid-cols-2">
         <Link
           to="/plus"
-          className="relative flex min-h-20 items-center gap-3 overflow-hidden rounded-[20px] border border-[#e3cb8e]/80 bg-gradient-to-br from-[#0f4a39] to-[#083528] p-4 text-white shadow-[0_10px_16px_-4px_rgba(201,163,90,0.14)]"
+          className="relative flex min-h-[72px] items-center gap-2.5 overflow-hidden rounded-[20px] border border-[#e3cb8e]/80 bg-gradient-to-br from-[#0f4a39] to-[#083528] p-3 text-white shadow-[0_10px_16px_-4px_rgba(201,163,90,0.14)]"
         >
-          <span className="stub-sweep flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#efd9a0] to-[#c9a35a] text-[#1f1405]">
+          <span className="stub-sweep flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#efd9a0] to-[#c9a35a] text-[#1f1405]">
             <Icon name="crown" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-bold text-[#e6cf94]">{t('accountPlusShort')}</span>
-            <span className="block truncate text-xs text-white/75">{t('accountPlusSubtitle')}</span>
+            <span className="block text-[11px] leading-tight text-white/75">{t('accountPlusSubtitle')}</span>
           </span>
-          <span className="flex size-7 items-center justify-center rounded-full border border-[#e3cb8e]/70 text-[#e3cb8e]">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-[#e3cb8e]/70 text-[#e3cb8e]">
             <Icon name="chevron" className="size-4" />
           </span>
         </Link>
-        <Link to="/favorites" className="card flex min-h-20 items-center gap-3 p-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-[12px] bg-[#b4233c]/10 text-[#a3324a]">
+        <Link to="/favorites" className="card flex min-h-[72px] items-center gap-2.5 rounded-[20px] p-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-[#b4233c]/10 text-[#a3324a]">
             <Icon name="heart" className="size-[26px]" />
           </span>
-          <span className="min-w-0 flex-1 truncate font-bold">{t('accountFavorites')}</span>
-          <Icon name="chevron" className="size-5 text-muted" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{t('accountFavorites')}</span>
+          <Icon name="chevron" className="size-4 shrink-0 text-muted" />
         </Link>
       </div>
 
@@ -130,11 +127,8 @@ export function AccountPage() {
             {group.map((item) => {
               const row = (
                 <>
-                  <span
-                    className="flex size-9 items-center justify-center rounded-[12px] border"
-                    style={{ color: item.tint, background: `${item.tint}1f`, borderColor: `${item.tint}24` }}
-                  >
-                    <Icon name={item.icon} className="size-5" />
+                  <span className="flex w-9 justify-center dark:brightness-150" style={{ color: item.tint }}>
+                    <Icon name={item.icon} className="size-6" />
                   </span>
                   <span className="flex-1 font-semibold">{item.label}</span>
                   {item.soon ? (
@@ -183,6 +177,26 @@ export function AccountPage() {
         onConfirm={() => void logout()}
       />
     </div>
+  );
+}
+
+/** The photo, or the first letters of the two names on a soft disc, as in the app. */
+function Avatar({ src, name, className }: { src?: string | null | undefined; name: string; className: string }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => [...part][0]?.toUpperCase())
+    // Kept apart in Arabic, so the two letters do not join into one shape.
+    .join('\u200c');
+  if (src || !initials) return <Img src={src} alt="" icon="user" className={`rounded-full bg-surface ${className}`} />;
+  return (
+    // Drawn by CSS: decoration, not part of the name of the button around it.
+    <span
+      aria-hidden="true"
+      data-initials={initials}
+      className={`flex items-center justify-center rounded-full bg-surface font-bold text-accent before:content-[attr(data-initials)] ${className}`}
+    />
   );
 }
 
@@ -254,11 +268,10 @@ function ProfileInfo({ user }: { user: NonNullable<ReturnType<typeof useMe>['dat
           onClick={() => setMenu((m) => !m)}
           className="relative block rounded-full"
         >
-          <Img
+          <Avatar
             src={user.avatar_url}
-            alt=""
-            icon="user"
-            className="size-28 rounded-full border-2 border-chip bg-surface"
+            name={[user.first_name, user.last_name].filter(Boolean).join(' ')}
+            className="size-28 border-2 border-chip text-4xl"
           />
           {busy ? (
             <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/30">
@@ -355,28 +368,46 @@ function Choice({
   checked,
   onChange,
   children,
+  footer,
   lang,
 }: {
   name: string;
   checked: boolean;
   onChange: () => void;
-  children: ReactNode;
+  children?: ReactNode;
+  /** The row with the name; the selection mark closes it. */
+  footer: ReactNode;
   lang?: string;
 }) {
   return (
     <label
       lang={lang}
-      className={`relative flex cursor-pointer flex-col gap-2 rounded-[16px] border p-3 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-gold ${checked ? 'border-accent bg-accent/5' : 'border-line'}`}
+      className={`relative flex cursor-pointer flex-col gap-2 rounded-[16px] border p-2.5 transition-colors has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-gold ${checked ? 'border-accent bg-accent/5' : 'border-line'}`}
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} />
       {children}
-      <span
-        aria-hidden="true"
-        className={`absolute top-2.5 end-2.5 flex size-5 items-center justify-center rounded-full ${checked ? 'bg-accent text-on-primary' : 'border border-line'}`}
-      >
-        {checked ? <Icon name="check" className="size-3.5" /> : null}
+      <span className="flex min-h-8 items-center gap-1.5">
+        {footer}
+        <span
+          aria-hidden="true"
+          className={`flex size-5 shrink-0 items-center justify-center rounded-full ${checked ? 'bg-accent text-on-primary' : 'border border-line'}`}
+        >
+          {checked ? <Icon name="check" className="size-3.5" /> : null}
+        </span>
       </span>
     </label>
+  );
+}
+
+/** The round letter or symbol before a choice's name (green when it is the chosen one). */
+function Glyph({ selected, children }: { selected: boolean; children: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex size-[34px] shrink-0 items-center justify-center rounded-full text-sm font-bold ${selected ? 'bg-primary text-on-primary' : 'bg-chip text-accent'}`}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -386,7 +417,7 @@ function MiniApp({ dark }: { dark: boolean }) {
   const card = dark ? '#353a3f' : '#ffffff';
   const hero = dark ? '#1f3a2f' : '#053d2e';
   return (
-    <svg aria-hidden="true" viewBox="0 0 120 80" className="h-20 w-full rounded-[10px]">
+    <svg aria-hidden="true" viewBox="0 0 120 80" className="w-full rounded-[10px]">
       <rect width="120" height="80" fill={bg} />
       <path d="M0 0H120V22C86 30 40 18 0 26Z" fill={hero} />
       <rect x="10" y="20" width="100" height="18" rx="5" fill={card} />
@@ -415,7 +446,18 @@ export function SettingsPage() {
     update.mutate({ language: next }, { onError: (e) => toast.show(errorMessage(e), 'error') });
   }
 
-  const defaultCurrency = currencies.data?.find((c) => c.is_default);
+  const selectedCurrency = me.data?.display_currency?.id ?? currencies.data?.find((c) => c.is_default)?.id;
+  function chooseCurrency(id: number) {
+    if (id === selectedCurrency || update.isPending) return;
+    update.mutate(
+      { display_currency_id: id },
+      {
+        onSuccess: () => toast.show(t('currencySaved')),
+        onError: (e) => toast.show(errorMessage(e), 'error'),
+      },
+    );
+  }
+
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title={t('settingsTitle')} eyebrow={t('preferencesTitle')} back="/account" />
@@ -423,57 +465,96 @@ export function SettingsPage() {
         <SettingsSection icon="globe" title={t('languageLabel')} helper={t('languageHelper')}>
           <div className="grid grid-cols-2 gap-2">
             {(['ar', 'en'] as const).map((l) => (
-              <Choice key={l} name="language" lang={l} checked={lang === l} onChange={() => changeLanguage(l)}>
-                <span className="flex size-9 items-center justify-center rounded-full bg-chip text-lg font-bold text-accent">
-                  {l === 'ar' ? t('languageArabicShort') : t('languageEnglishShort')}
-                </span>
-                <span dir={l === 'ar' ? 'rtl' : 'ltr'} className="font-semibold">
-                  {l === 'ar' ? t('languageArabic') : t('languageEnglish')}
-                </span>
-              </Choice>
+              <Choice
+                key={l}
+                name="language"
+                lang={l}
+                checked={lang === l}
+                onChange={() => changeLanguage(l)}
+                footer={
+                  <>
+                    <Glyph selected={lang === l}>
+                      {l === 'ar' ? t('languageArabicShort') : t('languageEnglishShort')}
+                    </Glyph>
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-bold">
+                      {l === 'ar' ? t('languageArabic') : t('languageEnglish')}
+                    </span>
+                  </>
+                }
+              />
             ))}
           </div>
         </SettingsSection>
         <SettingsSection icon="settings" title={t('themeLabel')} helper={t('themeHelper')}>
           <div className="grid grid-cols-2 gap-2">
             {(['light', 'dark'] as const).map((m) => (
-              <Choice key={m} name="theme" checked={theme === m} onChange={() => setPreference(m)}>
+              <Choice
+                key={m}
+                name="theme"
+                checked={theme === m}
+                onChange={() => setPreference(m)}
+                footer={
+                  <>
+                    <Icon name={m === 'light' ? 'sun' : 'moon'} className="size-[18px] shrink-0 text-muted" />
+                    <span className="min-w-0 flex-1 text-sm font-bold whitespace-nowrap">
+                      {m === 'light' ? t('themeLight') : t('themeDark')}
+                    </span>
+                  </>
+                }
+              >
                 <MiniApp dark={m === 'dark'} />
-                <span className="font-semibold">{m === 'light' ? t('themeLight') : t('themeDark')}</span>
               </Choice>
             ))}
           </div>
         </SettingsSection>
-        {currencies.data && currencies.data.length > 1 ? (
+        {/* As the app: shown once the customer and at least two currencies are known. */}
+        {me.data && currencies.data && currencies.data.length > 1 ? (
           <SettingsSection icon="cash" title={t('currencyLabel')} helper={t('currencyHelper')}>
-            <label htmlFor="currency" className="sr-only">
-              {t('currencyLabel')}
-            </label>
-            <select
-              id="currency"
-              className="input"
-              disabled={!me.data || update.isPending}
-              value={me.data?.display_currency?.id ?? ''}
-              onChange={(e) => {
-                const id = e.target.value ? Number(e.target.value) : null;
-                update.mutate(
-                  { display_currency_id: id },
-                  {
-                    onSuccess: () => toast.show(t('currencySaved')),
-                    onError: (err) => toast.show(errorMessage(err), 'error'),
-                  },
+            <div className="flex flex-col gap-2" aria-busy={update.isPending}>
+              {currencies.data.map((c) => {
+                const selected = c.id === selectedCurrency;
+                return (
+                  <Choice
+                    key={c.id}
+                    name="currency"
+                    checked={selected}
+                    onChange={() => chooseCurrency(c.id)}
+                    footer={
+                      <>
+                        <Glyph selected={selected}>{c.symbol || c.code}</Glyph>
+                        <span className="min-w-0 flex-1 text-[15px] font-bold">
+                          {c.is_default ? t('currencyDefault', { code: c.code }) : `${c.name} (${c.code})`}
+                        </span>
+                      </>
+                    }
+                  />
                 );
-              }}
-            >
-              <option value="">{t('currencyDefault', { code: defaultCurrency?.code ?? '' })}</option>
-              {currencies.data.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {`${c.name} (${c.code})`}
-                </option>
-              ))}
-            </select>
+              })}
+            </div>
           </SettingsSection>
         ) : null}
+        <SettingsSection icon="shield" title={t('privacySectionTitle')} helper={t('privacySectionHelper')}>
+          <ul className="divide-y divide-line">
+            {(
+              [
+                { to: '/privacy-policy', icon: 'doc', label: t('privacyPolicy'), danger: false },
+                { to: '/credits', icon: 'camera', label: t('creditsTitle'), danger: false },
+                { to: '/delete-account', icon: 'trash', label: t('deleteAccount'), danger: true },
+              ] as const
+            ).map((row) => (
+              <li key={row.to}>
+                <Link
+                  to={row.to}
+                  className={`flex min-h-12 items-center gap-3 rounded-[12px] px-1 font-semibold hover:bg-chip ${row.danger ? 'text-danger' : ''}`}
+                >
+                  <Icon name={row.icon} className="size-5" />
+                  <span className="flex-1">{row.label}</span>
+                  <Icon name="chevron" className={`size-4 ${row.danger ? '' : 'text-muted'}`} />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </SettingsSection>
       </div>
     </div>
   );

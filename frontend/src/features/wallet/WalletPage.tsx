@@ -27,18 +27,21 @@ export function WalletPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title={t('walletTitle')} subtitle={t('walletSubtitle')} back="/account" />
+      <PageHeader title={t('walletTitle')} eyebrow={t('walletSubtitle')} back="/account" />
       <QueryView query={wallets} loading={<ListSkeleton rows={1} className="h-28" />}>
         {(list) => (
           <section className="mb-5 grid gap-3 sm:grid-cols-2" aria-label={t('walletBalanceLabel')}>
             {list.length ? (
               list.map((w) => (
-                <div key={w.currency} className="rounded-dialog bg-hero p-5 text-on-hero">
-                  <p className="text-sm text-on-hero/80">{t('walletBalanceLabel')}</p>
+                <div
+                  key={w.currency}
+                  className="rounded-[22px] border border-[#e3cb8e]/80 bg-gradient-to-br from-[#0f4a39] to-[#083528] p-5 text-white"
+                >
+                  <p className="text-sm font-semibold text-gold">{t('walletBalanceLabel')}</p>
                   <p className="mt-1 text-2xl font-bold">
                     {money(w.balance, w.currency, lang, { code: w.currency, symbol: w.symbol })}
                   </p>
-                  <p className="mt-2 text-xs text-on-hero/75">{t('walletUseAtCheckout')}</p>
+                  <p className="mt-2 text-xs text-gold">{t('walletUseAtCheckout')}</p>
                 </div>
               ))
             ) : (

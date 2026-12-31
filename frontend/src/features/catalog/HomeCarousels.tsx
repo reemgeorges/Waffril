@@ -141,6 +141,10 @@ export function CategoryWheel({ categories }: { categories: StoreCategory[] }) {
   const [paused, setPaused] = useState(false);
   const [extent, setExtent] = useState(80);
 
+  // The app's wheel is endless: the first category stands in the middle with cards on both sides.
+  const before = Math.floor((categories.length - 1) / 2);
+  const ring = before > 0 ? [...categories.slice(-before), ...categories.slice(0, -before)] : categories;
+
   const paint = useCallback(() => {
     const el = ref.current;
     if (!el) return;
@@ -170,6 +174,14 @@ export function CategoryWheel({ categories }: { categories: StoreCategory[] }) {
     return () => observer.disconnect();
   }, [paint, categories.length]);
 
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || before <= 0) return;
+    const dir = getComputedStyle(el).direction === 'rtl' ? -1 : 1;
+    el.scrollLeft = dir * before * (extent + 10);
+    paint();
+  }, [before, extent, paint]);
+
   const turn = useCallback(() => {
     const el = ref.current;
     if (!el) return;
@@ -198,7 +210,7 @@ export function CategoryWheel({ categories }: { categories: StoreCategory[] }) {
           className="scrollbar-none flex snap-x snap-mandatory items-center gap-2.5 overflow-x-auto py-3"
           style={{ paddingInline: `calc(50% - ${extent / 2}px)` }}
         >
-          {categories.map((c) => (
+          {ring.map((c) => (
             <Link
               key={c.id}
               data-wheel-card

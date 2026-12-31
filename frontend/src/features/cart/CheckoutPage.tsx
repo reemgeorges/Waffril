@@ -459,7 +459,7 @@ function Footer({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 rounded-t-[24px] border-t border-line bg-surface px-4 pt-3 pb-3 shadow-[0_-8px_20px_-12px_rgba(11,42,28,0.25)] max-lg:pb-7 lg:bottom-0">
+    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 rounded-t-[24px] border-t border-line bg-surface px-4 pt-3 pb-3 shadow-[0_-8px_20px_-12px_rgba(11,42,28,0.25)] max-lg:pb-7 lg:bottom-0">
       <button
         type="button"
         className="btn-primary min-h-[52px] w-full text-base"

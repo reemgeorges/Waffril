@@ -85,7 +85,7 @@ export function CartPage() {
               ))}
             </div>
             {sole ? (
-              <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 border-t border-line bg-bg px-4 py-3 lg:bottom-0">
+              <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 border-t border-line bg-bg px-4 py-3 lg:bottom-0">
                 <CheckoutButton cart={sole} />
               </div>
             ) : null}

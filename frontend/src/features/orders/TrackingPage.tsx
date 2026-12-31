@@ -205,12 +205,16 @@ function Timeline({ order: o }: { order: Order }) {
     <BrandCard>
       <ol aria-label={t('orderProgress')}>
         {STEPS.map((step, i) => {
-          const state = i < current ? 'done' : i === current ? 'current' : 'upcoming';
-          const at = o.status_history?.find((h) => h.to === step)?.at;
+          const skipped = step === 'driver_arrived' && !o.status_history?.some((h) => h.to === step);
+          const state = i === current ? 'current' : i < current && !skipped ? 'done' : 'upcoming';
+          // As the app: the first time for the two opening steps, the latest one for the others (an
+          // order can be reassigned); an arrival nobody recorded is not shown as done.
+          const times = (o.status_history ?? []).filter((h) => h.to === step);
+          const at = (i < 2 ? times[0] : times.at(-1))?.at;
           const subtitle = [
             state === 'done' && at ? formatDateTime(at, lang) : null,
-            state === 'upcoming' ? t('stepLater') : null,
-            bodies[i],
+            state === 'upcoming' && i > current ? t('stepLater') : null,
+            state === 'done' && step === 'pending' ? t('orderPlacedTitle') : bodies[i],
           ]
             .filter(Boolean)
             .join(' · ');

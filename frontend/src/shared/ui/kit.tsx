@@ -48,11 +48,11 @@ export function PageHeader({
   return (
     <div className="relative -mx-4 -mt-6 mb-5 overflow-hidden px-4 pt-5 pb-12 text-on-hero sm:mx-0 sm:mt-0 sm:rounded-t-[22px] sm:px-6">
       <BrandHeaderArt />
-      <div className="relative flex items-start gap-2">
+      <div className={`relative flex gap-2 ${subtitle ? 'items-start' : 'items-center'}`}>
         {back ? (
           <button
             type="button"
-            className="btn-ghost -ms-2 mt-3 text-on-hero hover:bg-white/10"
+            className={`btn-ghost -ms-2 text-on-hero hover:bg-white/10 ${subtitle ? 'mt-3' : ''}`}
             aria-label={t('back')}
             onClick={() => (back === true ? void navigate(-1) : void navigate(back))}
           >
@@ -284,7 +284,7 @@ export function SummaryRow({
         {suffix}
       </dt>
       <dd
-        className={`${tone === 'success' ? 'font-semibold text-accent' : 'font-semibold'} ${strike ? 'text-muted line-through' : ''}`}
+        className={`shrink-0 whitespace-nowrap ${tone === 'success' ? 'font-semibold text-accent' : 'font-semibold'} ${strike ? 'text-muted line-through' : ''}`}
       >
         {value}
       </dd>

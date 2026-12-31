@@ -188,8 +188,8 @@ export function LivePill({ status }: { status: LiveStatus }) {
   const map = {
     live: { text: t('liveConnected'), dot: 'bg-accent', cls: 'bg-chip text-accent' },
     connecting: { text: t('liveConnecting'), dot: 'bg-gold', cls: 'bg-gold/20 text-ink' },
-    reconnecting: { text: t('liveReconnecting'), dot: 'bg-gold', cls: 'bg-gold/20 text-ink' },
-    off: { text: t('liveOff'), dot: 'bg-muted', cls: 'bg-chip text-muted' },
+    reconnecting: { text: t('liveReconnectingWeb'), dot: 'bg-gold', cls: 'bg-gold/20 text-ink' },
+    off: { text: t('liveOffWeb'), dot: 'bg-muted', cls: 'bg-chip text-muted' },
   }[status];
   return (
     <span
