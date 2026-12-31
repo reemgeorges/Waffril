@@ -125,10 +125,19 @@ final class StoreDisplayOrder
         $query->join('stores as display_store', 'display_store.id', '=', 'branches.store_id')
             ->select('branches.*');
 
+        return self::orderBy($query, $seed, $openBranchIds, 'display_store.id', 'branches.id');
+    }
+
+    /**
+     * The same order for any query that has a store id and a branch id column
+     * (2026-12-31: products of a search). Column names come from the code.
+     */
+    public static function orderBy(Builder $query, ?string $seed, ?array $openBranchIds, string $storeId, string $branchId): Builder
+    {
         // Open branches first (integer ids from the server, never user text).
         $open = array_values(array_unique(array_map('intval', $openBranchIds ?? [])));
         if ($open !== []) {
-            $query->orderByRaw('CASE WHEN branches.id IN ('.implode(',', $open).') THEN 0 ELSE 1 END');
+            $query->orderByRaw('CASE WHEN '.$branchId.' IN ('.implode(',', $open).') THEN 0 ELSE 1 END');
         }
 
         $keys = self::keys($seed);
@@ -136,9 +145,9 @@ final class StoreDisplayOrder
             // Integer literals computed above from a hash (never user text): inlined so both
             // engines do exact integer arithmetic (bound PDO strings make MySQL use DOUBLE).
             [$multiplier, $offset] = [(int) $keys[0], (int) $keys[1]];
-            $query->orderByRaw(sprintf('(display_store.id * %d + %d) %% %d', $multiplier, $offset, self::PRIME));
+            $query->orderByRaw(sprintf('(%s * %d + %d) %% %d', $storeId, $multiplier, $offset, self::PRIME));
         }
 
-        return $query->orderBy('branches.id');
+        return $query->orderBy($branchId);
     }
 }

@@ -16,6 +16,7 @@ use App\Support\Money\Denomination;
 use App\Support\Settings\PlatformSettings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * WAFFRLI customer API (2026-11-03) — the customer's own orders.
@@ -98,6 +99,11 @@ class CustomerOrderService
         });
     }
 
+    protected function fileUrl(?string $path): ?string
+    {
+        return $path ? Storage::disk('public')->url($path) : null;
+    }
+
     /** Customer view of an order (no other people's data beyond the delivery needs). */
     public function present(Order $order, bool $detailed = true): array
     {
@@ -119,7 +125,11 @@ class CustomerOrderService
             'type' => $order->type,
             'type_label' => Label::of('order_type', $order->type),
             'scheduled_for' => $order->scheduled_for?->toIso8601String(),
-            'branch' => ['id' => $order->branch?->id, 'name' => $order->branch?->name, 'store' => ['id' => $order->branch?->store?->id, 'name' => $order->branch?->store?->name]],
+            'branch' => ['id' => $order->branch?->id, 'name' => $order->branch?->name, 'store' => [
+                'id' => $order->branch?->store?->id, 'name' => $order->branch?->store?->name,
+                // 2026-12-31: the store's picture, as in the store lists.
+                'logo_url' => $this->fileUrl($order->branch?->store?->logo), 'logo_thumb_url' => $this->fileUrl($order->branch?->store?->logo_thumb),
+            ]],
             'currency' => Denomination::currencyPayload($c),
             'total' => $fmt($order->total),
             'created_at' => $order->created_at?->toIso8601String(),

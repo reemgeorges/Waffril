@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasImageThumbnails;
+use App\Models\Concerns\HasSearchText;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Product extends BaseModel
 {
-    use HasImageThumbnails;
+    use HasImageThumbnails, HasSearchText;
 
     protected $fillable = [
         'store_id' => 'store_id',
