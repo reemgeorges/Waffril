@@ -111,10 +111,10 @@ See `docs/waffrli/delivery-offers.md`.
 |---|---|
 | Identity | `id`, `status` (`pending \| accepted \| rejected \| expired \| cancelled`), `status_label` |
 | `order` | `id`, `order_number`, `type`, `scheduled_for`, `items_count`, `lines_count` |
-| `store` | `id`, `name` |
+| `store` | `id`, `name`, `logo_url`, `logo_thumb_url` |
 | `pickup` | branch `name`, `address`, `lat`, `lng` |
 | `delivery` | `city`, `area`, `distance_km` |
-| `payment` | `currency`, `order_total`, `prepaid_amount`, `cash_to_collect` |
+| `payment` | `currency`, `order_total`, `delivery_fee`, `prepaid_amount`, `cash_to_collect` |
 | Timing | `offered_at`, `expires_at`, `server_now`, `remaining_seconds` |
 | Outcome | `responded_at`, `reject_reason`, `allowed_actions` (`accept`, `reject` while open) |
 
@@ -178,6 +178,7 @@ Response:
       "payment": {
         "currency": {"code": "USD", "symbol": "$", "decimals": 2},
         "order_total": "8.03",
+        "delivery_fee": "1.83",
         "prepaid_amount": "0.00",
         "cash_to_collect": "0.00",
         "cash_collected": "8.03"
@@ -423,3 +424,17 @@ Code: `DriverSessionService`, `DriverChannel`, tables `driver_sessions` and `dri
 3. When every driver has it, turn the setting on (Platform settings → dispatch). Unlinked sessions then get 403 `driver_app_update_required`; `session/bind` and `logout` still work.
 
 A lost phone: sign in with the new app version on another phone and confirm. Deactivating the account also ends its session, but is refused during an active delivery.
+
+## Pictures, free package items, delivery charge, vehicle label (2026-12-31)
+
+Additive, no migration. App instructions: `WAFFRLI_BACKEND_REQUESTS_FLUTTER_HANDOFF.md` (repository root).
+
+* **Orders and offers:** `store.logo_url`, `store.logo_thumb_url`; `null` without a picture.
+* **Order items:** `image_url`, `image_thumb_url`: the current picture of the product, or of the package for a package
+  line. Still sent when the product was removed from the menu. Offers carry no items.
+* **`items[].package_contents[].is_free`:** a free item of the package, from the checkout snapshot.
+* **`payment.delivery_fee`** (orders and offers): what the customer pays for delivery, in the order's currency, after PLUS
+  (`0.00` when free). It is already part of `order_total`. It is **not** the driver's earnings: those are per trip
+  (`earnings` in `GET /trip` and `GET /trips`) and are unchanged.
+* **`vehicle.type_label`** (`GET /me`, sign-in, profile): `type` is free text typed by staff. car, bicycle, motorbike,
+  motorcycle, scooter, truck and van are translated (`api_labels.drivers.vehicle_types`); anything else is returned as typed.

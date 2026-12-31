@@ -287,6 +287,8 @@ The number of queries does not grow with the number of rows on a page; three tes
 - Dispatch advice does not reserve a driver and does not combine several stores into one route.
 - One rejection concerns the whole order. Changing the items of an order does not exist in WAFFRLI, so a missing product ends in an agreement, a new order or a cancellation.
 
+> Proposed, not implemented: sharing the packing marks between the store's devices, see [store-packing-sync-proposal.md](store-packing-sync-proposal.md).
+
 ## 15. Self-pickup: the customer collects the order (2027-01-02)
 
 Code: `PickupService`, `StoreSettlementService`, `FulfilmentService::handOver*`. Tables `order_pickups`, `store_settlements`,

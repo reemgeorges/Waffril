@@ -1787,7 +1787,9 @@
          "name": "West Mazzeh branch",
          "store": {
           "id": 2,
-          "name": "Pizza Roma"
+          "name": "Pizza Roma",
+          "logo_url": null,
+          "logo_thumb_url": null
          }
         },
         "currency": {
@@ -1817,7 +1819,9 @@
          "name": "Mazzeh branch",
          "store": {
           "id": 1,
-          "name": "Shami Grill"
+          "name": "Shami Grill",
+          "logo_url": null,
+          "logo_thumb_url": null
          }
         },
         "currency": {
@@ -1872,7 +1876,9 @@
         "name": "Mazzeh branch",
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         }
        },
        "currency": {
@@ -2521,7 +2527,11 @@
          }
         }
        }
-      ]
+      ],
+      "totals": {
+       "products": 2,
+       "branches": 1
+      }
      },
      "status": true,
      "error": null,
@@ -2531,7 +2541,10 @@
   },
   "request": null,
   "query": {
-   "q": "pizza"
+   "q": "pizza",
+   "type": "products",
+   "page": 1,
+   "per_page": 20
   }
  },
  "GET /api/v1/customer/store-categories": {
@@ -2798,6 +2811,7 @@
        },
        "vehicle": {
         "type": "motorcycle",
+        "type_label": "Motorcycle",
         "plate": "DEMO-M-101"
        },
        "account": {
@@ -2902,7 +2916,9 @@
         "scheduled_for": null,
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         },
         "branch": {
          "id": 1,
@@ -2938,6 +2954,8 @@
          {
           "name": "Chicken shawarma wrap",
           "quantity": 1,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": [
            {
@@ -2962,6 +2980,7 @@
           "denomination": "new"
          },
          "order_total": "507.66",
+         "delivery_fee": "221.66",
          "prepaid_amount": "0.00",
          "cash_to_collect": "507.66",
          "restaurant_payable": "286.00",
@@ -3040,7 +3059,9 @@
         "scheduled_for": null,
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         },
         "branch": {
          "id": 2,
@@ -3066,6 +3087,8 @@
          {
           "name": "Mixed grill platter",
           "quantity": 1,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-mixed-grill.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": [
            {
@@ -3078,6 +3101,8 @@
          {
           "name": "Ayran",
           "quantity": 1,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-ayran.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": []
          }
@@ -3089,6 +3114,7 @@
           "decimals": 2
          },
          "order_total": "9.57",
+         "delivery_fee": "0.00",
          "prepaid_amount": "0.00",
          "cash_to_collect": "0.00",
          "cash_collected": "9.57"
@@ -3113,7 +3139,9 @@
         "scheduled_for": null,
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         },
         "branch": {
          "id": 1,
@@ -3139,6 +3167,8 @@
          {
           "name": "Chicken shawarma wrap",
           "quantity": 2,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": [
            {
@@ -3156,6 +3186,8 @@
          {
           "name": "Ayran",
           "quantity": 2,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-ayran.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": []
          }
@@ -3167,6 +3199,7 @@
           "decimals": 2
          },
          "order_total": "7.54",
+         "delivery_fee": "0.84",
          "prepaid_amount": "0.00",
          "cash_to_collect": "0.00",
          "cash_collected": "7.54"
@@ -3216,7 +3249,9 @@
        "scheduled_for": null,
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "branch": {
         "id": 1,
@@ -3252,6 +3287,8 @@
         {
          "name": "Chicken shawarma wrap",
          "quantity": 1,
+         "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+         "image_thumb_url": null,
          "notes": null,
          "options": [
           {
@@ -3276,6 +3313,7 @@
          "denomination": "new"
         },
         "order_total": "507.66",
+        "delivery_fee": "221.66",
         "prepaid_amount": "0.00",
         "cash_to_collect": "507.66",
         "restaurant_payable": "286.00",
@@ -4648,6 +4686,7 @@
        },
        "vehicle": {
         "type": "motorcycle",
+        "type_label": "Motorcycle",
         "plate": "DEMO-M-101"
        },
        "account": {
@@ -6347,7 +6386,9 @@
         "name": "Mazzeh branch",
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         }
        },
        "currency": {
@@ -6679,7 +6720,9 @@
         "name": "West Mazzeh branch",
         "store": {
          "id": 2,
-         "name": "Pizza Roma"
+         "name": "Pizza Roma",
+         "logo_url": null,
+         "logo_thumb_url": null
         }
        },
        "currency": {
@@ -7067,6 +7110,7 @@
        },
        "vehicle": {
         "type": "car",
+        "type_label": "Car",
         "plate": "DEMO-C-103"
        },
        "account": {
@@ -7149,6 +7193,7 @@
        },
        "vehicle": {
         "type": "car",
+        "type_label": "Car",
         "plate": "DEMO-C-103"
        },
        "account": {
@@ -7316,7 +7361,9 @@
        "scheduled_for": null,
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "branch": {
         "id": 1,
@@ -7352,6 +7399,8 @@
         {
          "name": "Chicken shawarma wrap",
          "quantity": 1,
+         "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+         "image_thumb_url": null,
          "notes": null,
          "options": [
           {
@@ -7376,6 +7425,7 @@
          "denomination": "new"
         },
         "order_total": "507.66",
+        "delivery_fee": "221.66",
         "prepaid_amount": "0.00",
         "cash_to_collect": "507.66",
         "restaurant_payable": "286.00",
@@ -7461,7 +7511,9 @@
        "scheduled_for": null,
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "branch": {
         "id": 1,
@@ -7487,6 +7539,8 @@
         {
          "name": "Chicken shawarma wrap",
          "quantity": 2,
+         "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+         "image_thumb_url": null,
          "notes": null,
          "options": [
           {
@@ -7509,6 +7563,7 @@
          "decimals": 2
         },
         "order_total": "8.03",
+        "delivery_fee": "1.83",
         "prepaid_amount": "0.00",
         "cash_to_collect": "0.00",
         "cash_collected": "8.03"
@@ -7559,7 +7614,9 @@
        "scheduled_for": null,
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "branch": {
         "id": 1,
@@ -7591,6 +7648,8 @@
         {
          "name": "Chicken shawarma wrap",
          "quantity": 1,
+         "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+         "image_thumb_url": null,
          "notes": null,
          "options": [
           {
@@ -7615,6 +7674,7 @@
          "denomination": "new"
         },
         "order_total": "507.66",
+        "delivery_fee": "221.66",
         "prepaid_amount": "0.00",
         "cash_to_collect": "507.66",
         "restaurant_payable": "286.00",

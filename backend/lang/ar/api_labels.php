@@ -41,6 +41,16 @@ return [
     'drivers' => [
         'availability_available' => 'متاح',
         'availability_offline' => 'غير متصل',
+        // Lower-case words staff type as the vehicle type (GET driver/me `vehicle.type_label`).
+        'vehicle_types' => [
+            'car' => 'سيارة',
+            'bicycle' => 'دراجة هوائية',
+            'motorbike' => 'دراجة نارية',
+            'motorcycle' => 'دراجة نارية',
+            'scooter' => 'سكوتر',
+            'truck' => 'شاحنة',
+            'van' => 'فان',
+        ],
     ],
     'order_status' => [
         'accepted' => 'مقبول',

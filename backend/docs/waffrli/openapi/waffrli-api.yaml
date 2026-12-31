@@ -5705,6 +5705,8 @@ paths:
                       store:
                         id: 1
                         name: 'Shami Grill'
+                        logo_url: null
+                        logo_thumb_url: null
                     currency:
                       code: SYP
                       symbol: ل.س
@@ -7297,6 +7299,8 @@ paths:
                         store:
                           id: 2
                           name: 'Pizza Roma'
+                          logo_url: null
+                          logo_thumb_url: null
                       currency:
                         code: SYP
                         symbol: ل.س
@@ -7323,6 +7327,8 @@ paths:
                         store:
                           id: 1
                           name: 'Shami Grill'
+                          logo_url: null
+                          logo_thumb_url: null
                       currency:
                         code: SYP
                         symbol: ل.س
@@ -7398,6 +7404,8 @@ paths:
                       store:
                         id: 1
                         name: 'Shami Grill'
+                        logo_url: null
+                        logo_thumb_url: null
                     currency:
                       code: SYP
                       symbol: ل.س
@@ -7615,6 +7623,8 @@ paths:
                       store:
                         id: 2
                         name: 'Pizza Roma'
+                        logo_url: null
+                        logo_thumb_url: null
                     currency:
                       code: SYP
                       symbol: ل.س
@@ -8684,6 +8694,27 @@ paths:
           schema:
             type: string
           example: pizza
+        -
+          name: type
+          in: query
+          required: false
+          schema:
+            type: string
+          example: products
+        -
+          name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: 1
+        -
+          name: per_page
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: 20
       security:
         -
           customerToken: []
@@ -8773,6 +8804,9 @@ paths:
                         store:
                           id: 2
                           name: 'Pizza Roma'
+                  totals:
+                    products: 2
+                    branches: 1
                 status: true
                 error: null
                 statusCode: 200
@@ -9938,6 +9972,7 @@ paths:
                       name: Damascus
                     vehicle:
                       type: car
+                      type_label: Car
                       plate: DEMO-C-103
                     account:
                       is_active: true
@@ -10068,6 +10103,7 @@ paths:
                       name: Damascus
                     vehicle:
                       type: car
+                      type_label: Car
                       plate: DEMO-C-103
                     account:
                       is_active: true
@@ -10192,6 +10228,7 @@ paths:
                       name: Damascus
                     vehicle:
                       type: motorcycle
+                      type_label: Motorcycle
                       plate: DEMO-M-101
                     account:
                       is_active: true
@@ -10649,6 +10686,8 @@ paths:
                       store:
                         id: 1
                         name: 'Shami Grill'
+                        logo_url: null
+                        logo_thumb_url: null
                       branch:
                         id: 1
                         name: 'Mazzeh branch'
@@ -10679,6 +10718,8 @@ paths:
                         -
                           name: 'Chicken shawarma wrap'
                           quantity: 1
+                          image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg'
+                          image_thumb_url: null
                           notes: null
                           options:
                             -
@@ -10697,6 +10738,7 @@ paths:
                           decimals: 2
                           denomination: new
                         order_total: '507.66'
+                        delivery_fee: '221.66'
                         prepaid_amount: '0.00'
                         cash_to_collect: '507.66'
                         restaurant_payable: '286.00'
@@ -10798,6 +10840,8 @@ paths:
                       store:
                         id: 1
                         name: 'Shami Grill'
+                        logo_url: null
+                        logo_thumb_url: null
                       branch:
                         id: 2
                         name: 'Old City branch'
@@ -10820,6 +10864,8 @@ paths:
                         -
                           name: 'Mixed grill platter'
                           quantity: 1
+                          image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-mixed-grill.svg'
+                          image_thumb_url: null
                           notes: null
                           options:
                             -
@@ -10829,6 +10875,8 @@ paths:
                         -
                           name: Ayran
                           quantity: 1
+                          image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-ayran.svg'
+                          image_thumb_url: null
                           notes: null
                           options: []
                       payment:
@@ -10837,6 +10885,7 @@ paths:
                           symbol: $
                           decimals: 2
                         order_total: '9.57'
+                        delivery_fee: '0.00'
                         prepaid_amount: '0.00'
                         cash_to_collect: '0.00'
                         cash_collected: '9.57'
@@ -10859,6 +10908,8 @@ paths:
                       store:
                         id: 1
                         name: 'Shami Grill'
+                        logo_url: null
+                        logo_thumb_url: null
                       branch:
                         id: 1
                         name: 'Mazzeh branch'
@@ -10881,6 +10932,8 @@ paths:
                         -
                           name: 'Chicken shawarma wrap'
                           quantity: 2
+                          image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg'
+                          image_thumb_url: null
                           notes: null
                           options:
                             -
@@ -10894,6 +10947,8 @@ paths:
                         -
                           name: Ayran
                           quantity: 2
+                          image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-ayran.svg'
+                          image_thumb_url: null
                           notes: null
                           options: []
                       payment:
@@ -10902,6 +10957,7 @@ paths:
                           symbol: $
                           decimals: 2
                         order_total: '7.54'
+                        delivery_fee: '0.84'
                         prepaid_amount: '0.00'
                         cash_to_collect: '0.00'
                         cash_collected: '7.54'
@@ -10973,6 +11029,8 @@ paths:
                     store:
                       id: 1
                       name: 'Shami Grill'
+                      logo_url: null
+                      logo_thumb_url: null
                     branch:
                       id: 1
                       name: 'Mazzeh branch'
@@ -11003,6 +11061,8 @@ paths:
                       -
                         name: 'Chicken shawarma wrap'
                         quantity: 1
+                        image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg'
+                        image_thumb_url: null
                         notes: null
                         options:
                           -
@@ -11021,6 +11081,7 @@ paths:
                         decimals: 2
                         denomination: new
                       order_total: '507.66'
+                      delivery_fee: '221.66'
                       prepaid_amount: '0.00'
                       cash_to_collect: '507.66'
                       restaurant_payable: '286.00'
@@ -11177,6 +11238,8 @@ paths:
                     store:
                       id: 1
                       name: 'Shami Grill'
+                      logo_url: null
+                      logo_thumb_url: null
                     branch:
                       id: 1
                       name: 'Mazzeh branch'
@@ -11207,6 +11270,8 @@ paths:
                       -
                         name: 'Chicken shawarma wrap'
                         quantity: 1
+                        image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg'
+                        image_thumb_url: null
                         notes: null
                         options:
                           -
@@ -11225,6 +11290,7 @@ paths:
                         decimals: 2
                         denomination: new
                       order_total: '507.66'
+                      delivery_fee: '221.66'
                       prepaid_amount: '0.00'
                       cash_to_collect: '507.66'
                       restaurant_payable: '286.00'
@@ -11358,6 +11424,8 @@ paths:
                     store:
                       id: 1
                       name: 'Shami Grill'
+                      logo_url: null
+                      logo_thumb_url: null
                     branch:
                       id: 1
                       name: 'Mazzeh branch'
@@ -11380,6 +11448,8 @@ paths:
                       -
                         name: 'Chicken shawarma wrap'
                         quantity: 2
+                        image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg'
+                        image_thumb_url: null
                         notes: null
                         options:
                           -
@@ -11396,6 +11466,7 @@ paths:
                         symbol: $
                         decimals: 2
                       order_total: '8.03'
+                      delivery_fee: '1.83'
                       prepaid_amount: '0.00'
                       cash_to_collect: '0.00'
                       cash_collected: '8.03'
@@ -11487,6 +11558,8 @@ paths:
                     store:
                       id: 1
                       name: 'Shami Grill'
+                      logo_url: null
+                      logo_thumb_url: null
                     branch:
                       id: 1
                       name: 'Mazzeh branch'
@@ -11514,6 +11587,8 @@ paths:
                       -
                         name: 'Chicken shawarma wrap'
                         quantity: 1
+                        image_url: 'http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg'
+                        image_thumb_url: null
                         notes: null
                         options:
                           -
@@ -11532,6 +11607,7 @@ paths:
                         decimals: 2
                         denomination: new
                       order_total: '507.66'
+                      delivery_fee: '221.66'
                       prepaid_amount: '0.00'
                       cash_to_collect: '507.66'
                       restaurant_payable: '286.00'
@@ -12033,6 +12109,7 @@ paths:
                       name: Damascus
                     vehicle:
                       type: motorcycle
+                      type_label: Motorcycle
                       plate: DEMO-M-101
                     account:
                       is_active: true

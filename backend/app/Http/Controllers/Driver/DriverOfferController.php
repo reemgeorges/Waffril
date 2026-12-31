@@ -26,7 +26,7 @@ class DriverOfferController extends Controller
 {
     use GeneralTrait;
 
-    protected const ORDER_WITH = ['branch.store', 'city', 'deliveryArea', 'user', 'currency', 'items.options', 'payments.method'];
+    protected const ORDER_WITH = ['branch.store', 'city', 'deliveryArea', 'user', 'currency', 'items.options', 'items.product', 'items.package', 'payments.method'];
 
     public function __construct(protected DeliveryOfferService $offers) {}
 

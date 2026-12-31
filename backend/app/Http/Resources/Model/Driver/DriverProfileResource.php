@@ -24,7 +24,12 @@ class DriverProfileResource extends BasicResource
             'phone' => $driver->phone,
             'language' => $driver->language,
             'city' => $driver->city ? ['id' => $driver->city->id, 'name' => $driver->city->name] : null,
-            'vehicle' => ['type' => $driver->vehicle_type, 'plate' => $driver->vehicle_plate],
+            'vehicle' => [
+                'type' => $driver->vehicle_type,
+                // 2026-12-31: `type` is free text typed by staff; known words are translated, others stay as typed.
+                'type_label' => Label::vehicleType($driver->vehicle_type),
+                'plate' => $driver->vehicle_plate,
+            ],
             'account' => ['is_active' => (bool) $driver->is_active],
             'availability' => [
                 'status' => $driver->availability,

@@ -60,6 +60,15 @@ final class Label
         return Lang::has($key) || Lang::has(self::apiKey($key) ?? $key) ? self::text($key) : $value;
     }
 
+    /** "Motorcycle " → "دراجة نارية"; text that is not a known type is returned as typed. */
+    public static function vehicleType(?string $value): ?string
+    {
+        $typed = trim((string) $value);
+        $key = 'api_labels.drivers.vehicle_types.'.strtolower($typed);
+
+        return $typed === '' ? null : (preg_match('/^[a-z]+$/i', $typed) === 1 && Lang::has($key) ? __($key) : $typed);
+    }
+
     /**
      * API text for an admin.* translation key: the api_labels.* override when
      * it exists, otherwise the shared admin.* text. Other keys pass through.
