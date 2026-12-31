@@ -3868,7 +3868,9 @@
        ],
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "all_branches": true,
        "branches": [
@@ -4819,7 +4821,9 @@
        ],
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "all_branches": true,
        "branches": [
@@ -7933,7 +7937,9 @@
        ],
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "all_branches": true,
        "branches": [

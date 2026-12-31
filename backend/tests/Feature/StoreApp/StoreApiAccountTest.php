@@ -7,6 +7,7 @@ use App\Models\StoreAccount;
 use App\Services\StoreApp\StoreAccountService;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * WAFFRLI (2026-12-26, phase 6) — sign-in, sessions, password, profile and
@@ -40,6 +41,26 @@ class StoreApiAccountTest extends StoreAppTestCase
         $this->assertSame(['store', 'device:d-1'], $token->abilities);
         $this->assertNotContains('*', $token->abilities);
         $this->assertNotNull($this->manager->fresh()->last_login_at);
+    }
+
+    public function test_the_account_carries_the_stores_picture_wherever_it_is_returned(): void
+    {
+        $expected = ['id' => $this->store->id, 'name' => $this->store->name, 'logo_url' => null, 'logo_thumb_url' => null];
+        $this->store->forceFill(['logo' => null, 'logo_thumb' => null])->saveQuietly();
+        $token = $this->login($this->manager->username, self::PASSWORD)->assertOk()->assertJsonPath('data.account.store', $expected)->json('data.token');
+        $this->api($token)->getJson('/api/v1/store/me')->assertOk()->assertJsonPath('data.account.store', $expected);
+
+        $this->store->forceFill(['logo' => 'stores/a.webp'])->saveQuietly();
+        $expected['logo_url'] = Storage::disk('public')->url('stores/a.webp');
+        $this->api($token)->getJson('/api/v1/store/me')->assertOk()->assertJsonPath('data.account.store', $expected);
+
+        $this->store->forceFill(['logo_thumb' => 'stores/thumbs/a.webp'])->saveQuietly();
+        $expected['logo_thumb_url'] = Storage::disk('public')->url('stores/thumbs/a.webp');
+        $this->login($this->manager->username, self::PASSWORD)->assertOk()->assertJsonPath('data.account.store', $expected);
+        $this->api($token)->getJson('/api/v1/store/me')->assertOk()->assertJsonPath('data.account.store', $expected);
+        $this->api($token)->patchJson('/api/v1/store/profile', ['language' => 'en'])->assertOk()->assertJsonPath('data.account.store', $expected);
+        $this->api($token)->postJson('/api/v1/store/password', ['current_password' => self::PASSWORD, 'password' => 'My-own-password-1', 'password_confirmation' => 'My-own-password-1'])
+            ->assertOk()->assertJsonPath('data.account.store', $expected);
     }
 
     public function test_a_temporary_password_opens_nothing_but_the_password_change(): void

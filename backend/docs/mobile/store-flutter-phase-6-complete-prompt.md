@@ -107,7 +107,7 @@ Accounts are created by a WAFFRLI administrator, who hands over a PDF with the u
   "account": { "id": 1, "username": "shami-mazzeh", "name": "Mazzeh counter", "role": "manager", "role_label": "Store manager",
     "language": "en", "must_change_password": false,
     "permissions": ["orders.confirm", "orders.estimate", "orders.ready", "catalog.availability", "branch.pause"],
-    "store": { "id": 1, "name": "Shami Grill" }, "all_branches": true, "branches": [ { "id": 1, "name": "Mazzeh branch" } ],
+    "store": { "id": 1, "name": "Shami Grill", "logo_url": null, "logo_thumb_url": null }, "all_branches": true, "branches": [ { "id": 1, "name": "Mazzeh branch" } ],
     "notifications": { "optional": ["driver_assigned", "driver_reassigned", "driver_unassigned", "collected", "ready_by_admin"], "muted": [] },
     "realtime_channel": "private-store-account.1" } },
   "status": true, "error": null, "statusCode": 200 }
