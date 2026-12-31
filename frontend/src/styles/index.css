@@ -90,6 +90,8 @@
   --wf-nav-inactive: #69756c;
   --wf-nav-active: #147d4b;
   --wf-error: #b3261e;
+  --wf-plus-offer: #fde8e6;
+  --wf-on-plus-offer: #b3261e;
 }
 [data-theme='dark'] {
   --wf-background: #26292d;
@@ -109,6 +111,8 @@
   --wf-nav-inactive: #a3aaae;
   --wf-nav-active: #8ccba6;
   --wf-error: #f2b8b5;
+  --wf-plus-offer: #4a3533;
+  --wf-on-plus-offer: #f6c1bc;
 }
 
 @theme inline {
@@ -129,6 +133,8 @@
   --color-nav-inactive: var(--wf-nav-inactive);
   --color-nav-active: var(--wf-nav-active);
   --color-danger: var(--wf-error);
+  --color-plus-offer: var(--wf-plus-offer);
+  --color-on-plus-offer: var(--wf-on-plus-offer);
   --font-sans: 'Cairo', system-ui, sans-serif;
   /* Radii (handoff 06 §4): card 16, button/input 14, chip 12, dialog 20. */
   --radius-card: 16px;
@@ -260,6 +266,23 @@
     opacity: 0.55;
     cursor: not-allowed;
     filter: none;
+  }
+  /* The app's filter chips: tonal, the chosen one solid. */
+  .filter-chip {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 0.375rem 1rem;
+    border-radius: 17px;
+    border: 1px solid var(--wf-border);
+    background: var(--wf-surface);
+    color: var(--wf-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .filter-chip-on {
+    border-color: var(--wf-primary);
+    background: var(--wf-primary);
+    color: var(--wf-on-primary);
   }
   .btn-sm {
     min-height: 36px;

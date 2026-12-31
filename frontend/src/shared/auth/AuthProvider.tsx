@@ -20,10 +20,12 @@ interface Props {
   client: AuthClient;
   queryKey: readonly unknown[];
   subscribeUnauthorized: (listener: () => void) => () => void;
+  /** The customer signed out themselves: erase what only this account may use. */
+  onLogout?: () => void;
   children: ReactNode;
 }
 
-export function AuthProvider({ client, queryKey, subscribeUnauthorized, children }: Props) {
+export function AuthProvider({ client, queryKey, subscribeUnauthorized, onLogout, children }: Props) {
   const queryClient = useQueryClient();
   const [sessionEnded, setSessionEnded] = useState(false);
   const query = useQuery({ queryKey, queryFn: () => client.getSession(), staleTime: 5 * 60_000, retry: 1 });
@@ -46,10 +48,11 @@ export function AuthProvider({ client, queryKey, subscribeUnauthorized, children
     try {
       await client.logout();
     } finally {
+      onLogout?.();
       queryClient.clear();
       await queryClient.fetchQuery({ queryKey, queryFn: () => client.getSession() });
     }
-  }, [client, queryClient, queryKey]);
+  }, [client, queryClient, queryKey, onLogout]);
 
   const status: AuthStatus = query.isPending
     ? 'loading'

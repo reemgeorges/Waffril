@@ -21,7 +21,9 @@ describe('product page', () => {
     renderApp('/stores/1/products/1', 'en');
     await user.click(await screen.findByRole('radio', { name: /Tannour bread/ }));
     await user.click(screen.getByRole('checkbox', { name: /Garlic sauce/ }));
-    await user.click(screen.getByRole('button', { name: 'Increase quantity' }));
+    await user.click(
+      within(screen.getByRole('group', { name: 'Quantity' })).getByRole('button', { name: 'Increase quantity' }),
+    );
     await user.click(screen.getByRole('button', { name: /^Add to cart/ }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
@@ -98,7 +100,7 @@ describe('store sections', () => {
       within(sections)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['All', 'Food', 'Dairy', 'Beverages']);
+    ).toEqual(['All', 'Offers 🔥', 'Food', 'Dairy', 'Beverages']);
     await user.click(within(sections).getByRole('button', { name: 'Food' }));
     const sub = await screen.findByRole('group', { name: 'Subsections: Food' });
     await user.click(within(sub).getByRole('button', { name: 'Grills' }));

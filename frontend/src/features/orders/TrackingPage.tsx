@@ -13,6 +13,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState } from '@/shared/ui/states';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { PackageContentsList } from '../catalog/components';
 import { isActiveStatus } from './api';
 import { useOrderIdParam } from './OrderDetailPage';
 import { OrderStatusChip } from './OrdersPage';
@@ -21,13 +22,13 @@ import {
   CardTitle,
   historyText,
   LivePill,
+  QuantityBadge,
   OrderReference,
   STEPS,
   useDeliveryRatingPrompt,
   useLiveOrder,
   vehicleLabel,
 } from './shared';
-import { TrackingMap } from './TrackingMap';
 
 const STEP_ICONS = [trackConfirmed, trackPreparation, trackPickedUp, trackOnTheWay, trackOnTheWay, trackDelivered];
 
@@ -46,14 +47,14 @@ function Svg({ src, className }: { src: string; className: string }) {
 
 /**
  * F40 live tracking, as the app's tracking screen: summary with info tiles, the live connection
- * card (or "finished" + the rating prompt), the map while a driver is delivering, the step
- * timeline and the driver card. Nothing is simulated: no ETA, phone or plate.
+ * card (or "finished" + the rating prompt), the step timeline, the packages and the driver card.
+ * The driver's position is never shown, and nothing is simulated: no ETA, phone or plate.
  */
 export function TrackingPage() {
   const { t } = useTranslation();
   const lang = currentLanguage();
   const orderId = useOrderIdParam();
-  const { order, driverPos, lastEvent, live } = useLiveOrder(orderId);
+  const { order, lastEvent, live } = useLiveOrder(orderId);
   const errorMessage = useErrorMessage();
   useDeliveryRatingPrompt(order.data);
   if (!orderId) return <NotFoundPage />;
@@ -62,15 +63,10 @@ export function TrackingPage() {
   const o = order.data;
   // A self-pickup order has no driver to follow: its details page is the live page.
   if (o.pickup) return <Navigate to={`/orders/${o.id}`} replace />;
-  const delivering = o.status === 'assigned' || o.status === 'picked_up' || o.status === 'driver_arrived';
   const items = (o.items ?? []).reduce((n, l) => n + l.quantity, 0);
   const methods = (o.payments ?? []).map((p) => localized(p.method_label, lang)).join(t('listSeparator'));
   const historyLast = o.status_history?.at(-1)?.at ?? null;
   const last = [lastEvent, historyLast].filter(Boolean).sort().at(-1) ?? null;
-  const destination =
-    o.delivery?.lat != null && o.delivery?.lng != null
-      ? { lat: Number(o.delivery.lat), lng: Number(o.delivery.lng) }
-      : null;
   const r = o.ratings;
   const rated = Boolean(r && (!r.can_rate_order || r.order) && (!r.can_rate_driver || r.driver));
 
@@ -128,23 +124,26 @@ export function TrackingPage() {
           </>
         )}
 
-        {delivering ? (
-          <BrandCard className="p-2">
-            {destination || driverPos ? (
-              <div className="overflow-hidden rounded-chip">
-                <TrackingMap destination={destination} driver={driverPos} />
-              </div>
-            ) : null}
-            <p className="mt-2 flex items-center gap-2 px-1 text-[13px] font-bold text-muted" aria-live="polite">
-              <Icon name="pin" className="size-4" />
-              {driverPos
-                ? t('driverLocationAt', { time: formatDateTime(driverPos.at, lang) })
-                : t('waitingDriverLocation')}
-            </p>
+        <Timeline order={o} />
+
+        {(o.items ?? []).some((i) => i.package) ? (
+          <BrandCard>
+            <CardTitle icon="bag">{t('packagesTitle')}</CardTitle>
+            <ul>
+              {(o.items ?? []).map((i, n) =>
+                i.package ? (
+                  <li key={n} className="flex gap-2 pt-1">
+                    <QuantityBadge quantity={i.quantity} />
+                    <div>
+                      <p className="text-sm font-bold">{localized(i.name, lang)}</p>
+                      <PackageContentsList contents={i.package.contents} />
+                    </div>
+                  </li>
+                ) : null,
+              )}
+            </ul>
           </BrandCard>
         ) : null}
-
-        <Timeline order={o} />
 
         {o.driver ? (
           <BrandCard className="flex items-center gap-3">
@@ -206,12 +205,16 @@ function Timeline({ order: o }: { order: Order }) {
     <BrandCard>
       <ol aria-label={t('orderProgress')}>
         {STEPS.map((step, i) => {
-          const state = i < current ? 'done' : i === current ? 'current' : 'upcoming';
-          const at = o.status_history?.find((h) => h.to === step)?.at;
+          const skipped = step === 'driver_arrived' && !o.status_history?.some((h) => h.to === step);
+          const state = i === current ? 'current' : i < current && !skipped ? 'done' : 'upcoming';
+          // As the app: the first time for the two opening steps, the latest one for the others (an
+          // order can be reassigned); an arrival nobody recorded is not shown as done.
+          const times = (o.status_history ?? []).filter((h) => h.to === step);
+          const at = (i < 2 ? times[0] : times.at(-1))?.at;
           const subtitle = [
             state === 'done' && at ? formatDateTime(at, lang) : null,
-            state === 'upcoming' ? t('stepLater') : null,
-            bodies[i],
+            state === 'upcoming' && i > current ? t('stepLater') : null,
+            state === 'done' && step === 'pending' ? t('orderPlacedTitle') : bodies[i],
           ]
             .filter(Boolean)
             .join(' · ');

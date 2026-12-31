@@ -1,24 +1,9 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { http } from '@/app/api';
-import type { Order, Pagination, SavedRating } from '@/shared/api/types';
+import type { Order, SavedRating } from '@/shared/api/types';
 
 export const ACTIVE_STATUSES = ['pending', 'accepted', 'assigned', 'picked_up', 'driver_arrived'] as const;
 export const isActiveStatus = (status: string) => (ACTIVE_STATUSES as readonly string[]).includes(status);
-
-/** E39 `scope=current|previous`. */
-export function useOrders(scope: 'current' | 'previous') {
-  return useInfiniteQuery({
-    queryKey: ['orders', 'list', scope],
-    initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) =>
-      http.get<{ orders: Order[]; pagination: Pagination }>('orders', {
-        signal,
-        query: { scope, page: pageParam, per_page: 20 },
-      }),
-    getNextPageParam: (last) =>
-      last.pagination.current_page < last.pagination.last_page ? last.pagination.current_page + 1 : undefined,
-  });
-}
 
 /** E40. While an order is active it is re-read every 10 s as the realtime fallback (handoff 08 F40: within 10 s). */
 export function useOrder(orderId: number, { pollMs }: { pollMs?: number | false } = {}) {

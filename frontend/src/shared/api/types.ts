@@ -53,6 +53,10 @@ export interface Profile {
   avatar_url: string | null;
   language: 'ar' | 'en' | string;
   account_status?: string;
+  /** False while the management has blocked new orders for this account. */
+  can_place_orders?: boolean;
+  /** Days a deleted account can be restored. */
+  recovery_days?: number;
   account_status_label?: string;
   profile_completed?: boolean;
   display_currency: { id: number; code: string } | null;
@@ -105,6 +109,7 @@ export interface StoreSummary {
   id: number;
   name: string;
   logo_url?: string | null;
+  logo_thumb_url?: string | null;
   plus_discount_percent?: string | number | null;
   categories?: IdName[];
 }
@@ -140,7 +145,7 @@ export interface ProductOffer {
   name?: string | null;
   price_after_offer?: Price | null;
   discount_type?: string;
-  discount_value?: string | Price;
+  discount_value?: string | Price | null;
 }
 
 export interface ProductSummary {
@@ -148,6 +153,7 @@ export interface ProductSummary {
   branch_product_id?: number;
   name: string;
   image_url: string | null;
+  image_thumb_url?: string | null;
   categories?: IdName[];
   price: Price;
   offer: ProductOffer | null;
@@ -198,13 +204,14 @@ export interface Offer {
   ends_at?: string | null;
   store: IdName | null;
   branch: { id: number; name?: string } | null;
-  product: { id: number; name: string; image_url: string | null } | null;
+  product: { id: number; name: string; image_url: string | null; image_thumb_url?: string | null } | null;
 }
 
 export interface Favorite {
   id: number;
   name: string;
   image_url: string | null;
+  image_thumb_url?: string | null;
   store: IdName | null;
 }
 
@@ -224,6 +231,7 @@ export interface CartItem {
   product_id: number;
   name: string;
   image_url: string | null;
+  image_thumb_url?: string | null;
   quantity: number;
   notes: string | null;
   is_available: boolean;
@@ -244,6 +252,8 @@ export interface PackageContent {
   quantity: number;
   is_free: boolean;
   options: { id?: number; group?: LocalizedText | null; name: LocalizedText | null; quantity: number }[];
+  image_url?: string | null;
+  image_thumb_url?: string | null;
 }
 
 /** `GET branches/{id}/packages`: a package offered at a branch, sold as one item at its own price. */
@@ -253,11 +263,31 @@ export interface StorePackage {
   name: string;
   description?: string | null;
   image_url: string | null;
+  image_thumb_url?: string | null;
   price: Price;
+  /** 2027-01-01 (additive): the comparison with the separate prices, stated by the server or null. */
+  original_price?: Price | null;
+  savings_amount?: Price | null;
+  savings_percent?: string | null;
   is_available: boolean;
   unavailable_reason: string | null;
   stock_left: number | null;
   contents: PackageContent[];
+  /** Present in `GET packages` (all restaurants) and in one package's details. */
+  branch?: {
+    id: number;
+    name: string;
+    is_open_now?: boolean;
+    is_accepting_orders?: boolean;
+    store: StoreSummary;
+  };
+}
+
+/** `GET packages`: the packages of every restaurant of the delivery city. */
+export interface RestaurantOffersPageData {
+  packages: StorePackage[];
+  pagination: Pagination;
+  stores?: IdName[];
 }
 
 /** A package line in a cart (server-priced like product lines). */
@@ -266,6 +296,7 @@ export interface CartPackageLine {
   package_id: number;
   name: string | null;
   image_url: string | null;
+  image_thumb_url?: string | null;
   quantity: number;
   notes: string | null;
   is_available: boolean;
@@ -294,6 +325,8 @@ export interface CartPreview {
   free_delivery_applied: boolean;
   free_deliveries_remaining?: number | null;
   delivery_covered: boolean;
+  /** Why not: `delivery_address_required`, `delivery_not_covered` or `delivery_not_offered`. */
+  delivery_unavailable_reason?: string | null;
   meets_min_order?: boolean;
   delivery_fee: string | null;
   delivery_fee_original: string | null;
@@ -361,7 +394,8 @@ export interface CheckoutInput {
   fulfillment_method?: FulfillmentMethod;
   /** The branch the customer confirmed; refused when the cart belongs to another one. */
   pickup_branch_id?: number;
-  wallet_amount?: 'max';
+  /** The total on the customer's screen; the server refuses (409 `price_changed`) when its own differs. */
+  expected_total?: string;
   notes?: string;
 }
 

@@ -99,6 +99,13 @@ export const supportSchema = z.object({
   support_phone: z.string().nullable(),
   support_whatsapp: z.string().nullable(),
   support_email: z.string().nullable().optional(),
+  company: z
+    .object({
+      head_office_location: z.string().nullable().optional(),
+      commercial_registration_details: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
   support_phones: z
     .array(
       z.object({

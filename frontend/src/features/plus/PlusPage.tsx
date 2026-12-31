@@ -6,6 +6,7 @@ import type { PlusCycle, PlusMembership, PlusPlan, PlusProgram, PlusRequest, Sto
 import { formatDate, formatDateTime, localized, money, percentNumber } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { ConfirmDialog } from '@/shared/ui/Dialog';
+import { WhatsappMark } from '@/shared/ui/WhatsappMark';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { Img, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState } from '@/shared/ui/states';
@@ -94,7 +95,7 @@ function PlusHeader({ title, eyebrow }: { title?: string; eyebrow?: string }) {
 /** Pinned bottom action area (the app's _BottomActions). */
 function BottomActions({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 border-t border-line bg-bg px-4 py-3 lg:bottom-0">
+    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 mt-4 border-t border-line bg-bg px-4 py-3 lg:bottom-0">
       {children}
     </div>
   );
@@ -439,6 +440,7 @@ interface Fact {
   tone: 'emerald' | 'gold' | 'muted';
   wide?: boolean;
   highlight?: boolean;
+  note?: string;
 }
 
 function FactTile({ fact, wide }: { fact: Fact; wide: boolean }) {
@@ -452,6 +454,7 @@ function FactTile({ fact, wide }: { fact: Fact; wide: boolean }) {
       <div className="min-w-0">
         <p className="text-xs text-muted">{fact.label}</p>
         <p className={`font-bold ${fact.highlight ? 'text-lg' : ''}`}>{fact.value}</p>
+        {fact.note ? <p className="text-[11px] text-muted">{fact.note}</p> : null}
       </div>
     </div>
   );
@@ -508,13 +511,7 @@ function WhatsappButton({ program, contactOnly }: { program: PlusProgram | null;
       rel="noopener noreferrer"
       className="mt-4 flex min-h-[46px] items-center justify-center gap-2 rounded-button border border-accent/40 bg-accent/5 font-semibold text-accent"
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5">
-        <path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z" />
-        <path
-          fill="#fff"
-          d="M9.2 7.3c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.1.1-.2.3 0 .5.7 1.2 1.6 2 2.8 2.6.2.1.4.1.5-.1l.7-.8c.2-.2.3-.2.5-.1l1.6.8c.2.1.4.2.4.3 0 .4-.1 1.2-.6 1.6-.5.5-1.4.8-2.3.6-1.3-.3-2.9-1.1-4.3-2.6-1.2-1.3-2-2.8-2.1-3.9-.1-.8.2-1.5.6-1.8Z"
-        />
-      </svg>
+      <WhatsappMark className="size-5" />
       {contactOnly ? t('plusWhatsappContact') : t('plusWhatsappSubscribe')}
     </a>
   );
@@ -573,18 +570,7 @@ export function PlusRequestPage() {
                 ))}
               </div>
             ) : null}
-            <ul className="flex flex-col gap-2 rounded-[24px] bg-chip p-3">
-              {selected.duration_days ? (
-                <CheckTile text={t('plusCheckDuration', { value: t('plusDays', { count: selected.duration_days }) })} />
-              ) : null}
-              <CheckTile
-                text={t('plusCheckFreeDeliveries', {
-                  value: t('plusDeliveriesCount', { count: selected.free_deliveries_per_cycle ?? 0 }),
-                })}
-              />
-              <CheckTile text={t('plusCheckDiscountsAfter')} muted />
-              {price(selected) ? <CheckTile text={t('plusPriceOffApp', { price: price(selected) })} muted /> : null}
-            </ul>
+            <PlanBenefits plan={selected} price={price(selected)} />
             {!allowed ? (
               <NoteCard
                 text={
@@ -611,6 +597,67 @@ export function PlusRequestPage() {
           onSent={() => void navigate('/plus')}
         />
       ) : null}
+    </div>
+  );
+}
+
+/** What the plan gives, as the app's review tiles: deliveries, duration, delivery discount and stores. */
+function PlanBenefits({ plan, price }: { plan: PlusPlan; price: string | null }) {
+  const { t } = useTranslation();
+  const lang = currentLanguage();
+  const free = plan.free_deliveries_per_cycle ?? 0;
+  const delivery = Number(plan.delivery_discount_percent ?? 0) > 0 ? plan.delivery_discount_percent : null;
+  const stores = (plan.store_benefits ?? []).filter((d) => d.store.id > 0);
+  const facts: Fact[] = [];
+  if (plan.duration_days)
+    facts.push({
+      icon: 'calendar',
+      label: t('plusPlanDuration'),
+      value: t('plusDays', { count: plan.duration_days }),
+      tone: 'emerald',
+    });
+  if (delivery)
+    facts.push({
+      icon: 'tag',
+      label: t('plusBenefitDeliveryShort'),
+      value: ltrPercent(percentNumber(delivery)),
+      tone: 'gold',
+      note: t('plusBenefitDeliveryAfterFree'),
+    });
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <div className="card flex flex-col justify-between gap-3 rounded-[20px] bg-accent/10 p-4">
+        <Icon name="truck" className="size-6 text-accent" />
+        <div>
+          <p className={`font-extrabold text-accent ${free > 0 ? 'text-[42px] leading-none' : 'text-lg'}`}>
+            {free > 0 ? free : t('plusDeliveriesCount', { count: free })}
+          </p>
+          <p className="mt-1 font-bold">{t('plusBenefitFreeShort')}</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 *:flex-1">
+        {facts.map((f) => (
+          <FactTile key={f.label} fact={f} wide={false} />
+        ))}
+      </div>
+      <div className="card col-span-2 rounded-[18px] p-3.5">
+        <p className="flex items-center gap-2 font-bold">
+          <Icon name="store" className="size-5 text-[#9a7424] dark:text-gold" />
+          {t('plusBenefitStoresTitle')}
+        </p>
+        {stores.length ? (
+          <ul className="mt-2 divide-y divide-line border-t border-line">
+            {stores.slice(0, 3).map((d) => (
+              <li key={d.store.id} className="flex items-center gap-2 py-2 text-sm">
+                <span className="min-w-0 flex-1 truncate font-semibold">{localized(d.store.name, lang)}</span>
+                <span className="shrink-0 font-bold text-accent">{discountText(d, t)}</span>
+              </li>
+            ))}
+            {stores.length > 3 ? <li className="pt-2 text-[13px] text-muted">{t('plusAndMore')}</li> : null}
+          </ul>
+        ) : null}
+      </div>
+      {price ? <p className="col-span-2 text-[13px] text-muted">{t('plusPriceOffApp', { price })}</p> : null}
     </div>
   );
 }

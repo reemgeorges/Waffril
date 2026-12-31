@@ -1,23 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import type { Favorite, ProductSummary, StorePackage } from '@/shared/api/types';
-import { ltr, money, percentNumber } from '@/shared/format/format';
+import { ltr, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { Icon } from '@/shared/ui/Icon';
-import { EmptyState, Img, ListSkeleton, useErrorMessage } from '@/shared/ui/kit';
+import { EmptyState, Img, ListSkeleton, LoadMore, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState, Spinner } from '@/shared/ui/states';
 import { useToast } from '@/shared/ui/Toast';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { cartUnits, useCartMutations, useCarts } from '../cart/api';
 import { useBranch, useBranchPackages, useBranchProducts, useProductCategories } from './api';
 import { nestSections, rootOf, type SectionNode } from './categories';
-import { FavoriteButton, PackageContentsList, PriceTag, priceText } from './components';
+import {
+  FavoriteButton,
+  PhotoOfferBadge,
+  PickupBadge,
+  PlusBadge,
+  PriceTag,
+  priceText,
+  storeState,
+  useStoreStateText,
+} from './components';
+import { PackageGrid, PackageRow } from './packages';
+
+/** The packages' own tab, first after "All". */
+const OFFERS = 'offers';
+const NO_PACKAGES: StorePackage[] = [];
 
 /**
  * F20, as the app's store screen: the store photo with an emerald scrim and a glass back key, an
  * info panel overlapping it (name, branch and categories, address, one quiet line of facts), the
- * menu chips (All = the whole menu grouped under its sections; a chip = only that section),
+ * menu tabs (All = packages, then the whole menu grouped under its sections, marking the one in
+ * view; a tab = only that section),
  * product rows with the quick-add control, and the "view cart" bar while this branch has a cart.
  */
 export function StorePage() {
@@ -26,15 +41,31 @@ export function StorePage() {
   const branchId = raw && /^\d+$/.test(raw) ? Number(raw) : 0;
   const navigate = useNavigate();
   const branch = useBranch(branchId);
-  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [section, setSection] = useState<number | typeof OFFERS | null>(null);
+  const categoryId = section === OFFERS ? null : section;
+  const bar = useRef<HTMLDivElement>(null);
+  const packagesQuery = useBranchPackages(branchId);
+  const packages = packagesQuery.data ?? NO_PACKAGES;
   const products = useBranchProducts(branchId, { categoryId, perPage: 50 });
   const categoryTree = useProductCategories();
   const errorMessage = useErrorMessage();
+  const stateText = useStoreStateText();
   // All mode shows the whole menu: keep reading pages until it is complete.
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = products;
   useEffect(() => {
     if (categoryId === null && hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [categoryId, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const inView = useSectionInView(section === null, `${products.dataUpdatedAt}|${packages.length}`);
+  // The packages may be gone after a refresh: back to the whole menu.
+  useEffect(() => {
+    if (section === OFFERS && packagesQuery.isSuccess && !packages.length) setSection(null);
+  }, [section, packages.length, packagesQuery.isSuccess]);
+  function choose(next: number | typeof OFFERS | null) {
+    setSection(next);
+    // From deep in the menu, start the chosen section at its top.
+    const el = bar.current;
+    if (el && el.getBoundingClientRect().top <= 1) el.scrollIntoView?.({ block: 'start' });
+  }
   if (!branchId) return <NotFoundPage />;
   if (branch.isPending) return <ListSkeleton rows={4} className="h-32" />;
   if (branch.isError) return <ErrorState message={errorMessage(branch.error)} onRetry={() => void branch.refetch()} />;
@@ -42,10 +73,8 @@ export function StorePage() {
   const list = products.data?.pages.flatMap((p) => p.products) ?? [];
   const sections = nestSections(b.product_categories ?? [], categoryTree.data);
   const activeRoot = rootOf(sections, categoryId);
+  const open = storeState(b) === 'open';
   const cats = (b.store.categories ?? []).map((c) => c.name).join(' · ');
-  const plus = percentNumber(b.store.plus_discount_percent);
-  const chip = (selected: boolean) =>
-    `shrink-0 rounded-[17px] border px-4 py-1.5 text-sm font-semibold transition-colors ${selected ? 'border-primary bg-primary text-on-primary' : 'border-line bg-surface text-ink'}`;
 
   return (
     <div className="pb-24">
@@ -72,20 +101,18 @@ export function StorePage() {
         ) : null}
         <div className="my-3 border-t-[0.8px] border-line" />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-semibold">
-          <span className={`flex items-center gap-1.5 ${b.is_open_now ? 'text-accent' : 'text-muted'}`}>
-            <span className={`size-[7px] rounded-full ${b.is_open_now ? 'bg-accent' : 'bg-muted'}`} />
-            {b.is_open_now ? t('openNow') : t('closedNow')}
+          <span className={`flex items-center gap-1.5 font-bold ${open ? 'text-accent' : 'text-muted'}`}>
+            <span className={`size-[7px] rounded-full ${open ? 'bg-accent' : 'bg-muted'}`} />
+            {stateText(b)}
           </span>
-          {plus && plus !== '0' ? (
-            <span className="flex items-center gap-1 text-[#9a7424] dark:text-gold">
-              <Icon name="crown" className="size-4" />
-              {t('plusStoreDiscountLine', { percent: `⁦${plus}%⁩` })}
-            </span>
-          ) : null}
-          {b.fulfillment?.pickup ? (
-            <span className="flex items-center gap-1 text-accent">
-              <Icon name="store" className="size-4" />
-              {b.fulfillment.delivery ? t('pickupOffered') : t('pickupOnly')}
+          <PlusBadge percent={b.store.plus_discount_percent} />
+          <PickupBadge fulfillment={b.fulfillment} />
+          {b.fulfillment?.pickup && b.fulfillment.estimated_preparation_minutes ? (
+            <span className="flex items-center gap-1 text-muted">
+              <Icon name="clock" className="size-4" />
+              {t('estimatedPreparation', {
+                time: t('pickupMinutes', { minutes: b.fulfillment.estimated_preparation_minutes }),
+              })}
             </span>
           ) : null}
           {b.min_order ? (
@@ -103,40 +130,44 @@ export function StorePage() {
         </div>
       </section>
 
-      {sections.length ? (
-        <div className="sticky top-0 z-20 -mx-4 mt-4 bg-bg/95 px-4 py-2 backdrop-blur">
-          <div role="group" aria-label={t('menuSections')} className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
-            <button
-              type="button"
-              aria-pressed={categoryId === null}
-              className={chip(categoryId === null)}
-              onClick={() => setCategoryId(null)}
-            >
-              {t('allFilter')}
-            </button>
+      {sections.length || packages.length ? (
+        <div ref={bar} className="sticky top-0 z-20 -mx-4 mt-3 border-b border-line bg-bg/95 px-2 backdrop-blur">
+          <div role="group" aria-label={t('menuSections')} className="scrollbar-none flex overflow-x-auto">
+            <MenuTab
+              label={t('allFilter')}
+              selected={section === null}
+              indicator={false}
+              onSelect={() => choose(null)}
+            />
+            {packages.length ? (
+              <MenuTab
+                label={t('storeOffersTitle')}
+                selected={section === OFFERS}
+                tracked={section === null && inView === OFFERS}
+                onSelect={() => choose(OFFERS)}
+              />
+            ) : null}
             {sections.map((c) => (
-              <button
+              <MenuTab
                 key={c.id}
-                type="button"
-                aria-pressed={activeRoot?.id === c.id}
-                className={chip(activeRoot?.id === c.id)}
-                onClick={() => setCategoryId(c.id)}
-              >
-                {c.name}
-              </button>
+                label={c.name}
+                selected={activeRoot?.id === c.id}
+                tracked={section === null && inView === String(c.id)}
+                onSelect={() => choose(c.id)}
+              />
             ))}
           </div>
           {activeRoot?.children.length ? (
             <div
               role="group"
               aria-label={`${t('menuSubsections')}: ${activeRoot.name}`}
-              className="scrollbar-none mt-1 flex gap-2 overflow-x-auto pb-1"
+              className="scrollbar-none flex gap-2 overflow-x-auto px-2 pb-2"
             >
               <button
                 type="button"
                 aria-pressed={categoryId === activeRoot.id}
-                className={chip(categoryId === activeRoot.id)}
-                onClick={() => setCategoryId(activeRoot.id)}
+                className={`filter-chip ${categoryId === activeRoot.id ? 'filter-chip-on' : ''}`}
+                onClick={() => choose(activeRoot.id)}
               >
                 {t('allFilter')}
               </button>
@@ -145,8 +176,8 @@ export function StorePage() {
                   key={c.id}
                   type="button"
                   aria-pressed={categoryId === c.id}
-                  className={chip(categoryId === c.id)}
-                  onClick={() => setCategoryId(c.id)}
+                  className={`filter-chip ${categoryId === c.id ? 'filter-chip-on' : ''}`}
+                  onClick={() => choose(c.id)}
                 >
                   {c.name}
                 </button>
@@ -156,49 +187,118 @@ export function StorePage() {
         </div>
       ) : null}
 
-      <StorePackages branchId={b.id} />
-
-      <div className="mt-3">
-        {products.isPending ? (
-          <ListSkeleton rows={4} className="h-28" />
-        ) : products.isError ? (
-          <ErrorState message={errorMessage(products.error)} onRetry={() => void products.refetch()} />
-        ) : list.length === 0 ? (
-          <EmptyState title={t('productsEmptyTitle')} body={t('productsEmptyBody')} />
-        ) : categoryId === null && sections.length ? (
-          groupBySection(list, sections).map((group) => (
-            <section key={group.id} className="mb-5">
-              <MenuTitle title={group.name ?? t('menuOtherItems')} />
-              <ProductRows products={group.products} branchId={b.id} />
-            </section>
-          ))
-        ) : (
+      <div className="mt-4">
+        {section === OFFERS ? (
           <section>
-            <MenuTitle title={activeRoot?.name ?? t('productsTitle')} />
-            <ProductRows products={list} branchId={b.id} />
-            {products.hasNextPage ? (
-              <div className="mt-4 flex justify-center">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  disabled={products.isFetchingNextPage}
-                  onClick={() => void products.fetchNextPage()}
-                >
-                  {products.isFetchingNextPage ? <Spinner className="size-4" /> : null}
-                  {t('loadMore')}
-                </button>
+            <MenuTitle title={t('storeOffersTitle')} />
+            <PackageGrid packages={packages} branchId={b.id} withRestaurant={false} />
+          </section>
+        ) : (
+          <>
+            {section === null && packages.length ? (
+              <section data-menu-section={OFFERS} className="mb-4">
+                <MenuTitle title={t('storeOffersTitle')} />
+                <PackageRow packages={packages} branchId={b.id} withRestaurant={false} />
+              </section>
+            ) : null}
+            {products.isPending ? (
+              <ListSkeleton rows={4} className="h-28" />
+            ) : products.isError ? (
+              <ErrorState message={errorMessage(products.error)} onRetry={() => void products.refetch()} />
+            ) : list.length === 0 ? (
+              <EmptyState title={t('productsEmptyTitle')} body={t('productsEmptyBody')} />
+            ) : categoryId === null && sections.length ? (
+              groupBySection(list, sections).map((group) => (
+                <section key={group.id} data-menu-section={group.id} className="mb-6">
+                  <MenuTitle title={group.name ?? t('menuOtherItems')} />
+                  <ProductRows products={group.products} branchId={b.id} />
+                </section>
+              ))
+            ) : (
+              <section>
+                <MenuTitle title={activeRoot?.name ?? t('productsTitle')} />
+                <ProductRows products={list} branchId={b.id} />
+                {categoryId !== null ? <LoadMore query={products} /> : null}
+              </section>
+            )}
+            {categoryId === null && products.isFetchingNextPage ? (
+              <div className="flex justify-center py-3">
+                <Spinner className="size-5" />
               </div>
             ) : null}
-          </section>
+          </>
         )}
-        {categoryId === null && products.isFetchingNextPage ? (
-          <div className="flex justify-center py-3">
-            <Spinner className="size-5" />
-          </div>
-        ) : null}
       </div>
       <StoreCartBar branchId={b.id} />
     </div>
+  );
+}
+
+/** The menu section under the tabs while the whole menu scrolls (`data-menu-section`). */
+function useSectionInView(active: boolean, content: unknown): string | null {
+  const [id, setId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const all = [...document.querySelectorAll<HTMLElement>('[data-menu-section]')];
+      const passed = all.filter((el) => el.getBoundingClientRect().top <= 90);
+      setId((passed.at(-1) ?? all[0])?.dataset.menuSection ?? null);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [active, content]);
+  return id;
+}
+
+/** One text tab of the menu: the chosen one is bold and green; a short line marks the section in view. */
+function MenuTab({
+  label,
+  selected,
+  tracked = false,
+  indicator = true,
+  onSelect,
+}: {
+  label: string;
+  selected: boolean;
+  tracked?: boolean;
+  indicator?: boolean;
+  onSelect: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const line = selected || tracked;
+  // Keep the marked tab visible in the row (without moving the page).
+  useEffect(() => {
+    const tab = ref.current;
+    const row = tab?.parentElement;
+    if (!line || !tab || !row || typeof row.scrollBy !== 'function') return;
+    const a = tab.getBoundingClientRect();
+    const r = row.getBoundingClientRect();
+    if (a.left < r.left || a.right > r.right)
+      row.scrollBy({ left: a.left + a.width / 2 - (r.left + r.width / 2), behavior: 'smooth' });
+  }, [line]);
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-pressed={selected}
+      className={`relative h-12 shrink-0 px-3 text-[14.5px] whitespace-nowrap transition-colors duration-200 ${line ? 'font-bold text-accent' : 'font-medium text-muted'}`}
+      onClick={onSelect}
+    >
+      {label}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-x-3 bottom-1 h-[2.5px] rounded-full bg-accent transition-all duration-200 ${line && indicator ? '' : 'scale-x-40 opacity-0'}`}
+      />
+    </button>
   );
 }
 
@@ -217,9 +317,9 @@ function groupBySection(list: ProductSummary[], sections: SectionNode[]) {
   return [...groups, other].filter((g) => g.products.length);
 }
 
-/** Section header with the gold underline (app MenuSectionTitle). */
+/** Menu group title: the name alone (app MenuSectionTitle). */
 function MenuTitle({ title }: { title: string }) {
-  return <h2 className="mb-3 inline-block border-b-2 border-gold pb-0.5 text-[17px] font-bold">{title}</h2>;
+  return <h2 className="mb-3 truncate text-[17px] leading-snug font-bold">{title}</h2>;
 }
 
 function ProductRows({ products, branchId }: { products: ProductSummary[]; branchId: number }) {
@@ -262,8 +362,9 @@ export function MenuProductRow({
     <article className={`card relative flex gap-3 rounded-card p-2.5 ${p.is_available ? '' : 'opacity-60'}`}>
       <div className="relative size-[92px] shrink-0 overflow-hidden rounded-[12px]">
         <Link to={href} tabIndex={-1} aria-hidden="true">
-          <Img src={p.image_url} alt="" icon="tag" className="size-full" />
+          <Img src={p.image_url} thumb={p.image_thumb_url} alt="" icon="tag" className="size-full" />
         </Link>
+        <PhotoOfferBadge offer={p.offer} className="pointer-events-none absolute start-[5px] bottom-[5px]" />
         <FavoriteButton product={favorite} className="absolute top-1.5 start-1.5 min-h-8 min-w-8 p-1" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -377,70 +478,5 @@ function StoreCartBar({ branchId }: { branchId: number }) {
       ) : null}
       <Icon name="chevron" className="size-5" />
     </Link>
-  );
-}
-
-/** 2026-12-23: the branch's packages (bundles) above the menu; hidden when there are none. */
-function StorePackages({ branchId }: { branchId: number }) {
-  const { t } = useTranslation();
-  const packages = useBranchPackages(branchId);
-  const list = packages.data ?? [];
-  if (!list.length) return null;
-  return (
-    <section className="mt-4" aria-labelledby="store-packages-title">
-      <h2 id="store-packages-title" className="mb-3 inline-block border-b-2 border-gold pb-0.5 text-[17px] font-bold">
-        {t('packagesTitle')}
-      </h2>
-      <ul className="grid gap-3 md:grid-cols-2">
-        {list.map((p) => (
-          <li key={p.id}>
-            <PackageRow pkg={p} branchId={branchId} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function PackageRow({ pkg, branchId }: { pkg: StorePackage; branchId: number }) {
-  const { t } = useTranslation();
-  const { addPackage } = useCartMutations();
-  const toast = useToast();
-  const errorMessage = useErrorMessage();
-  return (
-    <article className={`card flex gap-3 rounded-card p-2.5 ${pkg.is_available ? '' : 'opacity-60'}`}>
-      <Img src={pkg.image_url} alt="" icon="bag" className="size-[92px] shrink-0 rounded-[12px]" />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="text-[12px] font-bold text-accent">{t('packageBadge')}</p>
-        <h3 className="text-[15px] leading-snug font-bold break-words">{pkg.name}</h3>
-        <PackageContentsList contents={pkg.contents} />
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          {pkg.is_available ? (
-            <span className="font-bold text-primary">{priceText(pkg.price)}</span>
-          ) : (
-            <span className="text-[13px] text-muted">{t('packageUnavailable')}</span>
-          )}
-          {pkg.is_available ? (
-            <button
-              type="button"
-              disabled={addPackage.isPending}
-              aria-label={`${t('addToCart')}: ${pkg.name}`}
-              className="flex size-9 items-center justify-center rounded-full text-accent hover:bg-chip disabled:opacity-50"
-              onClick={() =>
-                addPackage.mutate(
-                  { branch_id: branchId, package_id: pkg.id, quantity: 1 },
-                  {
-                    onSuccess: () => toast.show(t('packageAdded')),
-                    onError: (e) => toast.show(errorMessage(e), 'error'),
-                  },
-                )
-              }
-            >
-              {addPackage.isPending ? <Spinner className="size-4" /> : <Icon name="plus" className="size-6" />}
-            </button>
-          ) : null}
-        </div>
-      </div>
-    </article>
   );
 }

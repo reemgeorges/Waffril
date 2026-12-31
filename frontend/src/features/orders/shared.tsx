@@ -5,7 +5,6 @@ import type { Order, OrderItem } from '@/shared/api/types';
 import Big from 'big.js';
 import { formatPercent, isPositive, ltr, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
-import { parseCoordinate } from '@/shared/realtime/events';
 import { useRealtime, type LiveStatus } from '@/shared/realtime/RealtimeProvider';
 import { Icon, type IconName } from '@/shared/ui/Icon';
 import { useToast } from '@/shared/ui/Toast';
@@ -15,13 +14,12 @@ export const STEPS = ['pending', 'accepted', 'assigned', 'picked_up', 'driver_ar
 
 /**
  * One order kept live: Reverb `private-order.{id}` while active (REST re-read after each status
- * event, 10 s polling when realtime is down) plus the driver's real reported position.
+ * event, 10 s polling when realtime is down).
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useLiveOrder(orderId: number) {
   const realtime = useRealtime();
   const order = useOrder(orderId, { pollMs: realtime.status === 'live' ? 60_000 : 10_000 });
-  const [driverPos, setDriverPos] = useState<{ lat: number; lng: number; at: string } | null>(null);
   const [lastEvent, setLastEvent] = useState<string | null>(null);
   const active = order.data ? isActiveStatus(order.data.status) : false;
   const refetch = order.refetch;
@@ -32,14 +30,9 @@ export function useLiveOrder(orderId: number) {
         setLastEvent(new Date().toISOString());
         void refetch();
       },
-      onLocation: (e) => {
-        const lat = parseCoordinate(e.lat);
-        const lng = parseCoordinate(e.lng);
-        if (lat !== null && lng !== null) setDriverPos({ lat, lng, at: e.at });
-      },
     });
   }, [orderId, active, realtime, refetch]);
-  return { order, driverPos, lastEvent, live: realtime.status };
+  return { order, lastEvent, live: realtime.status };
 }
 
 /**
@@ -195,8 +188,8 @@ export function LivePill({ status }: { status: LiveStatus }) {
   const map = {
     live: { text: t('liveConnected'), dot: 'bg-accent', cls: 'bg-chip text-accent' },
     connecting: { text: t('liveConnecting'), dot: 'bg-gold', cls: 'bg-gold/20 text-ink' },
-    reconnecting: { text: t('liveReconnecting'), dot: 'bg-gold', cls: 'bg-gold/20 text-ink' },
-    off: { text: t('liveOff'), dot: 'bg-muted', cls: 'bg-chip text-muted' },
+    reconnecting: { text: t('liveReconnectingWeb'), dot: 'bg-gold', cls: 'bg-gold/20 text-ink' },
+    off: { text: t('liveOffWeb'), dot: 'bg-muted', cls: 'bg-chip text-muted' },
   }[status];
   return (
     <span

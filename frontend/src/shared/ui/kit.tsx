@@ -48,11 +48,11 @@ export function PageHeader({
   return (
     <div className="relative -mx-4 -mt-6 mb-5 overflow-hidden px-4 pt-5 pb-12 text-on-hero sm:mx-0 sm:mt-0 sm:rounded-t-[22px] sm:px-6">
       <BrandHeaderArt />
-      <div className="relative flex items-start gap-2">
+      <div className={`relative flex gap-2 ${subtitle ? 'items-start' : 'items-center'}`}>
         {back ? (
           <button
             type="button"
-            className="btn-ghost -ms-2 mt-3 text-on-hero hover:bg-white/10"
+            className={`btn-ghost -ms-2 text-on-hero hover:bg-white/10 ${subtitle ? 'mt-3' : ''}`}
             aria-label={t('back')}
             onClick={() => (back === true ? void navigate(-1) : void navigate(back))}
           >
@@ -186,18 +186,22 @@ export function LoadMore({ query }: { query: UseInfiniteQueryResult<unknown> }) 
 
 /** Image with a branded placeholder (no broken-image icon). */
 export function Img({
-  src,
+  src: full,
+  thumb,
   alt,
   className = '',
   icon = 'store',
 }: {
   src: string | null | undefined;
+  /** The server's small copy, tried first in lists; the full image is the fallback. */
+  thumb?: string | null | undefined;
   alt: string;
   className?: string;
   icon?: IconName;
 }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const [failed, setFailed] = useState<readonly string[]>([]);
+  const src = [thumb, full].find((url) => url && !failed.includes(url));
+  if (!src) {
     return (
       <div
         className={`flex items-center justify-center bg-chip text-accent ${className}`}
@@ -214,7 +218,7 @@ export function Img({
       alt={alt}
       loading="lazy"
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => setFailed((list) => [...list, src])}
       className={`object-cover ${className}`}
     />
   );
@@ -280,7 +284,7 @@ export function SummaryRow({
         {suffix}
       </dt>
       <dd
-        className={`${tone === 'success' ? 'font-semibold text-accent' : 'font-semibold'} ${strike ? 'text-muted line-through' : ''}`}
+        className={`shrink-0 whitespace-nowrap ${tone === 'success' ? 'font-semibold text-accent' : 'font-semibold'} ${strike ? 'text-muted line-through' : ''}`}
       >
         {value}
       </dd>

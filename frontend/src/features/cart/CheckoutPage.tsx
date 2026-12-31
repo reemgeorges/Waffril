@@ -1,28 +1,33 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { isApiError } from '@/shared/api/errors';
-import type { Cart, FulfillmentMethod } from '@/shared/api/types';
+import type { Cart, CheckoutInput, FulfillmentMethod } from '@/shared/api/types';
 import { formatPercent, isPositive, money } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { Switch, TextArea } from '@/shared/ui/Field';
-import { Icon } from '@/shared/ui/Icon';
+import { Icon, type IconName } from '@/shared/ui/Icon';
 import { EmptyState, Img, ListSkeleton, PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { ErrorState, Spinner } from '@/shared/ui/states';
-import { useCustomerContext } from '../account/api';
-import { PickupLocation } from '../orders/PickupCard';
+import { useToast } from '@/shared/ui/Toast';
+import { ME_KEY, useCustomerContext, useMe } from '../account/api';
+import { PackageContentsList } from '../catalog/components';
+import { SupportContactsCard } from '../content/SupportContacts';
+import { PickupPlaceCard } from '../orders/PickupCard';
+import { foundSeen, isResultUnknown, useCheckoutAttempts } from './attempts';
 import {
   CARTS_KEY,
   cartBlocker,
   cartMethods,
   defaultMethod,
   fetchCart,
+  onlyPickupPossible,
   quotedTotal,
   useCarts,
   useCheckout,
 } from './api';
-import { AmountSummary, blockerMessage } from './CartPage';
+import { AmountSummary, BlockerNote } from './CartPage';
 
 /** RFC 4122 v4 from the platform CSPRNG. */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -35,13 +40,16 @@ export function newIdempotencyKey(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-type Problem = { kind: 'pricesChanged' } | { kind: 'retrySafe' } | { kind: 'failed'; message: string } | null;
+type Problem =
+  { kind: 'pricesChanged'; message: string | null } | { kind: 'failed'; message: string; addAddress?: boolean } | null;
 
 /**
  * F28 checkout. Rules (handoff 02 F28 / 04 E38):
- * - one Idempotency-Key per checkout screen, reused on every retry (a replay returns the same order);
+ * - one Idempotency-Key per checkout screen; a request without an answer is kept and repeated exactly as it
+ *   was, also after the page is closed (attempts.ts), so nothing is ever ordered twice;
  * - the cart is re-read right before submitting; a changed total stops and shows the new prices;
- * - body = what the app sends: address_id, use_free_delivery, notes (no wallet part, as in the app);
+ * - body = what the app sends: address_id, use_free_delivery, expected_total (the total on the screen, which
+ *   the server compares with its own) and notes; no wallet part, as in the app;
  * - self-pickup (2027-01-02), only when the branch offers it: no address, no fee, cash at the restaurant;
  * - payment = cash on delivery covers the whole total (the app offers no wallet part). No online payment.
  */
@@ -55,6 +63,11 @@ export function CheckoutPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const errorMessage = useErrorMessage();
+  const toast = useToast();
+  const me = useMe();
+  const attempts = useCheckoutAttempts();
+  const unknown = attempts.unknown[cartId];
+  const found = attempts.found.find((f) => f.cartId === cartId);
   const [idempotencyKey] = useState(newIdempotencyKey);
   const [useFreeDelivery, setUseFreeDelivery] = useState(true);
   const [chosen, setChosen] = useState<FulfillmentMethod | null>(null);
@@ -62,11 +75,66 @@ export function CheckoutPage() {
   const [problem, setProblem] = useState<Problem>(null);
   const [verifying, setVerifying] = useState(false);
 
+  // The order turned out to be placed (found while this page was open).
+  const foundOrderId = found?.order.id;
+  useEffect(() => {
+    if (foundOrderId === undefined) return;
+    foundSeen(cartId);
+    void navigate(`/order-placed/${foundOrderId}`, { replace: true, state: { replayed: true } });
+  }, [foundOrderId, cartId, navigate]);
+
+  const busy = verifying || checkout.isPending;
+  function send(input: CheckoutInput, storeName: string, branchId?: number) {
+    checkout.mutate(
+      { cartId, idempotencyKey, storeName, input },
+      {
+        onSuccess: (result) =>
+          void navigate(`/order-placed/${result.order.id}`, { replace: true, state: { replayed: result.replayed } }),
+        onError: (e) => void refused(e, branchId),
+      },
+    );
+  }
+
+  /** Every refusal, by the server's error code (docs/api: error codes); prices are only ever re-read. */
+  async function refused(e: unknown, branchId?: number) {
+    if (isResultUnknown(e)) return; // The page now shows the "could not confirm" card.
+    const code = isApiError(e) ? e.code : null;
+    const text = errorMessage(e);
+    await queryClient.invalidateQueries({ queryKey: CARTS_KEY });
+    if (code === 'price_changed') {
+      setProblem({ kind: 'pricesChanged', message: text });
+    } else if (code === 'store_closed' || code === 'store_not_accepting') {
+      toast.show(code === 'store_not_accepting' && text ? text : t('checkoutStoreClosedNotice'), 'error');
+      if (branchId) void queryClient.invalidateQueries({ queryKey: ['catalog', 'branch', branchId] });
+    } else {
+      setProblem({ kind: 'failed', message: text, addAddress: code === 'delivery_address_required' });
+    }
+    if (isApiError(e) && (e.status === 403 || code === 'ordering_blocked' || code === 'account_suspended')) {
+      void queryClient.invalidateQueries({ queryKey: ME_KEY });
+    }
+  }
+
   if (carts.isPending || context.isPending) return <ListSkeleton rows={3} className="h-32" />;
   if (carts.isError) return <ErrorState message={errorMessage(carts.error)} onRetry={() => void carts.refetch()} />;
   if (context.isError)
     return <ErrorState message={errorMessage(context.error)} onRetry={() => void context.refetch()} />;
   const cart = carts.data.find((c) => c.id === cartId);
+  if (!cart && unknown) {
+    return (
+      <div className="mx-auto max-w-3xl">
+        <PageHeader title={t('checkoutTitle')} eyebrow={t('checkoutEyebrow')} back="/cart" />
+        <div className="relative -mt-10 pb-4">
+          <UnknownCard />
+        </div>
+        <Footer
+          busy={busy}
+          label={t('checkoutVerify')}
+          unknown
+          onSubmit={() => send(unknown.input, unknown.storeName)}
+        />
+      </div>
+    );
+  }
   if (!cart) {
     return (
       <EmptyState
@@ -85,12 +153,17 @@ export function CheckoutPage() {
   const address = context.data.selected_address;
   const preview = cart.preview;
   const methods = cartMethods(cart);
-  const method = chosen && methods.includes(chosen) ? chosen : defaultMethod(cart);
+  const method = unknown
+    ? (unknown.input.fulfillment_method ?? 'delivery')
+    : chosen && methods.includes(chosen)
+      ? chosen
+      : defaultMethod(cart);
   const isPickup = method === 'pickup';
   const place = cart.fulfillment?.pickup ?? null;
   const blocker = cartBlocker(cart, method);
   const freeAvailable = !isPickup && Boolean(preview?.free_delivery_available);
-  const busy = verifying || checkout.isPending;
+  const blocked = me.data?.can_place_orders === false;
+  const suggestPickup = !isPickup && !unknown && onlyPickupPossible(cart);
 
   async function placeOrder(current: Cart) {
     if (!isPickup && !address) return;
@@ -101,9 +174,7 @@ export function CheckoutPage() {
       fresh = await fetchCart(current.id);
     } catch (e) {
       setVerifying(false);
-      setProblem(
-        isApiError(e) && e.kind === 'network' ? { kind: 'retrySafe' } : { kind: 'failed', message: errorMessage(e) },
-      );
+      setProblem({ kind: 'failed', message: errorMessage(e) }); // Nothing was sent.
       return;
     }
     setVerifying(false);
@@ -111,36 +182,23 @@ export function CheckoutPage() {
     const after = quotedTotal(fresh, useFreeDelivery, method);
     if (before !== after || cartBlocker(fresh, method)) {
       queryClient.setQueryData<Cart[]>(CARTS_KEY, (list) => (list ?? []).map((c) => (c.id === fresh.id ? fresh : c)));
-      setProblem({ kind: 'pricesChanged' });
+      setProblem({ kind: 'pricesChanged', message: null });
       return;
     }
     const trimmed = notes.trim();
-    checkout.mutate(
+    send(
       {
-        cartId: current.id,
-        idempotencyKey,
-        input: {
-          ...(isPickup
-            ? { fulfillment_method: 'pickup' as const, pickup_branch_id: current.branch.id }
-            : {
-                ...(address ? { address_id: address.id } : {}),
-                use_free_delivery: freeAvailable ? useFreeDelivery : false,
-              }),
-          ...(trimmed ? { notes: trimmed } : {}),
-        },
+        ...(isPickup
+          ? { fulfillment_method: 'pickup' as const, pickup_branch_id: current.branch.id }
+          : {
+              ...(address ? { address_id: address.id } : {}),
+              use_free_delivery: freeAvailable ? useFreeDelivery : false,
+            }),
+        ...(after ? { expected_total: after } : {}),
+        ...(trimmed && !isPickup ? { notes: trimmed } : {}),
       },
-      {
-        onSuccess: (result) =>
-          void navigate(`/order-placed/${result.order.id}`, { replace: true, state: { replayed: result.replayed } }),
-        onError: (e) => {
-          // Same key on retry: if the first attempt reached the server, the replay returns that order.
-          if (isApiError(e) && (e.kind === 'network' || e.kind === 'server')) setProblem({ kind: 'retrySafe' });
-          else {
-            setProblem({ kind: 'failed', message: errorMessage(e) });
-            void queryClient.invalidateQueries({ queryKey: CARTS_KEY });
-          }
-        },
-      },
+      current.branch.store.name,
+      current.branch.id,
     );
   }
 
@@ -155,8 +213,10 @@ export function CheckoutPage() {
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t('checkoutTitle')} eyebrow={t('checkoutEyebrow')} back="/cart" />
       <div className="relative -mt-10 flex flex-col gap-3 pb-4">
+        {blocked ? <OrderingBlockedBanner /> : null}
+        {unknown ? <UnknownCard /> : null}
         {methods.includes('pickup') ? (
-          <fieldset className="card rounded-[20px] p-4" disabled={busy}>
+          <fieldset className="card rounded-[20px] p-4" disabled={busy || Boolean(unknown)}>
             <legend className="float-start mb-2 w-full text-[15px] font-bold">{t('fulfillmentTitle')}</legend>
             <div className="clear-both grid gap-2 sm:grid-cols-2">
               {methods.map((m) => (
@@ -175,23 +235,16 @@ export function CheckoutPage() {
                     }}
                     className="size-5 accent-[var(--color-accent)]"
                   />
-                  <span className="flex-1">{m === 'pickup' ? t('pickupTitle') : t('deliveryTitle')}</span>
+                  <span className="flex-1">{m === 'pickup' ? t('methodPickup') : t('methodDelivery')}</span>
                   <Icon name={m === 'pickup' ? 'store' : 'truck'} className="size-5 text-accent" />
                 </label>
               ))}
             </div>
+            {methods.length === 1 ? <p className="mt-2 text-[13px] text-muted">{t('pickupOnlyNote')}</p> : null}
           </fieldset>
         ) : null}
         {isPickup ? (
-          <section className="card rounded-[20px] p-4" aria-labelledby="co-pickup">
-            <h2 id="co-pickup" className="mb-1 text-[15px] font-bold">
-              {t('pickupFrom')}
-            </h2>
-            <PickupLocation location={place} />
-            {place?.estimated_preparation_minutes ? (
-              <p className={`mt-2 ${muted}`}>{t('pickupEstimate', { count: place.estimated_preparation_minutes })}</p>
-            ) : null}
-          </section>
+          <PickupPlaceCard place={place} showEstimate />
         ) : (
           <section className="card rounded-[20px] p-4" aria-labelledby="co-address">
             <div className="flex items-center gap-2">
@@ -218,35 +271,51 @@ export function CheckoutPage() {
           </section>
         )}
 
-        {problem ? (
-          <section role="alert" className="card flex items-start gap-3 rounded-[20px] p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-chip text-lg font-bold text-accent">
-              !
-            </span>
-            <div className="text-sm">
-              {problem.kind === 'pricesChanged' ? (
-                <p className="font-bold">{t('pricesChanged')}</p>
-              ) : (
-                <>
-                  <p className="font-bold">{t('checkoutFailedTitle')}</p>
-                  {problem.kind === 'failed' ? <p className="text-danger">{problem.message}</p> : null}
-                  <p className="text-muted">
-                    {problem.kind === 'retrySafe' ? t('checkoutRetrySafe') : t('checkoutFailedBody')}
-                  </p>
-                </>
-              )}
-            </div>
+        {suggestPickup ? (
+          <section className="card flex flex-col gap-3 rounded-[20px] p-4">
+            <p className="flex items-start gap-2 text-sm font-semibold">
+              <Icon name="bag" className="mt-0.5 size-5 shrink-0 text-accent" />
+              {t('pickupSuggestion')}
+            </p>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={busy}
+              onClick={() => {
+                setChosen('pickup');
+                setProblem(null);
+              }}
+            >
+              {t('methodPickup')}
+            </button>
           </section>
         ) : null}
-        {blocker ? (
-          <p
-            role="alert"
-            className="flex items-start gap-2 rounded-chip bg-danger/10 p-3 text-sm font-semibold text-danger"
-          >
-            <Icon name="info" className="mt-0.5 size-4" />
-            {blockerMessage(blocker, cart, t)}
-          </p>
+        {problem && !unknown ? (
+          problem.kind === 'pricesChanged' ? (
+            <NoticeCard icon="info" title={t('pricesChangedTitle')} body={problem.message ?? t('pricesChanged')}>
+              <Link to="/cart" className="mt-1 inline-flex min-h-9 items-center font-bold text-accent underline">
+                {t('pricesChangedAction')}
+              </Link>
+            </NoticeCard>
+          ) : (
+            <NoticeCard
+              icon="info"
+              title={t('checkoutFailedTitle')}
+              body={t('checkoutFailedBody')}
+              error={problem.message}
+            >
+              {problem.addAddress ? (
+                <Link
+                  to="/account/addresses"
+                  className="mt-1 inline-flex min-h-9 items-center font-bold text-accent underline"
+                >
+                  {t('addressAdd')}
+                </Link>
+              ) : null}
+            </NoticeCard>
+          )
         ) : null}
+        {blocker && !unknown && !(suggestPickup && !address) ? <BlockerNote blocker={blocker} cart={cart} /> : null}
 
         {preview ? (
           <section className="card rounded-[20px] p-4" aria-labelledby="co-pay">
@@ -274,6 +343,7 @@ export function CheckoutPage() {
             {freeAvailable ? (
               <div className="mt-2">
                 <Switch
+                  disabled={busy || Boolean(unknown)}
                   checked={useFreeDelivery}
                   onChange={setUseFreeDelivery}
                   label={t('freeDelivery')}
@@ -308,25 +378,33 @@ export function CheckoutPage() {
           </div>
           <ul className="flex flex-col">
             {cart.items.map((item) => (
-              <li key={item.id} className="mt-2 flex items-center gap-3">
-                <Img src={item.image_url} alt="" icon="tag" className="size-12 shrink-0 rounded-[12px]" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold break-words">{item.name}</p>
-                  {item.options.length ? (
-                    <p className="text-[13px] text-accent">
-                      {item.options.map((o) => o.name).join(t('listSeparator'))}
-                    </p>
-                  ) : null}
-                  {item.quantity > 1 && item.unit_price && item.currency ? (
-                    <p dir="ltr" className={`${muted} rtl:text-right`}>
-                      {`${item.quantity} × ${money(item.unit_price, item.currency, lang)}`}
-                    </p>
-                  ) : null}
-                </div>
-                {item.line_total && item.currency ? (
-                  <span className="shrink-0 text-sm font-bold">{money(item.line_total, item.currency, lang)}</span>
-                ) : null}
-              </li>
+              <ReviewLine
+                key={item.id}
+                name={item.name}
+                imageUrl={item.image_url}
+                thumbUrl={item.image_thumb_url}
+                icon="fork"
+                options={item.options
+                  .map((o) => (o.quantity > 1 ? `${o.name} ×${o.quantity}` : o.name))
+                  .join(t('listSeparator'))}
+                quantity={item.quantity}
+                unit={item.unit_price && item.currency ? money(item.unit_price, item.currency, lang) : null}
+                total={item.line_total && item.currency ? money(item.line_total, item.currency, lang) : null}
+              />
+            ))}
+            {(cart.packages ?? []).map((line) => (
+              <ReviewLine
+                key={`package-${line.id}`}
+                name={line.name ?? t('unavailable')}
+                imageUrl={line.image_url}
+                thumbUrl={line.image_thumb_url}
+                icon="bag"
+                quantity={line.quantity}
+                unit={line.unit_price && line.currency ? money(line.unit_price, line.currency, lang) : null}
+                total={line.line_total && line.currency ? money(line.line_total, line.currency, lang) : null}
+              >
+                <PackageContentsList contents={line.contents} />
+              </ReviewLine>
             ))}
           </ul>
         </section>
@@ -342,30 +420,151 @@ export function CheckoutPage() {
           />
         ) : null}
 
-        <TextArea
-          label={t('orderNotesHint')}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          maxLength={500}
-          rows={2}
-        />
+        {!isPickup && !unknown ? (
+          <TextArea
+            label={t('orderNotesHint')}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            maxLength={500}
+            rows={2}
+          />
+        ) : null}
       </div>
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 -mx-4 rounded-t-[24px] border-t border-line bg-surface px-4 pt-3 pb-2 shadow-[0_-8px_20px_-12px_rgba(11,42,28,0.25)] lg:bottom-0">
-        <button
-          type="button"
-          className="btn-primary min-h-[52px] w-full justify-between text-base"
-          disabled={busy || Boolean(blocker) || (!isPickup && !address) || !preview}
-          aria-busy={busy}
-          onClick={() => void placeOrder(cart)}
-        >
-          <span className="flex items-center gap-2">
-            {busy ? <Spinner className="size-4" /> : null}
-            {problem?.kind === 'retrySafe' ? t('retry') : t('placeOrder')}
-          </span>
-          {quote && preview ? <span>{money(quote, preview.currency, lang)}</span> : null}
-        </button>
-      </div>
+      <Footer
+        busy={busy}
+        label={unknown || problem?.kind === 'failed' ? t('retry') : t('placeOrder')}
+        amount={quote && preview ? money(quote, preview.currency, lang) : null}
+        unknown={Boolean(unknown)}
+        disabled={!unknown && (blocked || Boolean(blocker) || (!isPickup && !address) || !preview)}
+        onSubmit={() => (unknown ? send(unknown.input, unknown.storeName, cart.branch.id) : void placeOrder(cart))}
+      />
     </div>
+  );
+}
+
+function Footer({
+  busy,
+  label,
+  amount = null,
+  unknown,
+  disabled = false,
+  onSubmit,
+}: {
+  busy: boolean;
+  label: string;
+  amount?: string | null;
+  unknown: boolean;
+  disabled?: boolean;
+  onSubmit: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 -mx-4 rounded-t-[24px] border-t border-line bg-surface px-4 pt-3 pb-3 shadow-[0_-8px_20px_-12px_rgba(11,42,28,0.25)] max-lg:pb-7 lg:bottom-0">
+      <button
+        type="button"
+        className="btn-primary min-h-[52px] w-full text-base"
+        disabled={busy || disabled}
+        aria-busy={busy}
+        onClick={onSubmit}
+      >
+        {busy ? <Spinner className="size-4" /> : null}
+        <span>{label}</span>
+        {amount ? <span>{amount}</span> : null}
+      </button>
+      {unknown ? (
+        <Link to="/orders" className="btn-secondary mt-2 w-full">
+          {t('ordersTitle')}
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
+function NoticeCard({
+  icon,
+  title,
+  body,
+  error,
+  children,
+}: {
+  icon: IconName;
+  title: string;
+  body: string;
+  error?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section role="alert" className="card flex items-start gap-3 rounded-[20px] p-4">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-gold/15 text-gold">
+        <Icon name={icon} className="size-5" />
+      </span>
+      <div className="text-sm">
+        <p className="font-bold">{title}</p>
+        {error ? <p className="text-danger">{error}</p> : null}
+        <p className="text-muted">{body}</p>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** The answer never arrived: the order may exist. The same request is repeated, never a new one. */
+function UnknownCard() {
+  const { t } = useTranslation();
+  return <NoticeCard icon="info" title={t('checkoutUnknownTitle')} body={t('checkoutUnknownBody')} />;
+}
+
+/** The management has blocked new orders for this account (`me.can_place_orders`). */
+function OrderingBlockedBanner() {
+  const { t } = useTranslation();
+  return (
+    <section role="alert" className="rounded-[20px] border border-danger/35 bg-danger/10 p-4">
+      <h2 className="flex items-center gap-2 text-[15px] font-bold">
+        <Icon name="info" className="size-5 text-danger" />
+        {t('orderingBlockedTitle')}
+      </h2>
+      <p className="mt-1 text-[13px] text-muted">{t('orderingBlockedBody')}</p>
+      <SupportContactsCard compact />
+    </section>
+  );
+}
+
+function ReviewLine({
+  name,
+  imageUrl,
+  thumbUrl,
+  icon,
+  options = '',
+  quantity,
+  unit,
+  total,
+  children,
+}: {
+  name: string;
+  imageUrl: string | null;
+  thumbUrl?: string | null | undefined;
+  icon: IconName;
+  options?: string;
+  quantity: number;
+  unit: string | null;
+  total: string | null;
+  children?: ReactNode;
+}) {
+  return (
+    <li className="mt-2 flex items-center gap-3">
+      <Img src={imageUrl} thumb={thumbUrl ?? null} alt="" icon={icon} className="size-12 shrink-0 rounded-[12px]" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-bold break-words">{name}</p>
+        {options ? <p className="text-[13px] text-accent">{options}</p> : null}
+        {quantity > 1 ? (
+          <p dir="ltr" className="text-[13px] text-muted rtl:text-right">
+            {unit ? `${quantity} × ${unit}` : `×${quantity}`}
+          </p>
+        ) : null}
+        {children}
+      </div>
+      {total ? <span className="shrink-0 text-sm font-bold">{total}</span> : null}
+    </li>
   );
 }
 

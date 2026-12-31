@@ -1,9 +1,13 @@
 import { SupportContactsCard } from './SupportContacts';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/shared/api/errors';
-import { Img } from '@/shared/ui/kit';
+import { useAuth } from '@/shared/auth/AuthProvider';
+import { formatDate } from '@/shared/format/format';
+import { currentLanguage } from '@/shared/i18n';
+import { Icon } from '@/shared/ui/Icon';
+import { Img, PageHeader } from '@/shared/ui/kit';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
-import { type MediaCredit, useFaqs, useMediaCredits, usePrivacy, useTerms } from './api';
+import { type MediaCredit, type Terms, useFaqs, useMediaCredits, usePrivacy, useTerms } from './api';
 
 function errorMessage(error: unknown, t: (k: string) => string): string {
   if (isApiError(error) && error.kind === 'network') return t('errorNetwork');
@@ -21,15 +25,35 @@ function Loading() {
   );
 }
 
+/** The app's green header; signed in, the arrow goes back to the account. */
+export function ContentHeader({ title, eyebrow }: { title: string; eyebrow?: string }) {
+  const { status } = useAuth();
+  return <PageHeader title={title} eyebrow={eyebrow} back={status === 'authenticated' ? '/account' : undefined} />;
+}
+
+/** One published text: its title, its date and the text itself (always plain text, never HTML). */
+function PublishedText({ page }: { page: Terms }) {
+  const { t } = useTranslation();
+  return (
+    <div className="card relative -mt-10 rounded-[20px] p-5">
+      <h2 className="text-lg font-bold">{page.title}</h2>
+      {page.published_at ? (
+        <p className="mt-0.5 text-xs text-muted">
+          {t('contentUpdatedOn', { date: formatDate(page.published_at, currentLanguage()) })}
+        </p>
+      ) : null}
+      <div className="mt-3 leading-relaxed break-words whitespace-pre-line">{page.body}</div>
+    </div>
+  );
+}
+
 /** Text is rendered as plain text (never as HTML). */
 export function TermsPage() {
   const { t } = useTranslation();
   const query = useTerms();
   return (
-    <article aria-labelledby="page-title" className="mx-auto max-w-3xl">
-      <h1 id="page-title" className="text-2xl font-bold">
-        {query.data?.title ?? t('contentTermsTitle')}
-      </h1>
+    <article className="mx-auto max-w-3xl">
+      <ContentHeader title={t('contentTermsTitle')} />
       {query.isPending ? <Loading /> : null}
       {query.isError ? (
         <ErrorState message={errorMessage(query.error, t)} onRetry={() => void query.refetch()} />
@@ -37,9 +61,7 @@ export function TermsPage() {
       {query.isSuccess && query.data === null ? (
         <EmptyState title={t('contentTermsEmptyTitle')} body={t('contentEmptyBody')} />
       ) : null}
-      {query.data ? (
-        <div className="card mt-6 p-6 leading-relaxed break-words whitespace-pre-line">{query.data.body}</div>
-      ) : null}
+      {query.data ? <PublishedText page={query.data} /> : null}
     </article>
   );
 }
@@ -49,10 +71,8 @@ export function PrivacyPolicyPage() {
   const { t } = useTranslation();
   const query = usePrivacy();
   return (
-    <article aria-labelledby="page-title" className="mx-auto max-w-3xl">
-      <h1 id="page-title" className="text-2xl font-bold">
-        {query.data?.title ?? t('privacyTitle')}
-      </h1>
+    <article className="mx-auto max-w-3xl">
+      <ContentHeader title={t('privacyTitle')} />
       {query.isPending ? <Loading /> : null}
       {query.isError ? (
         <ErrorState message={errorMessage(query.error, t)} onRetry={() => void query.refetch()} />
@@ -60,9 +80,7 @@ export function PrivacyPolicyPage() {
       {query.isSuccess && query.data === null ? (
         <EmptyState title={t('privacyEmptyTitle')} body={t('contentEmptyBody')} />
       ) : null}
-      {query.data ? (
-        <div className="card mt-6 p-6 leading-relaxed break-words whitespace-pre-line">{query.data.body}</div>
-      ) : null}
+      {query.data ? <PublishedText page={query.data} /> : null}
     </article>
   );
 }
@@ -71,10 +89,8 @@ export function FaqPage() {
   const { t } = useTranslation();
   const query = useFaqs();
   return (
-    <section aria-labelledby="page-title" className="mx-auto max-w-3xl">
-      <h1 id="page-title" className="text-2xl font-bold">
-        {t('contentFaqTitle')}
-      </h1>
+    <section className="mx-auto max-w-3xl">
+      <ContentHeader title={t('contentFaqTitle')} />
       {query.isPending ? <Loading /> : null}
       {query.isError ? (
         <ErrorState message={errorMessage(query.error, t)} onRetry={() => void query.refetch()} />
@@ -83,10 +99,16 @@ export function FaqPage() {
         <EmptyState title={t('contentFaqEmptyTitle')} body={t('contentEmptyBody')} />
       ) : null}
       {query.isSuccess && query.data.length > 0 ? (
-        <div className="mt-6 flex flex-col gap-3">
+        <div className="relative -mt-10 flex flex-col gap-2">
           {query.data.map((faq) => (
-            <details key={faq.id} className="card group p-4">
-              <summary className="cursor-pointer font-semibold">{faq.question}</summary>
+            <details key={faq.id} className="card group rounded-[20px] p-4">
+              <summary className="flex cursor-pointer list-none items-center gap-3 font-semibold [&::-webkit-details-marker]:hidden">
+                <span className="flex-1">{faq.question}</span>
+                <Icon
+                  name="chevron"
+                  className="size-4 text-muted rotate-90 group-open:-rotate-90 rtl:-rotate-90 rtl:group-open:rotate-90"
+                />
+              </summary>
               <p className="mt-2 whitespace-pre-line text-muted">{faq.answer}</p>
             </details>
           ))}
@@ -141,10 +163,8 @@ export function CreditsPage() {
   const { t } = useTranslation();
   const query = useMediaCredits();
   return (
-    <section aria-labelledby="page-title" className="mx-auto max-w-3xl">
-      <h1 id="page-title" className="text-2xl font-bold">
-        {t('creditsTitle')}
-      </h1>
+    <section className="mx-auto max-w-3xl">
+      <ContentHeader title={t('creditsTitle')} />
       <p className="mt-2 text-muted">{t('creditsIntro')}</p>
       {query.isPending ? <Loading /> : null}
       {query.isError ? (

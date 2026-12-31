@@ -20,6 +20,8 @@ const PAGES: Array<[string, RegExp]> = [
   ['/stores/1/products/1', /.+/],
   ['/search?q=sh', /.+/],
   ['/offers', /.+/],
+  ['/restaurant-offers', /.+/],
+  ['/stores/1/packages/11', /.+/],
   ['/favorites', /.+/],
   ['/cart', /.+/],
   ['/checkout/1', /.+/],
@@ -33,6 +35,9 @@ const PAGES: Array<[string, RegExp]> = [
   ['/wallet', /.+/],
   ['/plus', /.+/],
   ['/notifications', /.+/],
+  ['/contact', /963944111222/],
+  ['/plus/request', /.+/],
+  ['/delete-account', /.+/],
 ];
 
 for (const language of ['ar', 'en'] as const) {
@@ -63,7 +68,7 @@ test('checkout sends one Idempotency-Key with the CSRF header and opens the orde
   expect(writes).toHaveLength(1);
   expect(writes[0]?.headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
   expect(writes[0]?.headers['x-csrf-token']).toBe('e2e');
-  expect(writes[0]?.body).toEqual({ address_id: 1, use_free_delivery: true });
+  expect(writes[0]?.body).toEqual({ address_id: 1, use_free_delivery: true, expected_total: '585.00' });
   expect(unexpected).toEqual([]);
 });
 
@@ -79,7 +84,11 @@ for (const language of ['ar', 'en'] as const) {
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/co-${language}.png`, fullPage: true });
     await page.getByRole('button', { name: language === 'ar' ? /أرسل|تأكيد|اطلب/ : /^Place order/ }).click();
     await expect(page).toHaveURL(/\/order-placed\/\d+$/);
-    expect(writes[0]?.body).toEqual({ fulfillment_method: 'pickup', pickup_branch_id: 1 });
+    expect(writes[0]?.body).toEqual({
+      fulfillment_method: 'pickup',
+      pickup_branch_id: 1,
+      expected_total: '600.00',
+    });
     await page.goto('/orders/90');
     await expect(page.getByTestId('pickup-code')).toHaveText('482913');
     await checkPage(page);

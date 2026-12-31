@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { http } from '@/app/api';
+import { useMe } from './api';
 import { useAuth } from '@/shared/auth/AuthProvider';
 import { currentLanguage } from '@/shared/i18n';
 import { Icon } from '@/shared/ui/Icon';
-import { useErrorMessage } from '@/shared/ui/kit';
+import { PageHeader, useErrorMessage } from '@/shared/ui/kit';
 import { PageSpinner, Spinner } from '@/shared/ui/states';
 
 interface DeletionResult {
@@ -28,6 +29,9 @@ export function DeleteAccountPage() {
   const errorMessage = useErrorMessage();
   const [confirmed, setConfirmed] = useState(false);
   const [done, setDone] = useState<DeletionResult | null>(null);
+  // How long a deleted account can be restored, as the server says it for this customer.
+  const me = useMe();
+  const recoveryDays = me.data?.recovery_days;
   const remove = useMutation({
     mutationFn: () => http.delete<DeletionResult>('me'),
     onSuccess: async (result) => {
@@ -44,11 +48,9 @@ export function DeleteAccountPage() {
     : null;
 
   return (
-    <article aria-labelledby="page-title" className="mx-auto max-w-2xl">
-      <h1 id="page-title" className="text-2xl font-bold">
-        {t('deleteAccountTitle')}
-      </h1>
-      <p className="mt-2 text-muted">{t('deleteAccountIntro')}</p>
+    <article className="mx-auto max-w-2xl">
+      <PageHeader title={t('deleteAccount')} back={status === 'authenticated' ? '/account/settings' : undefined} />
+      <p className="text-muted">{t('deleteAccountIntro')}</p>
 
       <section className="card mt-5 p-5" aria-labelledby="what-happens">
         <h2 id="what-happens" className="font-bold">
@@ -56,7 +58,7 @@ export function DeleteAccountPage() {
         </h2>
         <ul className="mt-2 list-disc space-y-1 ps-5 text-sm leading-relaxed">
           <li>{t('deleteAccountPointDeactivated')}</li>
-          <li>{t('deleteAccountPointRecovery')}</li>
+          <li>{recoveryDays ? t('deleteAccountRecovery', { days: recoveryDays }) : t('deleteAccountPointRecovery')}</li>
           <li>{t('deleteAccountPointDeleted')}</li>
           <li>{t('deleteAccountPointKept')}</li>
           <li>{t('deleteAccountPointWallet')}</li>

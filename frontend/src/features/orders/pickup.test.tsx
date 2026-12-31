@@ -5,7 +5,7 @@ import type { Cart, Order, OrderPickup } from '@/shared/api/types';
 import { customerHandlers, fixtures } from '@/test/fixtures';
 import { renderApp } from '@/test/render';
 import { authenticatedSession, ok, server } from '@/test/server';
-import { cartBlocker, defaultMethod, quotedTotal } from '../cart/api';
+import { cartBlocker, defaultMethod, onlyPickupPossible, quotedTotal } from '../cart/api';
 import { minutesLeft } from './PickupCard';
 
 beforeEach(() => server.use(authenticatedSession, ...customerHandlers));
@@ -105,16 +105,24 @@ describe('self-pickup checkout', () => {
     expect(screen.queryByText('Delivery fee')).not.toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Place order/ }));
-    await waitFor(() => expect(bodies).toEqual([{ fulfillment_method: 'pickup', pickup_branch_id: cart.branch.id }]));
+    await waitFor(() =>
+      expect(bodies).toEqual([
+        { fulfillment_method: 'pickup', pickup_branch_id: cart.branch.id, expected_total: '600.00' },
+      ]),
+    );
   });
 
-  it('works without any address and outside the delivery area', async () => {
+  it('suggests it without any address and outside the delivery area, and never switches silently', async () => {
+    const user = userEvent.setup();
     const cart = pickupCart();
     if (cart.preview) cart.preview.delivery_covered = false;
     serve(cart);
     server.use(http.get(api('context'), () => ok({ ...fixtures.context, selected_address: null })));
     renderApp('/checkout/1', 'en');
-    expect(await screen.findByRole('radio', { name: 'Pick up from the restaurant' })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: 'Deliver to my address' })).toBeChecked();
+    expect(screen.getByRole('button', { name: /^Place order/ })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Pick up from the restaurant' }));
+    expect(screen.getByRole('radio', { name: 'Pick up from the restaurant' })).toBeChecked();
     expect(screen.getByRole('button', { name: /^Place order/ })).toBeEnabled();
   });
 
@@ -128,10 +136,10 @@ describe('self-pickup checkout', () => {
     const cart = pickupCart();
     expect([defaultMethod(cart), quotedTotal(cart, true, 'pickup')]).toEqual(['delivery', '600.00']);
     if (cart.preview) cart.preview.delivery_covered = false;
-    expect([cartBlocker(cart), cartBlocker(cart, 'pickup'), defaultMethod(cart)]).toEqual([
+    expect([cartBlocker(cart), cartBlocker(cart, 'pickup'), onlyPickupPossible(cart)]).toEqual([
       'notCovered',
       null,
-      'pickup',
+      true,
     ]);
     const deliveryOnly = pickupCart(['delivery']);
     expect(cartBlocker(deliveryOnly, 'pickup')).toBe('issue');
@@ -143,8 +151,8 @@ describe('self-pickup order', () => {
     server.use(http.get(api('orders/32'), () => ok({ order: pickupOrder() })));
     renderApp('/orders/32', 'en');
     expect(await screen.findByTestId('pickup-code')).toHaveTextContent('482913');
-    expect(screen.getByText(/To pay at the restaurant/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open map' })).toHaveAttribute(
+    expect(screen.getByText(/^Pay .* at the restaurant$/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in maps' })).toHaveAttribute(
       'href',
       'https://www.google.com/maps/search/?api=1&query=33.49,36.29',
     );
@@ -172,7 +180,7 @@ describe('self-pickup order', () => {
       ),
     );
     renderApp('/orders/32', 'en');
-    expect(await screen.findByText('Pickup location')).toBeInTheDocument();
+    expect(await screen.findByText('Pickup place')).toBeInTheDocument();
     expect(screen.queryByTestId('pickup-code')).not.toBeInTheDocument();
   });
 

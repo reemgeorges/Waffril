@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { RouteObject } from 'react-router';
 import { AccountPage, ProfilePage, SettingsPage } from '@/features/account/AccountPages';
+import { ContactPage } from '@/features/content/ContactPage';
 import { DeleteAccountPage } from '@/features/account/DeleteAccountPage';
 import { AddressesPage } from '@/features/addresses/AddressesPage';
 import { LoginPage } from '@/features/auth/LoginPage';
@@ -17,6 +18,7 @@ import {
 } from '@/features/catalog/pages';
 import { StorePage } from '@/features/catalog/StorePage';
 import { CreditsPage, FaqPage, PrivacyPolicyPage, TermsPage } from '@/features/content/ContentPages';
+import { PackagePage, RestaurantOffersPage } from '@/features/catalog/packages';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { RatingPage } from '@/features/orders/RatingPage';
 import { TrackingPage } from '@/features/orders/TrackingPage';
@@ -53,6 +55,7 @@ export const routes: RouteObject[] = [
       { path: 'login', element: <LoginPage /> },
       { path: 'terms', element: <TermsPage /> },
       { path: 'faq', element: <FaqPage /> },
+      { path: 'contact', element: <ContactPage /> },
       { path: 'credits', element: <CreditsPage /> },
       // 2026-12-24 (phase 5): public pages required by Google Play.
       { path: 'privacy-policy', element: <PrivacyPolicyPage /> },
@@ -61,6 +64,8 @@ export const routes: RouteObject[] = [
       secured('stores', <StoresPage />),
       secured('stores/:branchId', <StorePage />),
       secured('stores/:branchId/products/:productId', <ProductPage />),
+      secured('stores/:branchId/packages/:packageId', <PackagePage />),
+      secured('restaurant-offers', <RestaurantOffersPage />),
       secured('search', <SearchPage />),
       secured('offers', <OffersPage />),
       secured('favorites', <FavoritesPage />),

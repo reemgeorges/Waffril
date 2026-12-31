@@ -2,6 +2,7 @@ import { DirectionProvider } from '@radix-ui/react-direction';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
+import { eraseAttempts } from '@/features/cart/attempts';
 import { AuthProvider } from '@/shared/auth/AuthProvider';
 import { directionOf, i18n, isLanguage } from '@/shared/i18n';
 import { RealtimeProvider } from '@/shared/realtime/RealtimeProvider';
@@ -21,7 +22,12 @@ export function Providers({ queryClient, children }: { queryClient: QueryClient;
       <Direction>
         <ThemeProvider>
           <QueryClientProvider client={queryClient}>
-            <AuthProvider client={authClient} queryKey={SESSION_QUERY_KEY} subscribeUnauthorized={onUnauthorized}>
+            <AuthProvider
+              client={authClient}
+              queryKey={SESSION_QUERY_KEY}
+              subscribeUnauthorized={onUnauthorized}
+              onLogout={eraseAttempts}
+            >
               <ToastProvider>
                 <RealtimeProvider>{children}</RealtimeProvider>
               </ToastProvider>

@@ -54,3 +54,10 @@ export function notificationTarget(n: AppNotification): string | null {
   if (event.startsWith('plus.')) return '/plus';
   return null;
 }
+
+/** Which icon a notification carries, as in the app: an order, PLUS, or anything else. */
+export function notificationKind(n: AppNotification): 'order' | 'plus' | 'general' {
+  const event = n.event ?? '';
+  if (n.references?.order_id || event.startsWith('order.')) return 'order';
+  return event.startsWith('plus.') || (n.type ?? '').includes('plus') ? 'plus' : 'general';
+}

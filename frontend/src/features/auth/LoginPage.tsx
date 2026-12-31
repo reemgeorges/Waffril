@@ -14,6 +14,9 @@ import { safeNext } from '@/shared/auth/safe-next';
 import { durationLabel, ltr } from '@/shared/format/format';
 import { currentLanguage } from '@/shared/i18n';
 import { normalizeSyrianMobile } from '@/shared/phone/normalize';
+import { supportNumbers, useSupportContacts } from '@/features/content/api';
+import { safeWhatsappUrl } from '@/features/plus/api';
+import { WhatsappMark } from '@/shared/ui/WhatsappMark';
 import { SupportContactsCard } from '@/features/content/SupportContacts';
 import { ConfirmDialog } from '@/shared/ui/Dialog';
 import { TextField } from '@/shared/ui/Field';
@@ -193,25 +196,27 @@ function PhoneStep({ onSent }: { onSent: (phone: string, purpose: Purpose, r: Ot
         <span id="phone-label" className="text-sm font-semibold">
           {t('phoneHint')}
         </span>
-        <div dir="ltr" className="flex gap-2">
+        {/* One field, as in the app: the flag and the fixed code, a line, then the number. */}
+        <div dir="ltr" className="input flex items-center gap-0 p-0 focus-within:outline-3 focus-within:outline-gold">
           <span
-            className="input flex w-auto shrink-0 items-center px-3 font-semibold"
+            className="flex shrink-0 items-center gap-2 border-line px-3 font-semibold border-e"
             aria-label={t('countryName', { code: 'SY' })}
           >
+            <SyriaFlag />
             {`+${SYRIA_DIAL_CODE}`}
           </span>
           <input
             aria-labelledby="phone-label"
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? 'phone-error' : undefined}
-            className="input min-w-0 flex-1"
+            className="min-h-11 min-w-0 flex-1 bg-transparent px-3 outline-none"
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
             dir="ltr"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="09xx xxx xxx"
+            placeholder={t('phonePlaceholder')}
           />
         </div>
         {error ? (
@@ -222,7 +227,7 @@ function PhoneStep({ onSent }: { onSent: (phone: string, purpose: Purpose, r: Ot
       </div>
       <button type="submit" className="btn-primary" disabled={busy} aria-busy={busy}>
         {busy ? <Spinner className="size-4" /> : null}
-        {t('loginSubmit')}
+        {busy ? t('authSending') : t('loginSubmit')}
       </button>
       <SupportContactsCard compact />
     </form>
@@ -374,7 +379,7 @@ function OtpStep({
       </div>
       <button type="submit" className="btn-primary" disabled={busy || expired} aria-busy={busy}>
         {busy ? <Spinner className="size-4" /> : null}
-        {t('otpSubmit')}
+        {busy ? t('authVerifying') : t('otpSubmit')}
       </button>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <button type="button" className="btn-ghost text-accent" onClick={onChangeNumber}>
@@ -390,6 +395,7 @@ function OtpStep({
           </button>
         )}
       </div>
+      <OtpHelp phone={step.phone} />
       <ConfirmDialog
         open={recoveryOffer}
         onOpenChange={setRecoveryOffer}
@@ -464,9 +470,59 @@ function RegisterStep({ next, onRestart }: { next: string; onRestart: () => void
       ) : null}
       <button type="submit" className="btn-primary" disabled={busy} aria-busy={busy}>
         {busy ? <Spinner className="size-4" /> : null}
-        {expired ? t('verifyAgain') : t('registerSubmit')}
+        {busy ? t('authSavingProfile') : expired ? t('verifyAgain') : t('registerSubmit')}
       </button>
     </form>
+  );
+}
+
+/** The app's delay before the help appears: most codes arrive sooner. */
+const HELP_DELAY_MS = 15_000;
+
+/** "Didn't receive the code?": a WhatsApp chat with support naming the number, never a code. */
+function OtpHelp({ phone }: { phone: string }) {
+  const { t } = useTranslation();
+  const support = useSupportContacts();
+  const [due, setDue] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setDue(true), HELP_DELAY_MS);
+    return () => clearTimeout(id);
+  }, []);
+  const chat = support.data
+    ? supportNumbers(support.data)
+        .map((n) => safeWhatsappUrl(n.whatsapp_url))
+        .find(Boolean)
+    : null;
+  if (!due || !chat) return null;
+  const url = new URL(chat);
+  url.searchParams.set('text', t('otpSupportMessage', { phone }));
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-x-2 border-t border-line pt-3 text-sm">
+      <span className="text-muted">{t('otpSupportQuestion')}</span>
+      <a
+        href={url.toString()}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline"
+      >
+        <WhatsappMark className="size-5" />
+        {t('otpSupportAction')}
+      </a>
+    </div>
+  );
+}
+
+function SyriaFlag() {
+  const star = 'm0-2.4.6 1.7h1.8L.9.4l.6 1.8L0 1.1l-1.5 1.1.6-1.8L-2.4-.7h1.8z';
+  return (
+    <svg aria-hidden="true" viewBox="0 0 30 20" className="h-[18px] w-[27px] rounded-[3px]">
+      <rect width="30" height="20" fill="#fff" />
+      <rect width="30" height="6.7" fill="#007a3d" />
+      <rect y="13.3" width="30" height="6.7" fill="#000" />
+      {[8, 15, 22].map((x) => (
+        <path key={x} d={star} transform={`translate(${x} 10)`} fill="#ce1126" />
+      ))}
+    </svg>
   );
 }
 

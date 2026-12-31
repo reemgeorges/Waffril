@@ -54,7 +54,7 @@ export function OrderPlacedPage() {
             </div>
           )}
         </section>
-        {o.pickup ? <PickupCards pickup={o.pickup} /> : null}
+        {o.pickup ? <PickupCards order={o} /> : null}
 
         <section className="card rounded-[20px] p-3">
           <div className="mb-1 flex items-center gap-2">

@@ -8,11 +8,9 @@ import { getCsrfToken } from '../auth/auth-client';
 import { useAuth } from '../auth/AuthProvider';
 import {
   Deduper,
-  locationKey,
   NOTIFICATION_EVENT,
   pickupKey,
   statusKey,
-  type DriverLocationEvent,
   type NotificationCreatedEvent,
   type PickupChangedEvent,
   type StatusChangedEvent,
@@ -39,7 +37,6 @@ interface ReverbConfig {
 
 interface OrderHandlers {
   onStatus?: (e: StatusChangedEvent) => void;
-  onLocation?: (e: DriverLocationEvent) => void;
 }
 
 interface RealtimeValue {
@@ -178,15 +175,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         if (!dedupe.current.first(`order-ch:${statusKey(e)}`)) return;
         handlers.onStatus?.(e);
       };
-      const onLocation = (e: DriverLocationEvent) => {
-        if (!dedupe.current.first(locationKey(orderId, e))) return;
-        handlers.onLocation?.(e);
-      };
       channel.bind('order.status_changed', onStatus);
-      channel.bind('driver.location', onLocation);
       return () => {
         channel.unbind('order.status_changed', onStatus);
-        channel.unbind('driver.location', onLocation);
         pusher.unsubscribe(name);
       };
     },
