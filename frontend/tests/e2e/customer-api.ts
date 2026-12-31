@@ -166,6 +166,14 @@ export async function mockCustomer(page: Page, { pickup = false } = {}) {
       if (path === 'content/terms' || path === 'content/privacy') return route.fulfill({ status: 404, json: notFound });
       if (pickup && path === 'carts') return route.fulfill({ json: envelope({ carts: [pickupCart] }) });
       if (pickup && /^carts\/\d+$/.test(path)) return route.fulfill({ json: envelope({ cart: pickupCart }) });
+      if (path === 'orders') {
+        // The server lists by scope; the mock does the same with the captured orders.
+        const scope = new URL(request.url()).searchParams.get('scope');
+        const data = load('orders') as { orders: { status: string }[] };
+        const finished = (o: { status: string }) => ['delivered', 'cancelled'].includes(o.status);
+        const list = data.orders.filter((o) => (scope === 'all' ? true : finished(o) === (scope === 'previous')));
+        return route.fulfill({ json: envelope({ ...data, orders: list }) });
+      }
       const match = GET.find(([re]) => re.test(path));
       if (match) return route.fulfill({ json: envelope(match[1]()) });
     } else if (request.method() === 'POST' && /^carts\/\d+\/checkout$/.test(path)) {
