@@ -87,7 +87,7 @@ class DriverSettlementRequestTest extends AdminPanelTestCase
     {
         $first = $this->ask()->assertOk()
             ->assertJsonPath('data.outcome', 'completed_automatically')
-            ->assertJsonPath('data.message', 'تمت التسوية تلقائياً، لا توجد مبالغ مالية مستحقة.')
+            ->assertJsonPath('data.message', 'تمت التسوية تلقائياً، لا توجد مبالغ مالية مستحقة')
             ->assertJsonPath('data.unresolved', [])
             ->assertJsonPath('data.settlements.0.status', 'settled')
             ->assertJsonPath('data.settlements.0.completed_automatically', true)
@@ -134,7 +134,7 @@ class DriverSettlementRequestTest extends AdminPanelTestCase
     {
         $this->complete($this->assigned(), '6', '9');
         foreach ([1, 2] as $attempt) {
-            $this->ask()->assertOk()->assertJsonPath('data.outcome', 'pending_review')->assertJsonPath('data.message', 'تم إرسال طلب التسوية إلى الإدارة للمراجعة.')
+            $this->ask()->assertOk()->assertJsonPath('data.outcome', 'pending_review')->assertJsonPath('data.message', 'تم إرسال طلب التسوية إلى الإدارة للمراجعة')
                 ->assertJsonPath('data.settlements.0.remaining_amount', '3.00')->assertJsonPath('data.settlements.0.settled_at', null);
         }
         $row = DriverCashSettlement::query()->sole();

@@ -420,6 +420,6 @@ class DriverApiTest extends TestCase
     {
         $this->withHeaders(['Accept-Language' => 'ar'])
             ->postJson('/api/v1/driver/login', ['phone' => DemoPeopleSeeder::driver(1)->phone, 'password' => 'wrong-password'])
-            ->assertStatus(401)->assertJsonPath('error', 'رقم الهاتف أو كلمة المرور غير صحيحة.');
+            ->assertStatus(401)->assertJsonPath('error', 'رقم الهاتف أو كلمة المرور غير صحيحة');
     }
 }

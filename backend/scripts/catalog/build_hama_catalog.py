@@ -237,7 +237,7 @@ for s in sorted(stores, key=lambda s: s["key"]):
     cat_ar = CATEGORIES[s["categories"][0]][0]; cat_en = CATEGORIES[s["categories"][0]][1].lower()
     where_ar = f" في {s['neighbourhood_ar']}" if s["neighbourhood_ar"] else ""
     where_en = f" in {s['neighbourhood_en']}" if s["neighbourhood_en"] else ""
-    s["description_ar"] = f"{cat_ar}{where_ar}، حماة."
+    s["description_ar"] = f"{cat_ar}{where_ar}، حماة"
     s["description_en"] = f"{CATEGORIES[s['categories'][0]][1]}{where_en}, Hama."
     s["images"] = []          # no photo with usage rights was found (see report)
     s["products"] = []        # no published menu or prices were found (see report)

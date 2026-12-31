@@ -454,7 +454,7 @@ class DriverTripTest extends AdminPanelTestCase
         $token = $this->token();
         $refused = fn (int $count) => $this->withToken($token)->withHeaders(['Accept-Language' => 'ar'])->postJson('/api/v1/driver/trip/return', $this->fix(33.5))
             ->assertStatus(409)->assertJsonPath('error_code', 'orders_open')->assertJsonPath('data.unfinished_orders', $count)
-            ->assertJsonPath('error', 'لديك طلبات لم يتم إكمالها بعد. يرجى إكمال جميع طلباتك قبل العودة إلى المكتب.');
+            ->assertJsonPath('error', 'لديك طلبات لم يتم إكمالها بعد. يرجى إكمال جميع طلباتك قبل العودة إلى المكتب');
         $calls = $this->osrmCalls;
         $refused(3);
         $this->deliver($first);

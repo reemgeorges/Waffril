@@ -53,7 +53,7 @@ class CurrencyRedenominationResource extends AdminResource
     {
         return $table
             ->description(fn () => CurrencyRedenominationService::enabled()
-                ? __('admin.redenomination.base_not_denomination').' '.__('admin.redenomination.notice')
+                ? __('admin.redenomination.base_not_denomination').__('messages.sentence_separator').__('admin.redenomination.notice')
                 : __('admin.currencies.redenomination_unavailable'))
             ->modifyQueryUsing(fn ($query) => $query->with(['fromCurrency', 'toCurrency']))
             ->columns([

@@ -12,5 +12,5 @@
             <div class="border-t pt-2 dark:border-gray-700">{{ $row->name }} (#{{ $row->driver_id }}) — <b dir="ltr">{{ $km($row->to_pickup_m + $row->to_customer_m) }}</b></div>
         @endforeach
     @endif
-    <p class="text-gray-500 dark:text-gray-400">{{ __('driver_movement.notice') }} {{ __('driver_movement.shared_notice') }}</p>
+    <p class="text-gray-500 dark:text-gray-400">{{ __('driver_movement.notice').__('messages.sentence_separator').__('driver_movement.shared_notice') }}</p>
 </div>

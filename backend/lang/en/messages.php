@@ -6,6 +6,8 @@
  * before this file existed.
  */
 return [
+    // Between two messages shown one after the other (Arabic messages carry no closing full stop).
+    'sentence_separator' => ' ',
     // WAFFRLI (2026-11-04): general errors (shared exception handler) and legacy starter keys.
     'unauthenticated' => 'Please sign in to continue.',
     'need_login' => 'Please sign in to continue.',

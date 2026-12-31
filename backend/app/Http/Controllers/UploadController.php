@@ -33,23 +33,23 @@ class UploadController extends Controller
 
                         ];
                         if (!in_array($value->getMimeType(), $allowedMime)) {
-                            $fail('الملف يجب أن يكون صورة أو فيديو بصيغة مدعومة.');
+                            $fail('الملف يجب أن يكون صورة أو فيديو بصيغة مدعومة');
                         }
                     }
                 ]
             ];
 
             $messages = [
-                'file.required' => 'يرجى اختيار ملف للرفع.',
-                'file.file'     => 'الملف المرفوع غير صالح.',
-                'file.max'      => 'حجم الملف يجب ألا يتجاوز 50 ميجابايت.',
+                'file.required' => 'يرجى اختيار ملف للرفع',
+                'file.file'     => 'الملف المرفوع غير صالح',
+                'file.max'      => 'حجم الملف يجب ألا يتجاوز 50 ميجابايت',
             ];
 
             $request->validate($rules, $messages);
 
 
             if (! preg_match('/^[A-Za-z0-9_-]+$/', $folder)) {
-                return $this->requiredField('اسم المجلد غير صالح. يجب أن يحتوي على حروف أو أرقام أو شرطة سفلية أو وسطية فقط.');
+                return $this->requiredField('اسم المجلد غير صالح. يجب أن يحتوي على حروف أو أرقام أو شرطة سفلية أو وسطية فقط');
             }
 
 
@@ -93,19 +93,19 @@ class UploadController extends Controller
 
                         $detected = $value->getMimeType();
                         if (! in_array($detected, $allowed, true)) {
-                            $fail('أحد الملفات ليس صورة/فيديو بصيغة مدعومة. الصيغ المسموحة: JPEG, PNG, GIF, WEBP, MP4, MOV, AVI, MKV, WEBM.');
+                            $fail('أحد الملفات ليس صورة/فيديو بصيغة مدعومة. الصيغ المسموحة: JPEG, PNG, GIF, WEBP, MP4, MOV, AVI, MKV, WEBM');
                         }
                     },
                 ],
             ];
 
             $messages = [
-                'files.required' => 'يرجى اختيار ملف واحد على الأقل.',
-                'files.array'    => 'هيكلية الملفات غير صحيحة، يجب إرسالها كمصفوفة.',
-                'files.min'      => 'يجب رفع ملف واحد على الأقل.',
-                'files.*.required' => 'أحد عناصر الملفات مفقود.',
-                'files.*.file'     => 'أحد العناصر ليس ملفاً صالحاً.',
-                'files.*.max'      => 'أحد الملفات يتجاوز الحد الأقصى 50 ميجابايت.',
+                'files.required' => 'يرجى اختيار ملف واحد على الأقل',
+                'files.array'    => 'هيكلية الملفات غير صحيحة، يجب إرسالها كمصفوفة',
+                'files.min'      => 'يجب رفع ملف واحد على الأقل',
+                'files.*.required' => 'أحد عناصر الملفات مفقود',
+                'files.*.file'     => 'أحد العناصر ليس ملفاً صالحاً',
+                'files.*.max'      => 'أحد الملفات يتجاوز الحد الأقصى 50 ميجابايت',
             ];
 
 
@@ -113,13 +113,13 @@ class UploadController extends Controller
             if ($validator->fails()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'فشل التحقق من صحة الملفات.',
+                    'message' => 'فشل التحقق من صحة الملفات',
                     'errors'  => $validator->errors(),
                 ], 422);
             }
 
             if (! preg_match('/^[A-Za-z0-9_-]+$/', $folder)) {
-                return $this->requiredField('اسم المجلد غير صالح. مسموح فقط الحروف والأرقام والشرطة (-) والشرطة السفلية (_).');
+                return $this->requiredField('اسم المجلد غير صالح. مسموح فقط الحروف والأرقام والشرطة (-) والشرطة السفلية (_)');
             }
 
             $disk  = 'public';

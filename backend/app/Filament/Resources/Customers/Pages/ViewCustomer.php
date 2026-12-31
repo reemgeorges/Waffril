@@ -58,7 +58,7 @@ class ViewCustomer extends ViewRecord
             Action::make('anonymize')->label(__('admin.customers.anonymize'))->icon('heroicon-o-user-minus')->color('danger')
                 ->visible(fn (User $record) => $record->trashed() && ! $record->anonymized_at && AdminPermissions::currentAllows('customers.anonymize'))
                 ->disabled(fn (User $record) => $service()->anonymizationBlockers($record) !== [])
-                ->tooltip(fn (User $record) => implode(' ', $service()->anonymizationBlockers($record)) ?: null)
+                ->tooltip(fn (User $record) => implode(__('messages.sentence_separator'), $service()->anonymizationBlockers($record)) ?: null)
                 ->requiresConfirmation()
                 ->modalDescription(__('admin.customers.anonymize_warning'))
                 ->action(fn (User $record) => BusinessAction::run(fn ($admin) => $service()->anonymize($record, $admin))),

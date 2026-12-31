@@ -446,7 +446,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-samodi-grills-kibbeh-n10076378123",
-   "description_ar": "مشاوي في الرياضي، حماة.",
+   "description_ar": "مشاوي في الرياضي، حماة",
    "description_en": "Grills in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -473,7 +473,7 @@
    "opening_hours": null,
    "cuisine_osm": "chicken;chikcen",
    "slug": "hama-arwani-chicken-shop-n10581728260",
-   "description_ar": "مشاوي في الشهباء، حماة.",
+   "description_ar": "مشاوي في الشهباء، حماة",
    "description_en": "Grills in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -500,7 +500,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-asail-al-sham-grills-n10076403247",
-   "description_ar": "مشاوي في الرياضي، حماة.",
+   "description_ar": "مشاوي في الرياضي، حماة",
    "description_en": "Grills in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -527,7 +527,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-omar-restaurant-grills-n10076398415",
-   "description_ar": "مشاوي، حماة.",
+   "description_ar": "مشاوي، حماة",
    "description_en": "Grills, Hama.",
    "images": [],
    "products": []
@@ -554,7 +554,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-mahid-restaurant-grills-n10076390535",
-   "description_ar": "مشاوي في شمالية، حماة.",
+   "description_ar": "مشاوي في شمالية، حماة",
    "description_en": "Grills in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -581,7 +581,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-al-zoz-n3741428833",
-   "description_ar": "بيتزا ووجبات سريعة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة، حماة",
    "description_en": "Pizza & fast food, Hama.",
    "images": [],
    "products": []
@@ -608,7 +608,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ali-baba-n3741428825",
-   "description_ar": "بيتزا ووجبات سريعة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة، حماة",
    "description_en": "Pizza & fast food, Hama.",
    "images": [],
    "products": []
@@ -635,7 +635,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-allo-chicken-n7001363188",
-   "description_ar": "بيتزا ووجبات سريعة في الزنبقي، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الزنبقي، حماة",
    "description_en": "Pizza & fast food in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -662,7 +662,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-marqa-hama-cheese-n10722894205",
-   "description_ar": "بيتزا ووجبات سريعة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة، حماة",
    "description_en": "Pizza & fast food, Hama.",
    "images": [],
    "products": []
@@ -689,7 +689,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-qasab-bashi-n3814066595",
-   "description_ar": "بيتزا ووجبات سريعة في حي الحميدية، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي الحميدية، حماة",
    "description_en": "Pizza & fast food in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -716,7 +716,7 @@
    "opening_hours": null,
    "cuisine_osm": "pizza",
    "slug": "hama-ibn-al-am-pizza-n8230738071",
-   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة",
    "description_en": "Pizza & fast food in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -743,7 +743,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-fasol-al-arbaa-pizza-n10074912563",
-   "description_ar": "بيتزا ووجبات سريعة في غرب المشتل، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في غرب المشتل، حماة",
    "description_en": "Pizza & fast food in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -770,7 +770,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-tashkn-zido-barghr-n7296503386",
-   "description_ar": "بيتزا ووجبات سريعة في باب القبلي، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في باب القبلي، حماة",
    "description_en": "Pizza & fast food in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -797,7 +797,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-sanak-abu-al-rod-n11301849080",
-   "description_ar": "بيتزا ووجبات سريعة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة، حماة",
    "description_en": "Pizza & fast food, Hama.",
    "images": [],
    "products": []
@@ -824,7 +824,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-farnd-n3741541752",
-   "description_ar": "بيتزا ووجبات سريعة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة، حماة",
    "description_en": "Pizza & fast food, Hama.",
    "images": [],
    "products": []
@@ -851,7 +851,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-friend-n7001363085",
-   "description_ar": "بيتزا ووجبات سريعة في الزنبقي، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الزنبقي، حماة",
    "description_en": "Pizza & fast food in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -878,7 +878,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-falafel-abo-kamal-n11301890969",
-   "description_ar": "بيتزا ووجبات سريعة في الرياضي، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الرياضي، حماة",
    "description_en": "Pizza & fast food in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -905,7 +905,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-fol-abu-al-ghith-falafel-n10074983383",
-   "description_ar": "بيتزا ووجبات سريعة في حي الحميدية، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي الحميدية، حماة",
    "description_en": "Pizza & fast food in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -932,7 +932,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-karisbi-al-bik-n10076477334",
-   "description_ar": "بيتزا ووجبات سريعة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة، حماة",
    "description_en": "Pizza & fast food, Hama.",
    "images": [],
    "products": []
@@ -959,7 +959,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-adnan-restaurant-n10074987610",
-   "description_ar": "بيتزا ووجبات سريعة في الفيحاء، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الفيحاء، حماة",
    "description_en": "Pizza & fast food in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -986,7 +986,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-qador-restaurant-n10075080534",
-   "description_ar": "بيتزا ووجبات سريعة في الشهباء، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الشهباء، حماة",
    "description_en": "Pizza & fast food in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -1013,7 +1013,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-mazn-restaurant-n10074904062",
-   "description_ar": "بيتزا ووجبات سريعة في غرب المشتل، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في غرب المشتل، حماة",
    "description_en": "Pizza & fast food in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -1040,7 +1040,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amir-restaurant-n10074997878",
-   "description_ar": "بيتزا ووجبات سريعة في الفيحاء، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الفيحاء، حماة",
    "description_en": "Pizza & fast food in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -1067,7 +1067,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shikh-restaurant-n10074914732",
-   "description_ar": "بيتزا ووجبات سريعة في غرب المشتل، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في غرب المشتل، حماة",
    "description_en": "Pizza & fast food in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -1094,7 +1094,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-azi-ala-kifk-bidaraaboali-restaurant-n10075066621",
-   "description_ar": "بيتزا ووجبات سريعة في الفيحاء، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الفيحاء، حماة",
    "description_en": "Pizza & fast food in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -1121,7 +1121,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amar-laltazj-restaurant-n10076491141",
-   "description_ar": "بيتزا ووجبات سريعة في شمالية، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في شمالية، حماة",
    "description_en": "Pizza & fast food in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -1148,7 +1148,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-ghaoi-restaurant-n10076465396",
-   "description_ar": "بيتزا ووجبات سريعة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة، حماة",
    "description_en": "Pizza & fast food, Hama.",
    "images": [],
    "products": []
@@ -1175,7 +1175,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-fardaoi-restaurant-n10075060166",
-   "description_ar": "بيتزا ووجبات سريعة في الشهباء، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الشهباء، حماة",
    "description_en": "Pizza & fast food in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -1202,7 +1202,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-qama-al-tiba-restaurant-n10074908350",
-   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة",
    "description_en": "Pizza & fast food in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1229,7 +1229,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-mastfa-restaurant-n10074910788",
-   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة",
    "description_en": "Pizza & fast food in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1256,7 +1256,7 @@
    "opening_hours": null,
    "cuisine_osm": "arab;oriental",
    "slug": "hama-siti-barghr-restaurant-n14081798301",
-   "description_ar": "بيتزا ووجبات سريعة في النصر، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في النصر، حماة",
    "description_en": "Pizza & fast food in Nasr, Hama.",
    "images": [],
    "products": []
@@ -1283,7 +1283,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-sham-lalojbat-al-sariaa-restaurant-n10074910973",
-   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة",
    "description_en": "Pizza & fast food in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1310,7 +1310,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-restaurant-falafel-n10074979621",
-   "description_ar": "بيتزا ووجبات سريعة في الفيحاء، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الفيحاء، حماة",
    "description_en": "Pizza & fast food in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -1337,7 +1337,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-kol-waidha-walatnsa-tazidha-restaurant-n10074910471",
-   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة",
    "description_en": "Pizza & fast food in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1364,7 +1364,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-masa-restaurant-n10075013060",
-   "description_ar": "بيتزا ووجبات سريعة في حي الحميدية، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي الحميدية، حماة",
    "description_en": "Pizza & fast food in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1391,7 +1391,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-makla-restaurant-mandi-n10076482827",
-   "description_ar": "بيتزا ووجبات سريعة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة، حماة",
    "description_en": "Pizza & fast food, Hama.",
    "images": [],
    "products": []
@@ -1418,7 +1418,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mikado-restaurant-n8230738074",
-   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في حي عين اللوزة، حماة",
    "description_en": "Pizza & fast food in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1445,7 +1445,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mummtaz-mahal-n7001363187",
-   "description_ar": "بيتزا ووجبات سريعة في الزنبقي، حماة.",
+   "description_ar": "بيتزا ووجبات سريعة في الزنبقي، حماة",
    "description_en": "Pizza & fast food in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -1472,7 +1472,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ahla-tala-n3748173415",
-   "description_ar": "مطاعم في باب القبلي، حماة.",
+   "description_ar": "مطاعم في باب القبلي، حماة",
    "description_en": "Restaurants in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -1499,7 +1499,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-orontes-w371239336",
-   "description_ar": "مطاعم في الزنبقي، حماة.",
+   "description_ar": "مطاعم في الزنبقي، حماة",
    "description_en": "Restaurants in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -1526,7 +1526,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-ali-al-shami-n14091397601",
-   "description_ar": "مطاعم في الفيحاء، حماة.",
+   "description_ar": "مطاعم في الفيحاء، حماة",
    "description_en": "Restaurants in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -1553,7 +1553,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-ghazi-n8345819217",
-   "description_ar": "مطاعم في حي عين اللوزة، حماة.",
+   "description_ar": "مطاعم في حي عين اللوزة، حماة",
    "description_en": "Restaurants in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1580,7 +1580,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-bashriat-n7007006788",
-   "description_ar": "مطاعم في حي الحميدية، حماة.",
+   "description_ar": "مطاعم في حي الحميدية، حماة",
    "description_en": "Restaurants in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1607,7 +1607,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-taras-afamia-al-sham-n7313175785",
-   "description_ar": "مطاعم في شمالية، حماة.",
+   "description_ar": "مطاعم في شمالية، حماة",
    "description_en": "Restaurants in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -1634,7 +1634,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-sultan-n5055720621",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -1661,7 +1661,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-fardaoi-n7014840687",
-   "description_ar": "مطاعم في الشهباء، حماة.",
+   "description_ar": "مطاعم في الشهباء، حماة",
    "description_en": "Restaurants in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -1688,7 +1688,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-four-norias-n404465149",
-   "description_ar": "مطاعم في حي الحميدية، حماة.",
+   "description_ar": "مطاعم في حي الحميدية، حماة",
    "description_en": "Restaurants in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1715,7 +1715,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bit-al-shrq-n7007027485",
-   "description_ar": "مطاعم في حي عين اللوزة، حماة.",
+   "description_ar": "مطاعم في حي عين اللوزة، حماة",
    "description_en": "Restaurants in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1742,7 +1742,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bit-ward-n5062695221",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -1769,7 +1769,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-fatirti-n10076515367",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -1796,7 +1796,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amin-kibbeh-n5153959222",
-   "description_ar": "مطاعم في حي عين اللوزة، حماة.",
+   "description_ar": "مطاعم في حي عين اللوزة، حماة",
    "description_en": "Restaurants in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -1837,7 +1837,7 @@
    ],
    "cuisine_osm": null,
    "slug": "hama-kitaz-restaurants-n6145493585",
-   "description_ar": "مطاعم في باب القبلي، حماة.",
+   "description_ar": "مطاعم في باب القبلي، حماة",
    "description_en": "Restaurants in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -1864,7 +1864,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-altarras-restaurant-n6988260186",
-   "description_ar": "مطاعم في شمالية، حماة.",
+   "description_ar": "مطاعم في شمالية، حماة",
    "description_en": "Restaurants in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -1891,7 +1891,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-roda-restaurant-w371239335",
-   "description_ar": "مطاعم في الزنبقي، حماة.",
+   "description_ar": "مطاعم في الزنبقي، حماة",
    "description_en": "Restaurants in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -1918,7 +1918,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-safaf-fi-hama-jalsat-arbih-jamila-restaurant-n10074556245",
-   "description_ar": "مطاعم في سوق الغنم، حماة.",
+   "description_ar": "مطاعم في سوق الغنم، حماة",
    "description_en": "Restaurants in Souq Al-Ghanam, Hama.",
    "images": [],
    "products": []
@@ -1945,7 +1945,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shrq-bahmah-restaurant-n10076403250",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -1972,7 +1972,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-alasfoor-restaurant-n6985993189",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -1999,7 +1999,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aof-restaurant-n10076436113",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -2026,7 +2026,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-alkababji-restaurant-n6986808987",
-   "description_ar": "مطاعم في الفيحاء، حماة.",
+   "description_ar": "مطاعم في الفيحاء، حماة",
    "description_en": "Restaurants in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -2053,7 +2053,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-madlla-restaurant-n10076515800",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -2080,7 +2080,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-nadi-al-aaeli-hama-restaurant-n4840293522",
-   "description_ar": "مطاعم في باب القبلي، حماة.",
+   "description_ar": "مطاعم في باب القبلي، حماة",
    "description_en": "Restaurants in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -2107,7 +2107,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bit-restaurant-majboos-mandi-n14420031401",
-   "description_ar": "مطاعم في النصر، حماة.",
+   "description_ar": "مطاعم في النصر، حماة",
    "description_en": "Restaurants in Nasr, Hama.",
    "images": [],
    "products": []
@@ -2134,7 +2134,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bit-ward-restaurant-n6211491686",
-   "description_ar": "مطاعم في البارودية، حماة.",
+   "description_ar": "مطاعم في البارودية، حماة",
    "description_en": "Restaurants in Al Barudiyah, Hama.",
    "images": [],
    "products": []
@@ -2161,7 +2161,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-jesr-al-marakeb-restaurant-n3748173857",
-   "description_ar": "مطاعم في البارودية، حماة.",
+   "description_ar": "مطاعم في البارودية، حماة",
    "description_en": "Restaurants in Al Barudiyah, Hama.",
    "images": [],
    "products": []
@@ -2188,7 +2188,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hassan-omar-alosh-restaurant-n10076412783",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -2215,7 +2215,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-river-restuarant-n6986783388",
-   "description_ar": "مطاعم في باب القبلي، حماة.",
+   "description_ar": "مطاعم في باب القبلي، حماة",
    "description_en": "Restaurants in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -2256,7 +2256,7 @@
    ],
    "cuisine_osm": null,
    "slug": "hama-arwani-restaurant-n6985972885",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -2283,7 +2283,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-falafiloo-restaurant-n10076523519",
-   "description_ar": "مطاعم، حماة.",
+   "description_ar": "مطاعم، حماة",
    "description_en": "Restaurants, Hama.",
    "images": [],
    "products": []
@@ -2310,7 +2310,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-wamlhma-abu-hassan-jarjomi-restaurant-n10076355451",
-   "description_ar": "مطاعم في شمالية، حماة.",
+   "description_ar": "مطاعم في شمالية، حماة",
    "description_en": "Restaurants in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -2337,7 +2337,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-maml-abu-wael-barik-n10076389174",
-   "description_ar": "مطاعم في الرياضي، حماة.",
+   "description_ar": "مطاعم في الرياضي، حماة",
    "description_en": "Restaurants in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -2364,7 +2364,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-lebanon-bakeries-n3741428834",
-   "description_ar": "حلويات ومخابز، حماة.",
+   "description_ar": "حلويات ومخابز، حماة",
    "description_en": "Sweets & bakeries, Hama.",
    "images": [],
    "products": []
@@ -2391,7 +2391,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-al-zoz-n10074530137",
-   "description_ar": "حلويات ومخابز في حي السبيل، حماة.",
+   "description_ar": "حلويات ومخابز في حي السبيل، حماة",
    "description_en": "Sweets & bakeries in Al Sabil Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -2418,7 +2418,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-salah-sweets-n10074641509",
-   "description_ar": "حلويات ومخابز في سوق الغنم، حماة.",
+   "description_ar": "حلويات ومخابز في سوق الغنم، حماة",
    "description_en": "Sweets & bakeries in Souq Al-Ghanam, Hama.",
    "images": [],
    "products": []
@@ -2445,7 +2445,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shami-sweets-n10076335604",
-   "description_ar": "حلويات ومخابز في شمالية، حماة.",
+   "description_ar": "حلويات ومخابز في شمالية، حماة",
    "description_en": "Sweets & bakeries in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -2472,7 +2472,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hijazi-sweets-n13697789003",
-   "description_ar": "حلويات ومخابز في حي الحميدية، حماة.",
+   "description_ar": "حلويات ومخابز في حي الحميدية، حماة",
    "description_en": "Sweets & bakeries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -2499,7 +2499,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-fataer-al-amin-n10074993741",
-   "description_ar": "حلويات ومخابز في الفيحاء، حماة.",
+   "description_ar": "حلويات ومخابز في الفيحاء، حماة",
    "description_en": "Sweets & bakeries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -2526,7 +2526,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-aadhar-bakery-w377992060",
-   "description_ar": "حلويات ومخابز في الفيحاء، حماة.",
+   "description_ar": "حلويات ومخابز في الفيحاء، حماة",
    "description_en": "Sweets & bakeries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -2553,7 +2553,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aamin-bakery-n3742488496",
-   "description_ar": "حلويات ومخابز، حماة.",
+   "description_ar": "حلويات ومخابز، حماة",
    "description_en": "Sweets & bakeries, Hama.",
    "images": [],
    "products": []
@@ -2594,7 +2594,7 @@
    ],
    "cuisine_osm": null,
    "slug": "hama-al-nawaeer-al-hadith-bakery-n13660461001",
-   "description_ar": "حلويات ومخابز في الفيحاء، حماة.",
+   "description_ar": "حلويات ومخابز في الفيحاء، حماة",
    "description_en": "Sweets & bakeries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -2621,7 +2621,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-zee-kar-bakary-n6986842485",
-   "description_ar": "حلويات ومخابز، حماة.",
+   "description_ar": "حلويات ومخابز، حماة",
    "description_en": "Sweets & bakeries, Hama.",
    "images": [],
    "products": []
@@ -2648,7 +2648,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-tiba-bakery-n10076351791",
-   "description_ar": "حلويات ومخابز، حماة.",
+   "description_ar": "حلويات ومخابز، حماة",
    "description_en": "Sweets & bakeries, Hama.",
    "images": [],
    "products": []
@@ -2675,7 +2675,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-mamoria-w371239334",
-   "description_ar": "مقاهي وعصائر في الزنبقي، حماة.",
+   "description_ar": "مقاهي وعصائر في الزنبقي، حماة",
    "description_en": "Cafés & juices in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -2702,7 +2702,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-almagharah-n7001363086",
-   "description_ar": "مقاهي وعصائر في الزنبقي، حماة.",
+   "description_ar": "مقاهي وعصائر في الزنبقي، حماة",
    "description_en": "Cafés & juices in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -2729,7 +2729,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-rawaa-n7001328185",
-   "description_ar": "مقاهي وعصائر في باب القبلي، حماة.",
+   "description_ar": "مقاهي وعصائر في باب القبلي، حماة",
    "description_en": "Cafés & juices in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -2756,7 +2756,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-anteeka-cafe-n6988260185",
-   "description_ar": "مقاهي وعصائر في الزنبقي، حماة.",
+   "description_ar": "مقاهي وعصائر في الزنبقي، حماة",
    "description_en": "Cafés & juices in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -2783,7 +2783,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-health-complex-cafeteria-n10076395544",
-   "description_ar": "مقاهي وعصائر في الرياضي، حماة.",
+   "description_ar": "مقاهي وعصائر في الرياضي، حماة",
    "description_en": "Cafés & juices in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -2810,7 +2810,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-siska-mosko-cafe-n10074993172",
-   "description_ar": "مقاهي وعصائر في حي الحميدية، حماة.",
+   "description_ar": "مقاهي وعصائر في حي الحميدية، حماة",
    "description_en": "Cafés & juices in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -2837,7 +2837,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-rabia-cocktails-n6988259985",
-   "description_ar": "مقاهي وعصائر في الزنبقي، حماة.",
+   "description_ar": "مقاهي وعصائر في الزنبقي، حماة",
    "description_en": "Cafés & juices in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -2864,7 +2864,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mashoar-cocktails-n6988260085",
-   "description_ar": "مقاهي وعصائر في الزنبقي، حماة.",
+   "description_ar": "مقاهي وعصائر في الزنبقي، حماة",
    "description_en": "Cafés & juices in Az Zanbaqi, Hama.",
    "images": [],
    "products": []
@@ -2891,7 +2891,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-athad-al-amal-hama-cafe-n4840318438",
-   "description_ar": "مقاهي وعصائر في باب القبلي، حماة.",
+   "description_ar": "مقاهي وعصائر في باب القبلي، حماة",
    "description_en": "Cafés & juices in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -2918,7 +2918,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-orient-cafe-n3741428835",
-   "description_ar": "مقاهي وعصائر، حماة.",
+   "description_ar": "مقاهي وعصائر، حماة",
    "description_en": "Cafés & juices, Hama.",
    "images": [],
    "products": []
@@ -2945,7 +2945,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-cafe-and-cafeteria-ptb-warm-n10076493027",
-   "description_ar": "مقاهي وعصائر، حماة.",
+   "description_ar": "مقاهي وعصائر، حماة",
    "description_en": "Cafés & juices, Hama.",
    "images": [],
    "products": []
@@ -2972,7 +2972,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-a-ranj-n13739522301",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -2999,7 +2999,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-aabn-al-rashd-n13577356203",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3026,7 +3026,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-al-khir-n13681811301",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3053,7 +3053,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-al-nour-n13708210502",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3080,7 +3080,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-jahad-n13727446801",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3107,7 +3107,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-hassan-n13734750401",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3134,7 +3134,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-hamd-grocery-n13577356301",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3161,7 +3161,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-khlil-jari-n13686084501",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3188,7 +3188,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-rakan-n13706093805",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3215,7 +3215,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-zahir-n13708136001",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -3242,7 +3242,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-fadi-n13754672301",
-   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة",
    "description_en": "Supermarkets & groceries in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -3269,7 +3269,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-mohammad-shhd-n13706093808",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3296,7 +3296,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-walid-n13731836501",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3323,7 +3323,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-abdallh-007-n13542735901",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3350,7 +3350,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-abdo-al-haji-n13754671901",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3377,7 +3377,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ajbam-walban-n13695087001",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3404,7 +3404,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ajbam-walban-n13742310104",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3431,7 +3431,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-cheese-n13718244202",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3458,7 +3458,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-walban-cheese-n13739521102",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3485,7 +3485,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-walban-al-watar-cheese-n10074564000",
-   "description_ar": "سوبرماركت وبقاليات في سوق الغنم، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في سوق الغنم، حماة",
    "description_en": "Supermarkets & groceries in Souq Al-Ghanam, Hama.",
    "images": [],
    "products": []
@@ -3512,7 +3512,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-adm-n13707598504",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3539,7 +3539,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-asoaq-dabi-n13740072301",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3566,7 +3566,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-akstra-market-n13742310105",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3593,7 +3593,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-akhoa-n13760610801",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -3620,7 +3620,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-asdqa-n13706093801",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3647,7 +3647,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-akrm-n13706093807",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3674,7 +3674,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amana-n13708123903",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3701,7 +3701,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amir-n13706093406",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3728,7 +3728,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aoghli-loi-007-n13542730703",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -3755,7 +3755,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aihm-n13727446901",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3782,7 +3782,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-barazi-n13734750302",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -3809,7 +3809,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-barka-n13754662602",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3836,7 +3836,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-bashir-n13681811102",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3863,7 +3863,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-bani-n13706098801",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3890,7 +3890,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-tarkmani-n13706093408",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3917,7 +3917,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-aljouman-centre-n6143316285",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3944,7 +3944,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-jamahir-n13726978301",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3971,7 +3971,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-joash-n13726978401",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -3998,7 +3998,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-jod-n13698302701",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -4025,7 +4025,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-jod-n13706094002",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4052,7 +4052,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-johra-n13707711102",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4079,7 +4079,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hafz-n13754662605",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4106,7 +4106,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-habaib-n13577357601",
-   "description_ar": "سوبرماركت وبقاليات في البارودية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في البارودية، حماة",
    "description_en": "Supermarkets & groceries in Al Barudiyah, Hama.",
    "images": [],
    "products": []
@@ -4133,7 +4133,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-haji-n13739513303",
-   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة",
    "description_en": "Supermarkets & groceries in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -4160,7 +4160,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-harsh-007-n13542734801",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4187,7 +4187,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-halbi-n13742317201",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4214,7 +4214,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hamama-butcher-shop-n5832061410",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4241,7 +4241,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hamd-n13542731502",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -4268,7 +4268,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hamsi-n13691579201",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -4295,7 +4295,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-khald-007-n13542731901",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -4322,7 +4322,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-khani-n13698302802",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4349,7 +4349,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-khbaz-n13686410301",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -4376,7 +4376,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-khraz-n13734750301",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -4403,7 +4403,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-roof-n13707860001",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4430,7 +4430,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-rahma-n13691041303",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -4457,7 +4457,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-rahma-n13706093901",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4484,7 +4484,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-zabi-n13706093504",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4511,7 +4511,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-saha-n13731830901",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -4538,7 +4538,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-saqa-n13577290901",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4565,7 +4565,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-salam-n13695456001",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -4592,7 +4592,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-swas-n6164145485",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4619,7 +4619,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-soria-laltjara-sala-al-wahda-n10074980714",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -4646,7 +4646,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shami-n13707598501",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -4673,7 +4673,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shaoi-n13706093803",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4700,7 +4700,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shaar-n13707598506",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4727,7 +4727,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shir-n13681811103",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4754,7 +4754,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-sabonia-n13577356202",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -4781,7 +4781,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-sabonia-007-n13542735401",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -4808,7 +4808,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-safa-n13543127901",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4835,7 +4835,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-tabaa-n13718242905",
-   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة",
    "description_en": "Supermarkets & groceries in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -4862,7 +4862,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-tiar-007-n13542735402",
-   "description_ar": "سوبرماركت وبقاليات في حي مشاع الأربعين، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي مشاع الأربعين، حماة",
    "description_en": "Supermarkets & groceries in Hi Mashaa Al-Arbain, Hama.",
    "images": [],
    "products": []
@@ -4889,7 +4889,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aabd-n13691041401",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -4916,7 +4916,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-assi-n13691041304",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -4943,7 +4943,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-abdallh-n13707599301",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -4970,7 +4970,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-abdallh-n13717979101",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -4997,7 +4997,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-abdi-n13727447001",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -5024,7 +5024,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-abdi-007-n13542731501",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -5051,7 +5051,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-azam-n13686306105",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5078,7 +5078,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-asl-n13686306203",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5105,7 +5105,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-asfor-n13706093402",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5132,7 +5132,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amr-n13542962402",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -5159,7 +5159,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amran-n13708069801",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5186,7 +5186,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aof-007-n13542731703",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5213,7 +5213,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-ghdhaeiat-n13739513304",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5240,7 +5240,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-ghrabili-n13686084401",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -5267,7 +5267,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-ghrabili-n13706093413",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5294,7 +5294,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-ghzi-007-n13542734602",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -5321,7 +5321,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-fadl-n13686325701",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5348,7 +5348,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-faaor-n13707596003",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5375,7 +5375,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-alqashash-vegetable-mini-market-n8248440705",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5402,7 +5402,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-qanot-n13686306502",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5429,7 +5429,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-qima-n13718242906",
-   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة",
    "description_en": "Supermarkets & groceries in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -5456,7 +5456,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-qima-007-n13542731001",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5483,7 +5483,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-kardi-n13708123902",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5510,7 +5510,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-karim-n13718244201",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5537,7 +5537,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-lajmi-n13706093412",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5564,7 +5564,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-mahba-n13707687402",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5591,7 +5591,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-makhtar-n13754699101",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5618,7 +5618,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-masri-n13707832401",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5645,7 +5645,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-masri-n13718242907",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5672,7 +5672,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-matsm-ballh-n13707598505",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5699,7 +5699,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-maladh-n13706093405",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5726,7 +5726,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-malk-n13686306202",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5753,7 +5753,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-manjd-n13706094001",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5780,7 +5780,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-manjd-n13707857701",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5807,7 +5807,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-mahnd-n13706093310",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5834,7 +5834,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-nazha-n13742310103",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5861,7 +5861,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-huda-n13706093503",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5888,7 +5888,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hana-007-n13542735201",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -5915,7 +5915,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-wael-n13686406601",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5942,7 +5942,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-wafi-n13681811201",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -5969,7 +5969,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-waoi-007-n13542731802",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -5996,7 +5996,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-warar-n13695086801",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -6023,7 +6023,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-yamn-n13707632301",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6050,7 +6050,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-yazn-n13754672201",
-   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة",
    "description_en": "Supermarkets & groceries in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -6077,7 +6077,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-yaman-n13708135901",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -6104,7 +6104,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-aorjnal-n13710730101",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6131,7 +6131,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ailit-n13754672202",
-   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة",
    "description_en": "Supermarkets & groceries in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -6158,7 +6158,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-aio-al-jod-n13706093804",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6185,7 +6185,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-basl-n13727443304",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -6212,7 +6212,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bakia-007-n13542735101",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6239,7 +6239,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-badhoria-al-azhr-n10076386757",
-   "description_ar": "سوبرماركت وبقاليات في النصر، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في النصر، حماة",
    "description_en": "Supermarkets & groceries in Nasr, Hama.",
    "images": [],
    "products": []
@@ -6266,7 +6266,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bara-n13542826001",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -6293,7 +6293,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-baghaj-n13577357401",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6320,7 +6320,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-haj-wasl-grocery-n10074812326",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6347,7 +6347,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-asmaail-grocery-n10074533478",
-   "description_ar": "سوبرماركت وبقاليات في سوق الغنم، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في سوق الغنم، حماة",
    "description_en": "Supermarkets & groceries in Souq Al-Ghanam, Hama.",
    "images": [],
    "products": []
@@ -6374,7 +6374,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-ali-qashash-grocery-n10074641508",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6401,7 +6401,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ahmad-al-mahdi-grocery-n10074512097",
-   "description_ar": "سوبرماركت وبقاليات في حي السبيل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي السبيل، حماة",
    "description_en": "Supermarkets & groceries in Al Sabil Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -6428,7 +6428,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-akhoa-al-thlath-grocery-n10074835964",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6455,7 +6455,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amin-grocery-n10074938167",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -6482,7 +6482,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-alshareef-shop-n6986808986",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6509,7 +6509,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-shahin-grocery-n10074643468",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6536,7 +6536,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bakdash-007-n13542723402",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6563,7 +6563,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bin-al-yosf-n10074800163",
-   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة",
    "description_en": "Supermarkets & groceries in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -6590,7 +6590,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bit-al-karm-n13542879801",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -6617,7 +6617,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-taj-al-sham007-n13542729402",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -6644,7 +6644,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-tarabtshino-n14055685802",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6671,7 +6671,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-tarkaoi-n13706093404",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6698,7 +6698,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-tamra-n13577356302",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6725,7 +6725,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-jari-al-romi-n13706093311",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6752,7 +6752,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-jabrin-lalalban-cheese-n10074524161",
-   "description_ar": "سوبرماركت وبقاليات في سوق الغنم، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في سوق الغنم، حماة",
    "description_en": "Supermarkets & groceries in Souq Al-Ghanam, Hama.",
    "images": [],
    "products": []
@@ -6779,7 +6779,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-janid-n13754662603",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -6806,7 +6806,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-janid-007-n13542734901",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6833,7 +6833,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-joash-007-n13542730702",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -6860,7 +6860,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-jori-n13706093802",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -6887,7 +6887,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hatm-wajnbo-karjbha-n13686306201",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -6914,7 +6914,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-habib-n13686306104",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -6941,7 +6941,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hadid-007-n13542731201",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -6968,7 +6968,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hasam-n5747960242",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -6995,7 +6995,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hasani-n13686306103",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -7022,7 +7022,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-halaq-n13708168602",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -7049,7 +7049,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-halbia-007-n13542731101",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -7076,7 +7076,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hamido-n13577357101",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -7103,7 +7103,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-horia-n13542758301",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -7130,7 +7130,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-dandshi-007-n13542735801",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7157,7 +7157,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-doik-n13760610701",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7184,7 +7184,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-rashoani-n13708135902",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -7211,7 +7211,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ra-al-thora-n13706093312",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7238,7 +7238,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-roabioalsham-n13542803401",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -7265,7 +7265,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-rotana-n13740072302",
-   "description_ar": "سوبرماركت وبقاليات في البارودية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في البارودية، حماة",
    "description_en": "Supermarkets & groceries in Al Barudiyah, Hama.",
    "images": [],
    "products": []
@@ -7292,7 +7292,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-rozna-n13707598503",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7319,7 +7319,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ritaj-n13739521101",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -7346,7 +7346,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-zamzoum-grocery-shop-n5832061411",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7373,7 +7373,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-samr-n13726972602",
-   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة",
    "description_en": "Supermarkets & groceries in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -7400,7 +7400,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-saraqbi-n13707599401",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7427,7 +7427,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-sala-al-ghdha-janb-danat-n13542731702",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7454,7 +7454,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-santr-al-aoabin-n13288718901",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7481,7 +7481,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hasam-market-n10074957488",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -7508,7 +7508,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-sifa-n13742318501",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7535,7 +7535,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-shrbai-n13577357201",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -7562,7 +7562,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-shqfa-n13706093501",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -7589,7 +7589,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-shmtia-n13706093305",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7616,7 +7616,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-shntot-n13698376301",
-   "description_ar": "سوبرماركت وبقاليات في شمالية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في شمالية، حماة",
    "description_en": "Supermarkets & groceries in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -7643,7 +7643,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-safi-n13706093308",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7670,7 +7670,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-sala-al-aroba-alsoria-laltjara-n10076475887",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7697,7 +7697,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-diafa-coffee-n13742279203",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7724,7 +7724,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-tiba-n13707596002",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7751,7 +7751,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abod-n13727442801",
-   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة",
    "description_en": "Supermarkets & groceries in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -7778,7 +7778,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-arb-n13706093502",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7805,7 +7805,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-aroani-n13706093403",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -7832,7 +7832,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-askr-n13686306102",
-   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الشهباء، حماة",
    "description_en": "Supermarkets & groceries in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -7859,7 +7859,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-asfor-hasadi-n13760609103",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7886,7 +7886,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-amo-asama-n13739521201",
-   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة",
    "description_en": "Supermarkets & groceries in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -7913,7 +7913,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-amid-n13691041501",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -7940,7 +7940,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ghardinia-n13681811202",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -7967,7 +7967,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ghdhaeiat-abu-ghmr-n13686306101",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -7994,7 +7994,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ghdhaaiat-hasada-007-n13542734302",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8021,7 +8021,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ghzal-n13695412901",
-   "description_ar": "سوبرماركت وبقاليات في شمالية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في شمالية، حماة",
    "description_en": "Supermarkets & groceries in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -8048,7 +8048,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-fakhri-n13731831002",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8075,7 +8075,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-faraola-n13739535901",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8102,7 +8102,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-farha-n13739521002",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8129,7 +8129,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-saraqbi-chicken-n10074524162",
-   "description_ar": "سوبرماركت وبقاليات في سوق الغنم، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في سوق الغنم، حماة",
    "description_en": "Supermarkets & groceries in Souq Al-Ghanam, Hama.",
    "images": [],
    "products": []
@@ -8156,7 +8156,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-qadi-riha-n13708212602",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8183,7 +8183,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-qadi-riha-007-n13542730704",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -8210,7 +8210,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-qadi-riha2-n13708262501",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8237,7 +8237,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-qahr-al-asaar-n14055685801",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8264,7 +8264,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-qakhotna-n13727443301",
-   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة",
    "description_en": "Supermarkets & groceries in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -8291,7 +8291,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-qasr-al-diafa-n13707711201",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8318,7 +8318,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-qanas-n13542803501",
-   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الفيحاء، حماة",
    "description_en": "Supermarkets & groceries in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -8345,7 +8345,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-kaml-n13706093505",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8372,7 +8372,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-kandi-n13577357501",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8399,7 +8399,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-karbjha-n13686306301",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8426,7 +8426,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-karbjha-n13708146301",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -8453,7 +8453,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-kardi-n13718242904",
-   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في الرياضي، حماة",
    "description_en": "Supermarkets & groceries in Riyadi, Hama.",
    "images": [],
    "products": []
@@ -8480,7 +8480,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-karzon-n13691041301",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8507,7 +8507,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-laljaja-n13727442802",
-   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في غرب المشتل، حماة",
    "description_en": "Supermarkets & groceries in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -8534,7 +8534,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-lababidi-n13707772902",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8561,7 +8561,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ln-wadiafa-al-karim-007-n13542730902",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8588,7 +8588,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aaela-market-n8829040022",
-   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في باب القبلي، حماة",
    "description_en": "Supermarkets & groceries in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -8615,7 +8615,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mahimid-n13707711301",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8642,7 +8642,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-marjan-n13754664102",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8669,7 +8669,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-marqa-007-n13542731403",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8696,7 +8696,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-maghrbl-n13706093411",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8723,7 +8723,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-maladh-n13706093304",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8750,7 +8750,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-manzl-shrif-omar-al-nirbih-n12460366068",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8777,7 +8777,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-manzfat-007-n13542735501",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8804,7 +8804,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mahnd-n13739513302",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8831,7 +8831,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mahnd-n13739521001",
-   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي عين اللوزة، حماة",
    "description_en": "Supermarkets & groceries in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8858,7 +8858,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hanan-mini-market-n10074954416",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8885,7 +8885,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-athman-2-mini-market-n10074986568",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8912,7 +8912,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ritaj-mini-market-n10074974096",
-   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة.",
+   "description_ar": "سوبرماركت وبقاليات في حي الحميدية، حماة",
    "description_en": "Supermarkets & groceries in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -8939,7 +8939,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-nambr-wn-n13706093806",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8966,7 +8966,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-nirmi-007-n13542730705",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -8993,7 +8993,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hano-n13760433101",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -9020,7 +9020,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-wasam-n13707711302",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -9047,7 +9047,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-wn-market-n13739521004",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -9074,7 +9074,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-wilmrt-n13691319701",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -9101,7 +9101,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-youssef-n13691038304",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -9128,7 +9128,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-adm-n13706093306",
-   "description_ar": "سوبرماركت وبقاليات، حماة.",
+   "description_ar": "سوبرماركت وبقاليات، حماة",
    "description_en": "Supermarkets & groceries, Hama.",
    "images": [],
    "products": []
@@ -9155,7 +9155,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-arbain-n4592124392",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -9182,7 +9182,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-bador-n4592110098",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9209,7 +9209,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-taaon-n4592167089",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -9236,7 +9236,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-zahraa-n4592110097",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9263,7 +9263,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-sadr-n4592121991",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9290,7 +9290,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aola-pharmacy-n10074627310",
-   "description_ar": "صيدليات في النصر، حماة.",
+   "description_ar": "صيدليات في النصر، حماة",
    "description_en": "Pharmacies in Nasr, Hama.",
    "images": [],
    "products": []
@@ -9317,7 +9317,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aola-pharmacy-n10075067135",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9344,7 +9344,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-dahr-n4592128496",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -9371,7 +9371,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aafih-n4592110094",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9398,7 +9398,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-aalmih-n4547458990",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9425,7 +9425,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-foad-n4592081391",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9452,7 +9452,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-fars-n4547459391",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9479,7 +9479,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-qusour-pharmacy-n4547459091",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9506,7 +9506,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-majd-n4592081392",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9533,7 +9533,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-manir-n4547459390",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9560,7 +9560,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-nada-n4592110096",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9587,7 +9587,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-nour-n4592110095",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9614,7 +9614,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hala-n4547459290",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9641,7 +9641,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hamidh-n4592128497",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -9668,7 +9668,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-hanin-qanot-n4592121992",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9695,7 +9695,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-dar-al-doa-n13739533501",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9722,7 +9722,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-doar-al-arbain-n4592081393",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9749,7 +9749,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-raja-mosli-n4592110100",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9776,7 +9776,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-rahf-n4592128495",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -9803,7 +9803,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-abu-toq-pharmacy-n10076346679",
-   "description_ar": "صيدليات في شمالية، حماة.",
+   "description_ar": "صيدليات في شمالية، حماة",
    "description_en": "Pharmacies in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -9830,7 +9830,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-askndr-pharmacy-n14085036201",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -9857,7 +9857,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-asbashi-pharmacy-n10074978994",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -9884,7 +9884,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-amiria-pharmacy-n10076380123",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -9911,7 +9911,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-iskan-pharmacy-n10076436978",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -9938,7 +9938,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-abrsh-pharmacy-n10074629111",
-   "description_ar": "صيدليات في باب القبلي، حماة.",
+   "description_ar": "صيدليات في باب القبلي، حماة",
    "description_en": "Pharmacies in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -9965,7 +9965,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-barka-pharmacy-n10076402569",
-   "description_ar": "صيدليات في شمالية، حماة.",
+   "description_ar": "صيدليات في شمالية، حماة",
    "description_en": "Pharmacies in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -9992,7 +9992,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-bolman-pharmacy-n10074897426",
-   "description_ar": "صيدليات في حي عين اللوزة، حماة.",
+   "description_ar": "صيدليات في حي عين اللوزة، حماة",
    "description_en": "Pharmacies in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10019,7 +10019,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-tarkmani-pharmacy-n10076486181",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10046,7 +10046,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-thara-a-pharmacy-n6112170687",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10073,7 +10073,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-thna-pharmacy-n10075082130",
-   "description_ar": "صيدليات في الشهباء، حماة.",
+   "description_ar": "صيدليات في الشهباء، حماة",
    "description_en": "Pharmacies in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -10100,7 +10100,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hasam-pharmacy-n10075045422",
-   "description_ar": "صيدليات في الشهباء، حماة.",
+   "description_ar": "صيدليات في الشهباء، حماة",
    "description_en": "Pharmacies in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -10127,7 +10127,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-roda-al-hadaeia-pharmacy-n10076452969",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10154,7 +10154,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-safaf-pharmacy-n10076470337",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10181,7 +10181,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shaar-pharmacy-n10074764498",
-   "description_ar": "صيدليات في النصر، حماة.",
+   "description_ar": "صيدليات في النصر، حماة",
    "description_en": "Pharmacies in Nasr, Hama.",
    "images": [],
    "products": []
@@ -10208,7 +10208,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-shoaf-pharmacy-n10074770473",
-   "description_ar": "صيدليات في غرب المشتل، حماة.",
+   "description_ar": "صيدليات في غرب المشتل، حماة",
    "description_en": "Pharmacies in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -10235,7 +10235,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-dahia-pharmacy-n10076435514",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10262,7 +10262,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-abas-pharmacy-n4592129191",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -10289,7 +10289,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-ata-pharmacy-n10074998133",
-   "description_ar": "صيدليات في الشهباء، حماة.",
+   "description_ar": "صيدليات في الشهباء، حماة",
    "description_en": "Pharmacies in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -10329,7 +10329,7 @@
    ],
    "cuisine_osm": null,
    "slug": "hama-al-anaia-pharmacy-n7007037785",
-   "description_ar": "صيدليات في الشهباء، حماة.",
+   "description_ar": "صيدليات في الشهباء، حماة",
    "description_en": "Pharmacies in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -10356,7 +10356,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-fayha-pharmacy-n6064298149",
-   "description_ar": "صيدليات في حي مشاع الأربعين، حماة.",
+   "description_ar": "صيدليات في حي مشاع الأربعين، حماة",
    "description_en": "Pharmacies in Hi Mashaa Al-Arbain, Hama.",
    "images": [],
    "products": []
@@ -10383,7 +10383,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-mahba-pharmacy-n4592121998",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -10410,7 +10410,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-almotasem-pharmacy-n6985892887",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10437,7 +10437,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-almulkie-n10074992562",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10464,7 +10464,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-al-hani-pharmacy-n3741428865",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10491,7 +10491,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bian-samk-pharmacy-n10075070972",
-   "description_ar": "صيدليات في شمالية، حماة.",
+   "description_ar": "صيدليات في شمالية، حماة",
    "description_en": "Pharmacies in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -10518,7 +10518,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-bit-al-doa-pharmacy-n13697789101",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10545,7 +10545,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-jumana-pharmacy-n10074986617",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10572,7 +10572,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-janob-al-malab-pharmacy-n10076525430",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10599,7 +10599,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-khaled-al-dan-pharmacy-n10076508086",
-   "description_ar": "صيدليات في شمالية، حماة.",
+   "description_ar": "صيدليات في شمالية، حماة",
    "description_en": "Pharmacies in Ash Shamaliyah, Hama.",
    "images": [],
    "products": []
@@ -10626,7 +10626,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-da-kmal-al-dalal-pharmacy-n10074895187",
-   "description_ar": "صيدليات في حي عين اللوزة، حماة.",
+   "description_ar": "صيدليات في حي عين اللوزة، حماة",
    "description_en": "Pharmacies in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10653,7 +10653,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-dhi-qar-pharmacy-n10076451094",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10680,7 +10680,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-zid-ibn-thabt-pharmacy-n10075032201",
-   "description_ar": "صيدليات في الشهباء، حماة.",
+   "description_ar": "صيدليات في الشهباء، حماة",
    "description_en": "Pharmacies in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -10707,7 +10707,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-samr-shikh-al-anama-pharmacy-n10074512778",
-   "description_ar": "صيدليات في سوق الغنم، حماة.",
+   "description_ar": "صيدليات في سوق الغنم، حماة",
    "description_en": "Pharmacies in Souq Al-Ghanam, Hama.",
    "images": [],
    "products": []
@@ -10734,7 +10734,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-saltan-pharmacy-n3741541751",
-   "description_ar": "صيدليات في البارودية، حماة.",
+   "description_ar": "صيدليات في البارودية، حماة",
    "description_en": "Pharmacies in Al Barudiyah, Hama.",
    "images": [],
    "products": []
@@ -10761,7 +10761,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-sosn-hamod-pharmacy-n10074744715",
-   "description_ar": "صيدليات في حي عين اللوزة، حماة.",
+   "description_ar": "صيدليات في حي عين اللوزة، حماة",
    "description_en": "Pharmacies in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10801,7 +10801,7 @@
    ],
    "cuisine_osm": null,
    "slug": "hama-shaker-pharmacy-n6854170589",
-   "description_ar": "صيدليات في باب القبلي، حماة.",
+   "description_ar": "صيدليات في باب القبلي، حماة",
    "description_en": "Pharmacies in Bab Qibli, Hama.",
    "images": [],
    "products": []
@@ -10828,7 +10828,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-aamr-jamal-alslam-pharmacy-n10074910339",
-   "description_ar": "صيدليات في حي عين اللوزة، حماة.",
+   "description_ar": "صيدليات في حي عين اللوزة، حماة",
    "description_en": "Pharmacies in Ain Al-Lawza Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10855,7 +10855,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-askr-pharmacy-n7007037786",
-   "description_ar": "صيدليات في الشهباء، حماة.",
+   "description_ar": "صيدليات في الشهباء، حماة",
    "description_en": "Pharmacies in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -10882,7 +10882,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-amad-pharmacy-n10076403568",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10909,7 +10909,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ammar-pharmacy-n10074987156",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -10936,7 +10936,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ghndor-pharmacy-n3748173825",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10963,7 +10963,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-fisl-taliti-pharmacy-n10076432438",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -10990,7 +10990,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-karm-pharmacy-n7007037985",
-   "description_ar": "صيدليات في الشهباء، حماة.",
+   "description_ar": "صيدليات في الشهباء، حماة",
    "description_en": "Pharmacies in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -11017,7 +11017,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mahsn-al-naim-pharmacy-n10074733979",
-   "description_ar": "صيدليات في غرب المشتل، حماة.",
+   "description_ar": "صيدليات في غرب المشتل، حماة",
    "description_en": "Pharmacies in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -11044,7 +11044,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mohammad-manina-pharmacy-n10074974098",
-   "description_ar": "صيدليات في الشهباء، حماة.",
+   "description_ar": "صيدليات في الشهباء، حماة",
    "description_en": "Pharmacies in Ash Shahba, Hama.",
    "images": [],
    "products": []
@@ -11071,7 +11071,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-marim-pharmacy-n4655051235",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -11098,7 +11098,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-maha-pharmacy-n10076443527",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -11125,7 +11125,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-maha-al-kardi-pharmacy-n10076387833",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -11152,7 +11152,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-nadia-al-mahmd-pharmacy-n10074786176",
-   "description_ar": "صيدليات في النصر، حماة.",
+   "description_ar": "صيدليات في النصر، حماة",
    "description_en": "Pharmacies in Nasr, Hama.",
    "images": [],
    "products": []
@@ -11179,7 +11179,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-nor-al-tarkaoi-pharmacy-n10074702574",
-   "description_ar": "صيدليات في غرب المشتل، حماة.",
+   "description_ar": "صيدليات في غرب المشتل، حماة",
    "description_en": "Pharmacies in Gharb Al Mashtal, Hama.",
    "images": [],
    "products": []
@@ -11206,7 +11206,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-wala-pharmacy-n10075032343",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -11233,7 +11233,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-yolla-pharmacy-n7015823585",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -11260,7 +11260,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-athman-n4547459189",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -11287,7 +11287,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-athman-jaban-n4592124393",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -11314,7 +11314,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ammar-n4592110093",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -11341,7 +11341,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-ghzl-n4592124390",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -11368,7 +11368,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-lama-n4592121993",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -11395,7 +11395,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-lina-abisi-n4592124391",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -11422,7 +11422,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-maria-n13288719001",
-   "description_ar": "صيدليات في البارودية، حماة.",
+   "description_ar": "صيدليات في البارودية، حماة",
    "description_en": "Pharmacies in Al Barudiyah, Hama.",
    "images": [],
    "products": []
@@ -11449,7 +11449,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mohammad-nor-n4592166889",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
@@ -11476,7 +11476,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-markz-al-daktor-khaled-fadain-al-bitri-n10074571546",
-   "description_ar": "صيدليات في سوق الغنم، حماة.",
+   "description_ar": "صيدليات في سوق الغنم، حماة",
    "description_en": "Pharmacies in Souq Al-Ghanam, Hama.",
    "images": [],
    "products": []
@@ -11503,7 +11503,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-mastoda-al-huda-al-bitri-n10076403092",
-   "description_ar": "صيدليات، حماة.",
+   "description_ar": "صيدليات، حماة",
    "description_en": "Pharmacies, Hama.",
    "images": [],
    "products": []
@@ -11530,7 +11530,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-malhm-n4592121994",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -11557,7 +11557,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-nasrin-barik-n4547459090",
-   "description_ar": "صيدليات في حي الحميدية، حماة.",
+   "description_ar": "صيدليات في حي الحميدية، حماة",
    "description_en": "Pharmacies in Al Hamidiyah Neighborhood, Hama.",
    "images": [],
    "products": []
@@ -11584,7 +11584,7 @@
    "opening_hours": null,
    "cuisine_osm": null,
    "slug": "hama-wael-fadl-n4592165989",
-   "description_ar": "صيدليات في الفيحاء، حماة.",
+   "description_ar": "صيدليات في الفيحاء، حماة",
    "description_en": "Pharmacies in Al Fayhaa, Hama.",
    "images": [],
    "products": []
