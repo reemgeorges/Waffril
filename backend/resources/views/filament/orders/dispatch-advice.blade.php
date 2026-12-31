@@ -13,7 +13,7 @@
     @else
         <div class="wf-ful__alert" data-severity="warning">
             <x-filament::icon icon="heroicon-m-exclamation-triangle" class="wf-ful__alert-icon" />
-            <span>{{ __('fulfilment.advice_reasons.'.$advice['reason']) }} {{ __('fulfilment.admin.fixed_rule', ['at' => $t($advice['fixed_alert_at'])]) }}</span>
+            <span>{{ __('fulfilment.advice_reasons.'.$advice['reason']).__('messages.sentence_separator').__('fulfilment.admin.fixed_rule', ['at' => $t($advice['fixed_alert_at'])]) }}</span>
         </div>
     @endif
     @if ($advice['candidates'] !== [])

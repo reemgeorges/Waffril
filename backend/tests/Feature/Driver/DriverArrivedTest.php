@@ -107,7 +107,7 @@ class DriverArrivedTest extends TestCase
 
         app()->setLocale('ar');
         $this->assertSame('وصل السائق', __('notifications.customer.driver_arrived_title'));
-        $this->assertSame('وصل السائق إلى موقعك، يرجى الاستعداد لاستلام طلبك.', __('notifications.customer.order.driver_arrived'));
+        $this->assertSame('وصل السائق إلى موقعك، يرجى الاستعداد لاستلام طلبك', __('notifications.customer.order.driver_arrived'));
         app()->setLocale('en');
         $this->assertSame('Driver Arrived', __('admin.order_status.driver_arrived'));
     }

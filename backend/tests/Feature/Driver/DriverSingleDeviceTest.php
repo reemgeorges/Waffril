@@ -127,7 +127,7 @@ class DriverSingleDeviceTest extends CustomerTestCase
         // The old device: told once on its own channel, then refused everywhere with the reason.
         $told = collect(RecordingBroadcaster::$sent)->firstWhere('event', 'driver.session_replaced');
         $this->assertSame([$a['session']['realtime_channel']], $told['channels']);
-        $replaced = 'تم تسجيل الدخول إلى حسابك من جهاز آخر، لذلك تم تسجيل خروجك من هذا الجهاز.';
+        $replaced = 'تم تسجيل الدخول إلى حسابك من جهاز آخر، لذلك تم تسجيل خروجك من هذا الجهاز';
         foreach ([['getJson', 'me', []], ['getJson', 'orders/active', []], ['postJson', 'location', ['lat' => 33.5, 'lng' => 36.3]], ['postJson', 'device-tokens', ['token' => str_repeat('y', 40), 'platform' => 'android']]] as [$method, $path, $body]) {
             $this->api($a['token'])->withHeader('Accept-Language', 'ar')->{$method}('/api/v1/driver/'.$path, ...($method === 'getJson' ? [] : [$body]))
                 ->assertUnauthorized()->assertJsonPath('error_code', 'driver_session_replaced')->assertJsonPath('error', $replaced);

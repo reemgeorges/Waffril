@@ -161,7 +161,7 @@ class CustomerAccountService
             $user = User::withTrashed()->lockForUpdate()->findOrFail($user->getKey());
             $blockers = $this->anonymizationBlockers($user);
             if ($blockers !== []) {
-                throw new BusinessRuleException(implode(' ', $blockers));
+                throw new BusinessRuleException(implode(__('messages.sentence_separator'), $blockers));
             }
 
             $this->erase($user, $admin);

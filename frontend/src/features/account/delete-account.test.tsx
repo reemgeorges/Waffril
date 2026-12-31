@@ -30,7 +30,7 @@ describe('public account deletion page (2026-12-24)', () => {
     expect(button).toBeDisabled();
     await user.click(screen.getByRole('checkbox'));
     await user.click(button);
-    expect(await screen.findByText('تم استلام طلب حذف حسابك.')).toBeVisible();
+    expect(await screen.findByText('تم استلام طلب حذف حسابك')).toBeVisible();
     await waitFor(() => expect(deletes).toBe(1));
     expect(screen.getByText(/2027/)).toBeVisible();
   });

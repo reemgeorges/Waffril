@@ -92,14 +92,14 @@ class DemoEngagementSeeder extends Seeder
     protected function notifications(DemoContext $context): void
     {
         $rows = [
-            [1, 'DEMO-0032', 'order.assigned', ['en' => 'A driver is on the way to pick up your order.', 'ar' => 'السائق في طريقه لاستلام طلبك.'], 20, false],
-            [3, 'DEMO-0033', 'order.picked_up', ['en' => 'Your order is on its way.', 'ar' => 'طلبك في الطريق إليك.'], 10, false],
-            [4, 'DEMO-0028', 'order.scheduled_delayed', ['en' => 'Your scheduled order is being prepared.', 'ar' => 'يتم تجهيز طلبك المجدول.'], 15, false],
-            [3, 'DEMO-0003', 'order.refunded', ['en' => 'A refund was added to your wallet.', 'ar' => 'تمت إضافة مبلغ مسترد إلى محفظتك.'], 60 * 24 * 11, true],
+            [1, 'DEMO-0032', 'order.assigned', ['en' => 'A driver is on the way to pick up your order.', 'ar' => 'السائق في طريقه لاستلام طلبك'], 20, false],
+            [3, 'DEMO-0033', 'order.picked_up', ['en' => 'Your order is on its way.', 'ar' => 'طلبك في الطريق إليك'], 10, false],
+            [4, 'DEMO-0028', 'order.scheduled_delayed', ['en' => 'Your scheduled order is being prepared.', 'ar' => 'يتم تجهيز طلبك المجدول'], 15, false],
+            [3, 'DEMO-0003', 'order.refunded', ['en' => 'A refund was added to your wallet.', 'ar' => 'تمت إضافة مبلغ مسترد إلى محفظتك'], 60 * 24 * 11, true],
             [1, 'DEMO-0008', 'order.delivered', ['en' => 'Your order was delivered. Enjoy!', 'ar' => 'تم توصيل طلبك. بالهناء!'], 60 * 24 * 7, true],
-            [2, 'DEMO-0019', 'order.cancelled', ['en' => 'Your cancellation request was approved.', 'ar' => 'تمت الموافقة على طلب الإلغاء.'], 60 * 24, true],
-            [2, null, 'plus.renewed', ['en' => 'Your PLUS membership was renewed.', 'ar' => 'تم تجديد اشتراكك في بلس.'], 60 * 24 * 6, true],
-            [5, null, 'plus.request_rejected', ['en' => 'Your PLUS request could not be approved.', 'ar' => 'تعذرت الموافقة على طلب بلس.'], 60 * 24 * 7, false],
+            [2, 'DEMO-0019', 'order.cancelled', ['en' => 'Your cancellation request was approved.', 'ar' => 'تمت الموافقة على طلب الإلغاء'], 60 * 24, true],
+            [2, null, 'plus.renewed', ['en' => 'Your PLUS membership was renewed.', 'ar' => 'تم تجديد اشتراكك في بلس'], 60 * 24 * 6, true],
+            [5, null, 'plus.request_rejected', ['en' => 'Your PLUS request could not be approved.', 'ar' => 'تعذرت الموافقة على طلب بلس'], 60 * 24 * 7, false],
         ];
 
         $builder = app(DemoOrderBuilder::class);

@@ -26,7 +26,7 @@ class DefaultPlusPlanSeeder extends Seeder
             PlusPlan::create([
                 'code' => PlusPlan::DEFAULT_CODE,
                 'name' => ['ar' => 'وفرلي بلس', 'en' => 'WAFFRLI PLUS'],
-                'description' => ['ar' => 'اشتراك وفرلي بلس للتوصيل والمزايا.', 'en' => 'WAFFRLI PLUS delivery and store benefits.'],
+                'description' => ['ar' => 'اشتراك وفرلي بلس للتوصيل والمزايا', 'en' => 'WAFFRLI PLUS delivery and store benefits.'],
                 'default_duration_days' => 30,
                 'free_deliveries_per_cycle' => 0,
                 'free_deliveries_override' => null,
