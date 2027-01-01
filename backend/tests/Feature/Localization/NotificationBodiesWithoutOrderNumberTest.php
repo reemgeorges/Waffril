@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Notifications\CustomerOrderUpdate;
 use App\Notifications\DriverOrderUpdate;
 use Illuminate\Support\Arr;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Customer\CustomerTestCase;
 
 /**
@@ -19,8 +18,8 @@ use Tests\Feature\Customer\CustomerTestCase;
  */
 class NotificationBodiesWithoutOrderNumberTest extends CustomerTestCase
 {
-    /** @return array<string, array{0: string, 1: string}> */
-    public static function bodies(): array
+    /** @return array<string, string> */
+    private function bodies(): array
     {
         $cases = [];
         foreach (['ar', 'en'] as $language) {
@@ -31,7 +30,7 @@ class NotificationBodiesWithoutOrderNumberTest extends CustomerTestCase
                 foreach ($lines as $key => $text) {
                     // Titles keep the reference (unchanged).
                     if (is_string($text) && ! str_ends_with($key, 'title')) {
-                        $cases["{$language}: {$file}.{$key}"] = [$text, $key];
+                        $cases["{$language}: {$file}.{$key}"] = $text;
                     }
                 }
             }
@@ -40,10 +39,14 @@ class NotificationBodiesWithoutOrderNumberTest extends CustomerTestCase
         return $cases;
     }
 
-    #[DataProvider('bodies')]
-    public function test_no_body_text_asks_for_the_number(string $text, string $key): void
+    /** One test for all texts: each test of this class seeds the whole demo database first. */
+    public function test_no_body_text_asks_for_the_number(): void
     {
-        $this->assertDoesNotMatchRegularExpression('/:(number|order|reference)\b/i', $text, $key);
+        $bodies = $this->bodies();
+        $this->assertGreaterThan(85, count($bodies), 'The scan must find the texts.');
+        foreach ($bodies as $name => $text) {
+            $this->assertDoesNotMatchRegularExpression('/:(number|order|reference)\b/i', $text, $name);
+        }
     }
 
     public function test_rendered_notifications_name_the_store_and_keep_the_references(): void
