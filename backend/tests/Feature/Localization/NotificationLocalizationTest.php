@@ -55,7 +55,7 @@ class NotificationLocalizationTest extends CustomerTestCase
             $customer->fresh()->notify($notification);
 
             $push = FakePushTransport::to($token)[0]['message'];
-            $this->assertSame(__('notifications.customer.order.accepted', ['number' => $order->order_number], $language), $push['body']);
+            $this->assertSame(__('notifications.customer.order.accepted', [], $language), $push['body']);
             $this->assertSame(__('notifications.customer.order_title', ['number' => $order->order_number], $language), $push['title']);
             $this->assertSame('order.accepted', $push['data']['event'], 'Event identifiers are never translated.');
         }
@@ -81,7 +81,7 @@ class NotificationLocalizationTest extends CustomerTestCase
         app()->setLocale('ar');
 
         $driver->fresh()->notify(new DriverOrderUpdate('assigned', $order));
-        $this->assertSame(__('notifications.driver.order.assigned', ['number' => $order->order_number], 'en'), FakePushTransport::to($token)[0]['message']['body']);
+        $this->assertSame(__('notifications.driver.order.assigned', ['store' => $order->branch->storeOfRecord->getTranslation('name', 'en')], 'en'), FakePushTransport::to($token)[0]['message']['body']);
 
         // Bell alerts: each admin in their own language.
         $arabic = $this->admin(['orders.view'], 'ar');
