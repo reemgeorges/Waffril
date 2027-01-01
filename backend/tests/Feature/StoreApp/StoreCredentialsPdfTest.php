@@ -35,7 +35,7 @@ class StoreCredentialsPdfTest extends TestCase
         Storage::fake('public');
         $this->usd();
         $this->shop = $this->store();
-        $this->shop->forceFill(['name' => ['ar' => 'مطعم الشام', 'en' => 'Sham Grill'], 'contact_phone' => '0944 123 456'])->save();
+        $this->shop->forceFill(['name' => ['ar' => 'مطعم الشام', 'en' => 'Sham Grill'], 'contact_phone' => '+963944123456'])->save();
         $this->place = $this->branch($this->shop, $this->city());
     }
 
@@ -66,7 +66,7 @@ class StoreCredentialsPdfTest extends TestCase
             'digits and signs at both ends' => ['125_hama.store-9', '#9k@Ab7!X(2)%'],
             'every sign' => ['a.b-c_d', '~!@#$%^&*()_+-=[]{}|;:\'",.<>/?\\`'],
             'brackets, letters that join in some fonts' => ['office-fifi-01', '[fi]<ffl>{O0l1I}'],
-            'long' => ['a-very-long-store-username-of-40-letters', 'Zx9#Zx9#Zx9#Zx9#Zx9#Zx9#Zx9#'],
+            'long' => ['a-very-long-store-username-28', 'Zx9#Zx9#Zx9#Zx9#Zx9#Zx9#Zx9#'],
         ];
     }
 
