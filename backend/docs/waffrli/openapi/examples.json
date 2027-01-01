@@ -977,6 +977,9 @@
          "id": 1,
          "name": "Shami Grill",
          "logo_url": null,
+         "logo_thumb_url": null,
+         "image_url": "https://example.com/storage/stores/covers/shami-grill.webp",
+         "image_thumb_url": "https://example.com/storage/stores/covers/thumbs/shami-grill-400.webp",
          "categories": [
           {
            "id": 1,
@@ -1003,6 +1006,9 @@
          "id": 1,
          "name": "Shami Grill",
          "logo_url": null,
+         "logo_thumb_url": null,
+         "image_url": "https://example.com/storage/stores/covers/shami-grill.webp",
+         "image_thumb_url": "https://example.com/storage/stores/covers/thumbs/shami-grill-400.webp",
          "categories": [
           {
            "id": 1,
@@ -1054,6 +1060,9 @@
         "id": 3,
         "name": "Fresh Market",
         "logo_url": null,
+        "logo_thumb_url": null,
+        "image_url": "https://example.com/storage/stores/covers/shami-grill.webp",
+        "image_thumb_url": "https://example.com/storage/stores/covers/thumbs/shami-grill-400.webp",
         "categories": [
          {
           "id": 2,
@@ -1653,11 +1662,11 @@
         "id": "1c42bf5a-2e47-492a-b255-191867d50349",
         "type": "order.cancelled",
         "event": "order.cancelled",
-        "title": "Order WF261031-EE0XNT",
-        "message": "Your order WF261031-EE0XNT was cancelled.",
+        "title": "Order WF000101",
+        "message": "Your order was cancelled.",
         "references": {
          "order_id": 38,
-         "order_number": "WF261031-EE0XNT"
+         "order_number": "WF000101"
         },
         "read_at": null,
         "created_at": "2026-10-31T18:52:18+00:00"
@@ -1666,11 +1675,11 @@
         "id": "e58c4db5-7f6e-4f1a-a070-7f2fbfdd0063",
         "type": "order.cancelled",
         "event": "order.cancelled",
-        "title": "Order WF261031-VMW4GH",
-        "message": "Your order WF261031-VMW4GH was cancelled.",
+        "title": "Order WF000102",
+        "message": "Your order was cancelled.",
         "references": {
          "order_id": 37,
-         "order_number": "WF261031-VMW4GH"
+         "order_number": "WF000102"
         },
         "read_at": "2026-10-31T18:43:58+00:00",
         "created_at": "2026-10-31T18:43:58+00:00"
@@ -1776,7 +1785,7 @@
       "orders": [
        {
         "id": 9,
-        "order_number": "WF261115-U59EFU",
+        "order_number": "WF000103",
         "status": "cancelled",
         "status_label": "Cancelled",
         "type": "immediate",
@@ -1808,7 +1817,7 @@
        },
        {
         "id": 8,
-        "order_number": "WF261115-JU96J2",
+        "order_number": "WF000104",
         "status": "pending",
         "status_label": "Pending",
         "type": "immediate",
@@ -1865,7 +1874,7 @@
      "data": {
       "order": {
        "id": 5,
-       "order_number": "WF261115-2UWWLG",
+       "order_number": "WF000105",
        "status": "delivered",
        "status_label": "Delivered",
        "type": "immediate",
@@ -2073,7 +2082,7 @@
      "data": {
       "payments": [
        {
-        "order_number": "WF261031-EE0XNT",
+        "order_number": "WF000101",
         "method": "cash",
         "method_label": "Cash on delivery",
         "currency": "USD",
@@ -2086,7 +2095,7 @@
         "paid_at": null
        },
        {
-        "order_number": "WF261031-VMW4GH",
+        "order_number": "WF000102",
         "method": "cash",
         "method_label": "Cash on delivery",
         "currency": "USD",
@@ -2440,6 +2449,9 @@
          "id": 2,
          "name": "Pizza Roma",
          "logo_url": null,
+         "logo_thumb_url": null,
+         "image_url": "https://example.com/storage/stores/covers/shami-grill.webp",
+         "image_thumb_url": "https://example.com/storage/stores/covers/thumbs/shami-grill-400.webp",
          "categories": [
           {
            "id": 1,
@@ -2867,7 +2879,7 @@
         "event": "assigned",
         "order_id": 31,
         "order_number": "DEMO-0031",
-        "message": "New delivery assigned: DEMO-0031",
+        "message": "A new delivery from Shami Grill was assigned to you.",
         "read_at": null,
         "created_at": "2026-10-31T17:54:00+00:00"
        },
@@ -2877,7 +2889,7 @@
         "event": "assigned",
         "order_id": 8,
         "order_number": "DEMO-0008",
-        "message": "New delivery assigned: DEMO-0008",
+        "message": "A new delivery from Shami Grill was assigned to you.",
         "read_at": null,
         "created_at": "2026-10-24T10:10:00+00:00"
        }
@@ -2908,7 +2920,7 @@
       "orders": [
        {
         "id": 45,
-        "order_number": "WFBUH6YY",
+        "order_number": "WF000106",
         "status": "assigned",
         "status_label": "Driver assigned",
         "type": "immediate",
@@ -3241,7 +3253,7 @@
      "data": {
       "order": {
        "id": 45,
-       "order_number": "WFBUH6YY",
+       "order_number": "WF000106",
        "status": "assigned",
        "status_label": "Driver assigned",
        "type": "immediate",
@@ -3584,7 +3596,7 @@
       "new_orders": [
        {
         "id": 41,
-        "order_number": "WF7UQGRB",
+        "order_number": "WF000107",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -3633,7 +3645,7 @@
        },
        {
         "id": 44,
-        "order_number": "WFDKWT32",
+        "order_number": "WF000108",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -3684,7 +3696,7 @@
       "attention": [
        {
         "id": 39,
-        "order_number": "WFR7WCSP",
+        "order_number": "WF000109",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -3740,7 +3752,7 @@
        },
        {
         "id": 40,
-        "order_number": "WFWQUJ9D",
+        "order_number": "WF000110",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -3961,10 +3973,10 @@
         "id": "abb3d5e1-f01c-5f49-9b11-a81292afbe95",
         "event": "store.new_order",
         "event_id": "b7eaba23-35fb-576f-a4ac-cad9c9104082",
-        "title": "New order WFDKWT32",
+        "title": "New order WF000108",
         "message": "Confirm it within 3 minutes and choose the preparation time.",
         "order_id": 44,
-        "order_number": "WFDKWT32",
+        "order_number": "WF000108",
         "branch_id": 1,
         "read_at": null,
         "created_at": "2026-12-24T20:03:10+00:00"
@@ -3973,10 +3985,10 @@
         "id": "f277c29d-5bae-5eeb-bddc-1cd1bed685b1",
         "event": "store.new_order",
         "event_id": "4dea59c2-2ebc-5bb7-adc1-b2b888d79580",
-        "title": "New order WFBUH6YY",
+        "title": "New order WF000106",
         "message": "Confirm it within 3 minutes and choose the preparation time.",
         "order_id": 45,
-        "order_number": "WFBUH6YY",
+        "order_number": "WF000106",
         "branch_id": 1,
         "read_at": null,
         "created_at": "2026-12-24T20:03:10+00:00"
@@ -4008,7 +4020,7 @@
       "orders": [
        {
         "id": 41,
-        "order_number": "WF7UQGRB",
+        "order_number": "WF000107",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -4057,7 +4069,7 @@
        },
        {
         "id": 44,
-        "order_number": "WFDKWT32",
+        "order_number": "WF000108",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -4142,7 +4154,7 @@
      "data": {
       "order": {
        "id": 41,
-       "order_number": "WF7UQGRB",
+       "order_number": "WF000107",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -6385,7 +6397,7 @@
       "replayed": false,
       "order": {
        "id": 8,
-       "order_number": "WF261115-JU96J2",
+       "order_number": "WF000104",
        "status": "pending",
        "status_label": "Pending",
        "type": "immediate",
@@ -6719,7 +6731,7 @@
       "message": "Order cancelled.",
       "order": {
        "id": 9,
-       "order_number": "WF261115-U59EFU",
+       "order_number": "WF000103",
        "status": "cancelled",
        "status_label": "Cancelled",
        "type": "immediate",
@@ -7134,7 +7146,7 @@
         "active_orders": [
          {
           "id": 45,
-          "order_number": "WFBUH6YY",
+          "order_number": "WF000106",
           "status_label": "Driver assigned",
           "status": "assigned"
          }
@@ -7217,7 +7229,7 @@
         "active_orders": [
          {
           "id": 45,
-          "order_number": "WFBUH6YY",
+          "order_number": "WF000106",
           "status_label": "Driver assigned",
           "status": "assigned"
          }
@@ -7331,7 +7343,7 @@
        "event": "assigned",
        "order_id": 31,
        "order_number": "DEMO-0031",
-       "message": "New delivery assigned: DEMO-0031",
+       "message": "A new delivery from Shami Grill was assigned to you.",
        "read_at": "2026-10-31T18:********:11+00:00",
        "created_at": "2026-10-31T17:54:00+00:00"
       }
@@ -7363,7 +7375,7 @@
       "message": "Arrival at the store recorded.",
       "order": {
        "id": 45,
-       "order_number": "WFBUH6YY",
+       "order_number": "WF000106",
        "status": "assigned",
        "status_label": "Driver assigned",
        "type": "immediate",
@@ -7616,7 +7628,7 @@
       "message": "Order picked up.",
       "order": {
        "id": 45,
-       "order_number": "WFBUH6YY",
+       "order_number": "WF000106",
        "status": "picked_up",
        "status_label": "Picked up",
        "type": "immediate",
@@ -7755,7 +7767,7 @@
     "value": {
      "data": {
       "order_id": 45,
-      "order_number": "WFBUH6YY",
+      "order_number": "WF000106",
       "order_status": "assigned",
       "fulfilment": {
        "state": "preparing",
@@ -8095,10 +8107,10 @@
        "id": "abb3d5e1-f01c-5f49-9b11-a81292afbe95",
        "event": "store.new_order",
        "event_id": "b7eaba23-35fb-576f-a4ac-cad9c9104082",
-       "title": "New order WFDKWT32",
+       "title": "New order WF000108",
        "message": "Confirm it within 3 minutes and choose the preparation time.",
        "order_id": 44,
-       "order_number": "WFDKWT32",
+       "order_number": "WF000108",
        "branch_id": 1,
        "read_at": "2026-12-24T20:03:18+00:00",
        "created_at": "2026-12-24T20:03:10+00:00"
@@ -8131,7 +8143,7 @@
       "message": "Order confirmed. Preparation started.",
       "order": {
        "id": 41,
-       "order_number": "WF7UQGRB",
+       "order_number": "WF000107",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -8290,7 +8302,7 @@
       "message": "The problem was sent to WAFFRLI operations.",
       "order": {
        "id": 40,
-       "order_number": "WFWQUJ9D",
+       "order_number": "WF000110",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -8417,7 +8429,7 @@
       "message": "Preparation time updated.",
       "order": {
        "id": 41,
-       "order_number": "WF7UQGRB",
+       "order_number": "WF000107",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -8565,7 +8577,7 @@
     "value": {
      "data": {
       "order_id": 41,
-      "order_number": "WF7UQGRB",
+      "order_number": "WF000107",
       "order_status": "accepted",
       "fulfilment": {
        "state": "preparing",
@@ -8613,7 +8625,7 @@
       "message": "The order is ready for pickup.",
       "order": {
        "id": 41,
-       "order_number": "WF7UQGRB",
+       "order_number": "WF000107",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -8829,7 +8841,7 @@
     "value": {
      "data": {
       "order_id": 41,
-      "order_number": "WF7UQGRB",
+      "order_number": "WF000107",
       "order_status": "accepted",
       "fulfillment_method": "delivery",
       "fulfilment": {
@@ -8899,7 +8911,7 @@
       "message": "The rejection was sent to WAFFRLI operations.",
       "order": {
        "id": 44,
-       "order_number": "WFDKWT32",
+       "order_number": "WF000108",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -9167,7 +9179,7 @@
        {
         "id": 1,
         "order_id": 2,
-        "order_number": "WFDEMO02",
+        "order_number": "WF000111",
         "currency": {
          "code": "USD",
          "symbol": "$",
@@ -9211,7 +9223,7 @@
       "claim": {
        "id": 1,
        "order_id": 1,
-       "order_number": "WFDEMO02",
+       "order_number": "WF000111",
        "currency": {
         "code": "USD",
         "symbol": "$",
@@ -9250,7 +9262,7 @@
       "claim": {
        "id": 1,
        "order_id": 2,
-       "order_number": "WFDEMO02",
+       "order_number": "WF000111",
        "currency": {
         "code": "USD",
         "symbol": "$",
@@ -9880,7 +9892,7 @@
       "message": "The order was handed over to the customer.",
       "order": {
        "id": 37,
-       "order_number": "WF3AKPJE",
+       "order_number": "WF000112",
        "fulfillment_method": "pickup",
        "fulfillment_method_label": "Pickup from the restaurant",
        "type": "immediate",
@@ -9984,7 +9996,7 @@
     "value": {
      "data": {
       "order_id": 37,
-      "order_number": "WF3AKPJE",
+      "order_number": "WF000112",
       "order_status": "accepted",
       "fulfillment_method": "pickup",
       "fulfilment": {

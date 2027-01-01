@@ -46,7 +46,8 @@ done
 
 echo "== Migrations"
 if migrations=$(art migrate:status) && [ -n "$migrations" ]; then
-  for name in 2027_01_03_100000_add_search_text_to_catalog 2027_01_04_100000_add_order_packing; do
+  for name in 2027_01_03_100000_add_search_text_to_catalog 2027_01_04_100000_add_order_packing \
+    2027_01_05_100000_create_order_numbers_table 2027_01_05_110000_add_store_image_and_optional_sort_order 2027_01_05_120000_create_product_addons_table; do
     if echo "$migrations" | grep "$name" | grep -q "Ran"; then ok "$name"; else bad "$name has not run"; fi
   done
   pending=$(echo "$migrations" | grep -c "Pending")
