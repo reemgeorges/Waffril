@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { customerHandlers } from '@/test/fixtures';
@@ -32,7 +32,8 @@ describe('public account deletion page (2026-12-24)', () => {
     await user.click(button);
     expect(await screen.findByText('تم استلام طلب حذف حسابك')).toBeVisible();
     await waitFor(() => expect(deletes).toBe(1));
-    expect(screen.getByText(/2027/)).toBeVisible();
+    // Inside the page: the footer shows the current year, which may be the same one.
+    expect(within(screen.getByRole('main')).getByText(/2027/)).toBeVisible();
   });
 
   it('keeps the account and shows the server error when deletion fails', async () => {

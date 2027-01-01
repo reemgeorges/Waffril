@@ -108,8 +108,12 @@ export interface ProductCategory {
 export interface StoreSummary {
   id: number;
   name: string;
+  /** Identity: small cards, search, orders. */
   logo_url?: string | null;
   logo_thumb_url?: string | null;
+  /** Cover picture: store page header and large cards; null = show the logo there. */
+  image_url?: string | null;
+  image_thumb_url?: string | null;
   plus_discount_percent?: string | number | null;
   categories?: IdName[];
 }

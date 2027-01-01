@@ -7,11 +7,19 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * WAFFRLI (2026-12-14) — customer store display order.
  *
- * 2026-12-20 — FAIR ORDER: no store is permanently first. Every store
- * (whatever its sort_order, featured flag or creation date) is placed by a
- * seeded permutation; a new seed is drawn for every app launch / home
- * session, and the same seed keeps the order stable across pages (no
- * duplicates, no gaps). stores.sort_order no longer affects customers.
+ * The order, decided in SQL before pagination:
+ *  1. open branches, then closed ones;
+ *  2. inside each group, stores with a place chosen by an administrator
+ *     (stores.sort_order, 1 first; equal places by store id);
+ *  3. then the stores without one, in the fair order below;
+ *  4. branches of one store together, by branch id.
+ * Searches put the best match before all of this (NameSearch::order).
+ *
+ * 2027-01-05 — stores.sort_order decides again (2.); NULL = no place chosen.
+ *
+ * 2026-12-20 — FAIR ORDER of stores without a place: a seeded permutation; a
+ * new seed is drawn for every app launch / home session, and the same seed
+ * keeps the order stable across pages (no duplicates, no gaps).
  *
  * The seeded order is a keyed permutation computed in SQL, not ORDER BY
  * RAND(): key = (store_id * M + C) mod P with P = 2^31 - 1 (prime) and M, C
@@ -125,14 +133,14 @@ final class StoreDisplayOrder
         $query->join('stores as display_store', 'display_store.id', '=', 'branches.store_id')
             ->select('branches.*');
 
-        return self::orderBy($query, $seed, $openBranchIds, 'display_store.id', 'branches.id');
+        return self::orderBy($query, $seed, $openBranchIds, 'display_store', 'branches.id');
     }
 
     /**
-     * The same order for any query that has a store id and a branch id column
-     * (2026-12-31: products of a search). Column names come from the code.
+     * The same order for any query that joins the store (as $store) and has a
+     * branch id column (2026-12-31: products of a search). Names come from the code.
      */
-    public static function orderBy(Builder $query, ?string $seed, ?array $openBranchIds, string $storeId, string $branchId): Builder
+    public static function orderBy(Builder $query, ?string $seed, ?array $openBranchIds, string $store, string $branchId): Builder
     {
         // Open branches first (integer ids from the server, never user text).
         $open = array_values(array_unique(array_map('intval', $openBranchIds ?? [])));
@@ -140,12 +148,16 @@ final class StoreDisplayOrder
             $query->orderByRaw('CASE WHEN '.$branchId.' IN ('.implode(',', $open).') THEN 0 ELSE 1 END');
         }
 
+        // Chosen places first; stores that share one follow their id, whatever the seed.
+        $query->orderByRaw("CASE WHEN {$store}.sort_order IS NULL THEN 1 ELSE 0 END")->orderBy($store.'.sort_order')
+            ->orderByRaw("CASE WHEN {$store}.sort_order IS NULL THEN 0 ELSE {$store}.id END");
+
         $keys = self::keys($seed);
         if ($keys !== null) {
             // Integer literals computed above from a hash (never user text): inlined so both
             // engines do exact integer arithmetic (bound PDO strings make MySQL use DOUBLE).
             [$multiplier, $offset] = [(int) $keys[0], (int) $keys[1]];
-            $query->orderByRaw(sprintf('(%s * %d + %d) %% %d', $storeId, $multiplier, $offset, self::PRIME));
+            $query->orderByRaw(sprintf('(%s * %d + %d) %% %d', $store.'.id', $multiplier, $offset, self::PRIME));
         }
 
         return $query->orderBy($branchId);

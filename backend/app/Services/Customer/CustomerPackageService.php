@@ -94,7 +94,7 @@ class CustomerPackageService
         }));
 
         $stores = Store::query()->whereIn('id', (clone $rows)->select('store_packages.store_id'))
-            ->orderBy('sort_order')->orderBy('id')->get()->map(fn (Store $store) => $this->store($store));
+            ->orderByRaw('sort_order IS NULL')->orderBy('sort_order')->orderBy('id')->get()->map(fn (Store $store) => $this->store($store));
 
         return [$page, $stores];
     }

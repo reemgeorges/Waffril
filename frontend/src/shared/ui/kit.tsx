@@ -188,6 +188,7 @@ export function LoadMore({ query }: { query: UseInfiniteQueryResult<unknown> }) 
 export function Img({
   src: full,
   thumb,
+  fallback,
   alt,
   className = '',
   icon = 'store',
@@ -195,12 +196,14 @@ export function Img({
   src: string | null | undefined;
   /** The server's small copy, tried first in lists; the full image is the fallback. */
   thumb?: string | null | undefined;
+  /** Another picture, when this one is missing or fails to load. */
+  fallback?: string | null | undefined;
   alt: string;
   className?: string;
   icon?: IconName;
 }) {
   const [failed, setFailed] = useState<readonly string[]>([]);
-  const src = [thumb, full].find((url) => url && !failed.includes(url));
+  const src = [thumb, full, fallback].find((url) => url && !failed.includes(url));
   if (!src) {
     return (
       <div

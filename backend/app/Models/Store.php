@@ -11,7 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * WAFFRLI (2026-10-31). A store owns its catalog (products) and its
- * branches. Exactly one logo. Store owners have no login.
+ * branches. One logo (identity) and one picture (`image`, the cover), each
+ * with its own file and thumbnail (2027-01-05). Store owners have no login.
  */
 class Store extends BaseModel
 {
@@ -21,6 +22,7 @@ class Store extends BaseModel
         'name' => 'name',
         'slug' => 'slug',
         'logo' => 'logo',
+        'image' => 'image',
         'description' => 'description',
         'contact_phone' => 'contact_phone',
         'contact_whatsapp' => 'contact_whatsapp',
@@ -33,10 +35,10 @@ class Store extends BaseModel
 
     protected $translatable = ['name', 'description'];
 
-    protected array $fileAttributes = ['logo' => 'single'];
+    protected array $fileAttributes = ['logo' => 'single', 'image' => 'single'];
 
-    /** 2026-12-24 (phase 5): list-card thumbnail of the logo (HasImageThumbnails). */
-    protected array $thumbnails = ['logo' => 'logo_thumb'];
+    /** 2026-12-24 (phase 5): list-card thumbnails (HasImageThumbnails). */
+    protected array $thumbnails = ['logo' => 'logo_thumb', 'image' => 'image_thumb'];
 
     protected $casts = ['is_active' => 'boolean', 'sort_order' => 'integer', 'usd_to_syp_rate' => 'decimal:12', 'restaurant_discount_percent' => 'decimal:2',
         // 2026-12-26 (phase 6): written by StoreAccountService::configure() only.
@@ -80,6 +82,12 @@ class Store extends BaseModel
                 return [];
             },
         );
+    }
+
+    /** Place in the customers' lists, 1 = first; anything below is "no place chosen" (StoreDisplayOrder). */
+    protected function sortOrder(): Attribute
+    {
+        return Attribute::make(set: fn ($value) => is_numeric($value) && (int) $value >= 1 ? (int) $value : null);
     }
 
     public function categories(): BelongsToMany

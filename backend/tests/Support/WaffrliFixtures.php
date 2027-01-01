@@ -22,6 +22,7 @@ use App\Models\PlusPlan;
 use App\Models\PlusRequest;
 use App\Models\PlusStoreDiscount;
 use App\Models\Product;
+use App\Models\ProductAddon;
 use App\Models\ProductOption;
 use App\Models\ProductOptionGroup;
 use App\Models\StartupAdvertisement;
@@ -32,6 +33,7 @@ use App\Models\User;
 use App\Models\UserAddress;
 use App\Services\Driver\DriverCashSettlementService;
 use App\Services\Order\OrderAdminService;
+use App\Services\Order\OrderNumbers;
 use App\Services\Order\RefundService;
 use App\Services\Plus\PlusService;
 use App\Services\Ratings\OrderDriverRatingService;
@@ -207,6 +209,8 @@ trait WaffrliFixtures
 
         $group = ProductOptionGroup::create(['product_id' => $product->id, 'name' => ['en' => 'Extras'], 'kind' => 'choice', 'min_select' => 0, 'max_select' => 1]);
         $option = ProductOption::create(['option_group_id' => $group->id, 'product_id' => $product->id, 'name' => ['en' => 'Cheese']]);
+        ProductAddon::create(['store_id' => $store->id, 'name' => ['en' => 'Cheese'], 'price_currency' => 'SYP', 'price_amount' => '100']);
+        OrderNumbers::next();
 
         // Wallet, wallet transaction, delivered order, items, payment and refund.
         $this->fundWallet($user, $branch, '10', $admin);

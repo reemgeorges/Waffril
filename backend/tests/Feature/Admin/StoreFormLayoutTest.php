@@ -20,7 +20,7 @@ class StoreFormLayoutTest extends AdminPanelTestCase
 {
     use WaffrliFixtures;
 
-    private const FIELDS = ['categories', 'contact_phone', 'contact_whatsapp', 'description.ar', 'description.en', 'is_active', 'logo', 'name.ar', 'name.en',
+    private const FIELDS = ['categories', 'contact_phone', 'contact_whatsapp', 'description.ar', 'description.en', 'image', 'is_active', 'logo', 'name.ar', 'name.en',
         'plus_discount_percent', 'restaurant_discount_percent', 'slug', 'sort_order', 'store_app_branches', 'store_app_enabled', 'store_default_minutes', 'usd_to_syp_rate'];
 
     protected function setUp(): void

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { customerHandlers, fixtures } from '@/test/fixtures';
@@ -107,5 +107,38 @@ describe('store sections', () => {
     await waitFor(() => expect(seen.at(-1)).toBe('2'));
     expect(within(sections).getByRole('button', { name: 'Food' })).toHaveAttribute('aria-pressed', 'true');
     expect(seen).toContain('1');
+  });
+});
+
+describe('store pictures (2027-01-05)', () => {
+  const withPictures = (pictures: Record<string, string | null>) =>
+    server.use(
+      http.get(api('branches/:id'), () =>
+        ok({ branch: { ...fixtures.branch.branch, store: { ...fixtures.branch.branch.store, ...pictures } } }),
+      ),
+    );
+  const shown = (container: HTMLElement) =>
+    [...container.querySelectorAll('main img')].map((img) => img.getAttribute('src'));
+
+  it('shows the cover at the top and the logo next to the name', async () => {
+    withPictures({
+      image_url: '/cover.webp',
+      image_thumb_url: '/cover-400.webp',
+      logo_url: '/logo.webp',
+      logo_thumb_url: '/logo-400.webp',
+    });
+    const { container } = renderApp('/stores/1', 'en');
+    await screen.findByRole('heading', { level: 1, name: 'Shami Grill' });
+    expect(shown(container).slice(0, 2)).toEqual(['/cover.webp', '/logo-400.webp']);
+    // A cover that cannot be loaded gives way to the logo.
+    fireEvent.error(container.querySelector('main img[src="/cover.webp"]')!);
+    expect(shown(container)[0]).toBe('/logo.webp');
+  });
+
+  it('keeps the logo at the top, once, for a store without a cover', async () => {
+    withPictures({ image_url: null, image_thumb_url: null, logo_url: '/logo.webp', logo_thumb_url: '/logo-400.webp' });
+    const { container } = renderApp('/stores/1', 'en');
+    await screen.findByRole('heading', { level: 1, name: 'Shami Grill' });
+    expect(shown(container).filter((src) => src?.startsWith('/logo'))).toEqual(['/logo.webp']);
   });
 });

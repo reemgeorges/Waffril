@@ -31,5 +31,14 @@ class ImageThumbUrlTest extends CustomerTestCase
         $shami = collect($list)->firstWhere('id', $branch->id);
         $this->assertStringEndsWith('/storage/stores/thumbs/shami-400.webp', $shami['store']['logo_thumb_url']);
         $this->assertStringEndsWith('/storage/stores/shami.webp', $shami['store']['logo_url']);
+        // 2027-01-05: the picture (cover) is a field of its own, empty until one is uploaded.
+        $this->assertNull($shami['store']['image_url']);
+        $this->assertNull($shami['store']['image_thumb_url']);
+
+        Store::query()->whereKey($branch->store_id)->update(['image' => 'stores/covers/shami.webp', 'image_thumb' => 'stores/covers/thumbs/shami-400.webp']);
+        $store = $this->api($token)->getJson("/api/v1/customer/branches/{$branch->id}")->assertOk()->json('data.branch.store');
+        $this->assertStringEndsWith('/storage/stores/covers/shami.webp', $store['image_url']);
+        $this->assertStringEndsWith('/storage/stores/covers/thumbs/shami-400.webp', $store['image_thumb_url']);
+        $this->assertStringEndsWith('/storage/stores/shami.webp', $store['logo_url'], 'The logo is not touched.');
     }
 }

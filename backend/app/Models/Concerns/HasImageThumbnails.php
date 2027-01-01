@@ -46,7 +46,8 @@ trait HasImageThumbnails
     public function generateThumbnails(array $pending): void
     {
         foreach ($pending as $thumb => ['source' => $source, 'old' => $old]) {
-            if (is_string($old) && $old !== $source && self::isThumbnailFile($old)) {
+            // Two pictures of one record may come from one file; its thumbnail then stays while the other uses it.
+            if (is_string($old) && $old !== $source && self::isThumbnailFile($old) && ! $this->usesThumbnail($old)) {
                 app('filesystem')->disk('public')->delete($old);
             }
             if ($source === '') {
@@ -68,6 +69,12 @@ trait HasImageThumbnails
                 app('filesystem')->disk('public')->delete($path);
             }
         }
+    }
+
+    private function usesThumbnail(string $path): bool
+    {
+        return static::query()->withoutGlobalScopes()->whereKey($this->getKey())
+            ->where(fn ($q) => collect($this->thumbnails)->each(fn (string $thumb) => $q->orWhere($thumb, $path)))->exists();
     }
 
     /** A generated thumbnail (under a thumbs/ folder), as opposed to a reused original. */

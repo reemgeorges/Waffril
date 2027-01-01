@@ -51,6 +51,12 @@ class ProductOption extends BaseModel
         return $this->belongsTo(ProductOptionGroup::class, 'option_group_id');
     }
 
+    /** The library add-on it comes from (2027-01-05); null for an option of this product only. */
+    public function addon(): BelongsTo
+    {
+        return $this->belongsTo(ProductAddon::class, 'addon_id')->withTrashed();
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

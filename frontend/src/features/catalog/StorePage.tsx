@@ -79,7 +79,13 @@ export function StorePage() {
   return (
     <div className="pb-24">
       <div className="relative -mx-4 -mt-6 h-56 overflow-hidden sm:mx-0 sm:mt-0 sm:rounded-[22px]">
-        <Img src={b.store.logo_url} alt="" icon="store" className="absolute inset-0 size-full" />
+        <Img
+          src={b.store.image_url}
+          fallback={b.store.logo_url}
+          alt=""
+          icon="store"
+          className="absolute inset-0 size-full"
+        />
         <span className="absolute inset-0 bg-gradient-to-b from-[#053d2e]/55 via-[#053d2e]/20 to-[#053d2e]/70" />
         <button
           type="button"
@@ -91,8 +97,21 @@ export function StorePage() {
         </button>
       </div>
       <section className="card relative -mt-12 mx-1 rounded-[20px] p-4 sm:mx-6">
-        <h1 className="text-xl leading-tight font-bold">{b.store.name}</h1>
-        <p className="mt-0.5 text-sm text-muted">{[b.name, cats].filter(Boolean).join(' · ')}</p>
+        <div className="flex items-center gap-3">
+          {b.store.image_url && b.store.logo_url ? (
+            <Img
+              src={b.store.logo_url}
+              thumb={b.store.logo_thumb_url}
+              alt=""
+              icon="store"
+              className="size-14 shrink-0 rounded-[14px] border border-line bg-surface"
+            />
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <h1 className="text-xl leading-tight font-bold">{b.store.name}</h1>
+            <p className="mt-0.5 text-sm text-muted">{[b.name, cats].filter(Boolean).join(' · ')}</p>
+          </div>
+        </div>
         {b.address ? (
           <p className="mt-0.5 flex items-center gap-1 text-[13px] text-muted">
             <Icon name="pin" className="size-4" />
