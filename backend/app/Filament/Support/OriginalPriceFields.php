@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Models\BranchProduct;
 use App\Models\BranchProductOption;
 use App\Models\Currency;
+use App\Models\ProductAddon;
 use App\Models\Store;
 use App\Services\Currency\OperationalMoney;
 use App\Support\Catalog\CatalogPrice;
@@ -176,6 +177,7 @@ final class OriginalPriceFields
     {
         return BranchProduct::query()->where('store_id', $store->id)->where('price_currency', CatalogPrice::USD)->exists()
             || BranchProductOption::query()->where('price_delta_currency', CatalogPrice::USD)
-                ->whereIn('branch_product_id', BranchProduct::query()->where('store_id', $store->id)->select('id'))->exists();
+                ->whereIn('branch_product_id', BranchProduct::query()->where('store_id', $store->id)->select('id'))->exists()
+            || ProductAddon::query()->where('store_id', $store->id)->where('price_currency', CatalogPrice::USD)->exists();
     }
 }

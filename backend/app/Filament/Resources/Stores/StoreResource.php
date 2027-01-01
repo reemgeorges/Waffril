@@ -39,6 +39,7 @@ use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\TextInputColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -110,12 +111,16 @@ class StoreResource extends AdminResource
                     Section::make(__('admin.stores.section_visibility'))->icon('heroicon-o-eye')->schema([
                         Toggle::make('is_active')->label(__('admin.fields.is_active'))->default(true)
                             ->helperText(__('admin.help.store_active')),
-                        TextInput::make('sort_order')->label(__('admin.fields.sort_order'))->integer()->minValue(0)->default(0)
+                        TextInput::make('sort_order')->label(__('admin.fields.store_sort_order'))->integer()->minValue(1)->maxValue(1000000)->nullable()
+                            ->placeholder(__('admin.stores.sort_order_none'))
                             ->helperText(__('admin.help.store_sort_order')),
                     ]),
-                    Section::make(__('admin.fields.logo'))->icon('heroicon-o-photo')->schema([
-                        OptimizedImageUpload::apply(FileUpload::make('logo'), 'logo')->hiddenLabel()->image()->imageEditor(false)->disk('public')->directory('stores')->maxSize(2048)
-                            ->helperText(__('admin.help.logo')),
+                    // 2027-01-05: two separate pictures, each with its own file, preview, replacement and removal.
+                    Section::make(__('admin.stores.section_pictures'))->icon('heroicon-o-photo')->schema([
+                        OptimizedImageUpload::apply(FileUpload::make('logo'), 'logo')->label(__('admin.fields.store_logo'))->image()->imageEditor(false)->disk('public')->directory('stores')->maxSize(2048)
+                            ->imagePreviewHeight('96')->helperText(__('admin.help.logo')),
+                        OptimizedImageUpload::apply(FileUpload::make('image'), 'cover')->label(__('admin.fields.store_image'))->image()->imageEditor(false)->disk('public')->directory('stores/covers')->maxSize(4096)
+                            ->imagePreviewHeight('140')->helperText(__('admin.help.store_image')),
                     ]),
                 ]),
             ]),
@@ -230,6 +235,13 @@ class StoreResource extends AdminResource
                             ->state(fn (Store $record) => $record->store_app_enabled ? __('fulfilment.modes.app') : null)
                             ->badge()->color('info')->icon('heroicon-m-device-phone-mobile')->placeholder(null),
                     ])->extraAttributes(['class' => 'wf-card-stats']),
+                    // The store's place in the customers' lists, editable right here (empty = no place chosen).
+                    TextInputColumn::make('sort_order')->label(__('admin.fields.store_sort_order'))->type('number')
+                        ->prefix(__('admin.fields.store_sort_order'))->tooltip(__('admin.help.store_sort_order'))
+                        ->extraInputAttributes(['min' => 1, 'placeholder' => '—', 'dir' => 'ltr'])
+                        ->rules(['nullable', 'integer', 'min:1', 'max:1000000'])
+                        ->sortable(query: fn (Builder $query, string $direction) => $query->orderByRaw('sort_order IS NULL')->orderBy('sort_order', $direction))
+                        ->disabled(fn (Store $record) => $record->trashed() || ! static::can('update', $record)),
                 ])->space(3),
             ])
             ->contentGrid(['md' => 2, '2xl' => 3])

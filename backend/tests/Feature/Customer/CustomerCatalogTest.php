@@ -40,7 +40,7 @@ class CustomerCatalogTest extends CustomerTestCase
         $user = $this->demoCustomer(1);
         $token = $this->loginCustomer($user);
         $cityId = $user->addresses()->where('is_default', true)->value('city_id');
-        Store::query()->update(['sort_order' => 0]);
+        Store::query()->update(['sort_order' => null]);
         $category = StoreCategory::create([
             'name' => ['en' => 'Display order fixture', 'ar' => 'ترتيب العرض'],
             'slug' => 'display-order-fixture',

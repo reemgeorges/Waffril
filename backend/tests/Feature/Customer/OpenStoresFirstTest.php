@@ -41,7 +41,7 @@ class OpenStoresFirstTest extends CustomerTestCase
 
         // o* open now, c* closed now.
         foreach (['o1', 'o2', 'o3', 'o4', 'oOvernight', 'oException', 'c1', 'c2', 'c3', 'cException', 'cOvernightEnded'] as $key) {
-            $store = Store::create(['name' => ['en' => "OpenFirst {$key}", 'ar' => "مفتوح {$key}"], 'slug' => 'open-first-'.strtolower($key), 'sort_order' => 0, 'is_active' => true]);
+            $store = Store::create(['name' => ['en' => "OpenFirst {$key}", 'ar' => "مفتوح {$key}"], 'slug' => 'open-first-'.strtolower($key), 'sort_order' => null, 'is_active' => true]);
             $store->categories()->attach($this->category->id);
             $branch = Branch::create([
                 'store_id' => $store->id, 'city_id' => $cityId, 'name' => ['en' => "Branch {$key}", 'ar' => "فرع {$key}"],

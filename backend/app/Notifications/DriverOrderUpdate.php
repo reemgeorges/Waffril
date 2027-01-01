@@ -31,7 +31,7 @@ class DriverOrderUpdate extends AppNotification
     {
         return [
             'title' => $this->both('notifications.driver.order_title'),
-            'body' => $this->both('notifications.driver.order.'.$this->event, ['number' => $this->order->order_number]),
+            'body' => $this->bothAbout($this->order, 'notifications.driver.order.'.$this->event),
         ];
     }
 

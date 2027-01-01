@@ -25,6 +25,12 @@ class StoreOrderQuery
     /** `status` filter of the list. */
     public const GROUPS = ['active', 'new', 'attention', 'preparing', 'overdue', 'ready', 'issue', 'collected', 'cancelled', 'all'];
 
+    /** Order numbers are typed with Arabic digits on many keyboards. */
+    private const ARABIC_DIGITS = [
+        '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+        '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+    ];
+
     public function __construct(protected StoreAppAccess $access) {}
 
     /** The account's branches, or the requested one; another store's branch is "not found". @return list<int> */
@@ -91,7 +97,7 @@ class StoreOrderQuery
         $group = $filters['status'] ?? ($looking ? 'all' : 'active');
         $timezone = PlatformSettings::timezone();
         $query = self::group($this->base($branchIds), $group, now())
-            ->when($filters['search'] ?? null, fn (Builder $q, string $term) => $q->where('orders.order_number', 'like', '%'.addcslashes(trim($term, " #\t"), '%_\\').'%'))
+            ->when($filters['search'] ?? null, fn (Builder $q, string $term) => $q->where('orders.order_number', 'like', '%'.addcslashes(trim(strtr($term, self::ARABIC_DIGITS), " #\t"), '%_\\').'%'))
             ->when($filters['from'] ?? null, fn (Builder $q, string $day) => $q->where('order_fulfilments.approved_at', '>=', Carbon::parse($day, $timezone)->startOfDay()->utc()))
             ->when($filters['to'] ?? null, fn (Builder $q, string $day) => $q->where('order_fulfilments.approved_at', '<=', Carbon::parse($day, $timezone)->endOfDay()->utc()));
 

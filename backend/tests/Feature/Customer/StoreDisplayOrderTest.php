@@ -12,9 +12,10 @@ use App\Support\Catalog\StoreDisplayOrder;
 /**
  * WAFFRLI (2026-12-14, fair order 2026-12-20) — seeded store order on the
  * customer branch listing (Home suggested stores, category listing, store
- * list) and search. No store is permanently first (sort_order, featured
- * flags and creation dates give no priority); a new seed per session; the
- * same seed is stable across pages.
+ * list) and search. Stores with a place chosen by an administrator lead
+ * (2027-01-05, see StoreManualOrderTest); among the others no store is
+ * permanently first (featured flags and creation dates give no priority); a
+ * new seed per session; the same seed is stable across pages.
  */
 class StoreDisplayOrderTest extends CustomerTestCase
 {
@@ -35,15 +36,14 @@ class StoreDisplayOrderTest extends CustomerTestCase
         $this->user = $this->demoCustomer(1);
         $this->token = $this->loginCustomer($this->user);
         $cityId = $this->user->addresses()->where('is_default', true)->value('city_id');
-        // Only the fixture stores are ranked; the seeded demo stores are all 0.
-        Store::query()->update(['sort_order' => 0]);
+        // Only the fixture stores are ranked; the seeded demo stores have no place.
+        Store::query()->update(['sort_order' => null]);
         $this->category = StoreCategory::create(['name' => ['en' => 'Order fixture', 'ar' => 'ترتيب'], 'slug' => 'order-fixture', 'is_active' => true]);
 
-        // Positive ranks inserted out of order; ten 0-order stores to shuffle
-        // (stores.sort_order is NOT NULL; the query also treats NULL as 0).
+        // Ranks inserted out of order; ten stores without a place to shuffle.
         $ranks = ['p3' => 3, 'p1' => 1, 'p2' => 2];
         foreach (range(1, 10) as $i) {
-            $ranks['z'.$i] = 0;
+            $ranks['z'.$i] = null;
         }
         foreach ($ranks as $key => $rank) {
             $store = Store::create(['name' => ['en' => "OrderFixture {$key}", 'ar' => "ترتيب {$key}"], 'slug' => "order-fixture-{$key}", 'sort_order' => $rank, 'is_active' => true]);
@@ -78,20 +78,16 @@ class StoreDisplayOrderTest extends CustomerTestCase
         return [$this->branch['p1'], $this->branch['p2'], $this->branch['p3']];
     }
 
-    public function test_no_store_is_permanently_first_whatever_its_sort_order(): void
+    public function test_chosen_places_lead_and_no_other_store_is_permanently_first(): void
     {
         $firsts = [];
         foreach (range(1, 30) as $n) {
             $ids = $this->categoryPages('fair-'.$n, 50);
             $this->assertEqualsCanonicalizing(array_values($this->branch), $ids, 'Every eligible store appears once.');
-            $firsts[] = $ids[0];
+            $this->assertSame($this->positives(), array_slice($ids, 0, 3), 'The chosen places, in order.');
+            $firsts[] = $ids[3];
         }
-        $this->assertGreaterThanOrEqual(5, count(array_unique($firsts)), 'Different sessions start with different stores.');
-        $ranked = 0;
-        foreach (range(1, 30) as $n) {
-            $ranked += array_slice($this->categoryPages('fair-'.$n, 50), 0, 3) === $this->positives() ? 1 : 0;
-        }
-        $this->assertLessThan(3, $ranked, 'sort_order gives no priority.');
+        $this->assertGreaterThanOrEqual(5, count(array_unique($firsts)), 'Different sessions start the rest with different stores.');
     }
 
     public function test_without_a_seed_each_session_gets_a_new_order_and_pages_stay_consistent(): void

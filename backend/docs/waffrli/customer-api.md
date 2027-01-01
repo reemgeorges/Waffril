@@ -29,9 +29,10 @@ The legacy email/password user routes (`routes/api/v1/user.php`) are **off** unl
   - aggregate ratings only, with hidden ratings excluded and the placeholder kept separate;
   - `requires_options` tells the app whether a product can be added directly.
 - **Store display order** (`GET /branches`: store list, Home suggested stores, category listing; `GET /search` branches):
-  - stores with `sort_order > 0` come first, ascending; stores with `sort_order` 0 (or NULL) follow;
-  - optional query `sort_seed` (1–64 chars, `A-Z a-z 0-9 _ -`): the 0-order stores come in a pseudo-random order fixed by the seed. Send a new seed on app launch and pull-to-refresh, and the **same seed for every page** of that list (stable order: no duplicates, no gaps);
-  - without `sort_seed`: 0-order stores by branch id (the order before seeds; unchanged for older apps);
+  - open stores first, then closed ones (since 2026-12-23);
+  - inside each group, stores with a place chosen by an administrator (`stores.sort_order`, 1 = first) ascending; equal places by store id; stores without a place (NULL) follow (since 2027-01-05);
+  - optional query `sort_seed` (1–64 chars, `A-Z a-z 0-9 _ -`): the stores without a place come in a pseudo-random order fixed by the seed; see "Fair store order";
+  - decided before pagination; the place itself is not in the answers, and apps must not sort the rows again;
   - an invalid seed answers 422 (validation). Offers and featured products are not affected.
 - **Startup advertisement** (`GET /startup-advertisement`, 2026-12-16): `data.advertisement` is one object or `null`.
   - Object: `id`, `image_url` (absolute), `destination_type` (`store`|`product`), `destination_id`, `store_id`, `branch_id`, `product_id` (`null` for a store).
@@ -114,9 +115,10 @@ A disabled policy (the default for all four app/platform rows) answers
 ### Fair store order
 `GET branches` answers `sort_seed` next to `pagination`. Page 1 without a
 seed draws a new seed (a new home session); pages 2+ without a seed reuse the
-customer's current session seed; an explicit `sort_seed` always wins. Store
-`sort_order`, featured flags and creation dates no longer give any store a
-permanent first place; eligibility filters are unchanged. `GET search`
+customer's current session seed; an explicit `sort_seed` always wins. Featured
+flags and creation dates give no store a permanent first place. Since
+2027-01-05 a store's `sort_order` does again (open stores first, see "Store
+display order"); eligibility filters are unchanged. `GET search`
 follows the same session order. Apps should keep the seed from page 1 and
 send it on the following pages; a new launch simply omits it.
 
@@ -349,6 +351,18 @@ Additive; older apps keep working.
   With `type=products|branches`: that list only, with `pagination`; `page`, `per_page` (1–50, default 20). Send the same
   `sort_seed` for every page. Another `type` answers 422.
 * **Orders** (list, details, checkout): `branch.store` also has `logo_url` and `logo_thumb_url` (null without a logo).
+
+## Store pictures, order numbers, notification texts (2027-01-05)
+
+Additive; no endpoint, parameter or field was removed or renamed.
+
+* **Cover picture** — the `store` object of `GET branches`, `GET branches/{branch}` and `GET search` (branches) has
+  `image_url` and `image_thumb_url` beside `logo_url` and `logo_thumb_url`. Null until an administrator uploads one: show
+  the logo. Orders, carts, packages and products carry the logo only.
+* **Order numbers** — new orders: `WF` and a counting number of at least six digits (`WF000125`, later `WF1000000`).
+  Older references stay. A string to show, never to parse; numbers may skip (a failed checkout uses one up).
+* **Notification bodies** no longer contain the order number; titles and the identifiers in the data do.
+* **Add-ons** of the store's library are ordinary options of a product for this API.
 
 ## Tests
 

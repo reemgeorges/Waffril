@@ -183,6 +183,8 @@ class WaffrliMySqlSchemaTest extends AdminPanelTestCase
             'chk_orp_amount' => ['order_restaurant_payments', ['amount' => -1]],
             'chk_dcs_restaurant_amounts' => ['driver_cash_settlements', ['restaurant_paid_amount' => -1]],
             'chk_sp_price' => ['store_packages', ['price_currency' => 'EUR']],
+            'chk_pa_max_quantity' => ['product_addons', ['max_quantity' => 0]],
+            'chk_pa_price' => ['product_addons', ['price_amount' => -1]],
             'chk_spi_quantity' => ['store_package_items', ['quantity' => 0]],
             'chk_cart_packages_quantity' => ['cart_packages', ['quantity' => 100]],
             'chk_order_items_line_kind' => ['order_items', ['product_id' => null, 'store_package_id' => null, 'package_snapshot' => null]],

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Exceptions\BusinessRuleException;
+use App\Services\Catalog\ProductAddonService;
 use App\Support\Catalog\CatalogPrice;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -49,6 +50,8 @@ class BranchProduct extends BasePlatformModel
                 $row->price = CatalogPrice::baseEquivalent($row->price_currency, $row->price_amount ?? '0', $store);
             }
         });
+        // 2027-01-05: a branch that starts selling the product offers its library add-ons at their starting price.
+        static::created(fn (self $row) => app(ProductAddonService::class)->price($row));
     }
 
     public function store(): BelongsTo

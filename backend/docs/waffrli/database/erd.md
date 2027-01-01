@@ -187,9 +187,11 @@ erDiagram
     plus_store_discounts }o--o| plus_memberships : "plus_membership_id"
     plus_store_discounts }o--o| plus_plans : "plus_plan_id"
     plus_store_discounts }o--|| stores : "store_id"
+    product_addons }o--|| stores : "store_id"
     product_category }o--|| categories : "category_id"
     product_category }o--|| products : "product_id"
     product_option_groups }o--|| products : "product_id"
+    product_options }o--o| product_addons : "addon_id"
     product_options }o--|| product_option_groups : "option_group_id"
     product_options }o--|| product_option_groups : "product_id"
     products }o--|| stores : "store_id"
@@ -638,6 +640,8 @@ erDiagram
         varchar_120 slug
         varchar_255 logo
         varchar_255 logo_thumb
+        varchar_255 image
+        varchar_255 image_thumb
         json description
         varchar_16 contact_phone
         varchar_16 contact_whatsapp
@@ -905,6 +909,8 @@ erDiagram
         varchar_120 slug
         varchar_255 logo
         varchar_255 logo_thumb
+        varchar_255 image
+        varchar_255 image_thumb
         json description
         varchar_16 contact_phone
         varchar_16 contact_whatsapp
@@ -1134,9 +1140,11 @@ erDiagram
     plus_cycles }o--|| admins : "confirmed_by_admin_id"
     plus_cycles }o--|| currencies : "snapshot_currency_id"
     plus_cycles }o--|| users : "user_id"
+    product_addons }o--|| stores : "store_id"
     product_category }o--|| categories : "category_id"
     product_category }o--|| products : "product_id"
     product_option_groups }o--|| products : "product_id"
+    product_options }o--o| product_addons : "addon_id"
     product_options }o--|| product_option_groups : "option_group_id"
     product_options }o--|| product_option_groups : "product_id"
     products }o--|| stores : "store_id"
@@ -1763,6 +1771,10 @@ erDiagram
         varchar_255 notes
         timestamp created_at
     }
+    order_numbers {
+        bigint id PK
+        timestamp created_at
+    }
     order_packed_lines {
         bigint id PK
         bigint order_id FK
@@ -1972,6 +1984,18 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+    product_addons {
+        bigint id PK
+        bigint store_id FK
+        json name
+        tinyint max_quantity
+        char_3 price_currency
+        decimal_18_4 price_amount
+        tinyint_1 is_active
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
     product_category {
         bigint product_id FK
         bigint category_id FK
@@ -1993,6 +2017,7 @@ erDiagram
         bigint id PK
         bigint option_group_id FK
         bigint product_id FK
+        bigint addon_id FK
         json name
         tinyint max_quantity
         int sort_order
@@ -2137,6 +2162,8 @@ erDiagram
         varchar_120 slug
         varchar_255 logo
         varchar_255 logo_thumb
+        varchar_255 image
+        varchar_255 image_thumb
         json description
         varchar_16 contact_phone
         varchar_16 contact_whatsapp

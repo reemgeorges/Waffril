@@ -5,7 +5,7 @@ namespace Tests\Feature\Customer;
 use App\Models\Admin;
 use App\Models\PlusPlan;
 use App\Models\PlusRequest;
-use App\Services\Order\CheckoutService;
+use App\Services\Order\OrderNumbers;
 use App\Services\Plus\PlusService;
 use Illuminate\Support\Facades\Hash;
 
@@ -48,13 +48,18 @@ class PlusPlanQuotaAndOrderNumberTest extends CustomerTestCase
         $this->assertSame(PlusService::deliveryDiscountPercent(), PlusService::deliveryDiscountPercent($plan));
     }
 
-    public function test_short_order_reference_is_eight_unambiguous_characters(): void
+    public function test_order_numbers_are_wf_and_a_counting_number_that_is_never_cut(): void
     {
-        // 2026-11-20: WF + 6 (was 12 characters with the date).
-        foreach (range(1, 200) as $i) {
-            $number = CheckoutService::orderNumber();
-            $this->assertMatchesRegularExpression('/^WF[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/', $number);
-            $this->assertSame(8, strlen($number));
+        // 2027-01-05: WF + digits (was WF + 6 letters and digits).
+        $this->assertSame(['WF000001', 'WF000125', 'WF001250', 'WF999999', 'WF1000000', 'WF123456789012'],
+            array_map(OrderNumbers::format(...), [1, 125, 1250, 999999, 1000000, 123456789012]));
+        $numbers = array_map(fn () => OrderNumbers::next(), range(1, 50));
+        $this->assertSame($numbers, array_values(array_unique($numbers)));
+        $sorted = $numbers;
+        sort($sorted);
+        $this->assertSame($sorted, $numbers, 'They count up.');
+        foreach ($numbers as $number) {
+            $this->assertMatchesRegularExpression('/^WF\d{6}$/', $number);
         }
     }
 }

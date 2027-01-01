@@ -233,7 +233,8 @@ export function CategoryWheel({ categories }: { categories: StoreCategory[] }) {
 }
 
 /**
- * Suggested store, as in the app (2026-12-06): the store photo fills the rounded card; a frosted
+ * Suggested store, as in the app (2026-12-06): the store photo (its cover, or the
+ * logo when it has none) fills the rounded card; a frosted
  * open/closed badge in the top start corner, the PLUS discount in the other, and a dark glass panel
  * at the bottom with the name (white) and the branch / categories (champagne).
  */
@@ -247,8 +248,9 @@ export function HomeStoreTile({ branch }: { branch: BranchSummary }) {
       className="group relative block aspect-[0.92] w-[46%] max-w-60 shrink-0 snap-start overflow-hidden rounded-card shadow-[0_8px_20px_-10px_rgba(0,0,0,0.35)] sm:w-52"
     >
       <Img
-        src={branch.store.logo_url}
-        thumb={branch.store.logo_thumb_url}
+        src={branch.store.image_url ?? branch.store.logo_url}
+        thumb={branch.store.image_url ? branch.store.image_thumb_url : branch.store.logo_thumb_url}
+        fallback={branch.store.logo_url}
         alt=""
         icon="store"
         className="absolute inset-0 size-full transition-transform duration-[380ms] group-hover:scale-105"

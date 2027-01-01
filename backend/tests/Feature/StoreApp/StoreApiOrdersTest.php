@@ -98,6 +98,14 @@ class StoreApiOrdersTest extends StoreAppTestCase
         $this->assertSame([$cancelled->id], $ids('search='.$cancelled->order_number), 'a search without a status finds finished orders too');
         $this->assertSame([], $ids('status=active&search='.$cancelled->order_number));
         $this->assertSame([], $ids('search=%25'), 'a wildcard is searched as text');
+
+        // 2027-01-05: the new references, typed in Latin or Arabic digits, and the old ones stay searchable.
+        $cancelled->forceFill(['order_number' => 'WF000125'])->save();
+        $ready->forceFill(['order_number' => 'WFAMN2NA'])->save();
+        foreach (['WF000125', '000125', '#WF000125', '٠٠٠١٢٥', 'WF٠٠٠١٢٥'] as $typed) {
+            $this->assertSame([$cancelled->id], $ids('search='.urlencode($typed)), $typed);
+        }
+        $this->assertSame([$ready->id], $ids('search=WFAMN2NA'), 'an order from before keeps its reference');
         $this->assertCount(5, $ids('from='.now()->subDay()->toDateString().'&to='.now()->addDay()->toDateString()));
         $this->assertSame([], $ids('from='.now()->addDays(2)->toDateString()));
 

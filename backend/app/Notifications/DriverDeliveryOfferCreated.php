@@ -42,8 +42,7 @@ class DriverDeliveryOfferCreated extends AppNotification
     {
         return [
             'title' => $this->both('notifications.driver.offer_title'),
-            'body' => $this->both('notifications.driver.offer_body', [
-                'number' => $this->order->order_number,
+            'body' => $this->bothAbout($this->order, 'notifications.driver.offer_body', [
                 'seconds' => (int) $this->offer->offered_at->diffInSeconds($this->offer->expires_at, true),
             ]),
         ];

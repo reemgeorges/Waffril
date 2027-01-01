@@ -1508,6 +1508,15 @@ CREATE TABLE `order_items` (
   CONSTRAINT `chk_order_items_line_kind` CHECK (((`product_id` is not null) or (`store_package_id` is not null) or (`package_snapshot` is not null)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_numbers`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_numbers` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `created_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `order_packed_lines`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2140,6 +2149,27 @@ CREATE TABLE `plus_store_discounts` (
   CONSTRAINT `chk_psd_shape` CHECK ((((`is_excluded` = 1) and (`plus_membership_id` is not null) and (`discount_type` is null)) or ((`is_excluded` = 0) and (`discount_type` in (_utf8mb4'percent',_utf8mb4'fixed')) and (`discount_value` > 0) and ((`discount_type` <> _utf8mb4'percent') or (`discount_value` <= 100)))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `product_addons`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `product_addons` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `store_id` bigint unsigned NOT NULL,
+  `name` json NOT NULL,
+  `max_quantity` tinyint unsigned NOT NULL DEFAULT '1',
+  `price_currency` char(3) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `price_amount` decimal(18,4) NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `fk_pa_store` (`store_id`),
+  CONSTRAINT `fk_pa_store` FOREIGN KEY (`store_id`) REFERENCES `stores` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `chk_pa_max_quantity` CHECK ((`max_quantity` >= 1)),
+  CONSTRAINT `chk_pa_price` CHECK ((`price_amount` >= 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `product_category`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -2183,6 +2213,7 @@ CREATE TABLE `product_options` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `option_group_id` bigint unsigned NOT NULL,
   `product_id` bigint unsigned NOT NULL,
+  `addon_id` bigint unsigned DEFAULT NULL,
   `name` json NOT NULL,
   `max_quantity` tinyint unsigned NOT NULL DEFAULT '1',
   `sort_order` int unsigned NOT NULL DEFAULT '0',
@@ -2192,8 +2223,11 @@ CREATE TABLE `product_options` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_po_id_product` (`id`,`product_id`),
+  UNIQUE KEY `uq_po_product_addon` (`product_id`,`addon_id`),
   KEY `fk_po_group_product` (`option_group_id`,`product_id`),
   KEY `idx_po_group` (`option_group_id`),
+  KEY `fk_po_addon` (`addon_id`),
+  CONSTRAINT `fk_po_addon` FOREIGN KEY (`addon_id`) REFERENCES `product_addons` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_po_group_product` FOREIGN KEY (`option_group_id`, `product_id`) REFERENCES `product_option_groups` (`id`, `product_id`) ON DELETE CASCADE,
   CONSTRAINT `chk_po_max_quantity` CHECK ((`max_quantity` >= 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -2591,12 +2625,14 @@ CREATE TABLE `stores` (
   `slug` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
   `logo` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `logo_thumb` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `image_thumb` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `description` json DEFAULT NULL,
   `contact_phone` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `contact_whatsapp` varchar(16) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `plus_discount_percent` decimal(5,2) NOT NULL DEFAULT '0.00',
-  `sort_order` int unsigned NOT NULL DEFAULT '0',
+  `sort_order` int unsigned DEFAULT NULL,
   `usd_to_syp_rate` decimal(24,12) DEFAULT NULL,
   `restaurant_discount_percent` decimal(5,2) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,

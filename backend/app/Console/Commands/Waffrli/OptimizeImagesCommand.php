@@ -21,15 +21,16 @@ use Illuminate\Support\Facades\Storage;
  */
 class OptimizeImagesCommand extends Command
 {
-    /** table => [column, purpose] */
+    /** [table, column, purpose] */
     public const TARGETS = [
-        'products' => ['image', 'product'],
-        'stores' => ['logo', 'logo'],
-        'categories' => ['image', 'category'],
-        'store_categories' => ['image', 'category'],
-        'home_sliders' => ['image', 'banner'],
-        'startup_advertisements' => ['image', 'advertisement'],
-        'store_packages' => ['image', 'package'],
+        ['products', 'image', 'product'],
+        ['stores', 'logo', 'logo'],
+        ['stores', 'image', 'cover'],
+        ['categories', 'image', 'category'],
+        ['store_categories', 'image', 'category'],
+        ['home_sliders', 'image', 'banner'],
+        ['startup_advertisements', 'image', 'advertisement'],
+        ['store_packages', 'image', 'package'],
     ];
 
     protected $signature = 'waffrli:images-optimize {--apply : Convert and update the rows (default: dry run)} {--limit=0 : Stop after this many files}';
@@ -43,7 +44,7 @@ class OptimizeImagesCommand extends Command
         $disk = Storage::disk('public');
         [$seen, $converted, $kept, $failed] = [0, 0, 0, 0];
 
-        foreach (self::TARGETS as $table => [$column, $purpose]) {
+        foreach (self::TARGETS as [$table, $column, $purpose]) {
             if (! Schema::hasTable($table)) {
                 continue;
             }

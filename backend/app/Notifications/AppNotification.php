@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Models\Order;
 use App\Notifications\Channels\PushChannel;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -84,6 +85,19 @@ abstract class AppNotification extends Notification
     protected function both(string $key, array $replace = []): array
     {
         return ['ar' => __($key, $replace, 'ar'), 'en' => __($key, $replace, 'en')];
+    }
+
+    /**
+     * The same for a sentence about an order. Its visible text names the store and never the order number
+     * (2027-01-05): the number stays in references(), and in the titles that carry one.
+     */
+    protected function bothAbout(Order $order, string $key, array $replace = []): array
+    {
+        $store = $order->branch?->storeOfRecord;
+
+        return collect(['ar', 'en'])->mapWithKeys(fn (string $lang) => [
+            $lang => __($key, $replace + ['store' => (string) $store?->getTranslation('name', $lang)], $lang),
+        ])->all();
     }
 
     /** The RECIPIENT's language — never the language of whoever triggered the event. */

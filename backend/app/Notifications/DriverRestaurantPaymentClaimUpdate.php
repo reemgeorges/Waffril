@@ -25,7 +25,7 @@ class DriverRestaurantPaymentClaimUpdate extends AppNotification
     {
         return [
             'title' => $this->both('notifications.driver.restaurant_payment_title'),
-            'body' => $this->both('notifications.driver.restaurant_payment.'.$this->kind, ['number' => $this->order->order_number]),
+            'body' => $this->bothAbout($this->order, 'notifications.driver.restaurant_payment.'.$this->kind),
         ];
     }
 

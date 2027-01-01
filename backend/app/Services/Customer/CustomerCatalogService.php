@@ -165,6 +165,8 @@ class CustomerCatalogService
             'lat' => (float) $branch->lat, 'lng' => (float) $branch->lng,
             'store' => [
                 'id' => $branch->store->id, 'name' => $branch->store->name, 'logo_url' => $this->url($branch->store->logo), 'logo_thumb_url' => $this->url($branch->store->logo_thumb),
+                // 2027-01-05: the cover picture, separate from the logo; null = none (the app shows the logo instead).
+                'image_url' => $this->url($branch->store->image), 'image_thumb_url' => $this->url($branch->store->image_thumb),
                 // PLUS members' discount at this store (null = none); a PLUS-only benefit.
                 'plus_discount_percent' => $branch->store->plusDiscountPercentText(),
                 'categories' => $branch->store->categories->map(fn ($c) => ['id' => $c->id, 'name' => $c->name])->values(),
@@ -272,7 +274,7 @@ class CustomerCatalogService
     protected function searchQueries(User $user, string $term, ?string $sortSeed): array
     {
         $city = $this->deliveryCity($user);
-        // Search keeps the customer's current session order (open first, fair, no fixed priority).
+        // Search keeps the customer's current session order (open first, chosen places, then fair).
         $seed = $sortSeed ?? StoreDisplayOrder::currentSeed($user->id);
         $open = $this->openSnapshot($user, $city, $seed, false);
         $names = NameSearch::for($term);
@@ -308,7 +310,7 @@ class CustomerCatalogService
             $names->order($names->where($query, $columns), $columns);
         }
 
-        return StoreDisplayOrder::orderBy($query, $seed, $open, 'display_store.id', 'branches.id');
+        return StoreDisplayOrder::orderBy($query, $seed, $open, 'display_store', 'branches.id');
     }
 
     /** The products on sale in the city found by name; the store's name may complete it ("shawarma shami"). */
@@ -327,7 +329,7 @@ class CustomerCatalogService
             $names->order($names->where($query, ['named_product.search_text'], ['display_store.search_text']), ['named_product.search_text']);
         }
 
-        return StoreDisplayOrder::orderBy($query, $seed, $open, 'display_store.id', 'branch_products.branch_id')->orderBy('branch_products.id');
+        return StoreDisplayOrder::orderBy($query, $seed, $open, 'display_store', 'branch_products.branch_id')->orderBy('branch_products.id');
     }
 
     protected function searchedBranches(Collection $branches): Collection

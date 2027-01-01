@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Products;
 
+use App\Exceptions\BusinessRuleException;
 use App\Filament\Resources\Categories\CategoryResource;
+use App\Filament\Resources\ProductAddons\ProductAddonResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
@@ -11,12 +13,16 @@ use App\Filament\Resources\Products\RelationManagers\BranchPricesRelationManager
 use App\Filament\Resources\Products\RelationManagers\OptionGroupsRelationManager;
 use App\Filament\Resources\Products\RelationManagers\OptionsRelationManager;
 use App\Filament\Support\AdminResource;
+use App\Filament\Support\BusinessAction;
 use App\Filament\Support\Columns;
 use App\Filament\Support\Fields;
 use App\Filament\Support\OptimizedImageUpload;
 use App\Filament\Support\RowActions;
 use App\Filament\Support\TableDefaults;
 use App\Models\Product;
+use App\Models\ProductAddon;
+use App\Models\Store;
+use App\Services\Catalog\ProductAddonService;
 use App\Support\Auth\AdminPermissions;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -32,6 +38,8 @@ use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\FontWeight;
 use Filament\Tables\Columns\IconColumn;
@@ -44,6 +52,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 /**
  * WAFFRLI (2026-10-31). Store-owned products: one image, several
@@ -88,6 +97,8 @@ class ProductResource extends AdminResource
                                 // Inside Store → Branches/Products the store is the owner record.
                         ->hidden(fn ($livewire) => $livewire instanceof RelationManager)
                         ->helperText(__('admin.help.product_store'))
+                        // Add-ons belong to the store: another store, another library.
+                        ->live()->afterStateUpdated(fn (Set $set) => $set('library_addons', []))
                         ->disabled(fn (?Product $record) => $record !== null)->dehydrated(fn (?Product $record) => $record === null),
                     Fields::translatable('name'),
                     Select::make('categories')->label(__('admin.resources.category.plural'))
@@ -98,6 +109,7 @@ class ProductResource extends AdminResource
                             ->createOptionForm(CategoryResource::formFields())
                             ->createOptionModalHeading(__('admin.products.new_category'))),
                     Fields::translatable('description', required: false, multiline: true),
+                    static::libraryAddons(),
                 ]),
                 Section::make(__('admin.products.section_display'))->icon('heroicon-o-photo')->columnSpan(['default' => 1, 'lg' => 1])->schema([
                     OptimizedImageUpload::apply(FileUpload::make('image'), 'product')->label(__('admin.fields.image'))->image()->disk('public')->directory('products')->maxSize(3072)
@@ -111,6 +123,45 @@ class ProductResource extends AdminResource
                 ]),
             ]),
         ]);
+    }
+
+    /**
+     * 2027-01-05 — the store's reusable add-ons used by this product. A
+     * missing one is created in a dialog, kept in the library and chosen at
+     * once. Saving adds or removes the product's own linked options
+     * (ProductAddonService::sync); prices per branch stay in their tab.
+     */
+    private static function libraryAddons(): Select
+    {
+        $storeId = fn (Get $get, $livewire, ?Product $record): ?int => match (true) {
+            $livewire instanceof RelationManager && $livewire->getOwnerRecord() instanceof Store => (int) $livewire->getOwnerRecord()->getKey(),
+            $record !== null => (int) $record->store_id,
+            default => ((int) $get('store_id')) ?: null,
+        };
+
+        return Select::make('library_addons')->label(__('admin.addons.field'))->helperText(__('admin.addons.field_help'))
+            ->multiple()->searchable()->preload()->dehydrated(false)
+            ->placeholder(fn (Get $get, $livewire, ?Product $record) => $storeId($get, $livewire, $record) === null ? __('admin.addons.choose_store_first') : null)
+            // Active add-ons, and the ones this product already uses whatever their state.
+            ->options(fn (Get $get, $livewire, ?Product $record) => ProductAddon::query()->where('store_id', $storeId($get, $livewire, $record) ?? 0)
+                ->where(fn (Builder $query) => $query->where('is_active', true)
+                    ->when($record, fn (Builder $q) => $q->orWhereIn('id', app(ProductAddonService::class)->selected($record))))
+                ->orderBy('id')->get()->mapWithKeys(fn (ProductAddon $addon) => [$addon->id => ProductAddonResource::label($addon)])->all())
+            ->afterStateHydrated(fn (Select $component, ?Product $record) => $component->state($record ? app(ProductAddonService::class)->selected($record) : []))
+            ->saveRelationshipsUsing(function (Select $component, Product $record, $state): void {
+                try {
+                    app(ProductAddonService::class)->sync($record, (array) $state, BusinessAction::admin());
+                } catch (BusinessRuleException $e) {
+                    throw ValidationException::withMessages([$component->getStatePath() => $e->getMessage()]);
+                }
+            })
+            ->when(ProductAddonResource::canCreate(), fn (Select $select) => $select
+                ->createOptionForm(fn (Get $get, $livewire, ?Product $record) => ProductAddonResource::fields(
+                    fn () => Store::query()->find($storeId($get, $livewire, $record))))
+                ->createOptionModalHeading(__('admin.addons.create'))
+                ->createOptionAction(fn (Action $action) => $action->visible(fn (Get $get, $livewire, ?Product $record) => $storeId($get, $livewire, $record) !== null))
+                ->createOptionUsing(fn (array $data, Get $get, $livewire, ?Product $record) => app(ProductAddonService::class)
+                    ->create((int) $storeId($get, $livewire, $record), $data, BusinessAction::admin())->getKey()));
     }
 
     /**
