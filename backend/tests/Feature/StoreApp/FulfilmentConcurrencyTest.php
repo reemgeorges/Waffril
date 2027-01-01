@@ -382,6 +382,95 @@ class FulfilmentConcurrencyTest extends TestCase
         $this->assertSame([OrderStatus::Assigned, 2, $driver->id], [$order->fresh()->status, (int) $this->f($order)->estimate_changes, (int) $order->fresh()->driver_id]);
     }
 
+    /** An order with one more ordinary line and a package of two components. @return array{0: Order, 1: list<array{0: int, 1: ?int}>} */
+    private function checklist(): array
+    {
+        $order = $this->preparing();
+        $item = $order->items()->firstOrFail();
+        $second = $item->replicate();
+        $second->save();
+        $package = $item->replicate();
+        $package->save();
+        DB::table('order_items')->where('id', $package->id)->update(['package_snapshot' => json_encode(['contents' => [['name' => 'A', 'quantity' => 1], ['name' => 'B', 'quantity' => 2]]])]);
+
+        return [$order->fresh(), [[$item->id, null], [$second->id, null], [$package->id, 0], [$package->id, 1]]];
+    }
+
+    /** @param list<array{0: int, 1: ?int}> $entries */
+    private function pack(array $entries, bool $packed = true, ?int $expected = null): string
+    {
+        return 'pack:'.base64_encode((string) json_encode(['expected_version' => $expected, 'lines' => array_map(fn ($e) => ['item_id' => $e[0], 'index' => $e[1], 'packed' => $packed], $entries)]));
+    }
+
+    private function marks(Order $order): int
+    {
+        return DB::table('order_packed_lines')->where('order_id', $order->id)->count();
+    }
+
+    public function test_two_devices_packing_the_same_order_lose_nothing(): void
+    {
+        for ($round = 0; $round < 4; $round++) {
+            [$order, $e] = $this->checklist();
+            $revision = $this->f($order)->revision;
+            // Four devices, four different entries.
+            $results = $this->race([[$this->pack([$e[0]]), $order->id, $this->a->id], [$this->pack([$e[1]]), $order->id, $this->b->id], [$this->pack([$e[2]]), $order->id, $this->a->id], [$this->pack([$e[3]]), $order->id, $this->b->id]]);
+            $this->assertSame([4, 4], [$this->marks($order), (int) $this->f($order)->packing_version], json_encode($results));
+            $this->assertEqualsCanonicalizing([1, 2, 3, 4], array_column($results, 'result'), 'every change has its own version');
+            $this->assertSame($revision, $this->f($order)->revision);
+
+            // The same new entry at once: one row, one version, both succeed.
+            [$order, $e] = $this->checklist();
+            $results = $this->race(array_fill(0, 4, [$this->pack([$e[0], $e[2]]), $order->id, $this->a->id]));
+            $this->assertSame([4, 2, 1], [$this->winners($results), $this->marks($order), (int) $this->f($order)->packing_version], json_encode($results));
+
+            // Opposite wishes for one entry: the last one holds, and the version counts exactly the real changes.
+            $results = $this->race([[$this->pack([$e[0]], false), $order->id, $this->a->id], [$this->pack([$e[0]]), $order->id, $this->b->id]]);
+            $this->assertSame(2, $this->winners($results));
+            $this->assertSame($this->marks($order) === 2 ? 3 : 2, (int) $this->f($order)->packing_version, json_encode($results));
+
+            // Two devices reconcile from the same old version: exactly one may change it.
+            [$order, $e] = $this->checklist();
+            $results = $this->race([[$this->pack([$e[0]], true, 0), $order->id, $this->a->id], [$this->pack([$e[1]], true, 0), $order->id, $this->b->id]]);
+            $this->assertSame([1, 1], [$this->winners($results), $this->marks($order)], json_encode($results));
+            $this->assertSame([409, 'packing_version_conflict'], [collect($results)->firstWhere('ok', false)['status'], collect($results)->firstWhere('ok', false)['code']]);
+        }
+    }
+
+    /** Marks of different orders are written at once: neither waits for, nor deadlocks with, the other. */
+    public function test_restaurants_packing_different_orders_do_not_disturb_each_other(): void
+    {
+        for ($round = 0; $round < 3; $round++) {
+            $lists = array_map(fn () => $this->checklist(), range(1, 5));
+            $results = $this->race(array_map(fn ($list) => [$this->pack($list[1]), $list[0]->id, $this->a->id], $lists));
+            $this->assertSame(5, $this->winners($results), json_encode($results));
+            $this->assertSame([4, 4, 4, 4, 4], array_map(fn ($list) => $this->marks($list[0]), $lists));
+        }
+    }
+
+    public function test_packing_never_undoes_ready_cancellation_or_takeover(): void
+    {
+        $seen = [];
+        foreach ([['ready', 'ready', 'packing_closed'], ['cancel', 'cancelled', 'packing_closed'], ['take_over', 'preparing', 'taken_over']] as [$action, $state, $code]) {
+            // The competitor starts a little earlier or later each round, so that both orders of arrival happen.
+            foreach ([[0, 4], [4, 0], [0, 0], [0, 0]] as [$packDelay, $otherDelay]) {
+                [$order, $e] = $this->checklist();
+                $revision = $this->f($order)->revision;
+                $results = $this->race([[$this->pack([$e[0], $e[3]]).'@'.$packDelay, $order->id, $this->a->id], [$action.'@'.$otherDelay, $order->id, $action === 'ready' ? $this->b->id : $this->admin->id]]);
+                $pack = collect($results)->firstWhere('action', 'pack');
+                $f = $this->f($order);
+                $this->assertTrue(collect($results)->firstWhere('action', $action)['ok'], json_encode($results));
+                $this->assertSame([$state, $revision + 1], [$f->state->value, (int) $f->revision], json_encode($results));
+                $this->assertSame($action === 'take_over', $f->taken_over_at !== null);
+                $this->assertSame($pack['ok'] ? [2, 1] : [0, 0], [$this->marks($order), (int) $f->packing_version]);
+                if (! $pack['ok']) {
+                    $this->assertSame([409, $code], [$pack['status'], $pack['code']]);
+                }
+                $seen[$action][$pack['ok'] ? 'packed first' : 'refused'][] = $packDelay - $otherDelay;
+            }
+        }
+        fwrite(STDERR, getenv('WAFFRLI_SHOW_COST') ? json_encode($seen)."\n" : '');
+    }
+
     public function test_ready_pickup_and_cancel_never_contradict_each_other(): void
     {
         $order = $this->preparing();

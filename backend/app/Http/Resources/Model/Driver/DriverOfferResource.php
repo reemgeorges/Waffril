@@ -8,6 +8,7 @@ use App\Services\Driver\DriverDeliveryService;
 use App\Services\Fulfilment\FulfilmentPresenter;
 use App\Support\Localization\Label;
 use App\Support\Maps\DistanceInfo;
+use App\Support\Media\PublicFile;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use Illuminate\Http\Request;
@@ -29,7 +30,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class DriverOfferResource extends JsonResource
 {
     /** Relations the resource reads (eager-load them). */
-    public const WITH = ['driver', 'order.branch.store', 'order.city', 'order.deliveryArea', 'order.currency', 'order.items', 'order.payments.method', 'order.fulfilment'];
+    public const WITH = ['driver', 'order.branch.storeOfRecord', 'order.city', 'order.deliveryArea', 'order.currency', 'order.items', 'order.payments.method', 'order.fulfilment'];
 
     public function toArray(Request $request): array
     {
@@ -56,8 +57,11 @@ class DriverOfferResource extends JsonResource
                 'lines_count' => $order->items->count(),
             ],
             'store' => [
-                'id' => $order->branch?->store?->id,
-                'name' => $order->branch?->store?->name,
+                'id' => $order->branch?->storeOfRecord?->id,
+                'name' => $order->branch?->storeOfRecord?->name,
+                // 2026-12-31: as in the Customer API; null without a picture.
+                'logo_url' => PublicFile::url($order->branch?->storeOfRecord?->logo),
+                'logo_thumb_url' => PublicFile::url($order->branch?->storeOfRecord?->logo_thumb),
             ],
             'pickup' => [
                 'branch_id' => $order->branch?->id,
@@ -79,6 +83,8 @@ class DriverOfferResource extends JsonResource
             'payment' => [
                 'currency' => Denomination::currencyPayload($currency),
                 'order_total' => $format($order->total),
+                // 2026-12-31: the customer's delivery charge (part of order_total), not the driver's earnings.
+                'delivery_fee' => $format($order->delivery_fee),
                 'prepaid_amount' => $format(DriverDeliveryService::prepaid($order)),
                 'cash_to_collect' => $format(DriverDeliveryService::cashDue($order)),
                 // 2026-12-23: what the driver will pay the restaurant at pickup (null for older orders).

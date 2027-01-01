@@ -82,6 +82,7 @@ erDiagram
         bigint store_id FK
         bigint city_id FK
         json name
+        text search_text
         json address
         decimal_10_7 lat
         decimal_10_7 lng
@@ -385,6 +386,7 @@ erDiagram
     stores {
         bigint id PK
         json name
+        text search_text
         varchar_120 slug
         varchar_255 logo
         varchar_255 logo_thumb

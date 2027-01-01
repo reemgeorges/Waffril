@@ -41,6 +41,16 @@ return [
     'drivers' => [
         'availability_available' => 'Available',
         'availability_offline' => 'Offline',
+        // Lower-case words staff type as the vehicle type (GET driver/me `vehicle.type_label`).
+        'vehicle_types' => [
+            'car' => 'Car',
+            'bicycle' => 'Bicycle',
+            'motorbike' => 'Motorcycle',
+            'motorcycle' => 'Motorcycle',
+            'scooter' => 'Scooter',
+            'truck' => 'Truck',
+            'van' => 'Van',
+        ],
     ],
     'order_status' => [
         'accepted' => 'Accepted',

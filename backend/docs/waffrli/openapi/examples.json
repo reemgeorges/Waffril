@@ -1787,7 +1787,9 @@
          "name": "West Mazzeh branch",
          "store": {
           "id": 2,
-          "name": "Pizza Roma"
+          "name": "Pizza Roma",
+          "logo_url": null,
+          "logo_thumb_url": null
          }
         },
         "currency": {
@@ -1817,7 +1819,9 @@
          "name": "Mazzeh branch",
          "store": {
           "id": 1,
-          "name": "Shami Grill"
+          "name": "Shami Grill",
+          "logo_url": null,
+          "logo_thumb_url": null
          }
         },
         "currency": {
@@ -1872,7 +1876,9 @@
         "name": "Mazzeh branch",
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         }
        },
        "currency": {
@@ -2521,7 +2527,11 @@
          }
         }
        }
-      ]
+      ],
+      "totals": {
+       "products": 2,
+       "branches": 1
+      }
      },
      "status": true,
      "error": null,
@@ -2531,7 +2541,10 @@
   },
   "request": null,
   "query": {
-   "q": "pizza"
+   "q": "pizza",
+   "type": "products",
+   "page": 1,
+   "per_page": 20
   }
  },
  "GET /api/v1/customer/store-categories": {
@@ -2798,6 +2811,7 @@
        },
        "vehicle": {
         "type": "motorcycle",
+        "type_label": "Motorcycle",
         "plate": "DEMO-M-101"
        },
        "account": {
@@ -2902,7 +2916,9 @@
         "scheduled_for": null,
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         },
         "branch": {
          "id": 1,
@@ -2938,6 +2954,8 @@
          {
           "name": "Chicken shawarma wrap",
           "quantity": 1,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": [
            {
@@ -2962,6 +2980,7 @@
           "denomination": "new"
          },
          "order_total": "507.66",
+         "delivery_fee": "221.66",
          "prepaid_amount": "0.00",
          "cash_to_collect": "507.66",
          "restaurant_payable": "286.00",
@@ -3040,7 +3059,9 @@
         "scheduled_for": null,
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         },
         "branch": {
          "id": 2,
@@ -3066,6 +3087,8 @@
          {
           "name": "Mixed grill platter",
           "quantity": 1,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-mixed-grill.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": [
            {
@@ -3078,6 +3101,8 @@
          {
           "name": "Ayran",
           "quantity": 1,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-ayran.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": []
          }
@@ -3089,6 +3114,7 @@
           "decimals": 2
          },
          "order_total": "9.57",
+         "delivery_fee": "0.00",
          "prepaid_amount": "0.00",
          "cash_to_collect": "0.00",
          "cash_collected": "9.57"
@@ -3113,7 +3139,9 @@
         "scheduled_for": null,
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         },
         "branch": {
          "id": 1,
@@ -3139,6 +3167,8 @@
          {
           "name": "Chicken shawarma wrap",
           "quantity": 2,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": [
            {
@@ -3156,6 +3186,8 @@
          {
           "name": "Ayran",
           "quantity": 2,
+          "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-ayran.svg",
+          "image_thumb_url": null,
           "notes": null,
           "options": []
          }
@@ -3167,6 +3199,7 @@
           "decimals": 2
          },
          "order_total": "7.54",
+         "delivery_fee": "0.84",
          "prepaid_amount": "0.00",
          "cash_to_collect": "0.00",
          "cash_collected": "7.54"
@@ -3216,7 +3249,9 @@
        "scheduled_for": null,
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "branch": {
         "id": 1,
@@ -3252,6 +3287,8 @@
         {
          "name": "Chicken shawarma wrap",
          "quantity": 1,
+         "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+         "image_thumb_url": null,
          "notes": null,
          "options": [
           {
@@ -3276,6 +3313,7 @@
          "denomination": "new"
         },
         "order_total": "507.66",
+        "delivery_fee": "221.66",
         "prepaid_amount": "0.00",
         "cash_to_collect": "507.66",
         "restaurant_payable": "286.00",
@@ -4148,12 +4186,19 @@
        ],
        "server_time": "2026-12-24T20:03:14+00:00",
        "customer_notes": null,
+       "packing": {
+        "version": 0,
+        "can_edit": false,
+        "packed_count": 0,
+        "total_count": 3
+       },
        "items": [
         {
          "id": 63,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
+         "packed": false,
          "notes": "No onions, please",
          "options": [
           {
@@ -4174,6 +4219,7 @@
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
+         "packed": null,
          "notes": null,
          "options": [],
          "package_contents": [
@@ -4183,6 +4229,7 @@
            "quantity": 1,
            "total_quantity": 1,
            "is_free": true,
+           "packed": false,
            "options": []
           },
           {
@@ -4191,6 +4238,7 @@
            "quantity": 2,
            "total_quantity": 2,
            "is_free": false,
+           "packed": false,
            "options": [
             {
              "group": "Bread",
@@ -4648,6 +4696,7 @@
        },
        "vehicle": {
         "type": "motorcycle",
+        "type_label": "Motorcycle",
         "plate": "DEMO-M-101"
        },
        "account": {
@@ -6347,7 +6396,9 @@
         "name": "Mazzeh branch",
         "store": {
          "id": 1,
-         "name": "Shami Grill"
+         "name": "Shami Grill",
+         "logo_url": null,
+         "logo_thumb_url": null
         }
        },
        "currency": {
@@ -6679,7 +6730,9 @@
         "name": "West Mazzeh branch",
         "store": {
          "id": 2,
-         "name": "Pizza Roma"
+         "name": "Pizza Roma",
+         "logo_url": null,
+         "logo_thumb_url": null
         }
        },
        "currency": {
@@ -7067,6 +7120,7 @@
        },
        "vehicle": {
         "type": "car",
+        "type_label": "Car",
         "plate": "DEMO-C-103"
        },
        "account": {
@@ -7149,6 +7203,7 @@
        },
        "vehicle": {
         "type": "car",
+        "type_label": "Car",
         "plate": "DEMO-C-103"
        },
        "account": {
@@ -7316,7 +7371,9 @@
        "scheduled_for": null,
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "branch": {
         "id": 1,
@@ -7352,6 +7409,8 @@
         {
          "name": "Chicken shawarma wrap",
          "quantity": 1,
+         "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+         "image_thumb_url": null,
          "notes": null,
          "options": [
           {
@@ -7376,6 +7435,7 @@
          "denomination": "new"
         },
         "order_total": "507.66",
+        "delivery_fee": "221.66",
         "prepaid_amount": "0.00",
         "cash_to_collect": "507.66",
         "restaurant_payable": "286.00",
@@ -7461,7 +7521,9 @@
        "scheduled_for": null,
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "branch": {
         "id": 1,
@@ -7487,6 +7549,8 @@
         {
          "name": "Chicken shawarma wrap",
          "quantity": 2,
+         "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+         "image_thumb_url": null,
          "notes": null,
          "options": [
           {
@@ -7509,6 +7573,7 @@
          "decimals": 2
         },
         "order_total": "8.03",
+        "delivery_fee": "1.83",
         "prepaid_amount": "0.00",
         "cash_to_collect": "0.00",
         "cash_collected": "8.03"
@@ -7559,7 +7624,9 @@
        "scheduled_for": null,
        "store": {
         "id": 1,
-        "name": "Shami Grill"
+        "name": "Shami Grill",
+        "logo_url": null,
+        "logo_thumb_url": null
        },
        "branch": {
         "id": 1,
@@ -7591,6 +7658,8 @@
         {
          "name": "Chicken shawarma wrap",
          "quantity": 1,
+         "image_url": "http://localhost:8080/storage/demo/products/demo-shami-grill-shawarma-wrap.svg",
+         "image_thumb_url": null,
          "notes": null,
          "options": [
           {
@@ -7615,6 +7684,7 @@
          "denomination": "new"
         },
         "order_total": "507.66",
+        "delivery_fee": "221.66",
         "prepaid_amount": "0.00",
         "cash_to_collect": "507.66",
         "restaurant_payable": "286.00",
@@ -8106,12 +8176,19 @@
        ],
        "server_time": "2026-12-24T20:03:15+00:00",
        "customer_notes": null,
+       "packing": {
+        "version": 0,
+        "can_edit": true,
+        "packed_count": 0,
+        "total_count": 3
+       },
        "items": [
         {
          "id": 63,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
+         "packed": false,
          "notes": "No onions, please",
          "options": [
           {
@@ -8132,6 +8209,7 @@
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
+         "packed": null,
          "notes": null,
          "options": [],
          "package_contents": [
@@ -8141,6 +8219,7 @@
            "quantity": 1,
            "total_quantity": 1,
            "is_free": true,
+           "packed": false,
            "options": []
           },
           {
@@ -8149,6 +8228,7 @@
            "quantity": 2,
            "total_quantity": 2,
            "is_free": false,
+           "packed": false,
            "options": [
             {
              "group": "Bread",
@@ -8263,12 +8343,19 @@
        ],
        "server_time": "2026-12-24T20:03:16+00:00",
        "customer_notes": null,
+       "packing": {
+        "version": 0,
+        "can_edit": false,
+        "packed_count": 0,
+        "total_count": 1
+       },
        "items": [
         {
          "id": 62,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 1,
+         "packed": false,
          "notes": null,
          "options": [
           {
@@ -8375,12 +8462,19 @@
        ],
        "server_time": "2026-12-24T20:03:15+00:00",
        "customer_notes": null,
+       "packing": {
+        "version": 0,
+        "can_edit": true,
+        "packed_count": 0,
+        "total_count": 3
+       },
        "items": [
         {
          "id": 63,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
+         "packed": false,
          "notes": "No onions, please",
          "options": [
           {
@@ -8401,6 +8495,7 @@
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
+         "packed": null,
          "notes": null,
          "options": [],
          "package_contents": [
@@ -8410,6 +8505,7 @@
            "quantity": 1,
            "total_quantity": 1,
            "is_free": true,
+           "packed": false,
            "options": []
           },
           {
@@ -8418,6 +8514,7 @@
            "quantity": 2,
            "total_quantity": 2,
            "is_free": false,
+           "packed": false,
            "options": [
             {
              "group": "Bread",
@@ -8559,12 +8656,19 @@
        ],
        "server_time": "2026-12-24T20:03:16+00:00",
        "customer_notes": null,
+       "packing": {
+        "version": 0,
+        "can_edit": false,
+        "packed_count": 0,
+        "total_count": 3
+       },
        "items": [
         {
          "id": 63,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
+         "packed": false,
          "notes": "No onions, please",
          "options": [
           {
@@ -8585,6 +8689,7 @@
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
+         "packed": null,
          "notes": null,
          "options": [],
          "package_contents": [
@@ -8594,6 +8699,7 @@
            "quantity": 1,
            "total_quantity": 1,
            "is_free": true,
+           "packed": false,
            "options": []
           },
           {
@@ -8602,6 +8708,7 @@
            "quantity": 2,
            "total_quantity": 2,
            "is_free": false,
+           "packed": false,
            "options": [
             {
              "group": "Bread",
@@ -8650,6 +8757,138 @@
   },
   "request": null,
   "query": null
+ },
+ "PUT /api/v1/store/orders/{order}/packed": {
+  "request": {
+   "expected_version": 7,
+   "lines": [
+    {
+     "item_id": 63,
+     "index": null,
+     "packed": true
+    },
+    {
+     "item_id": 64,
+     "index": 0,
+     "packed": false
+    }
+   ]
+  },
+  "query": null,
+  "responses": {
+   "200": {
+    "summary": "Two marks changed",
+    "value": {
+     "data": {
+      "packing": {
+       "version": 8,
+       "can_edit": true,
+       "packed_count": 2,
+       "total_count": 3
+      },
+      "lines": [
+       {
+        "item_id": 63,
+        "index": null,
+        "packed": true
+       },
+       {
+        "item_id": 64,
+        "index": 0,
+        "packed": false
+       }
+      ]
+     },
+     "status": true,
+     "error": null,
+     "statusCode": 200
+    }
+   },
+   "403": {
+    "summary": "No permission orders.ready",
+    "value": {
+     "data": null,
+     "status": false,
+     "error": "Your account is not allowed to do this.",
+     "statusCode": 403,
+     "error_code": "permission_denied"
+    }
+   },
+   "404": {
+    "summary": "Another store's order",
+    "value": {
+     "data": null,
+     "status": false,
+     "error": "Order not found.",
+     "statusCode": 404,
+     "error_code": "order_not_found"
+    }
+   },
+   "409": {
+    "summary": "Old expected_version (also packing_closed and taken_over, without packing and lines)",
+    "value": {
+     "data": {
+      "order_id": 41,
+      "order_number": "WF7UQGRB",
+      "order_status": "accepted",
+      "fulfillment_method": "delivery",
+      "fulfilment": {
+       "state": "preparing",
+       "state_label": "Preparing",
+       "revision": 3,
+       "managed_by": "store",
+       "requested_at": "2026-12-24T20:00:50+00:00",
+       "confirmation_deadline_at": "2026-12-24T20:03:50+00:00",
+       "deadline_passed": false,
+       "confirmed_at": "2026-12-24T20:03:15+00:00",
+       "confirmed_by": "store",
+       "preparation_started_at": "2026-12-24T20:03:15+00:00",
+       "original_preparation_minutes": 20,
+       "original_ready_at": "2026-12-24T20:23:15+00:00",
+       "expected_ready_at": "2026-12-24T20:28:15+00:00",
+       "estimate_changes": 1,
+       "is_overdue": false,
+       "ready_at": null,
+       "collected_at": null,
+       "cancelled_at": null
+      },
+      "server_time": "2026-12-24T20:05:00+00:00",
+      "packing": {
+       "version": 9,
+       "can_edit": true,
+       "packed_count": 1,
+       "total_count": 3
+      },
+      "lines": [
+       {
+        "item_id": 63,
+        "index": null,
+        "packed": false
+       },
+       {
+        "item_id": 64,
+        "index": 0,
+        "packed": true
+       }
+      ]
+     },
+     "status": false,
+     "error": "The packing marks changed on another device. Check the order and try again.",
+     "statusCode": 409,
+     "error_code": "packing_version_conflict"
+    }
+   },
+   "422": {
+    "summary": "A line that is not in the order: nothing is changed",
+    "value": {
+     "data": null,
+     "status": false,
+     "error": "One of the chosen lines is not part of this order.",
+     "statusCode": 422,
+     "error_code": "packing_line_invalid"
+    }
+   }
+  }
  },
  "POST /api/v1/store/orders/{order}/reject": {
   "responses": {
@@ -8711,12 +8950,19 @@
        "allowed_actions": [],
        "server_time": "2026-12-24T20:03:16+00:00",
        "customer_notes": null,
+       "packing": {
+        "version": 0,
+        "can_edit": false,
+        "packed_count": 0,
+        "total_count": 3
+       },
        "items": [
         {
          "id": 67,
          "kind": "product",
          "name": "Chicken shawarma wrap",
          "quantity": 2,
+         "packed": false,
          "notes": "No onions, please",
          "options": [
           {
@@ -8737,6 +8983,7 @@
          "kind": "package",
          "name": "Family box",
          "quantity": 1,
+         "packed": null,
          "notes": null,
          "options": [],
          "package_contents": [
@@ -8746,6 +8993,7 @@
            "quantity": 1,
            "total_quantity": 1,
            "is_free": true,
+           "packed": false,
            "options": []
           },
           {
@@ -8754,6 +9002,7 @@
            "quantity": 2,
            "total_quantity": 2,
            "is_free": false,
+           "packed": false,
            "options": [
             {
              "group": "Bread",
@@ -9686,12 +9935,19 @@
        "allowed_actions": [],
        "server_time": "2026-12-23T09:00:00+00:00",
        "customer_notes": null,
+       "packing": {
+        "version": 0,
+        "can_edit": false,
+        "packed_count": 0,
+        "total_count": 1
+       },
        "items": [
         {
          "id": 57,
          "kind": "product",
          "name": "Meal",
          "quantity": 1,
+         "packed": false,
          "notes": null,
          "options": [],
          "package_contents": null

@@ -40,6 +40,7 @@ class OrderFulfilment extends Model
     protected $casts = [
         'state' => FulfilmentState::class,
         'revision' => 'integer',
+        'packing_version' => 'integer',
         'policy' => 'array',
         'request_count' => 'integer',
         'timeout_count' => 'integer',

@@ -50,7 +50,7 @@ $orders = app(OrderAdminService::class);
 $order = Order::query()->find((int) $orderId);
 $revision = $order?->fulfilment?->revision; // what this competitor saw before the race
 $actor = match ($action) {
-    'confirm', 'reject', 'ready', 'extend', 'hand_over' => StoreAccount::query()->findOrFail((int) $actorId),
+    'confirm', 'reject', 'ready', 'extend', 'hand_over', 'pack' => StoreAccount::query()->findOrFail((int) $actorId),
     'pickup', 'arrive', 'restaurant_payment', 'claim', 'deliver', 'return', 'settle_request' => Driver::query()->findOrFail((int) $actorId),
     'customer_cancel', 'customer_request' => User::query()->findOrFail((int) $actorId),
     default => Admin::query()->findOrFail((int) $actorId),
@@ -68,6 +68,9 @@ try {
         'admin_confirm' => $fulfilment->confirmOnBehalf($order, $actor, (int) $argument)->status->value,
         'reject' => $fulfilment->rejectByStore($actor, (int) $orderId, ['reason' => 'product_unavailable'], null)->status->value,
         'extend' => $fulfilment->changeEstimateByStore($actor, (int) $orderId, 'add', (int) $argument, null, $revision, null)->status->value,
+        // pack:{base64 json {lines, expected_version}}
+        'pack' => $fulfilment->setPackedByStore($actor, (int) $orderId, ($pack = json_decode(base64_decode((string) $argument), true))['lines'], $pack['expected_version'] ?? null)['packing']['version'],
+        'take_over' => $fulfilment->takeOver($order, $actor, 'race test')->status->value,
         'ready' => $fulfilment->markReadyByStore($actor, (int) $orderId, null)->status->value,
         'cancel' => $orders->cancelByAdmin($order, $actor, ['reason_code' => 'other'])->id > 0 ? 'cancelled' : 'none',
         'cancel_after_pickup' => $orders->cancelByAdmin($order, $actor, ['reason_code' => 'other', 'driver_handling' => $argument])->id > 0 ? 'cancelled' : 'none',

@@ -32,7 +32,7 @@ flowchart LR
 | Dispatch advice | `DispatchAdvisor.php` |
 | Operations center, reports | `OperationsBoard.php`, `FulfilmentReport.php`; pages `/admin/order-operations`, `/admin/preparation-reports` |
 | Accounts, PDF, sign-in, pauses, availability | `app/Services/StoreApp/*` |
-| Store API | `routes/api/v1/store.php`, `app/Http/Controllers/Store/*` (34 routes, guard `store`) |
+| Store API | `routes/api/v1/store.php`, `app/Http/Controllers/Store/*` (guard `store`) |
 
 `orders.status` stays the public lifecycle, written only by `OrderStateMachine`. Preparation has its own record (`order_fulfilments`, one per order). The driver's progress is derived from both. These three are never merged into one status:
 
@@ -340,3 +340,29 @@ change the entry; if the restaurant has to bear it, add an adjustment.
 
 `2027_01_02_100000_add_customer_pickup` only adds columns and tables; existing orders become `delivery`. To stop: switch the platform
 setting off. Do not roll the migration back once pickup orders exist.
+
+## 16. Packing marks shared by the store's devices (2027-01-04)
+
+Code: `OrderPacking` (called by `FulfilmentService::setPackedByStore`), event `StoreOrderPacked`, table `order_packed_lines`,
+column `order_fulfilments.packing_version`. App instructions: `WAFFRLI_FINAL_BACKEND_FLUTTER_HANDOFF.md` (repository root).
+
+* **Entries:** one per ordinary line, one per component of a package, from the order's own snapshot. Quantities add none, and a
+  package line itself has no mark (`packed: null`).
+* **`PUT /api/v1/store/orders/{order}/packed`** `{lines: [{item_id, index, packed}], expected_version?}`, 1 to 100 lines, all or
+  nothing. Permission `orders.ready`. Each line names its final state: a repeated request answers 200 with the same version and
+  announces nothing. Any authorized employee may remove a colleague's mark.
+* **Refusals, in this order:** 400 malformed request, 403 `permission_denied`, 404 `order_not_found`, 409 `taken_over`,
+  409 `packing_closed` (not in preparation), 422 `packing_line_invalid`, 409 `packing_version_conflict`.
+* **`expected_version`** (optional) is for marks kept while offline. When it is not the current version and the request would
+  change something, nothing is written; the 409 carries `data.packing` and the current state of the requested lines. Without it
+  the last request for a line holds.
+* **`packing {version, can_edit, packed_count, total_count}`** in every answer that carries the order details. Lists and the
+  dashboard are unchanged. Version and marks are read in one statement.
+* **Event `store.order_packed`** `{order_id, branch_id, version, lines, server_time}` to the accounts that `store.order_changed`
+  reaches, after the commit, changed lines only. The connection in `X-Socket-ID` is left out; a malformed id is ignored.
+* **Independent of the order:** no status, `revision`, time, amount, notification, push, alert or timeline entry changes, and
+  "ready" never requires a mark. The warning about unmarked lines is the app's.
+* **Races:** the order row is locked first, then the preparation, as for every store action. After "ready", cancellation or
+  takeover a late mark is refused. Proven on MySQL in `FulfilmentConcurrencyTest`.
+
+**Rollback:** the previous code runs with the migration in place. Rolling the migration back deletes the marks only.

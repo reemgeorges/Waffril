@@ -134,9 +134,13 @@ final class FulfilmentPresenter
             return $data;
         }
 
+        // 2027-01-04: the checklist the store's devices share (OrderPacking).
+        ['packing' => $packing, 'packed' => $packed] = app(OrderPacking::class)->read($order, $account);
+
         return $data + [
             'customer_notes' => self::withoutPhoneNumbers($order->customer_notes),
-            'items' => $order->items->values()->map(fn (OrderItem $item) => self::item($item))->all(),
+            'packing' => $packing,
+            'items' => $order->items->values()->map(fn (OrderItem $item) => self::item($item, $packed))->all(),
             'preparation_options' => [
                 'default_minutes' => FulfilmentPolicy::defaultMinutes($order->branch),
                 'quick_minutes' => FulfilmentPolicy::quickMinutes(),
@@ -175,14 +179,20 @@ final class FulfilmentPresenter
         }));
     }
 
-    /** A line from the order's own snapshot (later catalog changes never alter it). No prices. */
-    private static function item(OrderItem $item): array
+    /**
+     * A line from the order's own snapshot (later catalog changes never alter it). No prices.
+     *
+     * @param  array<string, true>  $packed  OrderPacking::read()
+     */
+    private static function item(OrderItem $item, array $packed): array
     {
         return [
             'id' => (int) $item->id,
             'kind' => $item->isPackage() ? 'package' : 'product',
             'name' => self::text($item->product_name),
             'quantity' => (int) $item->quantity,
+            // A package is packed component by component, so its own line has no mark.
+            'packed' => $item->isPackage() ? null : isset($packed[OrderPacking::key((int) $item->id, null)]),
             'notes' => self::withoutPhoneNumbers($item->notes),
             'options' => $item->options->map(fn ($o) => ['group' => self::text($o->group_name), 'option' => self::text($o->option_name), 'quantity' => (int) $o->quantity])->values()->all(),
             'package_contents' => $item->isPackage() ? collect($item->package_snapshot['contents'] ?? [])->values()->map(fn ($c, $i) => [
@@ -192,6 +202,7 @@ final class FulfilmentPresenter
                 'quantity' => (int) ($c['quantity'] ?? 1),
                 'total_quantity' => (int) ($c['quantity'] ?? 1) * (int) $item->quantity,
                 'is_free' => (bool) ($c['is_free'] ?? false),
+                'packed' => isset($packed[OrderPacking::key((int) $item->id, $i)]),
                 'options' => collect($c['options'] ?? [])->map(fn ($o) => ['group' => self::text($o['group'] ?? null), 'option' => self::text($o['name'] ?? null), 'quantity' => (int) ($o['quantity'] ?? 1)])->values()->all(),
             ])->all() : null,
         ];

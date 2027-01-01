@@ -127,6 +127,7 @@ Revocation:
 | `Illuminate\Notifications\Events\BroadcastNotificationCreated` | `user.{id}` / `driver.{id}` | the stored notification (event + identifiers + text) |
 | `database-notifications.sent` | `admin.{id}` | Filament bell refresh |
 | `store.order_changed`, `store.account_changed` | `store-account.{id}` of every account of that branch (phase 6) | kind, order id and number, `fulfillment_method`, branch, state, revision, deadline, expected time |
+| `store.order_packed` | the same accounts as `store.order_changed`, without the connection in `X-Socket-ID` (2027-01-04) | order id, branch id, packing `version`, the changed lines, server time; no push and no stored notification |
 | `order.pickup_changed` | `order.{id}` and `user.{id}` of a self-pickup order only (2027-01-02) | order id and number, `fulfillment_method`, `stage`, `stage_labels {ar, en}`, revision, expected and ready time, server time; never the pickup code |
 | `order.preparation_changed` | `driver.{id}` of the assigned driver only (phase 6) | kind, order id and number, state, revision, expected and ready time |
 | `offer.created`, `offer.accepted`, `offer.withdrawn` | `driver.{id}` of the offered driver only (B2, 2026-11-10) | `event`, `offer_id`, `order_id`, `status` (at the change), `reason` (reject or cancel reason), `at`, and `offer` (the same privacy-limited `DriverOfferResource` as `GET /api/v1/driver/offers/{id}`, in the driver's language) |

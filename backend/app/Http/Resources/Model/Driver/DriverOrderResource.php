@@ -10,6 +10,7 @@ use App\Services\Driver\RestaurantPaymentService;
 use App\Services\Fulfilment\FulfilmentPresenter;
 use App\Support\Localization\Label;
 use App\Support\Maps\DistanceInfo;
+use App\Support\Media\PublicFile;
 use App\Support\Money\Denomination;
 use App\Support\Money\Money;
 use App\Support\Settings\PlatformSettings;
@@ -48,8 +49,11 @@ class DriverOrderResource extends BasicResource
             'type_label' => Label::of('order_type', $order->type),
             'scheduled_for' => $order->scheduled_for?->toIso8601String(),
             'store' => [
-                'id' => $order->branch?->store?->id,
-                'name' => $order->branch?->store?->name,
+                'id' => $order->branch?->storeOfRecord?->id,
+                'name' => $order->branch?->storeOfRecord?->name,
+                // 2026-12-31: as in the Customer API; null without a picture.
+                'logo_url' => PublicFile::url($order->branch?->storeOfRecord?->logo),
+                'logo_thumb_url' => PublicFile::url($order->branch?->storeOfRecord?->logo_thumb),
             ],
             'branch' => [
                 'id' => $order->branch?->id,
@@ -83,6 +87,9 @@ class DriverOrderResource extends BasicResource
             'items' => $order->items->map(fn ($item) => [
                 'name' => $item->product_name[app()->getLocale()] ?? collect($item->product_name)->first(),
                 'quantity' => $item->quantity,
+                // 2026-12-31: the product's (or package's) current picture, to check the bag; null without one.
+                'image_url' => PublicFile::url(($item->isPackage() ? $item->package : $item->product)?->image),
+                'image_thumb_url' => PublicFile::url(($item->isPackage() ? $item->package : $item->product)?->image_thumb),
                 'notes' => $item->notes,
                 'options' => $item->options->map(fn ($option) => [
                     'group' => $option->group_name[app()->getLocale()] ?? collect($option->group_name)->first(),
@@ -93,12 +100,17 @@ class DriverOrderResource extends BasicResource
                 'package_contents' => $item->isPackage() ? collect($item->package_snapshot['contents'] ?? [])->map(fn ($c) => [
                     'name' => is_array($c['name'] ?? null) ? ($c['name'][app()->getLocale()] ?? collect($c['name'])->first()) : ($c['name'] ?? null),
                     'quantity' => (int) ($c['quantity'] ?? 1) * (int) $item->quantity,
+                    // 2026-12-31: a free item of the package, as recorded at checkout.
+                    'is_free' => (bool) ($c['is_free'] ?? false),
                     'options' => collect($c['options'] ?? [])->map(fn ($o) => is_array($o['name'] ?? null) ? ($o['name'][app()->getLocale()] ?? collect($o['name'])->first()) : ($o['name'] ?? null))->values(),
                 ])->values() : null,
             ])->values(),
             'payment' => [
                 'currency' => Denomination::currencyPayload($currency),
                 'order_total' => $format($order->total),
+                // 2026-12-31: what the customer pays for delivery, already part of order_total. NOT the driver's
+                // earnings: those are counted per trip (DriverTripResource `earnings`).
+                'delivery_fee' => $format($order->delivery_fee),
                 'prepaid_amount' => $format(DriverDeliveryService::prepaid($order)),
                 'cash_to_collect' => $format(DriverDeliveryService::cashDue($order)),
                 // 2026-12-23: what the driver pays the restaurant at pickup (null on orders placed before

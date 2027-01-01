@@ -28,6 +28,11 @@ tests {
     expect(b.statusCode).to.equal(res.getStatus());
   });
   test("branches and products of my city", function () {
-    expect(res.getBody().data).to.have.all.keys("branches", "products");
+    expect(res.getBody().data).to.have.all.keys("branches", "products", "totals");
   });
+}
+
+docs {
+  Both lists (first 20 each) and `totals`. For one list page by page add `type=products` or `type=branches`
+  with `page`, `per_page` (1-50) and the same `sort_seed`: the answer is that list and `pagination`.
 }

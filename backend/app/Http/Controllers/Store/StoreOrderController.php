@@ -7,6 +7,7 @@ use App\Http\Requests\Model\StoreApp\StoreEstimateRequest;
 use App\Http\Requests\Model\StoreApp\StoreHandoverRequest;
 use App\Http\Requests\Model\StoreApp\StoreIssueRequest;
 use App\Http\Requests\Model\StoreApp\StoreOrderListRequest;
+use App\Http\Requests\Model\StoreApp\StorePackedRequest;
 use App\Http\Requests\Model\StoreApp\StoreReadyRequest;
 use App\Http\Resources\Model\StoreApp\StoreBranchResource;
 use App\Models\Order;
@@ -132,6 +133,14 @@ class StoreOrderController extends StoreController
 
             return ['message' => __('fulfilment.messages.ready')] + $this->present($request, (int) $order);
         });
+    }
+
+    /** Packing marks shared by the store's devices. Each line names its final state, so a repeated request is safe. */
+    public function packed(StorePackedRequest $request, string $order)
+    {
+        return $this->respond(fn () => $this->fulfilment->setPackedByStore(
+            $this->account($request), (int) $order, $request->validated('lines'), $request->filled('expected_version') ? (int) $request->input('expected_version') : null,
+        ));
     }
 
     /** Self-pickup: the customer is at the counter and gave the order's code. */

@@ -70,6 +70,12 @@ class Branch extends BaseModel
         return $this->belongsTo(Store::class);
     }
 
+    /** The store as an existing order shows it: still named after it was removed from the catalog. */
+    public function storeOfRecord(): BelongsTo
+    {
+        return $this->belongsTo(Store::class, 'store_id')->withTrashed();
+    }
+
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class);
