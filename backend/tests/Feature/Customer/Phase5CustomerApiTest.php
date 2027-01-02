@@ -94,6 +94,8 @@ class Phase5CustomerApiTest extends CustomerTestCase
     {
         $token = $this->loginCustomer($this->demoCustomer(6));
         $garlic = $this->option('Garlic sauce');
+        // 2027-01-06: add-ons are taken once (OptionalAddonsTest); the rule is that of countable choices.
+        $garlic->group->update(['kind' => 'choice']);
         $garlic->forceFill(['max_quantity' => 30])->save();   // allowed by the dashboard (≤ 50)
         $saj = $this->option('Saj bread')->id;
         $add = fn (int $qty) => $this->api($token)->postJson('/api/v1/customer/cart/items', ['branch_id' => $this->branch->id, 'product_id' => $this->wrap->id, 'quantity' => 1,

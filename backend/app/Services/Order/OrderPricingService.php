@@ -255,6 +255,20 @@ class OrderPricingService
     }
 
     /**
+     * 2027-01-06: what a customer chooses now: an add-on is taken once per product unit, whatever
+     * quantity an older app sends. Cart lines saved before keep the quantity they show.
+     *
+     * @param  array<int|string, int>  $selected  product_option_id => quantity
+     * @return array<int, int>
+     */
+    public function normalizeSelection(BranchProduct $bp, array $selected): array
+    {
+        $addons = $bp->product->optionGroups->filter(fn ($g) => $g->isAddon())->flatMap(fn ($g) => $g->options->pluck('id'))->flip();
+
+        return collect($selected)->mapWithKeys(fn ($qty, $id) => [(int) $id => $addons->has((int) $id) ? 1 : (int) $qty])->all();
+    }
+
+    /**
      * @param  array<int|string, int>  $selected  product_option_id => quantity
      * @return list<array{0: ProductOption, 1: BranchProductOption, 2: int}>
      */
@@ -278,7 +292,7 @@ class OrderPricingService
 
         foreach ($groups as $group) {
             $count = collect($resolved)->filter(fn ($r) => $r[0]->option_group_id === $group->id)->count();
-            if ($count < $group->min_select || $count > $group->max_select) {
+            if (! $group->allows($count)) {
                 throw new BusinessRuleException(__('messages.customer.option_selection_rule', [
                     'min' => $group->min_select, 'max' => $group->max_select, 'group' => $group->name,
                 ]), 422, errorCode: 'option_selection_rule');

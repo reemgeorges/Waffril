@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * WAFFRLI (2027-01-05) — one reusable add-on of a store ("extra cheese").
- * Products use it through a linked ProductOption; the quantity limit and the
- * price here are only the values such an option starts with. Changes go
+ * Products use it through a linked ProductOption; the price here is only the
+ * one such an option starts with. Changes go
  * through ProductAddonService.
  */
 class ProductAddon extends BaseModel

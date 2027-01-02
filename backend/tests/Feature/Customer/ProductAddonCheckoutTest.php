@@ -27,7 +27,7 @@ class ProductAddonCheckoutTest extends CustomerTestCase
         $product = Product::where('name->en', 'Chicken shawarma wrap')->firstOrFail();
         $bread = (int) ProductOption::where('product_id', $product->id)->where('name->en', 'Saj bread')->valueOrFail('id');
 
-        $addon = $library->create($branch->store_id, ['name' => ['ar' => 'جبنة المكتبة', 'en' => 'Library cheese'], 'price_currency' => 'USD', 'price_amount' => '0.5', 'max_quantity' => 2], $admin);
+        $addon = $library->create($branch->store_id, ['name' => ['ar' => 'جبنة المكتبة', 'en' => 'Library cheese'], 'price_currency' => 'USD', 'price_amount' => '0.5'], $admin);
         $library->sync($product, [$addon->id], $admin);
         $option = ProductOption::where('product_id', $product->id)->where('addon_id', $addon->id)->firstOrFail();
         // The branch sells it at its own price.
@@ -40,16 +40,16 @@ class ProductAddonCheckoutTest extends CustomerTestCase
         $this->assertStringNotContainsString('addon_id', $shown->getContent(), 'The customer API did not change.');
 
         $add = fn (array $options) => $this->api($token)->postJson('/api/v1/customer/cart/items', ['branch_id' => $branch->id, 'product_id' => $product->id, 'quantity' => 1, 'options' => $options]);
-        $add([['id' => $bread], ['id' => $option->id, 'quantity' => 3]])->assertStatus(422);
+        // An older app may still send a quantity: the add-on is taken once.
         $cart = $add([['id' => $bread], ['id' => $option->id, 'quantity' => 2]])->assertOk()->json('data.cart');
         $id = $this->api($token)->withHeaders(['Idempotency-Key' => (string) Str::uuid()])->postJson("/api/v1/customer/carts/{$cart['id']}/checkout")->assertOk()->json('data.order.id');
 
         $line = OrderItemOption::where('product_option_id', $option->id)->whereIn('order_item_id', Order::findOrFail($id)->items()->select('id'))->firstOrFail();
         $before = [$line->getAttributes(), (string) Order::findOrFail($id)->total];
-        $this->assertSame(['0.7500', '1.5000'], [(string) $line->unit_price_delta, (string) $line->total_price_delta], 'The price of this branch.');
+        $this->assertSame(['0.7500', 1, '0.7500'], [(string) $line->unit_price_delta, $line->quantity, (string) $line->total_price_delta], 'The price of this branch.');
 
         // Renamed, repriced, switched off and removed from the product: the order stays as it was.
-        $library->update($addon->fresh(), ['name' => ['ar' => 'اسم جديد', 'en' => 'New name'], 'price_currency' => 'USD', 'price_amount' => '9', 'max_quantity' => 1], $admin);
+        $library->update($addon->fresh(), ['name' => ['ar' => 'اسم جديد', 'en' => 'New name'], 'price_currency' => 'USD', 'price_amount' => '9'], $admin);
         $price->update(['price_delta_amount' => '9']);
         $library->setActive($addon->fresh(), false, true, $admin);
         $add([['id' => $bread], ['id' => $option->id]])->assertStatus(422);
