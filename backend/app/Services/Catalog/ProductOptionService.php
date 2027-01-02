@@ -159,8 +159,7 @@ class ProductOptionService
         $group ??= new ProductOptionGroup(['product_id' => $product->id]);
         $minimum = max(0, min(50, (int) ($row['min_select'] ?? 0)));
         [$min, $max] = match ($kind) {
-            // An optional size of before does not become required by saving the product.
-            ProductOptionGroup::KIND_SIZE => $group->exists && $group->kind === $kind ? [$group->min_select, $group->max_select] : [1, 1],
+            ProductOptionGroup::KIND_SIZE => [1, 1],   // chk_pog_size_single
             ProductOptionGroup::KIND_ADDON => [0, ProductOptionGroup::NO_LIMIT],
             default => [$minimum, max(1, $minimum, min(50, (int) ($row['max_select'] ?? 1)))],
         };

@@ -289,13 +289,8 @@ class ProductOptionGroupsFormTest extends AdminPanelTestCase
     {
         $group = ProductOptionGroup::query()->create(['product_id' => $this->wrap->id, 'name' => ['ar' => 'زيادات', 'en' => 'Extras'], 'kind' => 'choice', 'min_select' => 1, 'max_select' => 2]);
         $pickles = ProductOption::query()->create(['option_group_id' => $group->id, 'name' => ['ar' => 'مخلل', 'en' => 'Pickles'], 'max_quantity' => 3]);
-        $size = ProductOptionGroup::query()->create(['product_id' => $this->wrap->id, 'name' => ['ar' => 'الحجم', 'en' => 'Size'], 'kind' => 'size', 'min_select' => 0, 'max_select' => 1]);
-        ProductOption::query()->create(['option_group_id' => $size->id, 'name' => ['ar' => 'كبير', 'en' => 'Large']]);
         $this->open()->call('save')->assertHasNoFormErrors();
         $this->assertSame([1, 2, 3], [$group->fresh()->min_select, $group->fresh()->max_select, $pickles->fresh()->max_quantity]);
-        $this->assertSame([0, 1], [$size->fresh()->min_select, $size->fresh()->max_select], 'Saving makes nothing required.');
-        $size->options()->delete();
-        $size->delete();
 
         $page = $this->open();
         $page->set('data.option_groups.'.$this->key($page, $group->id).'.kind', 'addon')->call('save')->assertHasNoFormErrors();
