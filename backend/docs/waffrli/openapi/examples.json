@@ -1208,43 +1208,104 @@
     "value": {
      "data": {
       "product": {
-       "id": 10,
-       "branch_product_id": 24,
-       "name": "Milk 1 L",
-       "image_url": "http://localhost:8080/storage/demo/products/demo-fresh-market-milk.svg",
-       "categories": [
-        {
-         "id": 7,
-         "name": "Dairy"
-        },
-        {
-         "id": 8,
-         "name": "Beverages"
-        }
-       ],
+       "id": 25,
+       "branch_product_id": 48,
+       "name": "Shawarma sandwich",
+       "image_url": null,
+       "image_thumb_url": null,
+       "categories": [],
        "price": {
-        "amount": "1.10",
-        "currency": "USD",
+        "amount": "20000.00",
+        "currency": "SYP",
         "display": null
        },
        "offer": null,
        "is_available": true,
-       "requires_options": false,
-       "rating": {
-        "average": 5,
-        "count": 1,
-        "placeholder": null
-       },
-       "description": "Milk 1 L — demo product.",
+       "requires_options": true,
+       "description": null,
        "branch": {
-        "id": 6,
-        "name": "Shaalan branch",
+        "id": 1,
+        "name": "Mazzeh branch",
         "store": {
-         "id": 3,
-         "name": "Fresh Market"
+         "id": 1,
+         "name": "Shami Grill"
         }
        },
-       "option_groups": []
+       "option_groups": [
+        {
+         "id": 9,
+         "name": "Add-ons",
+         "kind": "addon",
+         "min_select": 0,
+         "max_select": 3,
+         "options": [
+          {
+           "id": 24,
+           "name": "Garlic cream",
+           "max_quantity": 1,
+           "price_delta": {
+            "amount": "1000.00",
+            "currency": "SYP",
+            "display": null
+           },
+           "is_available": true
+          },
+          {
+           "id": 25,
+           "name": "Pomegranate molasses",
+           "max_quantity": 1,
+           "price_delta": {
+            "amount": "2000.00",
+            "currency": "SYP",
+            "display": null
+           },
+           "is_available": true
+          },
+          {
+           "id": 26,
+           "name": "Pickles",
+           "max_quantity": 1,
+           "price_delta": {
+            "amount": "0.00",
+            "currency": "SYP",
+            "display": null
+           },
+           "is_available": true
+          }
+         ]
+        },
+        {
+         "id": 10,
+         "name": "Size",
+         "kind": "size",
+         "min_select": 1,
+         "max_select": 1,
+         "options": [
+          {
+           "id": 27,
+           "name": "Regular",
+           "max_quantity": 1,
+           "price_delta": {
+            "amount": "0.00",
+            "currency": "SYP",
+            "display": null
+           },
+           "is_available": true
+          },
+          {
+           "id": 28,
+           "name": "Large",
+           "max_quantity": 1,
+           "price_delta": {
+            "amount": "5000.00",
+            "currency": "SYP",
+            "display": null
+           },
+           "is_available": true
+          }
+         ]
+        }
+       ]
       }
      },
      "status": true,
@@ -1662,11 +1723,11 @@
         "id": "1c42bf5a-2e47-492a-b255-191867d50349",
         "type": "order.cancelled",
         "event": "order.cancelled",
-        "title": "Order WF000101",
+        "title": "Order WF583921",
         "message": "Your order was cancelled.",
         "references": {
          "order_id": 38,
-         "order_number": "WF000101"
+         "order_number": "WF583921"
         },
         "read_at": null,
         "created_at": "2026-10-31T18:52:18+00:00"
@@ -1675,11 +1736,11 @@
         "id": "e58c4db5-7f6e-4f1a-a070-7f2fbfdd0063",
         "type": "order.cancelled",
         "event": "order.cancelled",
-        "title": "Order WF000102",
+        "title": "Order WF274806",
         "message": "Your order was cancelled.",
         "references": {
          "order_id": 37,
-         "order_number": "WF000102"
+         "order_number": "WF274806"
         },
         "read_at": "2026-10-31T18:43:58+00:00",
         "created_at": "2026-10-31T18:43:58+00:00"
@@ -1785,7 +1846,7 @@
       "orders": [
        {
         "id": 9,
-        "order_number": "WF000103",
+        "order_number": "WF916350",
         "status": "cancelled",
         "status_label": "Cancelled",
         "type": "immediate",
@@ -1817,7 +1878,7 @@
        },
        {
         "id": 8,
-        "order_number": "WF000104",
+        "order_number": "WF407182",
         "status": "pending",
         "status_label": "Pending",
         "type": "immediate",
@@ -1874,7 +1935,7 @@
      "data": {
       "order": {
        "id": 5,
-       "order_number": "WF000105",
+       "order_number": "WF735519",
        "status": "delivered",
        "status_label": "Delivered",
        "type": "immediate",
@@ -2082,7 +2143,7 @@
      "data": {
       "payments": [
        {
-        "order_number": "WF000101",
+        "order_number": "WF583921",
         "method": "cash",
         "method_label": "Cash on delivery",
         "currency": "USD",
@@ -2095,7 +2156,7 @@
         "paid_at": null
        },
        {
-        "order_number": "WF000102",
+        "order_number": "WF274806",
         "method": "cash",
         "method_label": "Cash on delivery",
         "currency": "USD",
@@ -2920,7 +2981,7 @@
       "orders": [
        {
         "id": 45,
-        "order_number": "WF000106",
+        "order_number": "WF162947",
         "status": "assigned",
         "status_label": "Driver assigned",
         "type": "immediate",
@@ -3253,7 +3314,7 @@
      "data": {
       "order": {
        "id": 45,
-       "order_number": "WF000106",
+       "order_number": "WF162947",
        "status": "assigned",
        "status_label": "Driver assigned",
        "type": "immediate",
@@ -3596,7 +3657,7 @@
       "new_orders": [
        {
         "id": 41,
-        "order_number": "WF000107",
+        "order_number": "WF849063",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -3645,7 +3706,7 @@
        },
        {
         "id": 44,
-        "order_number": "WF000108",
+        "order_number": "WF320578",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -3696,7 +3757,7 @@
       "attention": [
        {
         "id": 39,
-        "order_number": "WF000109",
+        "order_number": "WF691234",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -3752,7 +3813,7 @@
        },
        {
         "id": 40,
-        "order_number": "WF000110",
+        "order_number": "WF458710",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -3973,10 +4034,10 @@
         "id": "abb3d5e1-f01c-5f49-9b11-a81292afbe95",
         "event": "store.new_order",
         "event_id": "b7eaba23-35fb-576f-a4ac-cad9c9104082",
-        "title": "New order WF000108",
+        "title": "New order WF320578",
         "message": "Confirm it within 3 minutes and choose the preparation time.",
         "order_id": 44,
-        "order_number": "WF000108",
+        "order_number": "WF320578",
         "branch_id": 1,
         "read_at": null,
         "created_at": "2026-12-24T20:03:10+00:00"
@@ -3985,10 +4046,10 @@
         "id": "f277c29d-5bae-5eeb-bddc-1cd1bed685b1",
         "event": "store.new_order",
         "event_id": "4dea59c2-2ebc-5bb7-adc1-b2b888d79580",
-        "title": "New order WF000106",
+        "title": "New order WF162947",
         "message": "Confirm it within 3 minutes and choose the preparation time.",
         "order_id": 45,
-        "order_number": "WF000106",
+        "order_number": "WF162947",
         "branch_id": 1,
         "read_at": null,
         "created_at": "2026-12-24T20:03:10+00:00"
@@ -4020,7 +4081,7 @@
       "orders": [
        {
         "id": 41,
-        "order_number": "WF000107",
+        "order_number": "WF849063",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -4069,7 +4130,7 @@
        },
        {
         "id": 44,
-        "order_number": "WF000108",
+        "order_number": "WF320578",
         "type": "immediate",
         "type_label": "Immediate",
         "scheduled_for": null,
@@ -4154,7 +4215,7 @@
      "data": {
       "order": {
        "id": 41,
-       "order_number": "WF000107",
+       "order_number": "WF849063",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -6302,53 +6363,94 @@
  "POST /api/v1/customer/cart/items": {
   "responses": {
    "200": {
-    "summary": "Add item",
+    "summary": "Add item with optional add-ons",
     "value": {
      "data": {
       "message": "Cart updated.",
       "cart": {
-       "id": 6,
+       "id": 1,
        "branch": {
-        "id": 6,
-        "name": "Shaalan branch",
+        "id": 1,
+        "name": "Mazzeh branch",
         "store": {
-         "id": 3,
-         "name": "Fresh Market"
+         "id": 1,
+         "name": "Shami Grill"
         }
        },
        "items": [
         {
-         "id": 9,
-         "product_id": 10,
-         "name": "Milk 1 L",
-         "image_url": "http://localhost:8080/storage/demo/products/demo-fresh-market-milk.svg",
-         "quantity": 1,
+         "id": 1,
+         "product_id": 25,
+         "name": "Shawarma sandwich",
+         "image_url": null,
+         "image_thumb_url": null,
+         "quantity": 2,
          "notes": null,
          "is_available": true,
-         "options": []
+         "options": [
+          {
+           "id": 24,
+           "name": "Garlic cream",
+           "group": "Add-ons",
+           "quantity": 1,
+           "unit_price_delta": "1000.00",
+           "total_price_delta": "1000.00"
+          },
+          {
+           "id": 25,
+           "name": "Pomegranate molasses",
+           "group": "Add-ons",
+           "quantity": 1,
+           "unit_price_delta": "2000.00",
+           "total_price_delta": "2000.00"
+          },
+          {
+           "id": 27,
+           "name": "Regular",
+           "group": "Size",
+           "quantity": 1,
+           "unit_price_delta": "0.00",
+           "total_price_delta": "0.00"
+          }
+         ],
+         "currency": "SYP",
+         "base_unit_price": "20000.00",
+         "options_unit_price": "3000.00",
+         "unit_price": "23000.00",
+         "line_subtotal": "46000.00",
+         "offer_discount": "0.00",
+         "line_total": "46000.00"
         }
        ],
+       "packages": [],
        "preview": {
-        "currency": "USD",
-        "subtotal": "1.10",
+        "currency": "SYP",
+        "subtotal": "46000.00",
         "offer_discount": "0.00",
         "plus_discount": "0.00",
-        "delivery_fee": "1.19",
-        "delivery_fee_original": "1.19",
-        "free_delivery_available": true,
+        "plus_discount_percent": null,
+        "free_delivery_available": false,
+        "free_delivery_applied": false,
+        "free_deliveries_remaining": 0,
         "delivery_covered": true,
         "delivery_unavailable_reason": null,
-        "meets_min_order": false,
-        "total": "2.29"
+        "meets_min_order": true,
+        "delivery_fee": "150.16",
+        "delivery_fee_original": "150.16",
+        "plus_delivery_discount_percent": null,
+        "plus_delivery_discount": "0.00",
+        "total": "46150.16",
+        "with_free_delivery": null,
+        "without_free_delivery": null
        },
-       "issue": null,
-       "updated_at": "2026-10-31T18:52:17+00:00",
        "fulfillment": {
         "methods": [
          "delivery"
         ],
         "pickup": null
-       }
+       },
+       "issue": null,
+       "updated_at": "2027-01-02T15:23:44+00:00"
       }
      },
      "status": true,
@@ -6372,9 +6474,20 @@
    }
   },
   "request": {
-   "branch_id": 6,
-   "product_id": 10,
-   "quantity": 1
+   "branch_id": 1,
+   "product_id": 25,
+   "quantity": 2,
+   "options": [
+    {
+     "id": 27
+    },
+    {
+     "id": 24
+    },
+    {
+     "id": 25
+    }
+   ]
   },
   "query": null
  },
@@ -6397,7 +6510,7 @@
       "replayed": false,
       "order": {
        "id": 8,
-       "order_number": "WF000104",
+       "order_number": "WF407182",
        "status": "pending",
        "status_label": "Pending",
        "type": "immediate",
@@ -6731,7 +6844,7 @@
       "message": "Order cancelled.",
       "order": {
        "id": 9,
-       "order_number": "WF000103",
+       "order_number": "WF916350",
        "status": "cancelled",
        "status_label": "Cancelled",
        "type": "immediate",
@@ -7146,7 +7259,7 @@
         "active_orders": [
          {
           "id": 45,
-          "order_number": "WF000106",
+          "order_number": "WF162947",
           "status_label": "Driver assigned",
           "status": "assigned"
          }
@@ -7229,7 +7342,7 @@
         "active_orders": [
          {
           "id": 45,
-          "order_number": "WF000106",
+          "order_number": "WF162947",
           "status_label": "Driver assigned",
           "status": "assigned"
          }
@@ -7375,7 +7488,7 @@
       "message": "Arrival at the store recorded.",
       "order": {
        "id": 45,
-       "order_number": "WF000106",
+       "order_number": "WF162947",
        "status": "assigned",
        "status_label": "Driver assigned",
        "type": "immediate",
@@ -7628,7 +7741,7 @@
       "message": "Order picked up.",
       "order": {
        "id": 45,
-       "order_number": "WF000106",
+       "order_number": "WF162947",
        "status": "picked_up",
        "status_label": "Picked up",
        "type": "immediate",
@@ -7767,7 +7880,7 @@
     "value": {
      "data": {
       "order_id": 45,
-      "order_number": "WF000106",
+      "order_number": "WF162947",
       "order_status": "assigned",
       "fulfilment": {
        "state": "preparing",
@@ -8107,10 +8220,10 @@
        "id": "abb3d5e1-f01c-5f49-9b11-a81292afbe95",
        "event": "store.new_order",
        "event_id": "b7eaba23-35fb-576f-a4ac-cad9c9104082",
-       "title": "New order WF000108",
+       "title": "New order WF320578",
        "message": "Confirm it within 3 minutes and choose the preparation time.",
        "order_id": 44,
-       "order_number": "WF000108",
+       "order_number": "WF320578",
        "branch_id": 1,
        "read_at": "2026-12-24T20:03:18+00:00",
        "created_at": "2026-12-24T20:03:10+00:00"
@@ -8143,7 +8256,7 @@
       "message": "Order confirmed. Preparation started.",
       "order": {
        "id": 41,
-       "order_number": "WF000107",
+       "order_number": "WF849063",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -8302,7 +8415,7 @@
       "message": "The problem was sent to WAFFRLI operations.",
       "order": {
        "id": 40,
-       "order_number": "WF000110",
+       "order_number": "WF458710",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -8429,7 +8542,7 @@
       "message": "Preparation time updated.",
       "order": {
        "id": 41,
-       "order_number": "WF000107",
+       "order_number": "WF849063",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -8577,7 +8690,7 @@
     "value": {
      "data": {
       "order_id": 41,
-      "order_number": "WF000107",
+      "order_number": "WF849063",
       "order_status": "accepted",
       "fulfilment": {
        "state": "preparing",
@@ -8625,7 +8738,7 @@
       "message": "The order is ready for pickup.",
       "order": {
        "id": 41,
-       "order_number": "WF000107",
+       "order_number": "WF849063",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -8841,7 +8954,7 @@
     "value": {
      "data": {
       "order_id": 41,
-      "order_number": "WF000107",
+      "order_number": "WF849063",
       "order_status": "accepted",
       "fulfillment_method": "delivery",
       "fulfilment": {
@@ -8911,7 +9024,7 @@
       "message": "The rejection was sent to WAFFRLI operations.",
       "order": {
        "id": 44,
-       "order_number": "WF000108",
+       "order_number": "WF320578",
        "type": "immediate",
        "type_label": "Immediate",
        "scheduled_for": null,
@@ -9179,7 +9292,7 @@
        {
         "id": 1,
         "order_id": 2,
-        "order_number": "WF000111",
+        "order_number": "WF207395",
         "currency": {
          "code": "USD",
          "symbol": "$",
@@ -9223,7 +9336,7 @@
       "claim": {
        "id": 1,
        "order_id": 1,
-       "order_number": "WF000111",
+       "order_number": "WF207395",
        "currency": {
         "code": "USD",
         "symbol": "$",
@@ -9262,7 +9375,7 @@
       "claim": {
        "id": 1,
        "order_id": 2,
-       "order_number": "WF000111",
+       "order_number": "WF207395",
        "currency": {
         "code": "USD",
         "symbol": "$",
@@ -9892,7 +10005,7 @@
       "message": "The order was handed over to the customer.",
       "order": {
        "id": 37,
-       "order_number": "WF000112",
+       "order_number": "WF973648",
        "fulfillment_method": "pickup",
        "fulfillment_method_label": "Pickup from the restaurant",
        "type": "immediate",
@@ -9996,7 +10109,7 @@
     "value": {
      "data": {
       "order_id": 37,
-      "order_number": "WF000112",
+      "order_number": "WF973648",
       "order_status": "accepted",
       "fulfillment_method": "pickup",
       "fulfilment": {

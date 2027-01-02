@@ -4,20 +4,21 @@ You are working on the existing WAFFRLI **driver** Flutter app (Arabic RTL first
 
 **Is an update required?**
 
-- **For this release (2027-01-05): no code change is needed**, provided the checks in Part 1 pass. No endpoint, parameter or field of the driver API changed. Installed versions keep working.
+- **For the releases of 2027-01-05 and 2027-01-06: no code change is needed**, provided the checks in Part 1 pass. No endpoint, parameter or field of the driver API changed. Installed versions keep working.
 - **Part 2 is needed** only if the additions of 2026-12-31 are not in the app yet.
 
 API: `{API_BASE}/api/v1/driver/…`. Contract: `backend/docs/waffrli/openapi/waffrli-api.yaml`.
 
 ---
 
-# Part 1 — this release: check, and change only what fails
+# Part 1 — these releases: check, and change only what fails
 
 ## 1. Order numbers
 
-New orders are numbered `WF000001`, `WF000125`, … `WF1000000`. Older ones keep their reference (`WF7K3QXM`, `WF261110-8RSIEC`).
+New orders have `WF` and **random digits**, six or more: `WF583921`, `WF274806`, `WF916350` (since 2027-01-06; they do not count up). Older ones keep their reference (`WF000125`, `WF7K3QXM`, `WF261110-8RSIEC`).
 
 - `order_number` is still a string in the same places. It must be shown in full, left to right in Arabic, with Western digits.
+- A higher number does not mean a newer order: never sort by it.
 - The app must not check its length or pattern, parse it, or use it as a key. Requests and routes use `id` / `order_id`.
 
 ## 2. Notification texts
@@ -41,11 +42,11 @@ Search the app for code that reads an order number out of `title`, `body` or `me
 
 ## 3. Store pictures and lists
 
-The driver API carries the store's **logo** only. The new cover image is for customers and is not sent to drivers. The new store order does not affect drivers. Order items show add-ons as options, as before.
+The driver API carries the store's **logo** only. The new cover image is for customers and is not sent to drivers. The new store order does not affect drivers. Order items show add-ons as options, as before. Since 2027-01-06 a customer takes an add-on once per piece, so its `quantity` is 1 in new orders; older orders may show more. Show what is received.
 
 ## 4. Verification
 
-1. Orders `WF000125`, `WF1000000`, `WF7K3QXM` in the active list, history, details, offer and trip, in both languages.
+1. Orders `WF583921`, `WF5839210`, `WF000125`, `WF7K3QXM` in the active list, history, details, offer and trip, in both languages.
 2. Offer push in the foreground, background and with the app closed: opens the offer, once, with the right countdown; an expired offer is not shown as open.
 3. Assigned, reassigned, cancelled and payment notifications open the right order by `order_id`; a cancellation replaces the assignment in the phone's drawer.
 4. Full delivery: accept → arrived at the store → pickup → driver arrived → deliver; single device login; return and trip totals; settlement screens. Nothing looks different.

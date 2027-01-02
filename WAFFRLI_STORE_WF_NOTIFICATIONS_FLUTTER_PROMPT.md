@@ -4,31 +4,31 @@ You are working on the existing WAFFRLI **store** Flutter app (Arabic RTL first,
 
 **Is an update required?**
 
-- **For this release (2027-01-05): no code change is needed**, provided the checks in Part 1 pass. No endpoint, parameter or field of the store API changed. Installed versions keep working.
+- **For the releases of 2027-01-05 and 2027-01-06: no code change is needed**, provided the checks in Part 1 pass. No endpoint, parameter or field of the store API changed. Installed versions keep working.
 - **Part 2 is needed** only if the shared packing marks and the store logo of 2026-12-31 are not in the app yet.
 
 API: `{API_BASE}/api/v1/store/…`. Contract: `backend/docs/waffrli/openapi/waffrli-api.yaml`.
 
 ---
 
-# Part 1 — this release: check, and change only what fails
+# Part 1 — these releases: check, and change only what fails
 
 ## 1. Order numbers and search
 
-New orders are numbered `WF000001`, `WF000125`, … `WF1000000`. Older ones keep their reference (`WF7K3QXM`, `WF261110-8RSIEC`).
+New orders have `WF` and **random digits**, six or more: `WF583921`, `WF274806`, `WF916350` (since 2027-01-06; they do not count up). Older ones keep their reference (`WF000125`, `WF7K3QXM`, `WF261110-8RSIEC`).
 
-- `order_number` is still a string. Show it in full, large enough to read out, left to right in Arabic, with Western digits. No check on length or pattern; `id` is the key.
-- `GET orders?search=` finds a part of the number: `125`, `000125`, `WF000125`, `#WF000125`, and **now also Arabic digits** (`٠٠٠١٢٥`). Send the text as typed: the search field must accept letters, digits, `#` and `-`, not digits only.
+- `order_number` is still a string. Show it in full, large enough to read out, left to right in Arabic, with Western digits. No check on length or pattern; `id` is the key. A higher number does not mean a newer order: never sort by it.
+- `GET orders?search=` finds a part of the number: `921`, `583921`, `WF583921`, `#WF583921`, and **also Arabic digits** (`٥٨٣٩٢١`). Send the text as typed: the search field must accept letters, digits, `#` and `-`, not digits only.
 
 ## 2. Notifications
 
-Titles may carry the number («طلب جديد WF000125» / "New order WF000125"); bodies do not. Store bodies had no number before either, so the texts are as they were.
+Titles may carry the number («طلب جديد WF583921» / "New order WF583921"); bodies do not. Store bodies had no number before either, so the texts are as they were.
 
 Unchanged: `event`, `event_id`, `order_id`, `order_number`, `branch_id`, sounds, deadlines, deduplication by `event_id`, and opening the order by `order_id`. No code may read a number out of a text.
 
 ## 3. Sign-in
 
-The sheet with the sign-in details that administrators hand over has a new design. The account rules did not change: `POST login` with `username`, `password`, `device_name`; the temporary password must be changed at the first sign-in (`must_change_password`, `POST password`).
+The sheet with the sign-in details that administrators hand over is now a simple page: the store's logo, name, branch, user name, password and phone. The account rules did not change: `POST login` with `username`, `password`, `device_name`; the temporary password must be changed at the first sign-in (`must_change_password`, `POST password`).
 
 Check that the sign-in screen takes exactly what the sheet shows:
 
@@ -39,12 +39,12 @@ Check that the sign-in screen takes exactly what the sheet shows:
 ## 4. Branding
 
 - `account.store.logo_url` / `logo_thumb_url` is the store's own logo (may be transparent: `BoxFit.contain` on a neutral surface). The new cover image is for customers and is not sent to this app.
-- The sheet shows the official WAFFRLI application mark. Compare it with the launcher icon; if they differ, ask the owner which one is right. Do not draw a new one.
+- Add-ons in `items[].options[]`: since 2027-01-06 a customer takes an add-on once per piece, so its `quantity` is 1 in new orders; older orders may show more. Show what is received.
 
 ## 5. Verification
 
-1. `WF000125`, `WF1000000`, `WF7K3QXM` on cards, details, history and the handover screen, in both languages.
-2. Search with `125`, `WF000125`, `٠٠٠١٢٥`, and an old reference.
+1. `WF583921`, `WF5839210`, `WF000125`, `WF7K3QXM` on cards, details, history and the handover screen, in both languages.
+2. Search with `921`, `WF583921`, `٥٨٣٩٢١`, and an old reference.
 3. New order: foreground, background, app closed; one alert; opens the right order.
 4. First sign-in with a pasted user name and password, then the forced password change, then a normal sign-in.
 5. Confirm → prepare → extend → ready → pickup by the driver, and handover to the customer with the code; pause and resume; availability.
