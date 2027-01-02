@@ -265,9 +265,13 @@ class CheckoutService
             'customer_notes' => $data['notes'] ?? null,
         ];
 
-        for ($attempt = 0; $attempt < 5; $attempt++) {
+        for ($attempt = 0; $attempt < OrderNumbers::ATTEMPTS; $attempt++) {
+            $number = $data['order_number'] ?? app(OrderNumbers::class)->candidate($attempt);
+            if ($number === null) {
+                continue;
+            }
             try {
-                return Order::create($attributes + ['order_number' => $data['order_number'] ?? OrderNumbers::next()]);
+                return Order::create($attributes + ['order_number' => $number]);
             } catch (QueryException $e) {
                 // SQLite names the column, MySQL the unique index (uq_orders_number):
                 // was the column only, so a collision on MySQL failed the checkout.

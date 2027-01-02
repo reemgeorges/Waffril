@@ -13,6 +13,7 @@
 use App\Models\Branch;
 use App\Models\User;
 use App\Services\Order\CheckoutService;
+use App\Services\Order\OrderNumbers;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,6 +26,15 @@ if (config('database.default') !== 'mysql' || ! in_array(config('database.connec
     fwrite(STDOUT, json_encode(['ok' => false, 'error' => 'refusing: not an isolated test database']).PHP_EOL);
     exit(2);
 }
+
+// Only 30 different references, so that the competitors really draw the same ones.
+$app->instance(OrderNumbers::class, new class extends OrderNumbers
+{
+    protected function digits(int $length): string
+    {
+        return (string) (10 ** ($length - 1) + random_int(0, 29));
+    }
+});
 
 [, $userId, $branchId, $branchProductId, $orders, $startAt] = $argv;
 $user = User::query()->findOrFail((int) $userId);

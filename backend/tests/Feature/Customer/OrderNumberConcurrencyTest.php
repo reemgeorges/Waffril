@@ -14,8 +14,8 @@ use Tests\TestCase;
 
 /**
  * 2027-01-05 — REAL concurrent checkouts on MySQL: every order gets its own
- * WF number, also when one of the next numbers is an older reference that
- * happens to consist of digits. Disposable test databases only; skipped on
+ * WF number. 2027-01-06: the numbers are random; the competitors draw from
+ * only 30 of them, one of which an older order already has. Disposable test databases only; skipped on
  * SQLite.
  */
 #[Group('mysql')]
@@ -43,9 +43,9 @@ class OrderNumberConcurrencyTest extends TestCase
         $product = $this->product($branch->store);
         $row = BranchProduct::query()->create(['branch_id' => $branch->id, 'product_id' => $product->id, 'price' => '5', 'is_available' => true]);
         DB::table('delivery_fee_rules')->insert(['city_id' => $city->id, 'distance_from_km' => 0, 'distance_to_km' => 5, 'base_fee' => 1, 'per_km_fee' => 0]);
-        // An old reference made of digits only, right where the counter will arrive.
+        // An old reference among the 30 the workers draw from.
         $old = $this->order($this->customer(), $branch, '10');
-        DB::table('orders')->where('id', $old->id)->update(['order_number' => 'WF000007']);
+        DB::table('orders')->where('id', $old->id)->update(['order_number' => 'WF100007']);
 
         $at = microtime(true) + 3.0;
         $workers = [];
@@ -71,10 +71,10 @@ class OrderNumberConcurrencyTest extends TestCase
 
         $this->assertCount(24, array_unique($numbers));
         foreach ($numbers as $number) {
-            $this->assertMatchesRegularExpression('/^WF\d{6}$/', $number);
+            $this->assertMatchesRegularExpression('/^WF[1-9]\d{5,9}$/', $number);
         }
-        $this->assertNotContains('WF000007', $numbers);
-        $this->assertSame('WF000007', $old->fresh()->order_number, 'The old order keeps its reference.');
+        $this->assertNotContains('WF100007', $numbers);
+        $this->assertSame('WF100007', $old->fresh()->order_number, 'The old order keeps its reference.');
         $this->assertSame(25, Order::query()->count());
         $this->assertSame(25, Order::query()->distinct()->count('order_number'));
     }
