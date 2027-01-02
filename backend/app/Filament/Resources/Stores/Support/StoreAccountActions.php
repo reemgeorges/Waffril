@@ -38,7 +38,7 @@ final class StoreAccountActions
     {
         return Action::make('provisionStoreAccount')->label(__('fulfilment.store_app.new_account'))->icon('heroicon-m-user-plus')
             ->visible(fn () => AdminPermissions::currentAllows('store_app.manage'))
-            ->modalWidth(Width::TwoExtraLarge)->modalDescription(__('fulfilment.store_app.new_account_help'))
+            ->modalWidth(Width::TwoExtraLarge)
             ->modalSubmitActionLabel(__('fulfilment.store_app.create_and_download'))
             ->schema(fn () => [
                 // One key per opened form: pressing twice, or a retry, never makes a second account.
@@ -68,7 +68,7 @@ final class StoreAccountActions
     public static function resetPassword(): Action
     {
         return Action::make('resetStorePassword')->label(__('fulfilment.store_app.reset_password'))->icon('heroicon-m-key')->color('warning')
-            ->requiresConfirmation()->modalDescription(__('fulfilment.store_app.reset_help'))->modalSubmitActionLabel(__('fulfilment.store_app.reset_and_download'))
+            ->modalWidth(Width::Medium)->modalDescription(__('fulfilment.store_app.reset_help'))->modalSubmitActionLabel(__('fulfilment.store_app.reset_and_download'))
             ->schema([Select::make('pdf_language')->label(__('fulfilment.store_app.sheet_language'))->options(self::languages())
                 ->default(fn (StoreAccount $record) => $record->language)->required()->selectablePlaceholder(false)])
             ->action(function (StoreAccount $record, array $data): ?StreamedResponse {
@@ -78,7 +78,7 @@ final class StoreAccountActions
             });
     }
 
-    /** Refusals are shown; success is announced together with the download. */
+    /** Refusals are shown; on success the sheet simply downloads. */
     private static function quietly(Closure $callback): ?ProvisionedCredentials
     {
         try {
@@ -98,8 +98,6 @@ final class StoreAccountActions
 
             return null;
         }
-        Notification::make()->title(__('fulfilment.store_app.issued', ['username' => $issued->account->username]))
-            ->body(__('fulfilment.store_app.issued_help'))->success()->persistent()->send();
         BusinessAction::refreshPanel();
         $pdf = $issued->pdf;
 
