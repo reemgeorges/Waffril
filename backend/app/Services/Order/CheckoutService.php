@@ -51,6 +51,12 @@ use Illuminate\Support\Facades\DB;
  */
 class CheckoutService
 {
+    /**
+     * 2027-01-06: MySQL may end one of two checkouts that drew the same order reference (deadlock).
+     * Nothing of it is stored, nothing was announced (afterCommit), so it starts again from the cart.
+     */
+    private const TRANSACTION_ATTEMPTS = 5;
+
     public function __construct(
         protected OrderPricingService $pricing,
         protected WalletLedger $ledger,
@@ -97,7 +103,7 @@ class CheckoutService
             $cart->delete();
 
             return ['order' => $order, 'replayed' => false];
-        });
+        }, self::TRANSACTION_ATTEMPTS);
     }
 
     /**

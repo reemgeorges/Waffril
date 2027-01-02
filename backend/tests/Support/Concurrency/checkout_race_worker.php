@@ -11,11 +11,13 @@
  */
 
 use App\Models\Branch;
+use App\Models\Cart;
+use App\Models\CartItem;
 use App\Models\User;
 use App\Services\Order\CheckoutService;
 use App\Services\Order\OrderNumbers;
+use App\Services\Order\OrderPricingService;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 require __DIR__.'/../../../vendor/autoload.php';
@@ -47,8 +49,10 @@ $started = microtime(true);
 try {
     $numbers = [];
     for ($i = 0; $i < (int) $orders; $i++) {
-        $numbers[] = DB::transaction(fn () => app(CheckoutService::class)->placeOrder($user, $branch,
-            [['branch_product_id' => (int) $branchProductId, 'quantity' => 1]], ['checkout_key' => (string) Str::uuid()]))->order_number;
+        $cart = Cart::query()->create(['user_id' => $user->id, 'branch_id' => $branch->id]);
+        CartItem::query()->create(['cart_id' => $cart->id, 'branch_product_id' => (int) $branchProductId, 'quantity' => 1,
+            'configuration_hash' => OrderPricingService::configurationHash((int) $branchProductId, [])]);
+        $numbers[] = app(CheckoutService::class)->checkoutCart($user, $cart->id, ['checkout_key' => (string) Str::uuid()])['order']->order_number;
     }
     fwrite(STDOUT, json_encode(['ok' => true, 'numbers' => $numbers, 'started' => $started, 'finished' => microtime(true)]).PHP_EOL);
 } catch (Throwable $e) {
