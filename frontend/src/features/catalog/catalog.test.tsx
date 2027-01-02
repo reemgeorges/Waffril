@@ -37,6 +37,47 @@ describe('product page', () => {
     });
   });
 
+  it('offers add-ons as plain optional checkboxes: none, some or all, no counter and no quantity', async () => {
+    const user = userEvent.setup();
+    const bodies: { options?: unknown }[] = [];
+    // What an older dashboard may have saved: limits that do not apply to add-ons, and a free one.
+    const product = structuredClone(fixtures.product) as unknown as {
+      product: {
+        option_groups: {
+          min_select: number;
+          max_select: number;
+          options: { price_delta: { amount: string } }[];
+        }[];
+      };
+    };
+    const addons = product.product.option_groups[1]!;
+    Object.assign(addons, { min_select: 1, max_select: 1 });
+    addons.options[2]!.price_delta.amount = '0.00';
+    server.use(
+      http.get(api('branches/:id/products/:pid'), () => ok(product)),
+      http.post(api('cart/items'), async ({ request }) => {
+        bodies.push((await request.json()) as { options?: unknown });
+        return ok(fixtures.cartAdd);
+      }),
+    );
+    renderApp('/stores/1/products/1', 'en');
+    const group = within(await screen.findByRole('group', { name: 'Extras' }));
+    expect(group.getByText('Optional')).toBeInTheDocument();
+    expect(group.queryByText(/Choose|Required/)).not.toBeInTheDocument();
+    expect(group.getByRole('checkbox', { name: /Fries.*Free/ })).toBeInTheDocument();
+
+    const add = screen.getByRole('button', { name: /^Add to cart/ });
+    await user.click(add);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]?.options).toEqual([{ id: 1, quantity: 1 }]);
+
+    for (const box of group.getAllByRole('checkbox')) await user.click(box);
+    expect(group.queryByRole('button')).not.toBeInTheDocument();
+    await user.click(add);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]?.options).toEqual([1, 3, 4, 5].map((id) => ({ id, quantity: 1 })));
+  });
+
   it('shows the server message when the item cannot be added', async () => {
     const user = userEvent.setup();
     server.use(http.post(api('cart/items'), () => fail(422, 'This product is unavailable.')));

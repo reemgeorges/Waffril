@@ -26,8 +26,10 @@ use Illuminate\Support\Facades\DB;
  *
  *  - The name belongs to the library: a change reaches every product that
  *    uses it. Orders keep the name they were placed with.
- *  - Price and quantity limit are starting values: a product begins with
- *    them, and each product and branch is then priced on its own.
+ *  - The price is a starting value: a product begins with it, and each
+ *    product and branch is then priced on its own.
+ *  - 2027-01-06: an add-on is taken or not, never several times; new options
+ *    have max_quantity 1. product_addons.max_quantity is not used any more.
  *  - Removing an add-on from a product removes that product's option only;
  *    adding it again brings back the same option with its branch prices.
  *  - An add-on in use cannot be deleted, only deactivated.
@@ -43,7 +45,7 @@ class ProductAddonService
 
     /* ------------------------------------------------------------------ library */
 
-    /** @param array{name: array<string, string>, max_quantity?: int, price_currency: string, price_amount: string|int|float, is_active?: bool} $data */
+    /** @param array{name: array<string, string>, price_currency: string, price_amount: string|int|float, is_active?: bool} $data */
     public function create(int $storeId, array $data, Admin $admin): ProductAddon
     {
         $this->authorize($admin);
@@ -59,7 +61,7 @@ class ProductAddonService
         });
     }
 
-    /** The store never changes. A new name reaches the products; a new price or limit only those that start using it later. */
+    /** The store never changes. A new name reaches the products; a new price only those that start using it later. */
     public function update(ProductAddon $addon, array $data, Admin $admin): ProductAddon
     {
         $this->authorize($admin);
@@ -81,7 +83,7 @@ class ProductAddonService
     /** @return array<string, mixed> */
     private function values(array $data): array
     {
-        return array_intersect_key($data, array_flip(['name', 'max_quantity', 'price_currency', 'price_amount', 'is_active']));
+        return array_intersect_key($data, array_flip(['name', 'price_currency', 'price_amount', 'is_active']));
     }
 
     /**
@@ -158,16 +160,13 @@ class ProductAddonService
                 return;
             }
 
-            $addons = ProductAddon::query()->whereIn('id', $added)->where('store_id', $product->store_id)->where('is_active', true)->lockForUpdate()->get()->keyBy('id');
-            if ($addons->count() !== count($added)) {
-                throw new BusinessRuleException(__('admin.addons.errors.not_available'), 422, errorCode: 'addon_not_available');
-            }
             foreach ($product->options()->whereIn('addon_id', $removed)->get() as $option) {
                 $this->assertNotInPackage($option);
                 $option->delete();
             }
             if ($added !== []) {
-                $this->add($product, collect($added)->map(fn (int $id) => $addons[$id]));
+                $this->assign($product, $this->group($product), $added);
+                $this->priceEverywhere($product);
             }
             AdminAudit::log('catalog.product_addons', $product, ['added' => $added, 'removed' => $removed], $admin);
         });
@@ -194,8 +193,7 @@ class ProductAddonService
                 throw new BusinessRuleException(__('admin.addons.errors.not_an_addon'), 422);
             }
             $addon = $this->create((int) $option->product()->withTrashed()->value('store_id'), [
-                'name' => $option->getTranslations('name'), 'max_quantity' => $option->max_quantity,
-                'price_currency' => $priceCurrency, 'price_amount' => $priceAmount,
+                'name' => $option->getTranslations('name'), 'price_currency' => $priceCurrency, 'price_amount' => $priceAmount,
             ], $admin);
             $option->forceFill(['addon_id' => $addon->id])->save();
 
@@ -204,7 +202,7 @@ class ProductAddonService
     }
 
     /** A package that fixes this option would stop being orderable: it is changed first. */
-    private function assertNotInPackage(ProductOption $option): void
+    public function assertNotInPackage(ProductOption $option): void
     {
         $package = StorePackage::query()->where('is_active', true)
             ->whereHas('items', fn ($q) => $q->where('product_id', $option->product_id))
@@ -215,46 +213,56 @@ class ProductAddonService
         }
     }
 
-    /** @param Collection<int, ProductAddon> $addons */
-    private function add(Product $product, Collection $addons): void
+    /**
+     * The options of these add-ons in the group, in this order. Add-ons the
+     * product already uses move with their option; others start to be used
+     * and must be active add-ons of the product's store.
+     *
+     * @param  list<int>  $addonIds
+     * @return list<ProductOption>
+     */
+    public function assign(Product $product, ProductOptionGroup $group, array $addonIds): array
     {
-        $group = $this->group($product);
-        $unlimited = $group->max_select >= $this->quantities($group);
-        $sort = (int) $group->options()->max('sort_order');
+        $current = ProductOption::withTrashed()->where('product_id', $product->id)->whereIn('addon_id', $addonIds)->get()->keyBy('addon_id');
+        $new = array_values(array_filter($addonIds, fn (int $id) => ! $current->has($id) || $current[$id]->trashed()));
+        $addons = ProductAddon::query()->whereIn('id', $new)->where('store_id', $product->store_id)->where('is_active', true)->lockForUpdate()->get()->keyBy('id');
+        if ($addons->count() !== count($new)) {
+            throw new BusinessRuleException(__('admin.addons.errors.not_available'), 422, errorCode: 'addon_not_available');
+        }
+        $options = [];
+        foreach ($addonIds as $id) {
+            $option = $current->get($id) ?? (new ProductOption)->forceFill(['product_id' => $product->id, 'addon_id' => $id, 'max_quantity' => 1]);
+            if ($addons->has($id)) {
+                // Chosen (again): the option with its branch prices, as the library names it now.
+                $option->forceFill(['is_active' => true, 'deleted_at' => null, 'sort_order' => 1 + (int) $group->options()->max('sort_order')]);
+                $option->setTranslations('name', $addons[$id]->getTranslations('name'));
+            }
+            $option->forceFill(['option_group_id' => $group->id])->save();
+            $options[] = $option;
+        }
 
-        foreach ($addons as $addon) {
-            $option = ProductOption::withTrashed()->where('product_id', $product->id)->where('addon_id', $addon->id)->first();
-            $option ??= (new ProductOption)->forceFill(['product_id' => $product->id, 'addon_id' => $addon->id, 'max_quantity' => $addon->max_quantity]);
-            $option->forceFill(['option_group_id' => $group->id, 'sort_order' => ++$sort, 'is_active' => true, 'deleted_at' => null]);
-            $option->setTranslations('name', $addon->getTranslations('name'));
-            $option->save();
-        }
-        // A group that let customers take everything still does; a limit someone set stays.
-        if ($unlimited) {
-            $group->update(['max_select' => max(1, $group->max_select, $this->quantities($group))]);
-        }
-        foreach ($product->branchProducts()->get() as $row) {
-            $this->price($row);
-        }
+        return $options;
     }
 
-    private function quantities(ProductOptionGroup $group): int
-    {
-        return min(255, (int) $group->options()->sum('max_quantity'));
-    }
-
-    /** The product's optional add-on group: the one with library add-ons, another optional one, or a new one. */
+    /** The product's first add-on group, or a new one. */
     private function group(Product $product): ProductOptionGroup
     {
         $groups = ProductOptionGroup::query()->where('product_id', $product->id)->where('kind', ProductOptionGroup::KIND_ADDON)
-            ->where('is_active', true)->where('min_select', 0)->orderBy('sort_order')->orderBy('id')
+            ->where('is_active', true)->orderBy('sort_order')->orderBy('id')
             ->withCount(['options as library_count' => fn ($q) => $q->whereNotNull('addon_id')])->get();
 
         return $groups->firstWhere('library_count', '>', 0) ?? $groups->first() ?? ProductOptionGroup::query()->create([
-            'product_id' => $product->id, 'kind' => ProductOptionGroup::KIND_ADDON, 'min_select' => 0, 'max_select' => 1, 'is_active' => true,
+            'product_id' => $product->id, 'kind' => ProductOptionGroup::KIND_ADDON, 'min_select' => 0, 'max_select' => ProductOptionGroup::NO_LIMIT, 'is_active' => true,
             'name' => ['ar' => __('admin.addons.group_name', [], 'ar'), 'en' => __('admin.addons.group_name', [], 'en')],
             'sort_order' => 1 + (int) ProductOptionGroup::query()->where('product_id', $product->id)->max('sort_order'),
         ]);
+    }
+
+    public function priceEverywhere(Product $product): void
+    {
+        foreach ($product->branchProducts()->get() as $row) {
+            $this->price($row);
+        }
     }
 
     /**

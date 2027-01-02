@@ -2,36 +2,45 @@
 
 namespace App\Services\Order;
 
-use Illuminate\Support\Facades\DB;
+use App\Models\Order;
 
 /**
- * WAFFRLI (2027-01-05) — public order references: WF and a counting number
- * (WF000001, WF000125 … WF1000000), for every new order.
+ * WAFFRLI (2027-01-06) — public order references: WF and random digits
+ * (WF583921), never a count of the orders.
  *
- * The number is the auto-increment id of a row in `order_numbers`. The
- * database hands such ids out without waiting for other checkouts and never
- * twice, so two orders created together get different numbers and no checkout
- * waits for another. A checkout that fails leaves its number unused: numbers
- * grow, they do not promise to be without gaps.
+ * A reference is only a candidate until the order is saved: the unique index
+ * uq_orders_number decides, and the checkout (CheckoutService) asks for
+ * another one when two checkouts drew the same digits at the same time.
  *
- * References given before (WF7K3QXM, WF261110-8RSIEC) stay as they are. One
- * of them may consist of digits only; the unique index uq_orders_number
- * refuses it a second time and the checkout takes the next number.
+ * References begin with six digits. Every few failed tries one digit is
+ * added, so the references grow by themselves once six digits run short.
+ *
+ * References given before (WF000125, WF7K3QXM, WF261110-8RSIEC) stay as they
+ * are. The table `order_numbers` of 2027-01-05 is not used any more; it stays
+ * so that the release before this one can still be started.
  */
-final class OrderNumbers
+class OrderNumbers
 {
     public const PREFIX = 'WF';
 
-    /** Shorter numbers are filled with zeros; longer ones are never cut. */
     public const DIGITS = 6;
 
-    public static function next(): string
+    /** How many references a checkout tries before it gives up (the last ones have ten digits). */
+    public const ATTEMPTS = 20;
+
+    private const TRIES_PER_LENGTH = 4;
+
+    /** An unused reference for try number $attempt (from 0), or null when the drawn one is taken. */
+    public function candidate(int $attempt): ?string
     {
-        return self::format((int) DB::table('order_numbers')->insertGetId(['created_at' => now()]));
+        $number = self::PREFIX.$this->digits(self::DIGITS + intdiv($attempt, self::TRIES_PER_LENGTH));
+
+        return Order::query()->where('order_number', $number)->exists() ? null : $number;
     }
 
-    public static function format(int $number): string
+    /** $length random digits; the first is never 0. */
+    protected function digits(int $length): string
     {
-        return self::PREFIX.str_pad((string) $number, self::DIGITS, '0', STR_PAD_LEFT);
+        return (string) random_int(10 ** ($length - 1), 10 ** $length - 1);
     }
 }

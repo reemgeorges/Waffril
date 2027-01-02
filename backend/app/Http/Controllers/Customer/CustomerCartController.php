@@ -39,10 +39,12 @@ class CustomerCartController extends CustomerController
                 'branch_id' => ['required', 'integer'],
                 'product_id' => ['required', 'integer'],
                 'quantity' => ['required', 'integer', 'between:1,99'],
-                'options' => ['nullable', 'array', 'max:30'],
+                // A size limit for the request; how many add-ons are chosen is not limited.
+                'options' => ['nullable', 'array', 'max:200'],
                 'options.*.id' => ['required', 'integer'],
                 // 2026-12-24 (phase 5): one rule with the dashboard — up to ProductOption::MAX_QUANTITY (50) here,
                 // and each option's own max_quantity at pricing/checkout (OrderPricingService::resolveOptions).
+                // 2027-01-06: not needed for add-ons; any accepted number counts as 1 for them.
                 'options.*.quantity' => ['nullable', 'integer', 'between:1,'.ProductOption::MAX_QUANTITY],
                 'notes' => ['nullable', 'string', 'max:255'],
             ]);

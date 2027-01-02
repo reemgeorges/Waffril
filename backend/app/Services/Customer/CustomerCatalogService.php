@@ -233,14 +233,17 @@ class CustomerCatalogService
         return $this->productSummary($bp, $this->offersFor($branch)->get($bp->product_id, collect()), $user) + [
             'description' => $bp->product->description,
             'branch' => ['id' => $branch->id, 'name' => $branch->name, 'store' => ['id' => $branch->store->id, 'name' => $branch->store->name]],
-            'option_groups' => $bp->product->optionGroups->map(fn ($g) => [
-                'id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'min_select' => $g->min_select, 'max_select' => $g->max_select,
-                'options' => $g->options->filter(fn ($o) => $branchOptions->has($o->id))->map(fn ($o) => [
-                    'id' => $o->id, 'name' => $o->name, 'max_quantity' => $o->max_quantity,
-                    'price_delta' => $this->present($this->displayAmount($branchOptions[$o->id]->price_delta_currency, $branchOptions[$o->id]->price_delta_amount, $branchOptions[$o->id]->price_delta, $branch->store, $user), $user),
-                    'is_available' => (bool) $branchOptions[$o->id]->is_available && CatalogPrice::priceable($branchOptions[$o->id]->price_delta_currency, $branch->store),
+            // 2027-01-06: an `addon` group is optional extras, each taken once. Its rule is sent as
+            // min 0, max = number of options, max_quantity 1, so older apps offer no counter either.
+            'option_groups' => $bp->product->optionGroups->each(fn ($g) => $g->setRelation('options', $g->options->filter(fn ($o) => $branchOptions->has($o->id))->values()))
+                ->reject(fn ($g) => $g->isAddon() && $g->options->isEmpty())->map(fn ($g) => [
+                    'id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'min_select' => $g->minimumChoices(), 'max_select' => $g->maximumChoices() ?? $g->options->count(),
+                    'options' => $g->options->map(fn ($o) => [
+                        'id' => $o->id, 'name' => $o->name, 'max_quantity' => $g->isAddon() ? 1 : $o->max_quantity,
+                        'price_delta' => $this->present($this->displayAmount($branchOptions[$o->id]->price_delta_currency, $branchOptions[$o->id]->price_delta_amount, $branchOptions[$o->id]->price_delta, $branch->store, $user), $user),
+                        'is_available' => (bool) $branchOptions[$o->id]->is_available && CatalogPrice::priceable($branchOptions[$o->id]->price_delta_currency, $branch->store),
+                    ])->values(),
                 ])->values(),
-            ])->values(),
         ];
     }
 
@@ -487,7 +490,7 @@ class CustomerCatalogService
             'is_available' => (bool) $bp->is_available && $priceable,
             // true: open the product to pick the required options before adding it to a cart.
             'requires_options' => $product->relationLoaded('optionGroups')
-                ? $product->optionGroups->contains(fn ($g) => $g->is_active && ! $g->trashed() && $g->min_select > 0)
+                ? $product->optionGroups->contains(fn ($g) => $g->is_active && ! $g->trashed() && $g->minimumChoices() > 0)
                 : null,
         ];
     }

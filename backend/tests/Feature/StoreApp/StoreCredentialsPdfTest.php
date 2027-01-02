@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\StoreApp;
 
+use App\Models\AppVersion;
 use App\Models\Branch;
 use App\Models\Setting;
 use App\Models\Store;
@@ -17,9 +18,9 @@ use Tests\TestCase;
 
 /**
  * 2027-01-05 — the credentials sheet: what a reader selects and copies is
- * exactly the user name, password and phone; Arabic reads right to left; one
- * A4 page with the brand, the application's icon and vector icons. Synthetic
- * credentials only.
+ * exactly the user name, password and phone; Arabic reads right to left.
+ * 2027-01-06: only the store's large logo on the left, a small WAFFRLI mark,
+ * the store, its branch and the three values. Synthetic credentials only.
  */
 class StoreCredentialsPdfTest extends TestCase
 {
@@ -79,7 +80,7 @@ class StoreCredentialsPdfTest extends TestCase
             // Each is one uninterrupted piece of text, so selecting it selects nothing else.
             $this->assertContains($username.($locale === 'en' ? '.e' : ''), $texts);
             $this->assertContains($password, $texts);
-            $this->assertContains('+963 944 123 456', $texts);
+            $this->assertContains('+963944123456', $texts);
             $this->assertDoesNotMatchRegularExpression('/[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2069}\x{FEFF}]/u', implode('', $texts), 'No invisible characters.');
             $this->assertStringNotContainsString($password, $pdf);
             $this->assertStringContainsString('/ToUnicode', $pdf);
@@ -90,64 +91,87 @@ class StoreCredentialsPdfTest extends TestCase
                 $lines = array_map('trim', explode("\n", $copied));
                 $this->assertContains($password, $lines);
                 $this->assertContains($username.($locale === 'en' ? '.e' : ''), $lines);
+                $this->assertContains('+963944123456', $lines);
             }
         }
     }
 
-    public function test_the_arabic_sheet_is_one_shaped_page_with_brand_and_vector_icons(): void
+    public function test_the_sheet_holds_the_five_facts_and_nothing_else(): void
     {
-        $this->support();
+        Setting::query()->updateOrCreate(['key' => 'support.email'], ['value' => 'help@example.test']);
+        AppVersion::query()->where('app_type', 'store')->update(['is_enabled' => true, 'store_url' => 'https://example.test/store']);
+        PlatformSettings::forgetMemo();
+        [, $texts] = $this->drawn($this->sheet('store_hama_125', 'Ab7@X92#k', 'en', false));
+        $this->assertSame(['Store Application sign-in details', 'Store name', 'Sham Grill', 'Branch', 'Hamidieh',
+            'Username', 'store_hama_125', 'Password', 'Ab7@X92#k', 'Phone', '+963944123456'], array_values(array_filter(array_map('trim', $texts), filled(...))));
+    }
+
+    public function test_the_arabic_sheet_is_one_shaped_page_with_vector_icons(): void
+    {
         $pdf = $this->sheet('store_hama_125', 'Ab7@X92#k');
         [$content, $texts] = $this->drawn($pdf);
         $this->assertSame(1, preg_match_all('#/Type /Page\b(?!s)#', $pdf));
         $this->assertStringContainsString('/MediaBox [0.000000 0.000000 595.276000 841.890000]', $pdf);
-        $this->assertSame(2, preg_match_all('#/Subtype /Image#', $pdf), 'The WAFFRLI logo and the application icon.');
+        $this->assertSame(1, preg_match_all('#/Subtype /Image#', $pdf), 'Without a store logo: the WAFFRLI mark alone.');
         $all = implode(' ', $texts);
         // Shaped (presentation forms) and in visual order: "المتجر" is drawn from its last letter.
         $this->assertMatchesRegularExpression('/[\x{FE80}-\x{FEFC}]/u', $all);
         $this->assertDoesNotMatchRegularExpression('/[\x{0627}-\x{064A}]{3}/u', $all, 'No unshaped Arabic.');
-        $this->assertContains('+963 999 000 111', $texts);
-        $this->assertContains('help@example.test', $texts);
         // Curves of the icons, drawn as paths; no icon font.
-        $this->assertGreaterThan(150, preg_match_all('/ c\s/', $content));
+        $this->assertGreaterThan(40, preg_match_all('/ c\s/', $content));
         preg_match_all('#/BaseFont /(?:[A-Z]{6}\+)?([\w-]+)#', $pdf, $fonts);
         $this->assertSame([], array_values(array_diff(array_unique($fonts[1]), ['IBMPlexSansArabic-Regular', 'IBMPlexSansArabic-SemiBold', 'DejaVuSansMono-Bold', 'Helvetica'])));
     }
 
-    private function support(): void
+    /** Where pictures stand on the page, in mm from the left. @return list<array{w: float, x: float}> */
+    private function pictures(string $pdf): array
     {
-        Setting::query()->updateOrCreate(['key' => 'support.phones'], ['value' => [['phone' => '+963999000111', 'label' => ['ar' => 'الدعم', 'en' => 'Support'], 'whatsapp' => true, 'active' => true]]]);
-        Setting::query()->updateOrCreate(['key' => 'support.email'], ['value' => 'help@example.test']);
-        PlatformSettings::forgetMemo();
+        preg_match_all('/([\d.]+) 0 0 ([\d.]+) ([\d.]+) ([\d.]+) cm \/I\d+ Do/', $this->drawn($pdf)[0], $found, PREG_SET_ORDER);
+
+        return array_map(fn ($m) => ['w' => round($m[1] / 72 * 25.4, 1), 'x' => round($m[3] / 72 * 25.4, 1)], $found);
     }
 
-    public function test_the_stores_logo_is_shown_when_there_is_one(): void
+    public function test_the_stores_own_logo_is_large_and_on_the_left_in_both_languages(): void
     {
-        $image = imagecreatetruecolor(300, 200);
-        imagefill($image, 0, 0, imagecolorallocate($image, 200, 30, 30));
-        ob_start();
-        imagewebp($image);
-        Storage::disk('public')->put('stores/a.webp', ob_get_clean());
-        $this->shop->forceFill(['logo' => 'stores/a.webp', 'logo_thumb' => null])->saveQuietly();
-        $this->assertSame(3, preg_match_all('#/Subtype /Image#', $this->sheet('store_hama_125', 'Ab7@X92#k')));
+        $picture = function (int $w, int $h): string {
+            $image = imagecreatetruecolor($w, $h);
+            imagefill($image, 0, 0, imagecolorallocate($image, 200, 30, 30));
+            ob_start();
+            imagewebp($image);
+
+            return (string) ob_get_clean();
+        };
+        Storage::disk('public')->put('stores/a.webp', $picture(600, 600));
+        Storage::disk('public')->put('stores/cover.webp', $picture(1600, 900));
+        $this->shop->forceFill(['logo' => 'stores/a.webp', 'logo_thumb' => null, 'image' => 'stores/cover.webp'])->saveQuietly();
+        foreach (['ar', 'en'] as $i => $locale) {
+            $this->assertSame([['w' => 50.0, 'x' => 16.0], ['w' => 13.0, 'x' => 181.0]], $this->pictures($this->sheet("store_hama_{$i}", 'Ab7@X92#k', $locale)), $locale);
+        }
+        // A wide logo keeps its proportions, and a cover alone is not used as one.
+        Storage::disk('public')->put('stores/a.webp', $picture(100, 400));
+        $this->assertSame(12.5, $this->pictures($this->sheet('store_hama_3', 'Ab7@X92#k'))[0]['w']);
         // A missing or broken file never stops the sheet.
         Storage::disk('public')->put('stores/a.webp', 'not a picture');
-        $this->assertSame(2, preg_match_all('#/Subtype /Image#', $this->sheet('store_hama_126', 'Ab7@X92#k')));
+        $this->assertSame([13.0], array_column($this->pictures($this->sheet('store_hama_4', 'Ab7@X92#k')), 'w'));
+        $this->shop->forceFill(['logo' => null])->saveQuietly();
+        $this->assertSame([13.0], array_column($this->pictures($this->sheet('store_hama_5', 'Ab7@X92#k')), 'w'));
     }
 
     public function test_the_phone_is_the_stored_one_in_international_form(): void
     {
-        foreach (['0944123456', '944123456', '+963944123456', '00963944123456', '963944123456', '٠٩٤٤١٢٣٤٥٦'] as $stored) {
-            $this->assertSame('+963 944 123 456', StoreCredentialsPdf::displayPhone($stored), $stored);
+        foreach (['0944123456', '944123456', '+963944123456', '00963944123456', '963944123456', '٠٩٤٤١٢٣٤٥٦', '+963 944 123 456'] as $stored) {
+            $this->assertSame('+963944123456', StoreCredentialsPdf::internationalPhone($stored), $stored);
         }
-        $this->assertSame('011 222 3333', StoreCredentialsPdf::displayPhone('011 222 3333'), 'Not a mobile: as it was stored.');
-        $this->assertNull(StoreCredentialsPdf::displayPhone(null));
+        $this->assertSame('+963112223333', StoreCredentialsPdf::internationalPhone('011 222 3333'), 'A landline.');
+        $this->assertSame('+4915112345678', StoreCredentialsPdf::internationalPhone('+49 151 12345678'));
+        $this->assertSame('9999', StoreCredentialsPdf::internationalPhone('9999'), 'A short number: as it was stored.');
+        $this->assertNull(StoreCredentialsPdf::internationalPhone(null));
 
         // No store number: the only branch's; with several branches none is guessed.
         $this->shop->forceFill(['contact_phone' => null])->save();
         $this->place->forceFill(['phone' => '+963933111222'])->save();
-        $this->assertContains('+963 933 111 222', $this->drawn($this->sheet('one_branch', 'Ab7@X92#k'))[1]);
+        $this->assertContains('+963933111222', $this->drawn($this->sheet('one_branch', 'Ab7@X92#k'))[1]);
         $this->branch($this->shop, $this->place->city);
-        $this->assertNotContains('+963 933 111 222', $this->drawn($this->sheet('two_branches', 'Ab7@X92#k'))[1]);
+        $this->assertNotContains('+963933111222', $this->drawn($this->sheet('two_branches', 'Ab7@X92#k'))[1]);
     }
 }

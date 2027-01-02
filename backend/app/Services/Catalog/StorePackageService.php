@@ -231,7 +231,7 @@ class StorePackageService
             }
             foreach ($product->optionGroups->where('is_active', true) as $group) {
                 $count = collect(array_keys($options))->filter(fn ($id) => $group->options->contains('id', $id))->count();
-                if ($count < $group->min_select || $count > $group->max_select) {
+                if (! $group->allows($count)) {
                     throw new BusinessRuleException(__('admin.packages.errors.option_rule', ['product' => $product->name, 'group' => $group->name, 'min' => $group->min_select, 'max' => $group->max_select]), 422);
                 }
             }

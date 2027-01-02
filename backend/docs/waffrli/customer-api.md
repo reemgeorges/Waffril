@@ -182,7 +182,7 @@ All additive; existing requests and fields are unchanged. Mobile details and rea
   unchanged on refusal.
 * **Option quantities** — one rule: up to `50` per option on a line (`ProductOption::MAX_QUANTITY`,
   same as the dashboard) and never above the option's own `max_quantity` (422
-  `error_code: option_invalid`).
+  `error_code: option_invalid`). Since 2027-01-06 this concerns choices only: an add-on counts once.
 * **Error codes** — business refusals add an optional `error_code` (stable snake_case) beside the
   unchanged envelope: `price_changed`, `package_unavailable`,
   `quantity_limit`, `store_closed`, `store_not_accepting`, `ordering_blocked`, `ordering_paused`,
@@ -359,10 +359,24 @@ Additive; no endpoint, parameter or field was removed or renamed.
 * **Cover picture** — the `store` object of `GET branches`, `GET branches/{branch}` and `GET search` (branches) has
   `image_url` and `image_thumb_url` beside `logo_url` and `logo_thumb_url`. Null until an administrator uploads one: show
   the logo. Orders, carts, packages and products carry the logo only.
-* **Order numbers** — new orders: `WF` and a counting number of at least six digits (`WF000125`, later `WF1000000`).
-  Older references stay. A string to show, never to parse; numbers may skip (a failed checkout uses one up).
+* **Order numbers** — new orders: `WF` and random digits, six or more (`WF583921`; 2027-01-06).
+  Older references stay (`WF000125`, `WF7K3QXM`). A string to show, never to parse, sort or count with.
 * **Notification bodies** no longer contain the order number; titles and the identifiers in the data do.
 * **Add-ons** of the store's library are ordinary options of a product for this API.
+
+## Optional add-ons (2027-01-06)
+
+No endpoint or field was added, removed or renamed. For groups with `kind: "addon"` in `GET branches/{branch}/products/{product}`:
+
+* None, some or all can be chosen, each once per piece of the product. `min_select` is always 0, `max_select` the number of
+  options sent, `max_quantity` 1. They never make `requires_options` true. Groups with nothing to offer in the branch are left out.
+* `POST cart/items`: `options: [{"id": 24}, {"id": 25}]`. `quantity` is not needed; for an add-on any value counts as 1, and a
+  repeated id counts once. `options` may be empty or missing. At most 200 options on a line.
+* Refused with 422: `option_invalid` (another product, switched off, not sold in this branch), `option_selection_rule` (a size or
+  a choice is missing or too many).
+* `unit_price` = `base_unit_price` + `options_unit_price`; `line_subtotal` = `unit_price` × the quantity of the product. Prices sent by a client are not read.
+* A cart line or an order saved before keeps the option quantity it shows.
+* Groups of kind `size` and `choice` follow `min_select`, `max_select` and `max_quantity` as before.
 
 ## Tests
 

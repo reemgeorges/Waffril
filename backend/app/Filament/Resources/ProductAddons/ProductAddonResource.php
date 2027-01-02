@@ -14,7 +14,6 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\OriginalPriceFields;
 use App\Filament\Support\RowActions;
 use App\Models\ProductAddon;
-use App\Models\ProductOption;
 use App\Models\Store;
 use App\Services\Catalog\ProductAddonService;
 use App\Support\Catalog\CatalogPrice;
@@ -22,7 +21,6 @@ use App\Support\Database\JsonSearch;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -72,7 +70,7 @@ class ProductAddonResource extends AdminResource
     {
         return [
             Fields::translatable('name'),
-            Grid::make(['default' => 1, 'sm' => 3])->schema([
+            Grid::make(['default' => 1, 'sm' => 2])->schema([
                 OriginalPriceFields::currency('price_currency', 'price_amount')->required()->placeholder(null)->default(CatalogPrice::SYP)
                     ->rule(fn (Get $get) => function (string $attribute, mixed $value, \Closure $fail) use ($store, $get): void {
                         if (! CatalogPrice::priceable(strtoupper((string) $value), $store($get))) {
@@ -80,7 +78,6 @@ class ProductAddonResource extends AdminResource
                         }
                     }),
                 OriginalPriceFields::amount('price_amount', 'price_currency')->label(__('admin.addons.default_price')),
-                TextInput::make('max_quantity')->label(__('admin.fields.max_quantity'))->integer()->minValue(1)->maxValue(ProductOption::MAX_QUANTITY)->default(1)->required(),
             ]),
             OriginalPriceFields::preview('price_currency', 'price_amount', $store)->helperText(__('admin.addons.default_price_help')),
         ];

@@ -30,4 +30,7 @@ class EditProduct extends EditRecord
     protected static ?string $contentTabIcon = 'heroicon-o-cube';
 
     protected static string $resource = ProductResource::class;
+
+    /** The product and its option groups are saved together or not at all. */
+    protected ?bool $hasDatabaseTransactions = true;
 }

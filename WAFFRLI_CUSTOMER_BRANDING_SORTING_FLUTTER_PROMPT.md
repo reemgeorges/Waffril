@@ -1,5 +1,7 @@
 # PROMPT — WAFFRLI Customer Flutter app: cover image, store order, WF order numbers, notification texts
 
+> **Replaced on 2027-01-06 by `WAFFRLI_CUSTOMER_ADDONS_ORDER_REFS_FLUTTER_PROMPT.md`.** Order numbers (section 3) and add-ons (section 5) changed; do not implement this file.
+
 You are working on the existing WAFFRLI **customer** Flutter app (Arabic RTL first, English LTR). Implement exactly what is described here, with tests. Everything else stays as it is: packages, offers, PLUS, wallet, self-pickup, checkout, cancellation, ratings. Use only the endpoints and fields below. If something is missing, ask; do not invent it.
 
 **Is an update required?** Yes, to show the cover image and the store order correctly. Installed versions keep working: every change is an addition, and no field was removed or renamed.

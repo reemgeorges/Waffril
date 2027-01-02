@@ -11,10 +11,13 @@
  */
 
 use App\Models\Branch;
+use App\Models\Cart;
+use App\Models\CartItem;
 use App\Models\User;
 use App\Services\Order\CheckoutService;
+use App\Services\Order\OrderNumbers;
+use App\Services\Order\OrderPricingService;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 require __DIR__.'/../../../vendor/autoload.php';
@@ -25,6 +28,15 @@ if (config('database.default') !== 'mysql' || ! in_array(config('database.connec
     fwrite(STDOUT, json_encode(['ok' => false, 'error' => 'refusing: not an isolated test database']).PHP_EOL);
     exit(2);
 }
+
+// Only 30 different references, so that the competitors really draw the same ones.
+$app->instance(OrderNumbers::class, new class extends OrderNumbers
+{
+    protected function digits(int $length): string
+    {
+        return (string) (10 ** ($length - 1) + random_int(0, 29));
+    }
+});
 
 [, $userId, $branchId, $branchProductId, $orders, $startAt] = $argv;
 $user = User::query()->findOrFail((int) $userId);
@@ -37,8 +49,10 @@ $started = microtime(true);
 try {
     $numbers = [];
     for ($i = 0; $i < (int) $orders; $i++) {
-        $numbers[] = DB::transaction(fn () => app(CheckoutService::class)->placeOrder($user, $branch,
-            [['branch_product_id' => (int) $branchProductId, 'quantity' => 1]], ['checkout_key' => (string) Str::uuid()]))->order_number;
+        $cart = Cart::query()->create(['user_id' => $user->id, 'branch_id' => $branch->id]);
+        CartItem::query()->create(['cart_id' => $cart->id, 'branch_product_id' => (int) $branchProductId, 'quantity' => 1,
+            'configuration_hash' => OrderPricingService::configurationHash((int) $branchProductId, [])]);
+        $numbers[] = app(CheckoutService::class)->checkoutCart($user, $cart->id, ['checkout_key' => (string) Str::uuid()])['order']->order_number;
     }
     fwrite(STDOUT, json_encode(['ok' => true, 'numbers' => $numbers, 'started' => $started, 'finished' => microtime(true)]).PHP_EOL);
 } catch (Throwable $e) {

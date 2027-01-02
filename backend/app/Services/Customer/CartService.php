@@ -55,6 +55,7 @@ class CartService
         if (! $bp || ! $bp->is_available || ! $bp->product?->is_active) {
             throw new BusinessRuleException(__('messages.customer.item_unavailable'), 422, errorCode: 'item_unavailable');
         }
+        $options = $this->pricing->normalizeSelection($bp, $options);
         $this->pricing->resolveOptions($bp, $options);
 
         $cart = DB::transaction(function () use ($user, $branch, $bp, $quantity, $options, $notes) {

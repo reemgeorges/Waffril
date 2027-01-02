@@ -88,5 +88,7 @@
   "privacyEmptyTitle": "The privacy policy has not been published yet",
   "privacyTitle": "Privacy policy",
   "trackingMapTitle": "Delivery map",
-  "yourAddress": "Your address"
+  "yourAddress": "Your address",
+  "addonsOptionalWeb": "Optional",
+  "addonFreeWeb": "Free"
 }
