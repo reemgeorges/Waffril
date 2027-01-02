@@ -7,6 +7,14 @@ import type { OptionGroup } from '@/shared/api/types';
  */
 export type Selection = Readonly<Record<number, readonly number[]>>;
 
+/** Optional extras: none, some or all of them, each once. The group's own limits do not apply. */
+export const isAddonGroup = (g: OptionGroup) => g.kind === 'addon';
+
+/** One of several (a size, a bread): shown as radio buttons. */
+export const isSingleChoice = (g: OptionGroup) => !isAddonGroup(g) && g.max_select === 1;
+
+const minimum = (g: OptionGroup) => (isAddonGroup(g) ? 0 : g.min_select);
+
 const available = (g: OptionGroup) => g.options.filter((o) => o.is_available !== false);
 
 /** Required single-choice groups start with their first available option. */
@@ -14,7 +22,7 @@ export function initialSelection(groups: readonly OptionGroup[]): Selection {
   const out: Record<number, number[]> = {};
   for (const g of groups) {
     const first = available(g)[0];
-    out[g.id] = g.max_select === 1 && g.min_select >= 1 && first ? [first.id] : [];
+    out[g.id] = isSingleChoice(g) && minimum(g) >= 1 && first ? [first.id] : [];
   }
   return out;
 }
@@ -25,12 +33,12 @@ export function toggleOption(selection: Selection, group: OptionGroup, optionId:
   const current = selection[group.id] ?? [];
   const selected = current.includes(optionId);
   let next: readonly number[];
-  if (group.max_select === 1) {
+  if (isSingleChoice(group)) {
     // Radio; an optional single group can be un-selected.
-    next = selected ? (group.min_select >= 1 ? current : []) : [optionId];
+    next = selected ? (minimum(group) >= 1 ? current : []) : [optionId];
   } else if (selected) {
     next = current.filter((id) => id !== optionId);
-  } else if (current.length >= Math.max(1, group.max_select)) {
+  } else if (!isAddonGroup(group) && current.length >= Math.max(1, group.max_select)) {
     return selection; // at the limit
   } else {
     next = [...current, optionId];
@@ -40,14 +48,15 @@ export function toggleOption(selection: Selection, group: OptionGroup, optionId:
 
 /** The first group below its minimum, or null when the product can be added. */
 export function firstUnmetGroup(groups: readonly OptionGroup[], selection: Selection): OptionGroup | null {
-  return groups.find((g) => (selection[g.id]?.length ?? 0) < g.min_select) ?? null;
+  return groups.find((g) => (selection[g.id]?.length ?? 0) < minimum(g)) ?? null;
 }
 
 /** How many of one option (option id -> count); missing = 1. */
 export type OptionQuantities = Readonly<Record<number, number>>;
 
-/** The most of one option the store allows, within what the API accepts (`options.*.quantity` 1–50). */
-export function optionLimit(option: { max_quantity?: number }): number {
+/** The most of one option the store allows, within what the API accepts (`options.*.quantity` 1–50); an add-on is taken once. */
+export function optionLimit(group: OptionGroup, option: { max_quantity?: number }): number {
+  if (isAddonGroup(group)) return 1;
   return Math.min(Math.max(option.max_quantity ?? 1, 1), 50);
 }
 

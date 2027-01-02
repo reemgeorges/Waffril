@@ -88,5 +88,7 @@
   "privacyEmptyTitle": "لم تُنشر سياسة الخصوصية بعد",
   "privacyTitle": "سياسة الخصوصية",
   "trackingMapTitle": "خريطة التوصيل",
-  "yourAddress": "عنوانك"
+  "yourAddress": "عنوانك",
+  "addonsOptionalWeb": "اختياري",
+  "addonFreeWeb": "مجاني"
 }

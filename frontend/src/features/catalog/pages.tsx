@@ -30,7 +30,16 @@ import { MenuProductRow } from './StorePage';
 import { useCurrencies } from '../account/api';
 import { usePlusMembership } from '../plus/api';
 import type { StoreCategory } from '@/shared/api/types';
-import { firstUnmetGroup, initialSelection, optionLimit, toCartOptions, toggleOption, type Selection } from './options';
+import {
+  firstUnmetGroup,
+  initialSelection,
+  isAddonGroup,
+  isSingleChoice,
+  optionLimit,
+  toCartOptions,
+  toggleOption,
+  type Selection,
+} from './options';
 
 function useDebounced<T>(value: T, ms = 350): T {
   const [v, setV] = useState(value);
@@ -379,7 +388,8 @@ export function ProductPage() {
         {groups.length ? (
           groups.map((g) => {
             const chosen = sel[g.id] ?? [];
-            const single = g.max_select === 1;
+            const addon = isAddonGroup(g);
+            const single = isSingleChoice(g);
             return (
               <fieldset
                 key={g.id}
@@ -396,19 +406,25 @@ export function ProductPage() {
                   id={`group-${g.id}-rule`}
                   className={`mb-2 text-xs ${unmet === g.id ? 'text-danger' : 'text-muted'}`}
                 >
-                  {[
-                    g.min_select >= 1 ? t('optionRequired') : null,
-                    single ? t('optionChooseOne') : t('optionChooseUpTo', { count: g.max_select }),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                  {addon
+                    ? t('addonsOptionalWeb')
+                    : [
+                        g.min_select >= 1 ? t('optionRequired') : null,
+                        single ? t('optionChooseOne') : t('optionChooseUpTo', { count: g.max_select }),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                 </p>
                 <ul className="flex flex-col gap-2">
                   {g.options.map((o) => {
                     const disabled = o.is_available === false;
                     const on = chosen.includes(o.id);
                     const delta =
-                      o.price_delta && /[1-9]/.test(o.price_delta.amount) ? `+ ${priceText(o.price_delta)}` : '';
+                      o.price_delta && /[1-9]/.test(o.price_delta.amount)
+                        ? `+ ${priceText(o.price_delta)}`
+                        : addon
+                          ? t('addonFreeWeb')
+                          : '';
                     return (
                       <li key={o.id} className="flex items-center gap-2">
                         <label
@@ -439,11 +455,11 @@ export function ProductPage() {
                             }}
                           />
                         </label>
-                        {on && optionLimit(o) > 1 ? (
+                        {on && optionLimit(g, o) > 1 ? (
                           <Stepper
                             value={counts[o.id] ?? 1}
                             min={1}
-                            max={optionLimit(o)}
+                            max={optionLimit(g, o)}
                             label={`${t('quantity')}: ${o.name}`}
                             onChange={(n) => setCounts((c) => ({ ...c, [o.id]: n }))}
                           />

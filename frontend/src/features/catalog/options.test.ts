@@ -1,5 +1,5 @@
 import type { OptionGroup } from '@/shared/api/types';
-import { firstUnmetGroup, initialSelection, toCartOptions, toggleOption } from './options';
+import { firstUnmetGroup, initialSelection, optionLimit, toCartOptions, toggleOption } from './options';
 
 const price = { amount: '0', currency: 'SYP' };
 const bread: OptionGroup = {
@@ -64,5 +64,23 @@ describe('product options', () => {
       { id: 30, quantity: 1 },
       { id: 31, quantity: 1 },
     ]);
+  });
+
+  it('takes none, some or all optional add-ons, whatever limits the group carries', () => {
+    const addons: OptionGroup = { ...extras, id: 4, kind: 'addon', min_select: 1, max_select: 1 };
+    const one: OptionGroup = { ...addons, options: addons.options.slice(0, 1) };
+    let s = initialSelection([addons]);
+    expect(s[4]).toEqual([]);
+    expect(firstUnmetGroup([addons], s)).toBeNull();
+    for (const id of [30, 31, 32]) s = toggleOption(s, addons, id);
+    expect(s[4]).toEqual([30, 31, 32]);
+    s = toggleOption(s, addons, 31);
+    expect(toCartOptions(s)).toEqual([
+      { id: 30, quantity: 1 },
+      { id: 32, quantity: 1 },
+    ]);
+    expect(initialSelection([one])[4]).toEqual([]);
+    expect(optionLimit(addons, { max_quantity: 5 })).toBe(1);
+    expect(optionLimit(extras, { max_quantity: 5 })).toBe(5);
   });
 });
